@@ -423,7 +423,11 @@ fun MotoCrossClusterApp(
                         NativeTelemetryEngineBridge.tick120HzFrame(frameNanos)
                     }
 
-                    session.update(tickDt, NativeTelemetryEngineBridge.telemetryState.value)
+                    session.update(
+                        tickDt,
+                        NativeTelemetryEngineBridge.telemetryState.value,
+                        BikeDatabaseRepository.activeBikeProfile.value
+                    )
 
                     // Shift Stage 2 / kesici için kask interkomu bip'i (ayarlardan)
                     val shiftStateNow = NativeTelemetryEngineBridge.telemetryState.value.shiftLightState

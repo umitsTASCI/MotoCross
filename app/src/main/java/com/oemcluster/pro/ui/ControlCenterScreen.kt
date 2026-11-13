@@ -217,6 +217,7 @@ fun ControlCenterScreen(
                     telemetry = liveTelemetry,
                     rideRevision = rideRevision,
                     activeBike = activeBike,
+                    fuelLevelRatio = prefs.fuelLevelRatio,
                     useMph = prefs.useMph,
                     onResetTripA = session::resetTripA,
                     onResetTripB = session::resetTripB,
@@ -2380,6 +2381,7 @@ private fun RideDataTab(
     telemetry: UnifiedTelemetryState,
     rideRevision: Int,
     activeBike: BikeMechanicalProfile,
+    fuelLevelRatio: Float,
     useMph: Boolean,
     onResetTripA: () -> Unit,
     onResetTripB: () -> Unit,
@@ -2436,6 +2438,53 @@ private fun RideDataTab(
                     CcSmallButton("TRIP A SIFIRLA", onResetTripA)
                     CcSmallButton("TRIP B SIFIRLA", onResetTripB)
                 }
+            }
+        }
+
+        item {
+            // Yakıt: sensör yok; model motor yükünden debi kestirir. Depo
+            // seviyesi kullanıcı ayarıdır, seans tüketimi bu seviyeden düşülür.
+            val avgL100 = session.sessionFuelConsumptionLPer100Km
+            val instantL100 = session.instantFuelConsumptionLPer100Km
+            val volumeFactor = if (useMph) 0.264172 else 1.0
+            val volumeUnit = if (useMph) "gal" else "L"
+            fun consumption(l100: Double): String =
+                if (l100 <= 0.05) "—"
+                else String.format(Locale.US, "%.1f", if (useMph) 235.215 / l100 else l100)
+
+            val tankLiters = activeBike.fuelTankCapacityLiters * fuelLevelRatio
+            val remainingLiters = (tankLiters - session.fuelUsedLiters).coerceAtLeast(0.0)
+            // 1 km'lik seans ortalaması henüz gürültülü; menzilde fabrika
+            // tüketimine düşülür, 1 km sonrası ölçülen ortalama kullanılır.
+            val rangeL100 = if (session.sessionKm >= 1.0 && avgL100 > 0.1) {
+                avgL100
+            } else {
+                activeBike.avgFuelConsumptionLPer100Km
+            }
+            val rangeKm = if (rangeL100 > 0.1) remainingLiters / rangeL100 * 100.0 else 0.0
+
+            CcPanel(
+                title = "⛽  YAKIT",
+                subtitle = "Tahmini tüketim: rölanti debisi + tekerlek gücü · depo seviyesi ayarlardan"
+            ) {
+                CcStatGrid(
+                    items = listOf(
+                        CcStatSpec("ORT. TÜKETİM", consumption(avgL100), if (useMph) "mpg" else "L/100", CcColors.cyan),
+                        CcStatSpec("ANLIK", consumption(instantL100), if (useMph) "mpg" else "L/100", CcColors.gold),
+                        CcStatSpec("FABRİKA", consumption(activeBike.avgFuelConsumptionLPer100Km), if (useMph) "mpg" else "L/100", CcColors.muted),
+                        CcStatSpec("DEPO", "${(fuelLevelRatio * 100).roundToInt()}", "%", CcColors.green),
+                        CcStatSpec("KALAN YAKIT", String.format(Locale.US, "%.2f", remainingLiters * volumeFactor), volumeUnit, CcColors.orange),
+                        CcStatSpec("MENZİL", DistanceFormatter.numeric(rangeKm, useMph, 0), DistanceFormatter.unit(useMph), CcColors.orange)
+                    ),
+                    portraitColumns = 3
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Bu seans ${String.format(Locale.US, "%.2f", session.fuelUsedLiters * volumeFactor)} $volumeUnit tükendi · depo ${String.format(Locale.US, "%.1f", activeBike.fuelTankCapacityLiters * volumeFactor)} $volumeUnit",
+                    color = CcColors.muted,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace
+                )
             }
         }
 

@@ -177,4 +177,62 @@ class RideSessionCalculationsTest {
         // Son vitesin "optimum" noktası yoktur; redline döner.
         assertEquals(bike.redlineRpm, shifts.last(), 1e-9)
     }
+
+    @Test
+    fun fuelModelScalesWithLoadAndStopsWhenEngineOff() {
+        val bike = BikePresetCatalog.all.first { it.displacementCc in 350..450 }
+        val dt = 1.0 / 120.0
+
+        fun run(seconds: Double, wheelHp: Double, rpm: Double): RideSessionState {
+            val session = RideSessionState()
+            var tNs = 0L
+            repeat((seconds / dt).toInt()) {
+                tNs += 8_333_333L
+                session.update(
+                    dt,
+                    frame(90.0, timestampNanos = tNs).copy(
+                        actualEngineRpm = rpm,
+                        estimatedWheelHorsepower = wheelHp
+                    ),
+                    bike
+                )
+            }
+            return session
+        }
+
+        // 90 km/h sabit hız, 10 tekerlek beygiri: tipik 400 cc tüketimi.
+        val cruise = run(60.0, wheelHp = 10.0, rpm = 5_000.0)
+        val l100 = cruise.sessionFuelConsumptionLPer100Km
+        assertTrue("Mesafe birikmedi: ${cruise.sessionKm} km", cruise.sessionKm > 1.4)
+        assertTrue("90 km/h tüketimi gerçekçi değil: $l100 L/100km", l100 in 2.0..7.0)
+        assertTrue(
+            "Anlık tüketim seans ortalamasından kopuk: ${cruise.instantFuelConsumptionLPer100Km}",
+            cruise.instantFuelConsumptionLPer100Km in 1.5..8.0
+        )
+
+        // Aynı hızda daha fazla güç daha fazla yakıt yakmalı.
+        val hard = run(60.0, wheelHp = 30.0, rpm = 9_000.0)
+        assertTrue(
+            "Yük tüketimi artırmadı: ${hard.sessionFuelConsumptionLPer100Km} <= $l100",
+            hard.sessionFuelConsumptionLPer100Km > l100
+        )
+
+        // Motor dönmüyorsa yakıt tüketilmez.
+        val off = run(30.0, wheelHp = 0.0, rpm = 0.0)
+        assertEquals(0.0, off.fuelUsedLiters, 1e-12)
+        assertEquals(0.0, off.fuelFlowLPerHour, 1e-12)
+
+        // Park hâlinde rölanti devri görünse bile seans hareketle başlamadığı
+        // için yakıt sayılmaz; uygulamanın açık kalması tüketim üretmemeli.
+        val parked = RideSessionState()
+        repeat(240) {
+            parked.update(dt, frame(0.0).copy(actualEngineRpm = 1_450.0), bike)
+        }
+        assertEquals(0.0, parked.fuelUsedLiters, 1e-12)
+        assertEquals(0.0, parked.fuelFlowLPerHour, 1e-12)
+
+        // Trip A sıfırlaması seans yakıtını da temizler.
+        cruise.resetTripA()
+        assertEquals(0.0, cruise.fuelUsedLiters, 1e-12)
+    }
 }

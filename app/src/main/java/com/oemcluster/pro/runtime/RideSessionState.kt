@@ -2,6 +2,7 @@ package com.oemcluster.pro.runtime
 
 import com.oemcluster.pro.data.AppPreferencesRepository
 import com.oemcluster.pro.data.ClusterPreferences
+import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.domain.UnifiedTelemetryState
 import kotlin.math.abs
 import kotlin.math.max
@@ -81,6 +82,32 @@ class RideSessionState {
     var bestChanged: Boolean = false
         private set
 
+    /**
+     * Seans başlangıcından bu yana tahmini yakıt tüketimi (litre).
+     * Motor yükü (tekerlek beygiri) ve rölanti debisi üzerinden birikir;
+     * yakıt seviyesi sensörü olmadığı için ölçüm değil, modeldir.
+     */
+    var fuelUsedLiters: Double = 0.0
+        private set
+
+    /** Anlık yakıt debisi (L/saat); motor durmuşken sıfırdır. */
+    var fuelFlowLPerHour: Double = 0.0
+        private set
+
+    /**
+     * Seans ortalaması (L/100 km). Kısa seanslarda (200 m altı) oran
+     * gürültülü olacağı için 0 döner; arayüz "—" gösterir.
+     */
+    val sessionFuelConsumptionLPer100Km: Double
+        get() = if (sessionKm > 0.2) fuelUsedLiters / sessionKm * 100.0 else 0.0
+
+    /** Anlık tüketim (L/100 km); 5 km/h altında payda anlamsız, 0 döner. */
+    val instantFuelConsumptionLPer100Km: Double
+        get() {
+            val speedKmh = lastSpeedMs * 3.6
+            return if (speedKmh >= 5.0) fuelFlowLPerHour / speedKmh * 100.0 else 0.0
+        }
+
     private var avgDistanceKm: Double = 0.0
     private var avgTimeSec: Double = 0.0
 
@@ -90,6 +117,13 @@ class RideSessionState {
      * eksik, yavaşlarken fazla yazar.
      */
     private var lastSpeedMs: Double = 0.0
+
+    /**
+     * Seans içinde en az bir kez hareket edildi mi? Yakıt modeli rölanti
+     * debisini ancak bu bayraktan sonra sayar; aksi halde uygulama açık
+     * kaldığı sürece motor çalışmıyorken de yakıt tüketilmiş görünür.
+     */
+    private var hasMoved: Boolean = false
 
     private var armedFromStop: Boolean = true
     private var launchRunning: Boolean = false
@@ -123,10 +157,19 @@ class RideSessionState {
         avgDistanceKm = 0.0
         avgTimeSec = 0.0
         lastSpeedMs = 0.0
+        hasMoved = false
+        fuelUsedLiters = 0.0
+        fuelFlowLPerHour = 0.0
     }
 
-    /** 120 Hz telemetri karesiyle sayaçları ilerletir. */
-    fun update(dtSec: Double, t: UnifiedTelemetryState) {
+    /**
+     * 120 Hz telemetri karesiyle sayaçları ilerletir.
+     *
+     * [bike] verilirse yakıt modeli motor hacmini ve (dolaylı olarak) gücü
+     * kullanır; null iken 400 cc varsayılanıyla çalışır. Testler ve eski
+     * çağrı yerleri iki argümanla çağırmaya devam edebilir.
+     */
+    fun update(dtSec: Double, t: UnifiedTelemetryState, bike: BikeMechanicalProfile? = null) {
         val dt = dtSec.coerceIn(0.0, 0.1)
         val speedMs = t.trueSpeedMs.coerceAtLeast(0.0)
         val moved = speedMs > 0.6
@@ -145,6 +188,7 @@ class RideSessionState {
         odometerKm += dKm
         sessionKm += dKm
         if (moved) {
+            hasMoved = true
             rideTimeSeconds += dt
             avgDistanceKm += dKm
             avgTimeSec += dt
@@ -161,7 +205,33 @@ class RideSessionState {
         longestWheelieSec = max(longestWheelieSec, t.longestWheelieDurationSec)
         longestWheelieMeters = max(longestWheelieMeters, t.longestWheelieDistanceMeters)
 
+        updateFuel(dt, t, bike)
         updateDrag(dt, t)
+    }
+
+    /**
+     * Yakıt modeli: debi = rölanti debisi + yük debisi.
+     *
+     * Rölanti tarafı motor hacmiyle ölçeklenir (400 cc ~0.43 L/h, 1000 cc
+     * ~0.77 L/h; gerçek rölanti tüketimi 0.3-0.8 L/h bandındadır). Yük
+     * tarafı tekerlek beygirini krank gücüne çevirir (1 hp = 0.7355 kW,
+     * aktarma verimi %88) ve tipik benzinli özgül tüketimle (BSFC
+     * ~0.40 L/kWh ≈ 295 g/kWh) çarpar. Motor dönmüyorsa tüketim yoktur.
+     */
+    private fun updateFuel(dt: Double, t: UnifiedTelemetryState, bike: BikeMechanicalProfile?) {
+        // Motor dönmüyorsa ya da seans henüz hareketle başlamadıysa tüketim
+        // yoktur: uygulamanın açık kalması rölanti yakıtı saymamalıdır.
+        if (t.actualEngineRpm < ENGINE_ON_RPM || !hasMoved) {
+            fuelFlowLPerHour = 0.0
+            return
+        }
+        val displacementCc = (bike?.displacementCc ?: DEFAULT_DISPLACEMENT_CC).toDouble()
+        val idleFlow = 0.22 + displacementCc * 0.00055
+        val wheelHp = t.estimatedWheelHorsepower.coerceAtLeast(0.0)
+        val crankKw = wheelHp * 0.7355 / DRIVETRAIN_EFFICIENCY
+        val flow = (idleFlow + crankKw * FUEL_LITERS_PER_KWH).coerceIn(0.1, 45.0)
+        fuelFlowLPerHour = flow
+        fuelUsedLiters += flow * dt / 3600.0
     }
 
     private fun updateDrag(dt: Double, t: UnifiedTelemetryState) {
@@ -255,6 +325,8 @@ class RideSessionState {
         avgTimeSec = 0.0
         avgSpeedKmh = 0.0
         rideTimeSeconds = 0.0
+        fuelUsedLiters = 0.0
+        hasMoved = false
         pushToPrefs()
     }
 
@@ -315,6 +387,9 @@ class RideSessionState {
         avgDistanceKm = 0.0
         avgTimeSec = 0.0
         lastSpeedMs = 0.0
+        hasMoved = false
+        fuelUsedLiters = 0.0
+        fuelFlowLPerHour = 0.0
         best0to60Sec = 0.0
         best0to100Sec = 0.0
         best0to200Sec = 0.0
@@ -351,5 +426,19 @@ class RideSessionState {
                 bestQuarterMileSec = bestQuarterMileSec
             )
         }
+    }
+
+    private companion object {
+        /** Motorun çalışıyor sayılması için gereken en düşük devir. */
+        const val ENGINE_ON_RPM = 250.0
+
+        /** Profil yoksa kullanılan varsayılan motor hacmi (cc). */
+        const val DEFAULT_DISPLACEMENT_CC = 400
+
+        /** Krank gücünün tekere ulaşan oranı (zincir/kayış + şanzıman). */
+        const val DRIVETRAIN_EFFICIENCY = 0.88
+
+        /** Benzinli motor özgül yakıt tüketimi (L/kWh). */
+        const val FUEL_LITERS_PER_KWH = 0.40
     }
 }
