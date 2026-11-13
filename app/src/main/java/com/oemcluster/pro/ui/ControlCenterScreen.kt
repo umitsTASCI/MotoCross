@@ -218,6 +218,7 @@ fun ControlCenterScreen(
                     rideRevision = rideRevision,
                     activeBike = activeBike,
                     fuelLevelRatio = prefs.fuelLevelRatio,
+                    fuelUnitCode = prefs.fuelUnitCode,
                     useMph = prefs.useMph,
                     onResetTripA = session::resetTripA,
                     onResetTripB = session::resetTripB,
@@ -2382,6 +2383,7 @@ private fun RideDataTab(
     rideRevision: Int,
     activeBike: BikeMechanicalProfile,
     fuelLevelRatio: Float,
+    fuelUnitCode: String,
     useMph: Boolean,
     onResetTripA: () -> Unit,
     onResetTripB: () -> Unit,
@@ -2446,11 +2448,25 @@ private fun RideDataTab(
             // seviyesi kullanıcı ayarıdır, seans tüketimi bu seviyeden düşülür.
             val avgL100 = session.sessionFuelConsumptionLPer100Km
             val instantL100 = session.instantFuelConsumptionLPer100Km
-            val volumeFactor = if (useMph) 0.264172 else 1.0
-            val volumeUnit = if (useMph) "gal" else "L"
-            fun consumption(l100: Double): String =
-                if (l100 <= 0.05) "—"
-                else String.format(Locale.US, "%.1f", if (useMph) 235.215 / l100 else l100)
+            // Tüketim birimi Ayarlar > Birimler'deki fuelUnitCode'u izler; hız
+            // biriminden bağımsızdır. Hacim de yakıt birimine uyar (mpg -> gal).
+            val fuelUnit = when (fuelUnitCode.lowercase()) {
+                "kml" -> "km/L"
+                "mpg" -> "mpg"
+                else -> "L/100"
+            }
+            val useGallons = fuelUnitCode.lowercase() == "mpg"
+            val volumeFactor = if (useGallons) 0.264172 else 1.0
+            val volumeUnit = if (useGallons) "gal" else "L"
+            fun consumption(l100: Double): String {
+                if (!l100.isFinite() || l100 <= 0.05) return "—"
+                val value = when (fuelUnitCode.lowercase()) {
+                    "kml" -> 100.0 / l100
+                    "mpg" -> 235.214583 / l100
+                    else -> l100
+                }
+                return String.format(Locale.US, "%.1f", value)
+            }
 
             val tankLiters = activeBike.fuelTankCapacityLiters * fuelLevelRatio
             val remainingLiters = (tankLiters - session.fuelUsedLiters).coerceAtLeast(0.0)
@@ -2469,9 +2485,9 @@ private fun RideDataTab(
             ) {
                 CcStatGrid(
                     items = listOf(
-                        CcStatSpec("ORT. TÜKETİM", consumption(avgL100), if (useMph) "mpg" else "L/100", CcColors.cyan),
-                        CcStatSpec("ANLIK", consumption(instantL100), if (useMph) "mpg" else "L/100", CcColors.gold),
-                        CcStatSpec("FABRİKA", consumption(activeBike.avgFuelConsumptionLPer100Km), if (useMph) "mpg" else "L/100", CcColors.muted),
+                        CcStatSpec("ORT. TÜKETİM", consumption(avgL100), fuelUnit, CcColors.cyan),
+                        CcStatSpec("ANLIK", consumption(instantL100), fuelUnit, CcColors.gold),
+                        CcStatSpec("FABRİKA", consumption(activeBike.avgFuelConsumptionLPer100Km), fuelUnit, CcColors.muted),
                         CcStatSpec("DEPO", "${(fuelLevelRatio * 100).roundToInt()}", "%", CcColors.green),
                         CcStatSpec("KALAN YAKIT", String.format(Locale.US, "%.2f", remainingLiters * volumeFactor), volumeUnit, CcColors.orange),
                         CcStatSpec("MENZİL", DistanceFormatter.numeric(rangeKm, useMph, 0), DistanceFormatter.unit(useMph), CcColors.orange)
