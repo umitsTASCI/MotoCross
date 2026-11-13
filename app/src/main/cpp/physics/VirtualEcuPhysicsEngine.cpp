@@ -1,6 +1,7 @@
 #include "VirtualEcuPhysicsEngine.hpp"
 #include <cmath>
 #include <algorithm>
+#include <utility>
 
 namespace oemcluster::physics {
 
@@ -12,9 +13,95 @@ void VirtualEcuPhysicsEngine::setBikeMechanicalConfig(
     const NativeBikeMechanicalConfig& config
 ) noexcept {
     bike_ = config;
+
+    // -------------------------------------------------------------------------
+    // Girdi hijyeni: garaj profili kullanıcı tarafından düzenlenebilir olduğu
+    // için sıfır/NaN/negatif bir alan tüm fizik zincirini (dişli -> teker devri
+    // -> RPM -> shift-light) sessizce bozabilir. Burada her alan fiziksel
+    // aralığına çekilir; tork eğrisi RPM'e göre sıralanır.
+    // -------------------------------------------------------------------------
+    const auto finiteOr = [](double value, double fallback) {
+        return std::isfinite(value) ? value : fallback;
+    };
+
+    bike_.gearCount = std::clamp(bike_.gearCount, 1, 8);
+    bike_.transmissionTypeCode = std::clamp(bike_.transmissionTypeCode, 0, 3);
+
+    bike_.idleRpm = std::clamp(finiteOr(bike_.idleRpm, 1450.0), 500.0, 4000.0);
+    bike_.redlineRpm = std::max(
+        bike_.idleRpm + 1500.0,
+        std::clamp(finiteOr(bike_.redlineRpm, 10000.0), 4000.0, 20000.0)
+    );
+    bike_.revLimiterRpm = std::clamp(
+        finiteOr(bike_.revLimiterRpm, bike_.redlineRpm + 500.0),
+        bike_.redlineRpm,
+        bike_.redlineRpm + 1500.0
+    );
+    bike_.maxTorqueRpm = std::clamp(
+        finiteOr(bike_.maxTorqueRpm, bike_.idleRpm + 3000.0),
+        bike_.idleRpm,
+        bike_.redlineRpm
+    );
+    bike_.maxPowerRpm = std::clamp(
+        finiteOr(bike_.maxPowerRpm, bike_.redlineRpm * 0.92),
+        bike_.idleRpm,
+        bike_.redlineRpm
+    );
+    bike_.maxTorqueNm = std::clamp(finiteOr(bike_.maxTorqueNm, 40.0), 5.0, 400.0);
+    bike_.totalMassKg = std::clamp(finiteOr(bike_.totalMassKg, 240.0), 80.0, 700.0);
+    bike_.dragCdA = std::clamp(finiteOr(bike_.dragCdA, 0.35), 0.10, 1.20);
+    bike_.drivetrainEfficiency = std::clamp(finiteOr(bike_.drivetrainEfficiency, 0.93), 0.75, 0.99);
+    bike_.primaryReductionRatio = std::clamp(
+        finiteOr(bike_.primaryReductionRatio, 2.5), 1.0, 4.5
+    );
+    bike_.frontSprocketTeeth = std::clamp(bike_.frontSprocketTeeth, 9, 30);
+    bike_.rearSprocketTeeth = std::clamp(bike_.rearSprocketTeeth, 20, 70);
+    bike_.rearTireWidthMm = std::clamp(finiteOr(bike_.rearTireWidthMm, 160.0), 80.0, 260.0);
+    bike_.rearTireAspectPercent = std::clamp(finiteOr(bike_.rearTireAspectPercent, 60.0), 30.0, 90.0);
+    bike_.rearTireRimInch = std::clamp(finiteOr(bike_.rearTireRimInch, 17.0), 10.0, 23.0);
+    bike_.rearTireCrownRadiusMm = std::clamp(
+        finiteOr(bike_.rearTireCrownRadiusMm, 80.0), 20.0, 160.0
+    );
+    bike_.rearTireSquishFactor = std::clamp(
+        finiteOr(bike_.rearTireSquishFactor, 0.97), 0.88, 1.0
+    );
+
+    for (int g = 0; g < 8; ++g) {
+        const double ratio = finiteOr(bike_.gearRatios[g], 1.0);
+        bike_.gearRatios[g] = (ratio > 0.05) ? std::min(ratio, 6.0) : 1.0;
+    }
+
+    // Tork eğrisi: geçerli noktaları topla, RPM'e göre artan sıraya diz.
+    std::array<std::pair<double, double>, 16> curve{};
+    int curveCount = 0;
+    const int declaredPoints = std::clamp(bike_.torqueCurveCount, 0, 16);
+    for (int i = 0; i < declaredPoints; ++i) {
+        const double rpm = finiteOr(bike_.torqueRpmPoints[i], -1.0);
+        const double nm = finiteOr(bike_.torqueNmPoints[i], -1.0);
+        if (rpm <= 0.0 || nm < 0.0) continue;
+        curve[curveCount++] = {rpm, nm};
+    }
+    for (int i = 1; i < curveCount; ++i) {
+        const auto point = curve[i];
+        int j = i - 1;
+        while (j >= 0 && curve[j].first > point.first) {
+            curve[j + 1] = curve[j];
+            --j;
+        }
+        curve[j + 1] = point;
+    }
+    for (int i = 0; i < curveCount; ++i) {
+        bike_.torqueRpmPoints[i] = curve[i].first;
+        bike_.torqueNmPoints[i] = curve[i].second;
+    }
+    bike_.torqueCurveCount = (curveCount >= 2) ? curveCount : 0;
+
     recomputeOptimalShiftRpms();
     if (currentDisplayedRpm_ < bike_.idleRpm) {
         currentDisplayedRpm_ = bike_.idleRpm;
+    }
+    if (currentGear_ > bike_.gearCount) {
+        currentGear_ = bike_.gearCount;
     }
 }
 
@@ -114,8 +201,18 @@ void VirtualEcuPhysicsEngine::recomputeOptimalShiftRpms() noexcept {
     // Bölüm 3.4.1: Matematiksel Optimum Vites Noktası (RPM_opt[n])
     // T_engine(RPM_opt[n]) * i_gear[n] =
     //     T_engine(RPM_opt[n] * (i_gear[n+1] / i_gear[n])) * i_gear[n+1]
+    //
+    // Kesişim, rölantinin hemen üstünden itibaren aranır: aramayı maksimum tork
+    // devrinden başlatmak, çok yakın oranlı üst viteslerde (veya tork eğrisinde
+    // bir çukur varsa) gerçek kesişimi ıskalayıp vitesi gereksiz geç attırıyordu.
+    // Yalnızca "önce mevcut vites lehine, sonra üst vites lehine" dönen gerçek
+    // bir geçiş kabul edilir; böylece eğrideki yerel bir çukur sahte kesişim
+    // üretmez.
     // -------------------------------------------------------------------------
     const int maxGears = std::clamp(bike_.gearCount, 1, 8);
+    const double searchStart = std::max(bike_.idleRpm + 600.0, bike_.maxTorqueRpm * 0.55);
+    const double searchEnd = std::max(searchStart, bike_.revLimiterRpm);
+
     for (int g = 0; g < maxGears - 1; ++g) {
         const double iCurr = bike_.gearRatios[g];
         const double iNext = bike_.gearRatios[g + 1];
@@ -124,13 +221,16 @@ void VirtualEcuPhysicsEngine::recomputeOptimalShiftRpms() noexcept {
             continue;
         }
         const double ratioStep = iNext / iCurr;
-        const double startRpm = std::max(bike_.maxTorqueRpm, bike_.maxPowerRpm * 0.88);
         double optRpm = bike_.redlineRpm;
+        bool seenCurrentAdvantage = false;
 
-        for (double testRpm = startRpm; testRpm <= bike_.revLimiterRpm; testRpm += 25.0) {
+        for (double testRpm = searchStart; testRpm <= searchEnd + 1e-9; testRpm += 25.0) {
             const double trqCurr = interpolateEngineTorque(testRpm) * iCurr;
             const double trqNext = interpolateEngineTorque(testRpm * ratioStep) * iNext;
-            if (trqCurr <= trqNext) {
+            const double diff = trqCurr - trqNext;
+            if (diff > 0.0) {
+                seenCurrentAdvantage = true;
+            } else if (seenCurrentAdvantage) {
                 optRpm = std::min(testRpm, bike_.redlineRpm);
                 break;
             }
@@ -558,13 +658,14 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
 
     // -------------------------------------------------------------------------
     // Bölüm 4.5: Fazla Devir / Kesiciye Girme (OVER_REV / REV_LIMITER)
-    // İbre gerçek ateşleme kesicisi gibi ±150 RPM aralığında kesici titremesi (Rev-Limiter Bounce) yapar!
+    // İbre kesici titremesi (Rev-Limiter Bounce) yay filtresinden SONRA eklenir;
+    // hedefe 14 Hz salınım yazmak, 42 rad/s doğal frekanslı ibrede sönümlenip
+    // kayboluyordu (kesici "ölü" görünüyordu).
     // -------------------------------------------------------------------------
     bool isHittingRevLimiter = false;
     if (targetRpm >= bike_.revLimiterRpm) {
         isHittingRevLimiter = true;
-        const double bounceWave = std::sin(static_cast<double>(timestampNanos) * 1e-9 * 2.0 * PI * 14.0);
-        targetRpm = bike_.revLimiterRpm + (150.0 * bounceWave);
+        targetRpm = bike_.revLimiterRpm;
     }
 
     // -------------------------------------------------------------------------
@@ -584,6 +685,15 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
         currentDisplayedRpm_ += currentRpmVelocity_ * h;
     }
     currentDisplayedRpm_ = std::max(0.0, currentDisplayedRpm_);
+
+    // Kesici ibre titremesi: genlik 35 ms'de oturur, kesiciden çıkınca 140 ms'de
+    // söner; böylece ne ani sıçrama ne de kalıcı hayalet titreme olur.
+    const bool limiterBounceActive =
+        isHittingRevLimiter || currentDisplayedRpm_ >= bike_.revLimiterRpm - 80.0;
+    const double bounceTargetRpm = limiterBounceActive ? 150.0 : 0.0;
+    const double bounceTauSec = limiterBounceActive ? 0.035 : 0.140;
+    const double bounceAlpha = std::clamp(safeDt / bounceTauSec, 0.0, 1.0);
+    revLimiterBounceAmpRpm_ += (bounceTargetRpm - revLimiterBounceAmpRpm_) * bounceAlpha;
 
     const double instantRpmDeriv = (currentDisplayedRpm_ - prevRpm) / safeDt;
     filteredRpmDerivative_ = 0.82 * filteredRpmDerivative_ + 0.18 * instantRpmDeriv;
@@ -670,7 +780,15 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
     out.isNeutral = (currentGear_ == 0);
     out.isClutchPulled = isClutchPulled_;
     out.transmissionStateCode = transmissionStateCode_;
-    out.actualEngineRpm = currentDisplayedRpm_;
+    // Kesici titremesi çıkışa burada eklenir (ibre filtresi onu yutmasın).
+    const double limiterShiverRpm = limiterBounceActive
+        ? revLimiterBounceAmpRpm_ * std::sin(static_cast<double>(timestampNanos) * 1e-9 * 2.0 * PI * 11.0)
+        : 0.0;
+    out.actualEngineRpm = std::clamp(
+        currentDisplayedRpm_ + limiterShiverRpm,
+        0.0,
+        bike_.revLimiterRpm + 250.0
+    );
     out.normalizedRpmRatio = currentDisplayedRpm_ / std::max(1000.0, bike_.redlineRpm);
     out.peakHoldRpm = peakHoldRpm_;
     out.rpmDerivativePerSec = filteredRpmDerivative_;

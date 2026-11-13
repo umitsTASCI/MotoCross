@@ -1,7 +1,6 @@
 package com.oemcluster.pro.domain
 
 import kotlinx.serialization.Serializable
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -220,39 +219,30 @@ data class BikeMechanicalProfile(
         if (iCurrent <= 0.0 || iNext <= 0.0) return redlineRpm
 
         val gearStepRatio = iNext / iCurrent
-        val searchStartRpm = max(maxTorqueRpm, maxPowerRpm * 0.88)
-        val searchEndRpm = revLimiterRpm
 
-        var bestRpm = redlineRpm
-        var minAbsDiff = Double.MAX_VALUE
-        var crossoverFound = false
-
-        var testRpm = searchStartRpm
-        while (testRpm <= searchEndRpm) {
-            val wheelTorqueCurrent = interpolateEngineTorqueNm(testRpm) * iCurrent
-            val rpmAfterUpshift = testRpm * gearStepRatio
-            val wheelTorqueNext = interpolateEngineTorqueNm(rpmAfterUpshift) * iNext
-
-            // Mevcut vitesteki tekerlek torku bir üst vitesin altına düştüğü ilk devir veya kesişim noktası
+        // C++ motorundaki (VirtualEcuPhysicsEngine::recomputeOptimalShiftRpms)
+        // aramayla birebir aynı olmalı: aksi halde arayüzde gösterilen optimum
+        // devir ile shift-light'ın kullandığı devir birbirini tutmaz.
+        // Arama rölantinin hemen üstünden başlar ve yalnızca "önce mevcut vites
+        // lehine, sonra üst vites lehine" dönen gerçek bir kesişimi kabul eder.
+        val searchStartRpm = max(maxTorqueRpm * 0.55, idleRpm + 600.0)
+        val searchEndRpm = max(searchStartRpm, revLimiterRpm)
+        var rpm = searchStartRpm
+        var seenCurrentAdvantage = false
+        while (rpm <= searchEndRpm) {
+            val wheelTorqueCurrent = interpolateEngineTorqueNm(rpm) * iCurrent
+            val wheelTorqueNext = interpolateEngineTorqueNm(rpm * gearStepRatio) * iNext
             val diff = wheelTorqueCurrent - wheelTorqueNext
-            if (diff <= 0.0) {
-                bestRpm = testRpm
-                crossoverFound = true
-                break
+            if (diff > 0.0) {
+                seenCurrentAdvantage = true
+            } else if (seenCurrentAdvantage) {
+                return min(rpm, redlineRpm)
             }
-            if (abs(diff) < minAbsDiff) {
-                minAbsDiff = abs(diff)
-            }
-            testRpm += 25.0
+            rpm += 25.0
         }
-
-        return if (crossoverFound) {
-            min(bestRpm, redlineRpm)
-        } else {
-            // Eğer mevcut viteste tork eğrisi redline'a kadar üst vitesten yüksek kalıyorsa,
-            // optimum vites noktası Redline devridir.
-            redlineRpm
-        }
+        // Mevcut vitesteki tekerlek torku kesiciye kadar üst vitesten yüksek
+        // kalıyorsa en geç noktada (redline) vites büyütmek optimaldir.
+        return redlineRpm
     }
 
     /**

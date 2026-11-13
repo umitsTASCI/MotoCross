@@ -178,7 +178,17 @@ Every cold start is signed by **USTlabs**. The native splash (Android 12+ `windo
 4. **Downshift & Rev-Match Blip:** Instant jump to higher lower-gear RPM with Stage 1/2 Shift-Light activation.
 5. **Clutch-In Free Drop:** Smooth damped decay to `idle_rpm` when the clutch is pulled in motion.
 6. **2-Stage Shift-Light & 8 Hz Full Color Inversion:** Full screen color inversion on KTM/Ducati TFTs, converging dual-side LEDs on Yamaha R1, and M-Sport flashers on BMW S1000RR.
-7. **12 Hz Over-Rev Limiter Bounce:** Simulated fuel/ignition cut jitter ($\pm 150\text{ RPM}$) and 12 Hz red strobe at `rev_limiter_rpm`.
+7. **12 Hz Over-Rev Limiter Bounce:** Simulated fuel/ignition cut jitter ($\pm 150\text{ RPM}$, 11 Hz needle shiver applied *after* the spring filter so it is not damped away) and a 12 Hz red strobe at `rev_limiter_rpm`.
+
+### 5. Ride Mathematics (`RideSessionState`, `PerformanceCalculator`, `AccelerationModel`)
+Every number the app shows is recomputed from the garage profile instead of being hard-coded:
+
+* **Trapezoidal distance integration:** trip A/B, session and odometer integrate $d = \tfrac{1}{2}(v_{k-1}+v_k)\Delta t$. The old rectangle rule under-read distance while accelerating and over-read while braking; the quarter-mile distance uses the same rule.
+* **Launch back-compensation:** a launch is only detectable at ~1.8 km/h, so the first $v/a$ seconds and $v^2/2a$ metres are added back (bounded to 0.35 s / 3 m), keeping 0–60 / 0–100 / 0–200 honest.
+* **One optimal-shift algorithm everywhere:** the C++ `VirtualEcuPhysicsEngine` and Kotlin `BikeMechanicalProfile` search the real wheel-torque crossover $T(\text{RPM})\cdot i_n = T(\text{RPM}\cdot i_{n+1}/i_n)\cdot i_{n+1}$ from just above idle, so the shift-light, the gear table and the UI all quote the same RPM.
+* **DYNO panel (`PerformanceCalculator`):** power-to-weight, peak wheel torque and the gear it occurs in, mean piston speed at redline, full-tank range, per-gear theoretical speed and optimal shift RPM.
+* **Acceleration prediction (`AccelerationModel`):** a deterministic 2 ms longitudinal simulation with the torque curve, gear ratios, final drive, loaded tire radius, mass, $C_dA$, rolling resistance, tire traction limit, clutch slip at launch and the transmission's real shift time. It reports 0–60 / 0–100 / 0–200, quarter-mile time and trap speed, and the power-limited top speed (labelled `aero` or `vites`), which is compared live against the best measured 0–100 in the ride computer.
+* **Config sanitisation:** NaN, zero and out-of-range garage fields are clamped and the torque curve is sorted once on load, so a bad user edit can no longer silently break the whole physics chain.
 
 ---
 

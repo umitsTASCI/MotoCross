@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,8 +68,11 @@ import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.data.ClusterPreferences
 import com.oemcluster.pro.domain.BikeMechanicalProfile
+import com.oemcluster.pro.domain.AccelerationModel
 import com.oemcluster.pro.domain.EngineFiringConfig
 import com.oemcluster.pro.domain.FinalDriveType
+import com.oemcluster.pro.domain.GearPerformance
+import com.oemcluster.pro.domain.PerformanceCalculator
 import com.oemcluster.pro.domain.TransmissionType
 import com.oemcluster.pro.domain.RpmScalingMode
 import com.oemcluster.pro.domain.ShiftLightState
@@ -121,31 +125,59 @@ fun ControlCenterScreen(
         prefs.selectedGaugeIndex.coerceIn(0, OemGaugeCatalog.allModels.lastIndex)
     ]
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(CcColors.bg)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF070B12), CcColors.bg, Color(0xFF04060A))
+                )
+            )
     ) {
-        ControlCenterHeader(
-            prefs = prefs,
-            activeBike = activeBike,
-            currentSpec = currentSpec,
-            language = language,
-            tab = tab,
-            onTab = {
-                tab = it
-                onTabChange(it)
-            },
-            onClose = onClose
-        )
+        val wide = maxWidth >= 900.dp
+        val selectTab: (Int) -> Unit = {
+            tab = it
+            onTabChange(it)
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
+            ControlCenterHeader(
+                activeBike = activeBike,
+                currentSpec = currentSpec,
+                language = language,
+                telemetry = liveTelemetry,
+                useMph = prefs.useMph,
+                compact = !wide,
+                onClose = onClose
+            )
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) {
-            when (tab) {
+            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                if (wide) {
+                    ControlCenterNavRail(
+                        tab = tab,
+                        language = language,
+                        onTab = selectTab
+                    )
+                }
+                Column(modifier = Modifier.fillMaxSize().weight(1f)) {
+                    if (!wide) {
+                        ControlCenterTabStrip(
+                            tab = tab,
+                            language = language,
+                            onTab = selectTab
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(
+                                start = if (wide) 18.dp else 12.dp,
+                                end = if (wide) 18.dp else 12.dp,
+                                top = 12.dp,
+                                bottom = 10.dp
+                            )
+                    ) {
+                        when (tab) {
                 0 -> GarageTab(
                     activeBike = activeBike,
                     garageBikes = garageBikes,
@@ -199,6 +231,9 @@ fun ControlCenterScreen(
                     session = session,
                     language = language
                 )
+                        }
+                    }
+                }
             }
         }
     }
@@ -206,141 +241,340 @@ fun ControlCenterScreen(
 
 @Composable
 private fun ControlCenterHeader(
-    prefs: ClusterPreferences,
     activeBike: BikeMechanicalProfile,
     currentSpec: DeclarativeGaugeSpec,
     language: AppLanguage,
-    tab: Int,
-    onTab: (Int) -> Unit,
+    telemetry: UnifiedTelemetryState,
+    useMph: Boolean,
+    compact: Boolean,
     onClose: () -> Unit
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val compactHeader = maxWidth < 620.dp
-        Column(
+    val speedValue = (telemetry.trueSpeedKmh * if (useMph) 0.621371 else 1.0).roundToInt()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(CcColors.panel, lerp(CcColors.panel, CcColors.bg, 0.55f))
+                )
+            )
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(1.dp)
                 .background(
-                    Brush.verticalGradient(
-                        listOf(CcColors.panel, lerp(CcColors.bg, Color.Black, 0.35f))
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, CcColors.orange.copy(alpha = 0.7f), Color.Transparent)
                     )
                 )
-                .padding(horizontal = 14.dp, vertical = 11.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .height(40.dp)
-                        .background(
-                            Brush.verticalGradient(listOf(CcColors.orange, CcColors.orange.copy(alpha = 0.35f))),
-                            RoundedCornerShape(2.dp)
-                        )
-                )
-                Spacer(Modifier.width(10.dp))
-                UstlabsAtomMark(
-                    modifier = Modifier.size(34.dp),
-                    reveal = 1f
-                )
-                Spacer(Modifier.width(9.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "MOTOCROSS",
-                        color = CcColors.text,
-                        fontWeight = FontWeight.Black,
-                        fontSize = if (compactHeader) 16.sp else 18.sp,
-                        letterSpacing = 2.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (compactHeader) {
-                            "USTLABS  ·  ${OemGaugeCatalog.allModels.size} OEM CLUSTERS"
-                        } else {
-                            "USTLABS  ·  CONTROL CENTER  ·  ${OemGaugeCatalog.allModels.size} OEM CLUSTERS  ·  VIRTUAL ECU"
-                        },
-                        color = CcColors.muted,
-                        fontSize = 9.5.sp,
-                        letterSpacing = 0.8.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (!compactHeader) {
-                    Spacer(Modifier.width(8.dp))
-                    ActiveBikeBadge(activeBike, language)
-                    Spacer(Modifier.width(10.dp))
-                } else {
-                    Spacer(Modifier.width(8.dp))
-                }
-                Surface(
-                    color = Color(0xFF2A0E12),
-                    shape = RoundedCornerShape(9.dp),
-                    border = BorderStroke(1.dp, CcColors.red.copy(alpha = 0.55f)),
-                    modifier = Modifier.clickable { onClose() }
-                ) {
-                    Text(
-                        text = "✕  " + LocalizationManager.getString(StringKey.ACTION_RETURN_CLUSTER, language),
-                        color = Color(0xFFFF8A80),
-                        fontSize = if (compactHeader) 11.sp else 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = if (compactHeader) 11.dp else 14.dp, vertical = 10.dp)
-                    )
-                }
-            }
-            if (compactHeader) {
-                Spacer(Modifier.height(7.dp))
-                ActiveBikeBadge(activeBike, language, Modifier.fillMaxWidth())
-            }
-
-        Spacer(Modifier.height(11.dp))
-
+        )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LazyRow(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                val tabs = listOf(
-                    "🏍  " + LocalizationManager.getString(StringKey.MENU_MY_GARAGE, language)
-                        .substringBefore(" ("),
-                    "🎨  " + LocalizationManager.getString(StringKey.MENU_DASHBOARD_GALLERY, language)
-                        .substringBefore(" (") + " · ${OemGaugeCatalog.allModels.size}",
-                    "⚙  " + LocalizationManager.getString(StringKey.MENU_SETTINGS, language),
-                    "🏁  " + LocalizationManager.getString(StringKey.MENU_TRIP_TELEMETRY, language)
-                        .substringBefore(" &"),
-                    "🎛  " + LocalizationManager.getString(StringKey.MENU_SIMULATOR, language)
+            UstlabsAtomMark(modifier = Modifier.size(34.dp), reveal = 1f)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "MOTOCROSS",
+                    color = CcColors.text,
+                    fontWeight = FontWeight.Black,
+                    fontSize = if (compact) 15.sp else 17.sp,
+                    letterSpacing = 3.sp,
+                    maxLines = 1
                 )
-                itemsIndexed(tabs) { index, title ->
-                    val selected = tab == index
-                    Surface(
-                        color = if (selected) CcColors.orange else CcColors.panel2,
-                        shape = RoundedCornerShape(9.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) CcColors.orange else CcColors.border
-                        ),
-                        shadowElevation = if (selected) 4.dp else 0.dp,
-                        modifier = Modifier.clickable { onTab(index) }
-                    ) {
+                Text(
+                    text = if (compact) {
+                        "CONTROL CENTER  ·  USTLABS"
+                    } else {
+                        "CONTROL CENTER  ·  ${OemGaugeCatalog.allModels.size} OEM CLUSTERS  ·  VIRTUAL ECU"
+                    },
+                    color = CcColors.muted,
+                    fontSize = 8.5.sp,
+                    letterSpacing = 1.1.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!compact) {
+                CcHeaderReadout("SPEED", "$speedValue", if (useMph) "MPH" else "KM/H", CcColors.text)
+                CcHeaderDivider()
+                CcHeaderReadout("GEAR", telemetry.gearDisplayString, "", CcColors.cyan)
+                CcHeaderDivider()
+                CcHeaderReadout(
+                    "RPM",
+                    "${telemetry.actualEngineRpm.roundToInt()}",
+                    "",
+                    shiftTone(telemetry.shiftLightState)
+                )
+                CcHeaderDivider()
+                CcHeaderReadout(
+                    "SHIFT",
+                    telemetry.shiftLightState.shortLabel(),
+                    "",
+                    shiftTone(telemetry.shiftLightState)
+                )
+                Spacer(Modifier.width(14.dp))
+            }
+            Surface(
+                color = Color.Transparent,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, CcColors.red.copy(alpha = 0.45f)),
+                modifier = Modifier.clickable { onClose() }
+            ) {
+                Text(
+                    text = "✕  " + LocalizationManager.getString(StringKey.ACTION_RETURN_CLUSTER, language),
+                    color = Color(0xFFFF8A80),
+                    fontSize = if (compact) 10.5.sp else 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = if (compact) 10.dp else 13.dp, vertical = 9.dp)
+                )
+            }
+        }
+        if (compact) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ActiveBikeBadge(activeBike, language, Modifier.weight(1f, fill = false))
+                Spacer(Modifier.weight(1f))
+                CcHeaderReadout("SPD", "$speedValue", if (useMph) "MPH" else "KM/H", CcColors.text)
+                Spacer(Modifier.width(12.dp))
+                CcHeaderReadout("GEAR", telemetry.gearDisplayString, "", CcColors.cyan)
+                Spacer(Modifier.width(12.dp))
+                CcHeaderReadout(
+                    "RPM",
+                    "${telemetry.actualEngineRpm.roundToInt()}",
+                    "",
+                    shiftTone(telemetry.shiftLightState)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CcHeaderReadout(
+    label: String,
+    value: String,
+    unit: String,
+    accent: Color
+) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(
+            text = label,
+            color = CcColors.muted.copy(alpha = 0.8f),
+            fontSize = 7.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.4.sp,
+            maxLines = 1
+        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                color = accent,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+                lineHeight = 17.sp,
+                maxLines = 1
+            )
+            if (unit.isNotBlank()) {
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    text = unit,
+                    color = CcColors.muted,
+                    fontSize = 7.sp,
+                    modifier = Modifier.padding(bottom = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CcHeaderDivider() {
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .width(1.dp)
+            .height(26.dp)
+            .background(CcColors.border)
+    )
+}
+
+private data class CcNavEntry(
+    val index: String,
+    val label: String,
+    val detail: String
+)
+
+private fun ccNavEntries(language: AppLanguage): List<CcNavEntry> = listOf(
+    CcNavEntry(
+        "01",
+        LocalizationManager.getString(StringKey.MENU_MY_GARAGE, language).substringBefore(" ("),
+        "GARAGE"
+    ),
+    CcNavEntry(
+        "02",
+        LocalizationManager.getString(StringKey.MENU_DASHBOARD_GALLERY, language).substringBefore(" ("),
+        "${OemGaugeCatalog.allModels.size} CLUSTERS"
+    ),
+    CcNavEntry(
+        "03",
+        LocalizationManager.getString(StringKey.MENU_SETTINGS, language),
+        "PREFERENCES"
+    ),
+    CcNavEntry(
+        "04",
+        LocalizationManager.getString(StringKey.MENU_TRIP_TELEMETRY, language).substringBefore(" &"),
+        "TELEMETRY"
+    ),
+    CcNavEntry(
+        "05",
+        LocalizationManager.getString(StringKey.MENU_SIMULATOR, language),
+        "BENCH"
+    )
+)
+
+@Composable
+private fun ControlCenterNavRail(
+    tab: Int,
+    language: AppLanguage,
+    onTab: (Int) -> Unit
+) {
+    Row(modifier = Modifier.fillMaxHeight()) {
+        Column(
+            modifier = Modifier
+                .width(198.dp)
+                .fillMaxHeight()
+                .background(CcColors.bg.copy(alpha = 0.5f))
+                .padding(start = 10.dp, end = 10.dp, top = 16.dp, bottom = 14.dp)
+        ) {
+            Text(
+                text = "NAVIGATION",
+                color = CcColors.muted.copy(alpha = 0.55f),
+                fontSize = 7.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 2.sp,
+                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+            )
+            ccNavEntries(language).forEachIndexed { index, entry ->
+                val selected = tab == index
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 3.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (selected) CcColors.panel2 else Color.Transparent)
+                        .clickable { onTab(index) }
+                        .padding(vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(22.dp)
+                            .background(
+                                if (selected) CcColors.orange else Color.Transparent,
+                                RoundedCornerShape(1.dp)
+                            )
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = entry.index,
+                        color = if (selected) CcColors.orange else CcColors.muted.copy(alpha = 0.55f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Column {
                         Text(
-                            text = title,
-                            color = if (selected) Color.Black else CcColors.muted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = entry.label,
+                            color = if (selected) CcColors.text else CcColors.muted,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = entry.detail,
+                            color = CcColors.muted.copy(alpha = 0.5f),
+                            fontSize = 7.sp,
+                            letterSpacing = 0.9.sp,
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(CcColors.border.copy(alpha = 0.7f))
+        )
     }
+}
+
+@Composable
+private fun ControlCenterTabStrip(
+    tab: Int,
+    language: AppLanguage,
+    onTab: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(CcColors.panel.copy(alpha = 0.35f))
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ccNavEntries(language).forEachIndexed { index, entry ->
+            val selected = tab == index
+            Column(
+                modifier = Modifier
+                    .clickable { onTab(index) }
+                    .padding(horizontal = 11.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = entry.index,
+                        color = if (selected) CcColors.orange else CcColors.muted.copy(alpha = 0.55f),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = entry.label,
+                        color = if (selected) CcColors.text else CcColors.muted,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(
+                            if (selected) CcColors.orange else Color.Transparent,
+                            RoundedCornerShape(1.dp)
+                        )
+                )
+            }
+        }
     }
 }
 
@@ -1434,6 +1668,15 @@ private fun SettingsTab(
             }
         }
 
+        if (listOf(
+            "dil language idioma langue sprache lingua turkce english espanol italiano francais deutsch portugais russo chinese",
+            "birim units mph kmh sicaklik temperature fahrenheit celsius saat clock 12 24 yakit fuel mpg l100 l100km kml",
+            "ekran display tema theme gunduz gece day night oled rpm yatis teker wheelie parlaklik status rail serit yon portrait landscape orientation"
+        ).any { matchesQuery(query, it) }
+        ) {
+            item { CcSectionLabel("01", "GÖRÜNÜM VE DİL", "THEME · UNITS · LANGUAGE") }
+        }
+
         settingsItem(visible = matchesQuery(query, "dil language idioma langue sprache lingua turkce english espanol italiano francais deutsch portugais russo chinese japones korean korece")) {
             CcPanel(
                 title = "🌍  DİL / LANGUAGE",
@@ -1588,6 +1831,17 @@ private fun SettingsTab(
                     )
                 }
             }
+        }
+
+        if (listOf(
+            "shift light gear vites stage stage1 stage2 evre optimal ecu beep bip ses kask interkom reaksiyon otomatik manual",
+            "hiz speed kalibrasyon calibration ece r39 oem 299 japan",
+            "yakit fuel tank seviye level menzil range gps gnss deadband durma hata accuracy filter filtre",
+            "sifirla zero yatis kalibrasyon calibration imu",
+            "gnss uydu satellite sensor imu kalibrasyon sifirla"
+        ).any { matchesQuery(query, it) }
+        ) {
+            item { CcSectionLabel("02", "SÜRÜŞ VE PERFORMANS", "SHIFT · CALIBRATION · SENSORS") }
         }
 
         settingsItem(visible = matchesQuery(query, "shift light gear vites stage stage1 stage2 evre optimal ecu beep bip ses kask interkom reaksiyon otomatik manual")) {
@@ -1757,6 +2011,15 @@ private fun SettingsTab(
 
         settingsItem(visible = matchesQuery(query, "gnss uydu satellite sensor imu kalibrasyon sifirla zero fix constellation")) {
             GnssStatusPanel(telemetry)
+        }
+
+        if (listOf(
+            "uygulama app ustlabs ust labs launch acilis acilis animasyon boot oyna replay",
+            "garaj garage fabrika factory sifirla reset sil",
+            "odometer odo sayac kilometre km sifirla reset kalici total trip drag rekor peak yaz set"
+        ).any { matchesQuery(query, it) }
+        ) {
+            item { CcSectionLabel("03", "UYGULAMA VE BAKIM", "APP · GARAGE · DATA") }
         }
 
         settingsItem(visible = matchesQuery(query, "uygulama app ustlabs ust labs launch acilis acilis animasyon boot oyna replay")) {
@@ -2277,35 +2540,158 @@ private fun RideDataTab(
         }
 
         item {
+            val perf = remember(activeBike) { PerformanceCalculator.snapshot(activeBike) }
+            val prediction = remember(activeBike) { AccelerationModel.predict(activeBike) }
+            val bestMeasured = session.best0to100Sec
             CcPanel(
-                title = "📐  AKTİF MOTORUN MEKANİK ÖZETİ",
-                subtitle = "Tüm hesaplamaların tek kaynağı: garaj profili"
+                title = "DYNO  ·  ŞANZIMAN MATEMATİĞİ",
+                subtitle = "${activeBike.brand} ${activeBike.modelName}  ·  ${perf.gearCount} vites  ·  ${activeBike.finalDriveType.displayName}"
             ) {
-                val speedTable = activeBike.theoreticalSpeedTableKmh()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CcStatTile("SON DİŞLİ", "${activeBike.frontSprocketTeeth}/${activeBike.rearSprocketTeeth}", "Z", CcColors.cyan, Modifier.weight(1f))
-                    CcStatTile("BİRİNCİL", String.format(Locale.US, "%.3f", activeBike.primaryReductionRatio), ":1", CcColors.text, Modifier.weight(1f))
-                    CcStatTile("LASTİK", activeBike.rearTire.toSpecString(), "", CcColors.muted, Modifier.weight(1f))
-                    CcStatTile("AĞIRLIK", "${activeBike.totalMassKg.roundToInt()}", "kg", CcColors.text, Modifier.weight(1f))
+                    CcStatTile(
+                        "GÜÇ/AĞIRLIK",
+                        String.format(Locale.US, "%.0f", perf.powerToWeightHpPerTon),
+                        "hp/t",
+                        CcColors.orange,
+                        Modifier.weight(1f)
+                    )
+                    CcStatTile(
+                        "TEKER TORKU",
+                        String.format(Locale.US, "%.0f", perf.peakWheelTorqueNm),
+                        "Nm · ${perf.peakWheelTorqueGear}. vites",
+                        CcColors.gold,
+                        Modifier.weight(1f)
+                    )
+                    CcStatTile(
+                        "PİSTON HIZI",
+                        String.format(Locale.US, "%.1f", perf.meanPistonSpeedAtRedlineMs),
+                        "m/s",
+                        CcColors.cyan,
+                        Modifier.weight(1f)
+                    )
+                    CcStatTile(
+                        "MENZİL",
+                        String.format(Locale.US, "%.0f", perf.fullTankRangeKm),
+                        "km",
+                        CcColors.green,
+                        Modifier.weight(1f)
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CcStatTile(
+                        "0-100 TAHMİN",
+                        formatSeconds(prediction.zeroTo100Sec),
+                        "s",
+                        CcColors.orange,
+                        Modifier.weight(1f)
+                    )
+                    CcStatTile(
+                        "ÇEYREK MİL",
+                        formatSeconds(prediction.quarterMileSec),
+                        if (prediction.quarterMileSpeedKmh > 0.0) {
+                            "s · ${prediction.quarterMileSpeedKmh.roundToInt()} km/h"
+                        } else {
+                            "s"
+                        },
+                        CcColors.cyan,
+                        Modifier.weight(1f)
+                    )
+                    CcStatTile(
+                        "SON HIZ TAHMİN",
+                        String.format(Locale.US, "%.0f", prediction.topSpeedKmh),
+                        if (prediction.dragLimited) "km/h · aero" else "km/h · vites",
+                        CcColors.gold,
+                        Modifier.weight(1f)
+                    )
+                    CcStatTile(
+                        "ÖLÇÜLEN 0-100",
+                        formatSeconds(bestMeasured),
+                        if (bestMeasured > 0.0 && prediction.zeroTo100Sec > 0.0) {
+                            "s · %+.1f".format(
+                                Locale.US,
+                                bestMeasured - prediction.zeroTo100Sec
+                            )
+                        } else {
+                            "s · kayıt yok"
+                        },
+                        CcColors.green,
+                        Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "VİTES",
+                        color = CcColors.muted,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        modifier = Modifier.width(26.dp)
+                    )
+                    Text(
+                        "TEORİK HIZ  ·  REDLINE",
+                        color = CcColors.muted,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        if (useMph) "MPH" else "KM/H",
+                        color = CcColors.muted,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.width(40.dp),
+                        textAlign = TextAlign.End
+                    )
+                    Text(
+                        "OPT. RPM",
+                        color = CcColors.muted,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.width(56.dp),
+                        textAlign = TextAlign.End
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                perf.gears.forEach { gear ->
+                    CcGearBarRow(
+                        gear = gear,
+                        maxSpeedKmh = perf.topSpeedKmh,
+                        useMph = useMph
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "Redline'da teorik hız:  " + speedTable.mapIndexed { i, v ->
-                        "${i + 1}. ${v.roundToInt()}"
-                    }.joinToString("   ") + " km/h",
-                    color = CcColors.muted,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
+                    text = "Optimum devir, mevcut vitesin tekerlek torkunun üst vitese " +
+                        "eşitlendiği noktadır (T·i[n] = T·i[n+1]); shift-light bu devri kullanır. " +
+                        "Teorik hız, yüklü lastik yarıçapı ve redline üzerinden hesaplanır.",
+                    color = CcColors.muted.copy(alpha = 0.75f),
+                    fontSize = 9.sp,
+                    lineHeight = 13.sp
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Optimum vites devirleri:  " + activeBike.computeAllOptimalShiftRpms()
-                        .map { it.roundToInt() }
-                        .joinToString(" / ") + " RPM",
-                    color = CcColors.cyan,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
-                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "SON DİŞLİ  ${activeBike.frontSprocketTeeth}/${activeBike.rearSprocketTeeth}",
+                        color = CcColors.cyan,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        "BİRİNCİL  ${String.format(Locale.US, "%.3f", perf.primaryReductionRatio)}:1",
+                        color = CcColors.cyan,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        "LASTİK  ${activeBike.rearTire.toSpecString()}",
+                        color = CcColors.muted,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Son revizyon: $revision  ·  Motor profili: ${activeBike.profileId}",
@@ -2549,47 +2935,117 @@ private fun CcStatGrid(
 // =====================================================================
 
 @Composable
+private fun CcSectionLabel(index: String, title: String, detail: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 2.dp, start = 2.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = index,
+            color = CcColors.orange,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+        Spacer(Modifier.width(9.dp))
+        Text(
+            text = title,
+            color = CcColors.text,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.8.sp,
+            maxLines = 1
+        )
+        Spacer(Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(CcColors.border)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = detail,
+            color = CcColors.muted.copy(alpha = 0.6f),
+            fontSize = 8.sp,
+            letterSpacing = 1.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 fun CcPanel(
     title: String,
     subtitle: String? = null,
     content: @Composable () -> Unit
 ) {
+    val cleanTitle = title.dropWhile { !it.isLetterOrDigit() }.ifBlank { title }
     Surface(
         color = CcColors.panel,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, CcColors.border),
-        shadowElevation = 6.dp,
+        shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            // Sol vurgu çubuğu — her bölümde marka imzası
+        Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .height(2.dp)
                     .background(
-                        Brush.verticalGradient(
-                            listOf(CcColors.orange, CcColors.orange.copy(alpha = 0.15f))
-                        ),
-                        RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+                        Brush.horizontalGradient(
+                            listOf(
+                                CcColors.orange.copy(alpha = 0.85f),
+                                CcColors.orange.copy(alpha = 0.12f),
+                                Color.Transparent
+                            )
+                        )
                     )
             )
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 13.dp, end = 14.dp, top = 13.dp, bottom = 14.dp)
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)
             ) {
-                Text(
-                    text = title,
-                    color = CcColors.text,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.4.sp
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(text = subtitle, color = CcColors.muted, fontSize = 10.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .background(CcColors.orange, RoundedCornerShape(1.dp))
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        text = cleanTitle,
+                        color = CcColors.text,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.2.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = subtitle,
+                            color = CcColors.muted.copy(alpha = 0.75f),
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 360.dp)
+                        )
+                    }
                 }
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(CcColors.border.copy(alpha = 0.55f))
+                )
                 Spacer(Modifier.height(11.dp))
                 content()
             }
@@ -2795,6 +3251,74 @@ fun CcStatTile(
     }
 }
 
+/** Saniye değerini tabloda okunur biçimde verir; ölçülemeyen değer "—" olur. */
+private fun formatSeconds(value: Double): String =
+    if (value > 0.0) String.format(Locale.US, "%.1f", value) else "—"
+
+@Composable
+private fun CcGearBarRow(
+    gear: GearPerformance,
+    maxSpeedKmh: Double,
+    useMph: Boolean
+) {
+    val factor = if (useMph) 0.621371 else 1.0
+    val fraction = (gear.topSpeedKmh / maxSpeedKmh.coerceAtLeast(1.0))
+        .toFloat()
+        .coerceIn(0.02f, 1f)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.5.dp)
+    ) {
+        Text(
+            text = "${gear.gear}",
+            color = CcColors.cyan,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.width(26.dp)
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(12.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(CcColors.panel3)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                CcColors.orange.copy(alpha = 0.85f),
+                                CcColors.gold.copy(alpha = 0.90f)
+                            )
+                        )
+                    )
+            )
+        }
+        Text(
+            text = String.format(Locale.US, "%.0f", gear.topSpeedKmh * factor),
+            color = CcColors.text,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(40.dp)
+        )
+        Text(
+            text = String.format(Locale.US, "%.0f", gear.optimalShiftRpm),
+            color = CcColors.muted,
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(56.dp)
+        )
+    }
+}
+
 @Composable
 fun CcTextField(
     value: String,
@@ -2892,6 +3416,13 @@ private fun ShiftLightState.shortLabel(): String = when (this) {
     ShiftLightState.STAGE_1_APPROACHING -> "STAGE 1"
     ShiftLightState.STAGE_2_SHIFT_NOW -> "SHIFT"
     ShiftLightState.OVER_REV_LIMITER -> "LIMITER"
+}
+
+private fun shiftTone(state: ShiftLightState): Color = when (state) {
+    ShiftLightState.NORMAL -> CcColors.green
+    ShiftLightState.STAGE_1_APPROACHING -> CcColors.gold
+    ShiftLightState.STAGE_2_SHIFT_NOW -> CcColors.orange
+    ShiftLightState.OVER_REV_LIMITER -> CcColors.red
 }
 
 private fun formatDuration(seconds: Double): String {

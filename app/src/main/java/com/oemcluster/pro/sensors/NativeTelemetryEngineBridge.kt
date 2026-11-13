@@ -30,8 +30,9 @@ object NativeTelemetryEngineBridge {
     private val _telemetryState = MutableStateFlow(UnifiedTelemetryState())
     val telemetryState: StateFlow<UnifiedTelemetryState> = _telemetryState.asStateFlow()
 
-    // Sıfır GC (Zero-Allocation) için önceden ayrılmış 47-elemanlı JNI okuma tamponu
-    private val nativeReadBuffer = DoubleArray(47)
+    // Sıfır GC (Zero-Allocation) için önceden ayrılmış 46-elemanlı JNI okuma tamponu.
+    // Boyut, C++ tarafındaki TELEMETRY_PACK_SIZE ile aynı olmalı.
+    private val nativeReadBuffer = DoubleArray(46)
 
     // Harici C++ JNI Fonksiyon Bildirimleri
     external fun nativeResetEngine()

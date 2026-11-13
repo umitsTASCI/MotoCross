@@ -84,10 +84,18 @@ class RideSessionState {
     private var avgDistanceKm: Double = 0.0
     private var avgTimeSec: Double = 0.0
 
+    /**
+     * Bir önceki karenin hızı [m/s]. Mesafe yamuk (trapez) kuralıyla entegre
+     * edilir: v*dt dikdörtgen kuralı, hızlanırken mesafeyi sistematik olarak
+     * eksik, yavaşlarken fazla yazar.
+     */
+    private var lastSpeedMs: Double = 0.0
+
     private var armedFromStop: Boolean = true
     private var launchRunning: Boolean = false
     private var launchElapsed: Double = 0.0
     private var launchDistanceM: Double = 0.0
+    private var lastLaunchSpeedMs: Double = 0.0
     private var launchT60: Double = -1.0
     private var launchT100: Double = -1.0
     private var launchT200: Double = -1.0
@@ -114,13 +122,23 @@ class RideSessionState {
         avgSpeedKmh = 0.0
         avgDistanceKm = 0.0
         avgTimeSec = 0.0
+        lastSpeedMs = 0.0
     }
 
     /** 120 Hz telemetri karesiyle sayaçları ilerletir. */
     fun update(dtSec: Double, t: UnifiedTelemetryState) {
         val dt = dtSec.coerceIn(0.0, 0.1)
-        val moved = t.trueSpeedMs > 0.6
-        val dKm = if (moved) t.trueSpeedMs * dt / 1000.0 else 0.0
+        val speedMs = t.trueSpeedMs.coerceAtLeast(0.0)
+        val moved = speedMs > 0.6
+
+        // Yamuk kuralı: (v_önce + v_şimdi) / 2 * dt. Duran araçta iki hız da
+        // sıfıra yakın olduğu için GPS/IMU gürültüsü mesafeye dönüşmez.
+        val dKm = if (speedMs + lastSpeedMs > 0.2) {
+            0.5 * (speedMs + lastSpeedMs) * dt / 1000.0
+        } else {
+            0.0
+        }
+        lastSpeedMs = speedMs
 
         tripAKm += dKm
         tripBKm += dKm
@@ -157,17 +175,38 @@ class RideSessionState {
             } else if (armedFromStop && speed >= 1.8) {
                 launchRunning = true
                 armedFromStop = false
-                launchElapsed = 0.0
-                launchDistanceM = 0.0
+
+                // Ölçüm, GPS gürültüsü yüzünden ancak ~1.8 km/h'de başlatılabiliyor.
+                // Geriye dönük telafi: sabit ivme varsayımıyla 0'dan bu hıza kadar
+                // geçen süre (v/a) ve alınan yol (v²/2a) eklenir; aksi halde her
+                // 0-60/0-100 ölçümü ilk 0.05-0.20 saniyeyi kaybederdi.
+                val v0Ms = speed / 3.6
+                val accel = t.longitudinalAccelMs2
+                val leadTimeSec = if (accel > 0.4) (v0Ms / accel).coerceIn(0.0, 0.35) else 0.0
+                val leadDistanceM = if (accel > 0.4) {
+                    (v0Ms * v0Ms / (2.0 * accel)).coerceIn(0.0, 3.0)
+                } else {
+                    0.0
+                }
+
+                launchElapsed = leadTimeSec
+                launchDistanceM = leadDistanceM
+                lastLaunchSpeedMs = v0Ms
                 launchT60 = -1.0
                 launchT100 = -1.0
                 launchT200 = -1.0
                 launchT400 = -1.0
                 dragActive = true
+                dragElapsedSec = leadTimeSec
+                dragDistanceM = leadDistanceM
             }
         } else {
             launchElapsed += dt
-            launchDistanceM += t.trueSpeedMs * dt
+            // Çeyrek mil mesafesi de yamuk kuralıyla ilerler: dikdörtgen kural
+            // (v_şimdi * dt) hızlanırken mesafeyi eksik yazar, yani çeyrek mil
+            // süresini olduğundan geç gösterir.
+            launchDistanceM += 0.5 * (lastLaunchSpeedMs + t.trueSpeedMs.coerceAtLeast(0.0)) * dt
+            lastLaunchSpeedMs = t.trueSpeedMs.coerceAtLeast(0.0)
             dragElapsedSec = launchElapsed
             dragDistanceM = launchDistanceM
 
@@ -275,6 +314,7 @@ class RideSessionState {
         avgSpeedKmh = 0.0
         avgDistanceKm = 0.0
         avgTimeSec = 0.0
+        lastSpeedMs = 0.0
         best0to60Sec = 0.0
         best0to100Sec = 0.0
         best0to200Sec = 0.0

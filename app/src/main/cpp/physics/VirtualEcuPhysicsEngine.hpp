@@ -153,6 +153,10 @@ private:
     double currentDisplayedRpm_{1450.0};
     double currentRpmVelocity_{0.0};
     double filteredRpmDerivative_{0.0};
+    // Kesici titremesi (rev-limiter bounce): yay filtresinden SONRA eklenir,
+    // çünkü 42 rad/s doğal frekanslı ibre 12-14 Hz'lik bir hedef salınımı
+    // büyük ölçüde söndürür ve kesici "ölü" görünür.
+    double revLimiterBounceAmpRpm_{0.0};
 
     // Vites geçiş algılayıcı (Katman 2 Jerk Durum Makinesi)
     bool upshiftDipDetected_{false};
