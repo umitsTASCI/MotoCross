@@ -10,6 +10,7 @@ import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.location.LocationRequest
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -24,10 +25,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
 
 /**
  * Android Donanım Sensör Toplayıcısı (400 Hz IMU + GNSS Doppler + 48 kHz Mikrofon + Işık Sensörü)
@@ -57,25 +54,21 @@ class AndroidHardwareSensorManager(
     private var lastAmbientLux: Float = 1800f
     private var audioCaptureJob: Job? = null
 
-    // GNSS kalite ve Çok-Katmanlı Hız Filtresi
-    @Volatile var stationaryDeadbandKmh: Double = 1.6
-    @Volatile var maxAllowedGpsErrorMeters: Float = 35.0f
-    private var lastValidLocation: Location? = null
-    private var warmupFixCount = 0
-    private var lastGnssSpeedMs = -1.0
-    private var lastGnssTimestampNanos = 0L
-    private var lastGnssBearingDeg = 0.0
+    // GNSS konum tabanlı hız işlemcisi (IMU ivmeölçer hıza asla entegre edilmez)
+    private val speedProcessor = GpsSpeedometerProcessor()
+    val stationaryDeadbandKmh: Double
+        get() = speedProcessor.stationaryDeadbandKmh
+    val maxAllowedGpsErrorMeters: Float
+        get() = speedProcessor.maxAllowedGpsErrorMeters
+
     private var lastGnssHorizontalAccuracyM = 99.0
-    private var gnssOutlierCount = 0
     private var visibleSatellites = 0
     private var usedSatellites = 0
     private var gnssStatusCallback: GnssStatus.Callback? = null
-    private var lastGpsFixElapsedMs = 0L
-    private var lastLocationProvider: String? = null
+    private var gnssStarted = false
 
     fun updateGpsFilterConfig(stationaryDeadbandKmh: Double, maxAccuracyMeters: Float) {
-        this.stationaryDeadbandKmh = stationaryDeadbandKmh.coerceIn(0.5, 8.0)
-        this.maxAllowedGpsErrorMeters = maxAccuracyMeters.coerceIn(8.0f, 60.0f)
+        speedProcessor.updateConfig(stationaryDeadbandKmh, maxAccuracyMeters)
     }
 
     // 400 Hz IMU akışında ivmeölçer ana saat; jiroskop yalnızca son değeri günceller.
@@ -103,64 +96,79 @@ class AndroidHardwareSensorManager(
     @SuppressLint("MissingPermission")
     fun startGnssUpdates() {
         try {
-            warmupFixCount = 0
-            lastValidLocation = null
-            lastGnssSpeedMs = -1.0
-            lastGnssTimestampNanos = 0L
-            gnssOutlierCount = 0
-            lastGpsFixElapsedMs = 0L
-            lastLocationProvider = null
-
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                // 20 Hz'e kadar donanım GPS + Doppler hızı (desteklemeyen çipler 1-10 Hz'e düşer)
-                locationManager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER,
-                    50L,
-                    0f,
-                    this,
-                    Looper.getMainLooper()
-                )
+            // Isınma sayaçları yalnızca ilk başlatmada sıfırlanır. onResume'da
+            // tekrar çağrıldığında çalışan bir akışı baştan başlatmayız.
+            if (!gnssStarted) {
+                speedProcessor.reset()
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+
+            val gpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            val fusedEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 locationManager.isProviderEnabled(LocationManager.FUSED_PROVIDER)
-            ) {
-                locationManager.requestLocationUpdates(
-                    LocationManager.FUSED_PROVIDER,
-                    100L,
-                    0f,
-                    this,
-                    Looper.getMainLooper()
-                )
+            if (!gpsEnabled && !fusedEnabled) {
+                // Sistem konum servisi kapalı: kayıt yapma, onResume'da yeniden dene.
+                gnssStarted = false
+                return
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gnssStatusCallback == null) {
-                val callback = object : GnssStatus.Callback() {
-                    override fun onSatelliteStatusChanged(status: GnssStatus) {
-                        var visible = 0
-                        var used = 0
-                        for (i in 0 until status.satelliteCount) {
-                            if (status.usedInFix(i)) {
-                                used++
-                                visible++
-                            } else if (status.getCn0DbHz(i) > 18f) {
-                                visible++
-                            }
-                        }
-                        visibleSatellites = visible
-                        usedSatellites = used
-                        NativeTelemetryEngineBridge.nativeUpdateGnssStatus(
-                            usedSatellites,
-                            lastGnssHorizontalAccuracyM
-                        )
-                    }
+            if (!gnssStarted) {
+                // Her sağlayıcı ayrı denenir: biri ROM tarafından reddedilirse
+                // diğerinin akışı ve idempotent başlatma durumu bozulmaz.
+                var anyRegistered = false
+                if (gpsEnabled && registerProviderUpdates(LocationManager.GPS_PROVIDER, 100L)) {
+                    anyRegistered = true
                 }
-                gnssStatusCallback = callback
-                locationManager.registerGnssStatusCallback(callback, Handler(Looper.getMainLooper()))
+                if (fusedEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    registerProviderUpdates(LocationManager.FUSED_PROVIDER, 200L)
+                ) {
+                    anyRegistered = true
+                }
+                gnssStarted = anyRegistered
+            }
+
+            // Uydu sayısı yalnızca gösterge amaçlıdır; bazı ROM'larda yalnızca
+            // "yaklaşık konum" izniyle bu kayıt SecurityException atar. Bu yüzden
+            // konum akışını asla etkilemeyecek şekilde ayrı ele alınır.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gnssStatusCallback == null) {
+                try {
+                    val callback = object : GnssStatus.Callback() {
+                        override fun onSatelliteStatusChanged(status: GnssStatus) {
+                            var visible = 0
+                            var used = 0
+                            for (i in 0 until status.satelliteCount) {
+                                if (status.usedInFix(i)) {
+                                    used++
+                                    visible++
+                                } else if (status.getCn0DbHz(i) > 18f) {
+                                    visible++
+                                }
+                            }
+                            visibleSatellites = visible
+                            usedSatellites = used
+                            NativeTelemetryEngineBridge.nativeUpdateGnssStatus(
+                                usedSatellites,
+                                lastGnssHorizontalAccuracyM
+                            )
+                        }
+                    }
+                    locationManager.registerGnssStatusCallback(
+                        callback,
+                        Handler(Looper.getMainLooper())
+                    )
+                    gnssStatusCallback = callback
+                } catch (_: SecurityException) {
+                    // Yalnızca yaklaşık konum izni var: uydu sayısı gösterilemez,
+                    // Doppler hızı GPS_PROVIDER/FUSED üzerinden akmaya devam eder.
+                    gnssStatusCallback = null
+                } catch (_: Throwable) {
+                    gnssStatusCallback = null
+                }
             }
         } catch (_: SecurityException) {
+            gnssStarted = false
             // İzin verilmediyse sessizce geç
         } catch (_: Throwable) {
-            // Bazı üretici ROM'larında GnssStatus veya FUSED sağlayıcısı patlayabilir; GPS akışı devam eder.
+            // Bazı üretici ROM'larında FUSED sağlayıcısı patlayabilir; GPS akışı devam eder.
         }
     }
 
@@ -250,6 +258,7 @@ class AndroidHardwareSensorManager(
         } catch (_: Throwable) {
         }
         gnssStatusCallback = null
+        gnssStarted = false
         stopAcousticMicrophone()
     }
 
@@ -295,128 +304,88 @@ class AndroidHardwareSensorManager(
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private fun registerProviderUpdates(provider: String, intervalMs: Long): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val request = LocationRequest.Builder(intervalMs)
+                    .setMinUpdateIntervalMillis(0L)
+                    .setMaxUpdateDelayMillis(0L)
+                    .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
+                    .build()
+                locationManager.requestLocationUpdates(
+                    provider,
+                    request,
+                    context.mainExecutor,
+                    this
+                )
+            } else {
+                locationManager.requestLocationUpdates(
+                    provider,
+                    intervalMs,
+                    0f,
+                    this,
+                    Looper.getMainLooper()
+                )
+            }
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     /**
-     * Çok-Katmanlı Gerçek GPS Hız Filtresi + OOSM Gecikme Telafisi:
-     *  1. Yaş Kapısı: 3 sn'den eski veya zamanı geri giden paketler yoksayılır.
-     *  2. Yatay Doğruluk Kapısı: [maxAllowedGpsErrorMeters] üzeri zayıf fix reddedilir.
-     *  3. İlk Isınma Çapası + Haversine Yedeği: İlk pakette sıçrama önlenir; Doppler yoksa distanceTo/dt kullanılır.
-     *  4. Outlier ve Duruş Hata Çemberi: Fiziksel dışı sıçramalar ve park halindeki GPS drift'i sıfırlanır.
-     *  5. Duruş Ölü Bölgesi ([stationaryDeadbandKmh]): Düşük hız salınımları 0.0 km/h olarak sabitlenir.
+     * Saf GPS Speedometer konumu işleyici (IMU ivmeölçerden tamamen bağımsız):
+     * - Doğrudan donanım GNSS Doppler hızını (location.speed) birincil kaynak alır.
+     * - Doppler yoksa aynı sağlayıcı içinde dt >= 0.35 s için Haversine/dt yedeği kullanır.
+     * - İç mekân / park drift'ini süzüp temiz hız ve yön vektörünü C++ motora iletir.
      */
     override fun onLocationChanged(location: Location) {
         val nowNs = SystemClock.elapsedRealtimeNanos()
-        val nowMs = SystemClock.elapsedRealtime()
-        val provider = location.provider ?: ""
-
-        // GPS_PROVIDER taze iken FUSED_PROVIDER paketlerini karıştırma; aksi halde
-        // iki farklı konum kaynağı aynı prevLoc çapasına girip sahte Haversine sıçraması üretir.
-        if (provider == LocationManager.GPS_PROVIDER) {
-            lastGpsFixElapsedMs = nowMs
-        } else if (lastGpsFixElapsedMs > 0L && (nowMs - lastGpsFixElapsedMs) < 2500L) {
-            return
-        }
-
-        val locNanos = if (location.elapsedRealtimeNanos > 0L) location.elapsedRealtimeNanos else nowNs
-        val fixAgeSec = ((nowNs - locNanos) / 1_000_000_000.0).coerceIn(0.0, 10.0)
-        if (fixAgeSec > 3.0 || locNanos <= lastGnssTimestampNanos) return
-
-        val horizontalAccuracyM = if (location.hasAccuracy()) {
-            location.accuracy.toDouble()
+        val rawLocNs = location.elapsedRealtimeNanos
+        // Bazı OEM ROM'lar elapsedRealtimeNanos'a farklı saat tabanı koyabilir;
+        // 60 s üzeri farkta yerel SystemClock tabanına dönerek sahte yaş reddini önleriz.
+        val locNanos = if (rawLocNs > 0L && abs(nowNs - rawLocNs) < 60_000_000_000L) {
+            rawLocNs
         } else {
-            99.0
+            nowNs
         }
-        lastGnssHorizontalAccuracyM = horizontalAccuracyM
-        if (horizontalAccuracyM > maxAllowedGpsErrorMeters.toDouble()) {
-            NativeTelemetryEngineBridge.nativeUpdateGnssStatus(
-                usedSatellites,
-                horizontalAccuracyM
+
+        val horizAcc = if (location.hasAccuracy()) location.accuracy.toDouble() else 99.0
+        lastGnssHorizontalAccuracyM = horizAcc
+
+        val hasSpeedAcc = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasSpeedAccuracy()
+        val speedAcc = if (hasSpeedAcc) location.speedAccuracyMetersPerSecond.toDouble() else 0.0
+
+        val sample = LocationFixSample(
+            latitudeDeg = location.latitude,
+            longitudeDeg = location.longitude,
+            accuracyM = horizAcc,
+            hasSpeed = location.hasSpeed(),
+            speedMs = if (location.hasSpeed()) location.speed.toDouble() else 0.0,
+            hasSpeedAccuracy = hasSpeedAcc,
+            speedAccuracyMs = speedAcc,
+            hasBearing = location.hasBearing(),
+            bearingDeg = if (location.hasBearing()) location.bearing.toDouble() else 0.0,
+            elapsedNanos = locNanos,
+            provider = location.provider ?: ""
+        )
+
+        val snapshot = speedProcessor.onLocationFix(sample, nowElapsedNanos = nowNs)
+        if (snapshot.accepted) {
+            NativeTelemetryEngineBridge.nativeIngestGnssDoppler(
+                timestampNanos = locNanos,
+                vNorthMs = snapshot.vNorthMs,
+                vEastMs = snapshot.vEastMs,
+                vDownMs = 0.0,
+                speedAccuracyMs = snapshot.speedAccuracyMs,
+                gnssLagSec = snapshot.fixAgeSec.coerceIn(0.0, 1.5)
             )
-            return
         }
-
-        // Sağlayıcı değiştiyse (ör. GPS ↔ Fused geçişi) konum çapasını temizle.
-        val providerSwitched = lastLocationProvider != null && lastLocationProvider != provider
-        val prevLoc = if (providerSwitched) null else lastValidLocation
-        lastLocationProvider = provider
-        lastValidLocation = location
-        warmupFixCount = if (providerSwitched) 1 else warmupFixCount + 1
-
-        if (prevLoc == null || warmupFixCount < 2) {
-            // İlk pakette yalnızca konum çapası kur; sahte başlangıç sıçramasını engelle.
-            lastGnssTimestampNanos = locNanos
-            NativeTelemetryEngineBridge.nativeUpdateGnssStatus(usedSatellites, horizontalAccuracyM)
-            return
-        }
-
-        val prevNanos = if (prevLoc.elapsedRealtimeNanos > 0L) prevLoc.elapsedRealtimeNanos else locNanos
-        val dtSec = ((locNanos - prevNanos) / 1_000_000_000.0).coerceIn(0.02, 5.0)
-        val distanceMeters = prevLoc.distanceTo(location).toDouble()
-        val haversineSpeedMs = distanceMeters / dtSec
-
-        var speedMs = if (location.hasSpeed()) {
-            location.speed.toDouble()
-        } else {
-            haversineSpeedMs
-        }
-        if (!speedMs.isFinite() || speedMs < 0.0 || speedMs > 105.0) return
-
-        val speedAccMs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            location.hasSpeedAccuracy()
-        ) {
-            location.speedAccuracyMetersPerSecond.toDouble().coerceIn(0.05, 20.0)
-        } else if (location.hasSpeed()) {
-            0.35
-        } else {
-            0.65
-        }
-
-        // Outlier kapısı: fiziksel olarak mümkün olmayan ani GPS sıçramalarını reddet.
-        val plausibleDelta = 1.5 + 14.0 * dtSec + 3.0 * speedAccMs
-        if (lastGnssSpeedMs >= 0.0 && abs(speedMs - lastGnssSpeedMs) > plausibleDelta) {
-            gnssOutlierCount++
-            if (gnssOutlierCount < 4) return
-        } else {
-            gnssOutlierCount = 0
-        }
-
-        // Duruş hata çemberi: park halindeyken konum hata çemberi içinde gezinmeyi sıfırla.
-        val minRealMovementMeters = max(1.6, horizontalAccuracyM * 0.32)
-        if (distanceMeters < minRealMovementMeters && speedMs < 2.0) {
-            speedMs = 0.0
-        }
-        if (distanceMeters < 1.2 && speedMs < 3.5 && haversineSpeedMs < 0.7) {
-            speedMs = 0.0
-        }
-
-        // Duruş ölü bandı (kullanıcı ayarına göre varsayılan 1.6 km/h).
-        val deadbandMs = stationaryDeadbandKmh / 3.6
-        if (speedMs < deadbandMs) {
-            speedMs = 0.0
-        }
-
-        val bearingValid = location.hasBearing() && speedMs > 0.6
-        if (bearingValid) {
-            lastGnssBearingDeg = location.bearing.toDouble()
-        }
-        val bearingRad = Math.toRadians(lastGnssBearingDeg)
-        val vNorthMs = speedMs * cos(bearingRad)
-        val vEastMs = speedMs * sin(bearingRad)
-
-        NativeTelemetryEngineBridge.nativeIngestGnssDoppler(
-            timestampNanos = locNanos,
-            vNorthMs = vNorthMs,
-            vEastMs = vEastMs,
-            vDownMs = 0.0,
-            speedAccuracyMs = speedAccMs,
-            gnssLagSec = fixAgeSec.coerceIn(0.0, 1.5)
-        )
-        NativeTelemetryEngineBridge.nativeUpdateGnssStatus(
-            usedSatellites,
-            horizontalAccuracyM
-        )
-
-        lastGnssSpeedMs = speedMs
-        lastGnssTimestampNanos = locNanos
+        NativeTelemetryEngineBridge.nativeUpdateGnssStatus(usedSatellites, horizAcc)
     }
 
     @Deprecated("Deprecated in Java")

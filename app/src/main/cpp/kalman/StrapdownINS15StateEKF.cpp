@@ -39,11 +39,14 @@ void StrapdownINS15StateEKF::reset() noexcept {
     ringCount_ = 0;
 
     gnssSpeedMs_ = 0.0;
+    hasGnssFix_ = false;
     gnssSpeedAccuracyMs_ = 0.0;
+    gnssAgeSec_ = 0.0;
     lastPredictTimestampNanos_ = 0;
     lastGnssArrivalNanos_ = 0;
     lastGnssMeasurementNanos_ = 0;
     stationaryTimerSec_ = 0.0;
+    gnssStillTimerSec_ = 0.0;
     stationary_ = true;
     lastAcceptedGnssMs_ = 0.0;
     filteredGnssAccelMs2_ = 0.0;
@@ -51,16 +54,16 @@ void StrapdownINS15StateEKF::reset() noexcept {
 }
 
 double StrapdownINS15StateEKF::getGnssAgeSec() const noexcept {
-    if (lastGnssArrivalNanos_ <= 0 || lastPredictTimestampNanos_ <= 0) return 1.0e9;
-    const double age = static_cast<double>(lastPredictTimestampNanos_ - lastGnssArrivalNanos_) * 1e-9;
-    return std::max(0.0, age);
+    if (!hasGnssFix_) return 1.0e9;
+    return std::max(0.0, gnssAgeSec_);
 }
 
 double StrapdownINS15StateEKF::getSpeedSourceBlend() const noexcept {
+    if (!hasGnssFix_) return 0.0;
     const double age = getGnssAgeSec();
-    if (age <= 0.30) return 1.0;
-    if (age >= 2.00) return 0.0;
-    return 1.0 - ((age - 0.30) / 1.70);
+    if (age <= 2.5) return 1.0;
+    if (age >= 4.5) return 0.0;
+    return 1.0 - ((age - 2.5) / 2.0);
 }
 
 double StrapdownINS15StateEKF::getTrueSpeedMs() const noexcept {
@@ -68,31 +71,46 @@ double StrapdownINS15StateEKF::getTrueSpeedMs() const noexcept {
 }
 
 double StrapdownINS15StateEKF::computeRawTrueSpeedMs() const noexcept {
-    const double ekfSpeed = std::clamp(state_[3], 0.0, SPEED_HARD_LIMIT_MS);
-
-    if (lastGnssArrivalNanos_ <= 0) {
-        return stationary_ ? 0.0 : ekfSpeed;
+    if (!hasGnssFix_) {
+        return 0.0;
     }
-
     const double age = getGnssAgeSec();
-    if (age <= 0.30) {
-        // Taze Doppler: EKF ile hafifçe harmanla. Saf GNSS'i olduğu gibi
-        // ibreye vermek 10 Hz'de merdiven basamağı ve kalan gürültüyü ekrana
-        // yansıtır; bu harmanlama duyarlılığı korurken zıplamayı gizler.
-        const double blended = 0.62 * gnssSpeedMs_ + 0.38 * ekfSpeed;
-        return std::clamp(blended, 0.0, SPEED_HARD_LIMIT_MS);
+    if (age <= 2.5) {
+        return std::clamp(gnssSpeedMs_, 0.0, SPEED_HARD_LIMIT_MS);
     }
-    if (age < 2.00) {
-        const double blend = (age - 0.30) / 1.70;
-        return std::clamp((1.0 - blend) * gnssSpeedMs_ + blend * ekfSpeed,
-                          0.0, SPEED_HARD_LIMIT_MS);
+    const double fade = std::clamp(1.0 - ((age - 2.5) / 2.0), 0.0, 1.0);
+    return std::clamp(gnssSpeedMs_ * fade, 0.0, SPEED_HARD_LIMIT_MS);
+}
+
+void StrapdownINS15StateEKF::stepSpeedAndFreshness120Hz(double dtSec) noexcept {
+    const double safeDt = std::clamp(dtSec, 0.0, 0.25);
+    if (!hasGnssFix_) {
+        gnssSpeedMs_ = 0.0;
+        state_[3] = 0.0;
+        outputSpeedMs_ = 0.0;
+        filteredGnssAccelMs2_ = 0.0;
+        stationary_ = true;
+        return;
     }
 
-    // GNSS uzun süredir yok: ivme entegrasyonunun sürüklenmesini fiziksel olarak
-    // makul bir üst sınırla kısıtla. Bu, tünel/orman gibi yerlerde hızın gökyüzüne
-    // fırlamasını engeller.
-    const double plausible = lastAcceptedGnssMs_ + 5.0 * std::min(age, 4.0);
-    return std::clamp(std::min(ekfSpeed, plausible), 0.0, SPEED_HARD_LIMIT_MS);
+    gnssAgeSec_ += safeDt;
+    const double effectiveTarget = computeRawTrueSpeedMs();
+    if (gnssAgeSec_ > 4.5) {
+        filteredGnssAccelMs2_ = 0.0;
+    }
+
+    const double tau = (effectiveTarget <= 0.05 || effectiveTarget < outputSpeedMs_) ? 0.10 : 0.13;
+    const double alpha = (safeDt > 0.0) ? (1.0 - std::exp(-safeDt / tau)) : 0.0;
+    outputSpeedMs_ += (effectiveTarget - outputSpeedMs_) * alpha;
+
+    if (effectiveTarget == 0.0 && outputSpeedMs_ < 0.20) {
+        outputSpeedMs_ = 0.0;
+        filteredGnssAccelMs2_ = 0.0;
+    }
+
+    state_[3] = outputSpeedMs_;
+    state_[0] += outputSpeedMs_ * safeDt;
+    stationary_ = (outputSpeedMs_ < 0.22 && effectiveTarget < 0.22);
 }
 
 void StrapdownINS15StateEKF::zeroLeanAndPitchNow() noexcept {
@@ -103,7 +121,8 @@ void StrapdownINS15StateEKF::zeroLeanAndPitchNow() noexcept {
 void StrapdownINS15StateEKF::propagateSingleStep(
     double dt,
     const math::Vec3d& accelBike,
-    const math::Vec3d& gyroBike
+    const math::Vec3d& gyroBike,
+    bool speedIntegrationAllowed
 ) noexcept {
     // 400 Hz'lik IMU akışında zaman damgası boşlukları (ör. GC/thread pause) hızın
     // tek adımda fırlamasına yol açmasın. 20 ms'den büyük boşluklar alt adımlara
@@ -118,73 +137,55 @@ void StrapdownINS15StateEKF::propagateSingleStep(
     const double totalAccelNorm = accelBike.norm();
     const double gyroNorm = gyroBike.norm();
     const double accelDeviation = std::abs(totalAccelNorm - GRAVITY_MPS2);
-    const double fusedSpeed = std::clamp(state_[3], 0.0, SPEED_HARD_LIMIT_MS);
+    const double locationSpeed = std::clamp(outputSpeedMs_, 0.0, SPEED_HARD_LIMIT_MS);
 
-    // Duruyor muyuz? GNSS taze ise ona güven; değilse IMU titreşimine bak.
-    const bool gnssFresh = getGnssAgeSec() < 1.0;
+    // Duruş yargısı (yalnızca eğim/bias hizalaması için): hız IMU'dan asla entegre edilmez.
     const bool imuQuiet = (gyroNorm < 0.045) && (accelDeviation < 0.22);
-    const bool slowEnough = gnssFresh ? (gnssSpeedMs_ < 0.75) : (fusedSpeed < 0.30);
-    const bool isStationary = slowEnough && imuQuiet;
+    const bool imuStationary = (locationSpeed < 0.35) && imuQuiet;
 
-    if (isStationary) {
+    if (imuStationary) {
         stationaryTimerSec_ += safeDt;
-    } else if (fusedSpeed > 0.9 || gyroNorm > 0.08 || accelDeviation > 0.35) {
+    } else if (locationSpeed > 0.6 || gyroNorm > 0.08 || accelDeviation > 0.35) {
         stationaryTimerSec_ = 0.0;
     }
-    // 450 ms boyunca kesintisiz sakinlik varsa gerçekten duruyoruz.
-    stationary_ = (stationaryTimerSec_ > 0.45 && fusedSpeed < 1.0);
 
     // -------------------------------------------------------------------------
     // Yokuş eğimi (phi_pitch): jiroskop entegrasyonu (burun-yukarı pozitif => -wy)
     // İvmeölçerden mutlak eğim düzeltmesi YALNIZCA hareketsizken yapılır.
     // -------------------------------------------------------------------------
     double pitchRad = state_[7] - wy * safeDt;
-    if (isStationary) {
+    if (imuStationary) {
         const double accelPitch = std::asin(std::clamp(accelBike.x / GRAVITY_MPS2, -0.7, 0.7));
         pitchRad = 0.985 * pitchRad + 0.015 * accelPitch;
     }
     state_[7] = std::clamp(pitchRad, -1.20, 1.20);
 
     // -------------------------------------------------------------------------
-    // Bölüm 2.2: Yokuş eğimi (phi_pitch) ve sensör sapması (b_ax) arındırılmış
-    // gerçek ileri ivme. Supersport kalkış/sert fren ±11.5 m/s² (~1.17g) desteklenir.
+    // İvme çıktısı (G-metre / ECU): duruşta sıfırlanır, hareket halinde hizalanmış
+    // IMU veya GNSS dv/dt ivmesi kullanılır. Hız durumu IMU entegrasyonuna kapalıdır.
     // -------------------------------------------------------------------------
     const double rawUnbiasedAx = accelBike.x - GRAVITY_MPS2 * std::sin(state_[7]) - state_[9];
-    double axTrue = std::clamp(rawUnbiasedAx, -11.5, 11.5);
+    const double axTrue = stationary_
+        ? 0.0
+        : (speedIntegrationAllowed
+               ? std::clamp(rawUnbiasedAx, -11.5, 11.5)
+               : filteredGnssAccelMs2_);
     const double ayTrue = std::clamp(accelBike.y - state_[10], -12.0, 12.0);
 
-    if (isStationary) {
+    if (imuStationary) {
         stationaryResidualAxMs2_ = 0.90 * stationaryResidualAxMs2_ + 0.10 * std::clamp(rawUnbiasedAx, -2.0, 2.0);
     } else {
         stationaryResidualAxMs2_ = 0.0;
     }
 
-    if (stationary_) {
-        axTrue = 0.0;
-    }
-
-    // İvme türevi (Jerk) - vites geçişi ve ani fren tespiti için
     const double rawJerkX = (axTrue - prevTrueAxMs2_) / safeDt;
-    filteredJerkXMs3_ = 0.82 * filteredJerkXMs3_ + 0.18 * std::clamp(rawJerkX, -80.0, 80.0);
+    filteredJerkXMs3_ = stationary_ ? 0.0 : (0.82 * filteredJerkXMs3_ + 0.18 * std::clamp(rawJerkX, -80.0, 80.0));
     prevTrueAxMs2_ = axTrue;
     lastTrueAxMs2_ = axTrue;
     lastTrueAyMs2_ = ayTrue;
 
-    // -------------------------------------------------------------------------
-    // Bölüm 2.2: Anlık gerçek hız entegrasyonu.
-    // -------------------------------------------------------------------------
-    double vTrue = fusedSpeed + axTrue * safeDt;
-
-    // Sıfır Hız Güncellemesi (ZUPT): dururken mikro gürültü hızı sürüklemesin.
-    if (isStationary && std::abs(axTrue) < 0.28 && gyroNorm < 0.055) {
-        vTrue = 0.0;
-        lastTrueAxMs2_ = 0.0;
-        filteredJerkXMs3_ = 0.0;
-    }
-
-    // Geri vites yok; motorsiklet hızı negatif olamaz ve fiziksel üst sınırı aşamaz.
-    state_[3] = std::clamp(vTrue, 0.0, SPEED_HARD_LIMIT_MS);
-    state_[0] += state_[3] * safeDt;
+    // Hız daima konum tabanlıdır (IMU ivmeölçer hızı sürüklemez).
+    state_[3] = computeRawTrueSpeedMs();
 
     // -------------------------------------------------------------------------
     // Bölüm 2.4: Gerçek Viraj Yatış Açısı (True Lean Angle - theta_lean)
@@ -193,47 +194,32 @@ void StrapdownINS15StateEKF::propagateSingleStep(
     const double yawRateWorld = wz * std::cos(leanPrev) + wy * std::sin(leanPrev);
     state_[8] += yawRateWorld * safeDt;
 
-    const double thetaKinematic = std::atan(-(state_[3] * yawRateWorld) / GRAVITY_MPS2);
+    const double thetaKinematic = std::atan(-(locationSpeed * yawRateWorld) / GRAVITY_MPS2);
     const double thetaGyroIntegrated = leanPrev + wx * safeDt;
     double thetaLean = 0.985 * thetaGyroIntegrated + 0.015 * thetaKinematic;
 
-    if (state_[3] < 1.5 && std::abs(wz) < 0.08) {
+    if (locationSpeed < 1.5 && std::abs(wz) < 0.08) {
         const double staticRoll = std::atan2(accelBike.y, std::max(1.0, accelBike.z));
         thetaLean = 0.98 * thetaLean + 0.02 * staticRoll;
     }
     state_[6] = std::clamp(thetaLean, -1.22, 1.22);
 
-    // Kovaryans tahmini (hız / b_ax / pitch alt bloğu): P = F P F^T + Q
-    const double qVel = 0.030 * safeDt;
+    // Duruş / bias kovaryans güncellemesi
     const double qBiasA = 1e-4 * safeDt;
     const double qPitch = 5e-4 * safeDt;
-    const double dVdPitch = -GRAVITY_MPS2 * std::cos(state_[7]) * safeDt;
-
-    P_[3] += (P_[9] * safeDt * safeDt) - (2.0 * P_v_bax_ * safeDt)
-           + (P_[7] * dVdPitch * dVdPitch) + (2.0 * P_v_pitch_ * dVdPitch) + qVel;
-    P_v_bax_ -= P_[9] * safeDt;
-    P_v_pitch_ += P_[7] * dVdPitch;
     P_[7] += qPitch;
     P_[9] += qBiasA;
-
-    // ---------------------------------------------------------------------
-    // İbre/ekran hız çıktısı: sabit zaman sabitli birinci dereceden alçak geçiş.
-    // 10 Hz Doppler'un merdiven basamaklarını ve EKF düzeltmelerinin kalan
-    // gürültüsünü yumuşatır; hız 0.12 s gecikmeyle gerçeğe yumuşak yaklaşır.
-    // ---------------------------------------------------------------------
-    const double rawSpeed = computeRawTrueSpeedMs();
-    const double alpha = 1.0 - std::exp(-safeDt / 0.12);
-    outputSpeedMs_ += (rawSpeed - outputSpeedMs_) * alpha;
 }
 
 void StrapdownINS15StateEKF::predict400Hz(
     int64_t timestampNanos,
     double dtSec,
     const math::Vec3d& accelBike,
-    const math::Vec3d& gyroBike
+    const math::Vec3d& gyroBike,
+    bool speedIntegrationAllowed
 ) noexcept {
     lastPredictTimestampNanos_ = std::max(lastPredictTimestampNanos_, timestampNanos);
-    propagateSingleStep(dtSec, accelBike, gyroBike);
+    propagateSingleStep(dtSec, accelBike, gyroBike, speedIntegrationAllowed);
 
     // OOSM Halka Tamponuna (Ring Buffer) kaydet
     EkfHistorySlot& slot = ringBuffer_[ringHead_];
@@ -254,7 +240,7 @@ void StrapdownINS15StateEKF::updateGnssDopplerOosm(
     int64_t measurementTimestampNanos,
     double vNorthMs,
     double vEastMs,
-    double vDownMs,
+    double /*vDownMs*/,
     double speedAccuracyMs,
     double gnssLagSec
 ) noexcept {
@@ -267,99 +253,57 @@ void StrapdownINS15StateEKF::updateGnssDopplerOosm(
         return;
     }
     const double vGnss = std::sqrt(vNorthMs * vNorthMs + vEastMs * vEastMs);
-    if (!std::isfinite(vGnss) || vGnss > SPEED_HARD_LIMIT_MS) {
+    if (!std::isfinite(vGnss) || vGnss < 0.0 || vGnss > 105.0) {
         return;
     }
+    const double acceptedSpeedMs = std::min(vGnss, SPEED_HARD_LIMIT_MS);
     const double acc = std::clamp(
         std::isfinite(speedAccuracyMs) ? speedAccuracyMs : 2.0,
         0.05,
         8.0
     );
 
-    lastGnssMeasurementNanos_ = measurementTimestampNanos;
-    lastGnssArrivalNanos_ = std::max(lastPredictTimestampNanos_, measurementTimestampNanos);
-    lastAcceptedGnssMs_ = vGnss;
-    gnssSpeedAccuracyMs_ = acc;
+    const int64_t previousGnssMeasurementNanos = lastGnssMeasurementNanos_;
+    const double fixDtSec =
+        (previousGnssMeasurementNanos > 0 && measurementTimestampNanos > previousGnssMeasurementNanos)
+        ? std::clamp(
+              static_cast<double>(measurementTimestampNanos - previousGnssMeasurementNanos) * 1e-9,
+              0.04,
+              2.5)
+        : 0.20;
 
-    // -------------------------------------------------------------------------
-    // 2) Hareketsizlik histerezisi: 0.8 m/s altındaki Doppler gürültüsü ekranda
-    //    1-2 km/h titreme yapmasın. 0.7 s boyunca sakin kalırsa hız tam 0'a çekilir.
-    // -------------------------------------------------------------------------
-    // İvmeölçer sapmasını uzlaştırıcı öğrenmenin tek zaman kaynağı 400 Hz IMU
-    // döngüsüdür (orası gerçek dt ile artırır); burada ek +0.10 puan eklemek
-    // sayacı iki kat hızlı şişirip 0.70 s kapısını ~0.35 s'de tetikliyordu.
-    if (vGnss > 1.60) {
+    if (hasGnssFix_ && fixDtSec >= 0.04 && fixDtSec <= 2.5) {
+        const double rawAccel = std::clamp((acceptedSpeedMs - gnssSpeedMs_) / fixDtSec, -16.0, 14.0);
+        const double accAlpha = 1.0 - std::exp(-fixDtSec / 0.25);
+        filteredGnssAccelMs2_ += accAlpha * (rawAccel - filteredGnssAccelMs2_);
+    } else if (acceptedSpeedMs < 0.1) {
+        filteredGnssAccelMs2_ = 0.0;
+    }
+
+    hasGnssFix_ = true;
+    gnssSpeedMs_ = acceptedSpeedMs;
+    lastAcceptedGnssMs_ = acceptedSpeedMs;
+    gnssSpeedAccuracyMs_ = acc;
+    gnssAgeSec_ = std::clamp(std::isfinite(gnssLagSec) ? gnssLagSec : 0.08, 0.0, 1.5);
+    lastGnssMeasurementNanos_ = measurementTimestampNanos;
+    lastGnssArrivalNanos_ = std::max<int64_t>(1, lastPredictTimestampNanos_);
+    state_[3] = acceptedSpeedMs;
+
+    if (acceptedSpeedMs < 0.1) {
+        gnssStillTimerSec_ += fixDtSec;
+        if (gnssStillTimerSec_ >= 0.5) {
+            state_[9] = std::clamp(state_[9] + stationaryResidualAxMs2_ * 0.02, -1.5, 1.5);
+        }
+        if (outputSpeedMs_ < 0.25) {
+            outputSpeedMs_ = 0.0;
+            filteredGnssAccelMs2_ = 0.0;
+            stationary_ = true;
+        }
+    } else {
+        gnssStillTimerSec_ = 0.0;
         stationaryTimerSec_ = 0.0;
         stationary_ = false;
     }
-    if (stationaryTimerSec_ > 0.70) {
-        stationary_ = true;
-        gnssSpeedMs_ = 0.0;
-        state_[3] = 0.0;
-        // Dururken ivmeölçer sapmasını yavaşça öğren (mount açısı hatasını azaltır).
-        // ZUPT axTrue'yu sıfırlasa bile korunan durağan artık ivme kullanılır.
-        state_[9] = std::clamp(state_[9] + stationaryResidualAxMs2_ * 0.02, -1.5, 1.5);
-        return;
-    }
-
-    gnssSpeedMs_ = vGnss;
-
-    if (ringCount_ == 0) {
-        state_[3] = vGnss;
-        return;
-    }
-
-    // -------------------------------------------------------------------------
-    // 3) OOSM: ölçümün gerçek zamanındaki (t - tau_lag) tahmini bul, yeniliği
-    //    (innovation) hesapla. Geçmiş durumu geri yükleyip tüm tamponu yeniden
-    //    entegre etmek yerine düzeltme güncel duruma uygulanır; böylece GNSS
-    //    paketi geldiğinde ibre/hız sıçraması oluşmaz.
-    // -------------------------------------------------------------------------
-    const int64_t effectiveTimestampNanos =
-        measurementTimestampNanos - static_cast<int64_t>(std::max(0.0, gnssLagSec) * 1e9);
-
-    size_t matchedIdx = (ringHead_ + OOSM_RING_BUFFER_SIZE - 1) % OOSM_RING_BUFFER_SIZE;
-    for (size_t i = 0; i < ringCount_; ++i) {
-        const size_t idx = (ringHead_ + OOSM_RING_BUFFER_SIZE - 1 - i) % OOSM_RING_BUFFER_SIZE;
-        matchedIdx = idx;
-        if (ringBuffer_[idx].timestampNanos <= effectiveTimestampNanos) {
-            break;
-        }
-    }
-
-    const double vPredictedAtLag = std::clamp(ringBuffer_[matchedIdx].state[3], 0.0, SPEED_HARD_LIMIT_MS);
-    const double rawInnovation = vGnss - vPredictedAtLag;
-
-    // 3-sigma + 1.5 m/s kapısı: tek bir GPS sıçraması 15-20 km/h zıplama yapamaz.
-    const double innovationLimit = std::max(1.5, 3.0 * acc + 0.75);
-    const double innovation = std::clamp(rawInnovation, -innovationLimit, innovationLimit);
-
-    // Kalman kazancı (hız kanalı) + ölçüm doğruluğuna bağlı tamamlayıcı füzyon.
-    const double S = std::max(1e-6, P_[3] + acc * acc);
-    const double K_v = std::clamp(P_[3] / S, 0.05, 0.65);
-    const double quality = std::clamp(1.0 - (acc / 3.0), 0.0, 1.0);
-    const double measurementWeight = std::clamp(0.28 + 0.52 * quality, 0.28, 0.80);
-
-    const double kalmanCorrected = state_[3] + K_v * innovation;
-    double fused = (1.0 - measurementWeight) * kalmanCorrected + measurementWeight * vGnss;
-
-    // GNSS hızı ile EKF tahmini arasındaki fark ani ise (kötü fix) daha yavaş yaklaş.
-    const double delta = std::abs(vGnss - state_[3]);
-    if (delta > 6.0 && acc > 0.6) {
-        fused = 0.85 * state_[3] + 0.15 * vGnss;
-    }
-
-    state_[3] = std::clamp(fused, 0.0, SPEED_HARD_LIMIT_MS);
-
-    // Sapma/eğim düzeltmeleri: yeniliğin küçük bir kısmı, uzun vadeli sürüklenmeyi
-    // düzeltir ama tek bir gürültülü fix'in duruş açısını bozmasına izin vermez.
-    state_[9] = std::clamp(state_[9] + 0.04 * K_v * innovation, -2.0, 2.0);
-    state_[7] = std::clamp(state_[7] + 0.015 * K_v * innovation, -1.20, 1.20);
-
-    P_[3] = std::max(1e-6, P_[3] * (1.0 - K_v * 0.65));
-    P_[9] = std::max(1e-6, P_[9] * 0.999);
-    P_v_bax_ *= 0.90;
-    P_v_pitch_ *= 0.90;
 }
 
 double StrapdownINS15StateEKF::computeDisplayedSpeedKmh(

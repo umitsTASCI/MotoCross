@@ -35,16 +35,22 @@ public:
 
     /**
      * Bölüm 2.2: Tahmin Adımı (400 Hz / her 2.5 ms'de bir)
-     * - a_x,true(t) = a_x,bike(t) - g * sin(phi_pitch(t)) - b_ax(t)
-     * - v_true(t + dt) = v_true(t) + a_x,true(t) * dt
-     * - Bölüm 2.4: Gerçek Viraj Yatış Açısı (theta_lean) füzyonu
+     * Yalnızca duruş (lean/pitch/yaw) ve ivme/jiroskop sapmalarını günceller;
+     * hız ölçümü 100% konum/GNSS tabanlıdır (IMU ivmeölçer hızı sürüklemez).
      */
     void predict400Hz(
         int64_t timestampNanos,
         double dtSec,
         const math::Vec3d& accelBike,
-        const math::Vec3d& gyroBike
+        const math::Vec3d& gyroBike,
+        bool speedIntegrationAllowed = true
     ) noexcept;
+
+    /**
+     * 120 Hz ekran/telemetri adımında saf konum hızını yumuşatır ve sinyal
+     * kesildiğinde (2.5 s üzeri tazelik kaybı) hızı sıfıra doğru söndürür.
+     */
+    void stepSpeedAndFreshness120Hz(double dtSec) noexcept;
 
     /**
      * Bölüm 2.2: Güncelleme Adımı (GNSS Geldiğinde - OOSM Ring Buffer)
@@ -99,7 +105,8 @@ private:
     void propagateSingleStep(
         double dt,
         const math::Vec3d& accelBike,
-        const math::Vec3d& gyroBike
+        const math::Vec3d& gyroBike,
+        bool speedIntegrationAllowed
     ) noexcept;
 
     /** GNSS öncelikli ham hız tahmini (yumuşatma uygulanmadan). */
@@ -121,13 +128,16 @@ private:
     size_t ringHead_{0};
     size_t ringCount_{0};
 
-    // GNSS Doppler hızı ve tazelik takibi (spike ve sürüklenme önleyici)
+    // GNSS Doppler hızı ve tazelik takibi (100% konum tabanlı hız kaynağı)
+    bool hasGnssFix_{false};
     double gnssSpeedMs_{0.0};
     double gnssSpeedAccuracyMs_{0.0};
+    double gnssAgeSec_{0.0};
     int64_t lastPredictTimestampNanos_{0};
     int64_t lastGnssArrivalNanos_{0};
     int64_t lastGnssMeasurementNanos_{0};
     double stationaryTimerSec_{0.0};
+    double gnssStillTimerSec_{0.0};
     bool stationary_{true};
     double lastAcceptedGnssMs_{0.0};
     double filteredGnssAccelMs2_{0.0};

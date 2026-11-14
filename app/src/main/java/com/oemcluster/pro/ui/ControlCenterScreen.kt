@@ -2588,7 +2588,7 @@ private fun GnssStatusPanel(telemetry: UnifiedTelemetryState) {
     }
     CcPanel(
         title = "🛰  GNSS / SENSÖR DURUMU",
-        subtitle = if (hasFix) "Doppler hızı canlı" else "Uydu bekleniyor — IMU yedeği devrede"
+        subtitle = if (hasFix) "Doppler hızı canlı" else "Uydu bekleniyor — hız 0 km/h'ye sabit"
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

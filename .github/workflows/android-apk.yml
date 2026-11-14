@@ -36,33 +36,41 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Build Debug APK (307 OEM Clusters + C++20 400Hz EKF Engine)
+      - name: Build Debug APK (312 OEM Clusters + C++20 400Hz EKF Engine)
         run: gradle assembleDebug --stacktrace --no-daemon
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.1.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.2.0.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.1.0.apk
+          path: MotoCross-v5.2.0.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.1.0
-          name: "🏍️ MotoCross v5.1.0 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.2.0
+          name: "🏍️ MotoCross v5.2.0 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.1.0 — Ready-to-Install Android APK
-            **307 Factory Motorcycle Instrument Clusters + 5 Built-in Custom Gauges • Custom Gauge Studio (12 layouts · 8 palettes · 4 typographies · 16 widgets) • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.2.0 — Ready-to-Install Android APK
+            **Location-Only GPS Speedometer (Doppler + Position Delta Fusion) • 312 Instrument Clusters • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
 
             ---
 
-            ### 🎛️ New in v5.1.0 — Custom Gauge Studio
+            ### 🛰️ New in v5.2.0 — GPS Speedometer: Speed From Location Only
+            - **Hardware GNSS Doppler** (`Location.getSpeed`) is the primary measurement; **Haversine position delta** is the fallback when the chip reports no Doppler. IMU acceleration is never integrated into the speed.
+            - **Variance fusion** blends the two sources; when they disagree beyond a physical gate, the more reliable one is used alone.
+            - **Teleport / outlier rejection** discards impossible jumps (e.g. 2 m in 20 ms = 360 km/h) and requires a consistent second fix before accepting a large change.
+            - **Standstill anchor + deadband** zeroes parked drift inside the horizontal error circle without locking out legitimate 4–6 km/h walking/creep speeds.
+            - **No fix means 0 km/h**: stale fixes (>3 s) are rejected and the displayed speed decays to zero after 2.5 s without GNSS updates.
+            - **Android 12+ permission flow fixed**: `FINE` + `COARSE` are requested together, the result is re-read from the system, and the GNSS stream restarts on `onResume`.
+
+            ### 🎛️ v5.1.0 — Custom Gauge Studio (included)
             - **CUSTOM category** in the gauge gallery: build your own cluster from 12 structural layouts, 8 palettes, 4 typographies and 16 components, with a live preview while you edit.
             - **5 showcase designs** ship with the app (NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT). The 307 OEM clusters and these 5 built-ins can never be deleted; only your own saved designs can be edited or removed.
             - **312 gauges total**, OEM layouts untouched: custom gauges use a separate composition engine, so no factory dash changed.
@@ -70,10 +78,10 @@ jobs:
             ---
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.1.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            1. Download **`MotoCross-v5.2.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
             2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
-          files: MotoCross-v5.1.0.apk
+          files: MotoCross-v5.2.0.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

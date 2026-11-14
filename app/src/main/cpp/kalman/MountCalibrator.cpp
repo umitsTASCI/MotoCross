@@ -25,11 +25,13 @@ void MountCalibrator::ingestImuSample(
     const double gyroNorm = gyroPhone.norm();
 
     // 1. Statik Yerçekimi Vektörü (v == 0 iken): Z_b = g_p / ||g_p||
-    if (currentSpeedMs < 0.35 && gyroNorm < 0.06 && std::abs(accelNorm - 9.80665) < 0.45) {
+    // Hız tahmininden BAĞIMSIZ: telefon gerçekten sakinse yerçekimi yönü her
+    // zaman ölçülebilir. EKF hızı sürüklenmiş olsa bile mount yeniden hizalanır.
+    if (gyroNorm < 0.06 && std::abs(accelNorm - 9.80665) < 0.45) {
         gravityAccumulator_ += accelPhone;
         staticSampleCount_++;
 
-        if (staticSampleCount_ >= 80) { // 400 Hz'de 200 ms hareketsiz pencere
+        if (staticSampleCount_ >= 48) { // 400 Hz'de 120 ms hareketsiz pencere
             const math::Vec3d avgG = gravityAccumulator_.normalized();
             if (!gravityAligned_) {
                 z_bike_in_phone_ = avgG;

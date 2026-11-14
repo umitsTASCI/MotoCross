@@ -101,8 +101,12 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+    ) { _ ->
+        // Sonuç haritası yalnızca bu turda istenen izinleri içerir (ör. sadece
+        // mikrofon istendiyse konum anahtarı yoktur). Bu yüzden gerçek durumu
+        // her zaman sistemden yeniden okuyoruz.
+        if (hasLocationPermission()) {
+            // Android 12+ "yaklaşık konum" seçilse bile FUSED/GPS akışını başlat.
             hardwareSensorManager.startGnssUpdates()
         }
     }
@@ -207,12 +211,23 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) hideSystemUi()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Kullanıcı izin penceresinden veya sistem konum ayarlarından döndüğünde
+        // GNSS akışını yeniden değerlendir; izin varsa akışı garantili başlat.
+        if (::hardwareSensorManager.isInitialized && hasLocationPermission()) {
+            hardwareSensorManager.startGnssUpdates()
+        }
+    }
+
     private fun requestSensorPermissionsIfNeeded() {
         val needed = mutableListOf<String>()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!hasLocationPermission()) {
+            // ZORUNLU: Android 12+ tek başına ACCESS_FINE_LOCATION isteğini bazı
+            // sürümlerde sessizce yok sayar ve izin penceresi hiç açılmaz.
+            // FINE + COARSE aynı istekte gönderilmelidir.
             needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
+            needed.add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
@@ -224,6 +239,19 @@ class MainActivity : ComponentActivity() {
         } else {
             hardwareSensorManager.startGnssUpdates()
         }
+    }
+
+    /** FINE veya COARSE konum izninden en az biri verilmiş mi? */
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (fine) return true
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun hideSystemUi() {

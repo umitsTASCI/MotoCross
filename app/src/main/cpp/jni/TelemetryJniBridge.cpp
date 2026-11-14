@@ -226,7 +226,15 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeIngestImu400Hz
         g_engine.mountCalibrator.transformGyroToBikeFrame(gyroPhone);
 
     // 2. 15-Durumlu EKF 400 Hz Tahmin Adımı
-    g_engine.ekf15.predict400Hz(timestampNanos, dtSec, accelBike, gyroBike);
+    // Hız entegrasyonu yalnızca gidon ekseni yerçekimine göre hizalandıktan
+    // sonra açılır; kalibrasyon öncesi yerçekimi bileşeni hız üretemez.
+    g_engine.ekf15.predict400Hz(
+        timestampNanos,
+        dtSec,
+        accelBike,
+        gyroBike,
+        g_engine.mountCalibrator.isGravityAligned()
+    );
 }
 
 JNIEXPORT void JNICALL
@@ -322,6 +330,9 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeStepAndReadTel
         dtSec = static_cast<double>(timestampNanos - g_engine.lastPhysicsTimestampNanos) * 1e-9;
     }
     g_engine.lastPhysicsTimestampNanos = timestampNanos;
+
+    // Hızı 120 Hz'de doğrudan konum/GNSS tabanlı olarak yumuşat ve sinyal tazeliğini takip et.
+    g_engine.ekf15.stepSpeedAndFreshness120Hz(dtSec);
 
     const double trueSpeedMs = g_engine.ekf15.getTrueSpeedMs();
     const double axTrueMs2 = g_engine.ekf15.getTrueLongitudinalAccelMs2();
