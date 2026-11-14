@@ -141,7 +141,7 @@ class ClusterAuditActivity : ComponentActivity() {
         bitmap.recycle()
     }
 
-    /** Hazır örneklerin kapsamadığı yapıların görsel denetimi (yalnızca debug). */
+    /** Hazır örneklerin kapsamadığı yapı ve efekt kombinasyonlarının görsel denetimi (yalnızca debug). */
     private fun auditExtraCustoms(): List<com.oemcluster.pro.catalog.CustomGaugeConfig> {
         val palette = com.oemcluster.pro.catalog.CustomGaugeCatalog.palettePresets
         val forms = listOf(
@@ -166,9 +166,29 @@ class ClusterAuditActivity : ComponentActivity() {
                 nightPrimaryColorHex = preset.nightPrimaryColorHex,
                 accentColorHex = preset.accentColorHex,
                 secondaryColorHex = preset.secondaryColorHex,
+                tertiaryColorHex = preset.tertiaryColorHex,
                 gaugeMaxRpm = 14000.0,
                 gaugeRedlineRpm = 12000.0,
-                widgets = com.oemcluster.pro.catalog.DEFAULT_CUSTOM_WIDGETS
+                widgets = com.oemcluster.pro.catalog.DEFAULT_CUSTOM_WIDGETS + listOf(
+                    com.oemcluster.pro.catalog.CustomGaugeWidget.PEAK_SPEED,
+                    com.oemcluster.pro.catalog.CustomGaugeWidget.PEAK_LEAN,
+                    com.oemcluster.pro.catalog.CustomGaugeWidget.SESSION
+                ),
+                backdrop = com.oemcluster.pro.catalog.CustomGaugeBackdrop.entries[index % 10],
+                bezel = com.oemcluster.pro.catalog.CustomGaugeBezel.entries[index % 8],
+                tickStyle = com.oemcluster.pro.catalog.CustomGaugeTickStyle.entries[index % 6],
+                trackStyle = com.oemcluster.pro.catalog.CustomGaugeTrackStyle.entries[index % 5],
+                needleStyle = com.oemcluster.pro.catalog.CustomGaugeNeedleStyle.entries[index % 5],
+                redlineStyle = com.oemcluster.pro.catalog.CustomGaugeRedlineStyle.entries[index % 4],
+                numberStyle = com.oemcluster.pro.catalog.CustomGaugeNumberStyle.entries[index % 4],
+                shiftLedShape = com.oemcluster.pro.catalog.CustomGaugeShiftLedShape.entries[index % 5],
+                shiftLedCount = (5 + index * 2).coerceAtMost(21),
+                shiftLedStartPercent = (45 + index * 5).coerceAtMost(85),
+                gearPod = com.oemcluster.pro.catalog.CustomGaugeGearPod.entries[index % 5],
+                dockStyle = com.oemcluster.pro.catalog.CustomGaugeDockStyle.entries[index % 5],
+                dockColumns = listOf(0, 2, 3, 4, 5, 6)[index % 6],
+                glowPercent = (index * 14) % 101,
+                fontScalePercent = 60 + (index * 15) % 91
             )
         }
     }

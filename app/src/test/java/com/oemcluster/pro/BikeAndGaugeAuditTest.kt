@@ -1,8 +1,18 @@
 package com.oemcluster.pro
 
 import com.oemcluster.pro.catalog.OemGaugeCatalog
+import com.oemcluster.pro.catalog.CustomGaugeBackdrop
+import com.oemcluster.pro.catalog.CustomGaugeBezel
 import com.oemcluster.pro.catalog.CustomGaugeCatalog
 import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.CustomGaugeDockStyle
+import com.oemcluster.pro.catalog.CustomGaugeGearPod
+import com.oemcluster.pro.catalog.CustomGaugeNeedleStyle
+import com.oemcluster.pro.catalog.CustomGaugeNumberStyle
+import com.oemcluster.pro.catalog.CustomGaugeRedlineStyle
+import com.oemcluster.pro.catalog.CustomGaugeShiftLedShape
+import com.oemcluster.pro.catalog.CustomGaugeTickStyle
+import com.oemcluster.pro.catalog.CustomGaugeTrackStyle
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.domain.IgnitionBootPhase
@@ -382,6 +392,53 @@ class BikeAndGaugeAuditTest {
             "Removed skin id falls back to the coerced stored index",
             307,
             OemGaugeCatalog.resolveSelectedIndex(catalog, "custom_deleted", 307)
+        )
+    }
+
+    @Test
+    fun auditCustomGaugeVariationSpace() {
+        assertEquals("16 hazır palet beklenir", 16, CustomGaugeCatalog.palettePresets.size)
+        assertEquals(
+            "Her palet üç aksan rengi taşımalı",
+            CustomGaugeCatalog.palettePresets.size,
+            CustomGaugeCatalog.palettePresets.map {
+                listOf(it.accentColorHex, it.secondaryColorHex, it.tertiaryColorHex)
+            }.flatten().size / 3
+        )
+
+        val widgetCount = CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size
+        assertEquals("Toplam bileşen sayısı 22 olmalı", 22, widgetCount)
+        assertEquals(
+            "Çekirdek ve veri bileşenleri çakışmamalı",
+            widgetCount,
+            (CustomGaugeConfig.CORE_WIDGETS + CustomGaugeConfig.DATA_WIDGETS).distinct().size
+        )
+
+        // Eski JSON kayıtları yeni alanlar olmadan çözüldüğünde görünüm varsayılanlarla korunur.
+        val defaults = CustomGaugeConfig(id = "defaults", name = "DEFAULTS")
+        assertEquals(CustomGaugeBackdrop.SOLID, defaults.backdrop)
+        assertEquals(CustomGaugeBezel.NONE, defaults.bezel)
+        assertEquals(CustomGaugeTickStyle.MINIMAL, defaults.tickStyle)
+        assertEquals(CustomGaugeTrackStyle.SEGMENTED, defaults.trackStyle)
+        assertEquals(CustomGaugeNeedleStyle.NONE, defaults.needleStyle)
+        assertEquals(CustomGaugeRedlineStyle.SOLID, defaults.redlineStyle)
+        assertEquals(CustomGaugeNumberStyle.SOLID, defaults.numberStyle)
+        assertEquals(CustomGaugeShiftLedShape.BAR, defaults.shiftLedShape)
+        assertEquals(13, defaults.shiftLedCount)
+        assertEquals(60, defaults.shiftLedStartPercent)
+        assertEquals(CustomGaugeGearPod.NONE, defaults.gearPod)
+        assertEquals(CustomGaugeDockStyle.FLAT, defaults.dockStyle)
+        assertEquals(0, defaults.dockColumns)
+        assertEquals(40, defaults.glowPercent)
+        assertEquals(100, defaults.fontScalePercent)
+        assertTrue(defaults.showEmblem && defaults.showClock && defaults.showHeaderMeta)
+        assertTrue(defaults.showSpeedUnit && defaults.showScaleNumbers && defaults.showPeakMarker)
+
+        val space = CustomGaugeCatalog.variationSpaceApprox
+        assertTrue("Varyasyon uzayı 10^22 mertebesinde olmalı: $space", space > 1e22)
+        assertTrue(
+            "Varyasyon etiketi üs biçiminde olmalı: ${CustomGaugeCatalog.variationSpaceLabel()}",
+            CustomGaugeCatalog.variationSpaceLabel().contains("10^")
         )
     }
 }

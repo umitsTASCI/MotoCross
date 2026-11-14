@@ -158,6 +158,55 @@ internal fun DrawScope.gTextCenter(
     drawContext.canvas.nativeCanvas.drawText(text, x, baseline, p)
 }
 
+/** [gText] ile aynı tipografiyle metnin piksel genişliğini verir. */
+internal fun DrawScope.gTextWidth(
+    text: String,
+    size: Float,
+    family: String = "sans-serif",
+    bold: Boolean = true,
+    italic: Boolean = false
+): Float {
+    if (text.isEmpty() || size <= 0.5f) return 0f
+    val p = textPaint
+    p.textSize = size
+    p.textAlign = Paint.Align.LEFT
+    p.typeface = resolveTypeface(family, bold, italic)
+    p.letterSpacing = 0f
+    return p.measureText(text)
+}
+
+/**
+ * Kontur (outline) metin — kullanıcı CUSTOM rakam stillerinde dolgu yerine
+ * yalnızca dış çizgi çizer. Çizim sonunda Paint FILL'e geri alınır; aksi hâlde
+ * aynı paylaşılan Paint ile çizilen tüm sonraki metinler kontur kalırdı.
+ */
+internal fun DrawScope.gTextStroke(
+    text: String,
+    x: Float,
+    y: Float,
+    size: Float,
+    color: Color,
+    align: Paint.Align = Paint.Align.LEFT,
+    family: String = "sans-serif",
+    bold: Boolean = true,
+    italic: Boolean = false,
+    strokeWidth: Float = 1.5f,
+    spacing: Float = 0f
+) {
+    if (text.isEmpty() || size <= 0.5f) return
+    val p = textPaint
+    p.color = color.toArgb()
+    p.textSize = size
+    p.textAlign = align
+    p.typeface = resolveTypeface(family, bold, italic)
+    p.letterSpacing = spacing
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = strokeWidth
+    p.strokeJoin = Paint.Join.ROUND
+    drawContext.canvas.nativeCanvas.drawText(text, x, y, p)
+    p.style = Paint.Style.FILL
+}
+
 /* =====================================================================================
  *  PANEL, KADRAN YÜZEYİ VE 3D İBRE PRİMİTİFLERİ
  * ===================================================================================== */

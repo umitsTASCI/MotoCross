@@ -44,9 +44,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.oemcluster.pro.catalog.CustomGaugeBackdrop
+import com.oemcluster.pro.catalog.CustomGaugeBezel
 import com.oemcluster.pro.catalog.CustomGaugeCatalog
 import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.CustomGaugeDockStyle
 import com.oemcluster.pro.catalog.CustomGaugeForm
+import com.oemcluster.pro.catalog.CustomGaugeGearPod
+import com.oemcluster.pro.catalog.CustomGaugeNeedleStyle
+import com.oemcluster.pro.catalog.CustomGaugeNumberStyle
+import com.oemcluster.pro.catalog.CustomGaugeRedlineStyle
+import com.oemcluster.pro.catalog.CustomGaugeShiftLedShape
+import com.oemcluster.pro.catalog.CustomGaugeTickStyle
+import com.oemcluster.pro.catalog.CustomGaugeTrackStyle
 import com.oemcluster.pro.catalog.CustomGaugeTypography
 import com.oemcluster.pro.catalog.CustomGaugeWidget
 import com.oemcluster.pro.catalog.DEFAULT_CUSTOM_WIDGETS
@@ -55,6 +65,8 @@ import com.oemcluster.pro.catalog.shortLabel
 import com.oemcluster.pro.catalog.toDeclarativeSpec
 import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
+import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /**
  * "KENDİ GÖSTERGENİ TASARLA" atölyesi.
@@ -111,6 +123,9 @@ internal fun CustomGaugeBuilderDialog(
     var secondary by remember(initial) {
         mutableStateOf(initial?.secondaryColorHex ?: defaultPreset.secondaryColorHex)
     }
+    var tertiary by remember(initial) {
+        mutableStateOf(initial?.tertiaryColorHex ?: defaultPreset.tertiaryColorHex)
+    }
     var maxRpm by remember(initial) {
         mutableStateOf(initial?.gaugeMaxRpm ?: 13000.0)
     }
@@ -119,6 +134,69 @@ internal fun CustomGaugeBuilderDialog(
     }
     var widgets by remember(initial) {
         mutableStateOf((initial?.widgets ?: DEFAULT_CUSTOM_WIDGETS).toSet())
+    }
+    var backdrop by remember(initial) {
+        mutableStateOf(initial?.backdrop ?: CustomGaugeBackdrop.SOLID)
+    }
+    var bezel by remember(initial) {
+        mutableStateOf(initial?.bezel ?: CustomGaugeBezel.NONE)
+    }
+    var tickStyle by remember(initial) {
+        mutableStateOf(initial?.tickStyle ?: CustomGaugeTickStyle.MINIMAL)
+    }
+    var trackStyle by remember(initial) {
+        mutableStateOf(initial?.trackStyle ?: CustomGaugeTrackStyle.SEGMENTED)
+    }
+    var needleStyle by remember(initial) {
+        mutableStateOf(initial?.needleStyle ?: CustomGaugeNeedleStyle.NONE)
+    }
+    var redlineStyle by remember(initial) {
+        mutableStateOf(initial?.redlineStyle ?: CustomGaugeRedlineStyle.SOLID)
+    }
+    var numberStyle by remember(initial) {
+        mutableStateOf(initial?.numberStyle ?: CustomGaugeNumberStyle.SOLID)
+    }
+    var shiftLedShape by remember(initial) {
+        mutableStateOf(initial?.shiftLedShape ?: CustomGaugeShiftLedShape.BAR)
+    }
+    var shiftLedCount by remember(initial) {
+        mutableStateOf(initial?.shiftLedCount ?: 13)
+    }
+    var shiftLedStart by remember(initial) {
+        mutableStateOf(initial?.shiftLedStartPercent ?: 60)
+    }
+    var gearPod by remember(initial) {
+        mutableStateOf(initial?.gearPod ?: CustomGaugeGearPod.NONE)
+    }
+    var dockStyle by remember(initial) {
+        mutableStateOf(initial?.dockStyle ?: CustomGaugeDockStyle.FLAT)
+    }
+    var dockColumns by remember(initial) {
+        mutableStateOf(initial?.dockColumns ?: 0)
+    }
+    var glowPercent by remember(initial) {
+        mutableStateOf(initial?.glowPercent ?: 40)
+    }
+    var fontScalePercent by remember(initial) {
+        mutableStateOf(initial?.fontScalePercent ?: 100)
+    }
+    var showEmblem by remember(initial) {
+        mutableStateOf(initial?.showEmblem ?: true)
+    }
+    var showClock by remember(initial) {
+        mutableStateOf(initial?.showClock ?: true)
+    }
+    var showHeaderMeta by remember(initial) {
+        mutableStateOf(initial?.showHeaderMeta ?: true)
+    }
+    var showSpeedUnit by remember(initial) {
+        mutableStateOf(initial?.showSpeedUnit ?: true)
+    }
+    var showScaleNumbers by remember(initial) {
+        mutableStateOf(initial?.showScaleNumbers ?: true)
+    }
+    var showPeakMarker by remember(initial) {
+        mutableStateOf(initial?.showPeakMarker ?: true)
     }
 
     val draft = CustomGaugeConfig(
@@ -132,11 +210,82 @@ internal fun CustomGaugeBuilderDialog(
         nightPrimaryColorHex = nightFg,
         accentColorHex = accent,
         secondaryColorHex = secondary,
+        tertiaryColorHex = tertiary,
         gaugeMaxRpm = maxRpm,
         gaugeRedlineRpm = redlineRpm,
         widgets = CustomGaugeWidget.entries.filter { it in widgets },
+        backdrop = backdrop,
+        bezel = bezel,
+        tickStyle = tickStyle,
+        trackStyle = trackStyle,
+        needleStyle = needleStyle,
+        redlineStyle = redlineStyle,
+        numberStyle = numberStyle,
+        shiftLedShape = shiftLedShape,
+        shiftLedCount = shiftLedCount,
+        shiftLedStartPercent = shiftLedStart,
+        gearPod = gearPod,
+        dockStyle = dockStyle,
+        dockColumns = dockColumns,
+        glowPercent = glowPercent,
+        fontScalePercent = fontScalePercent,
+        showEmblem = showEmblem,
+        showClock = showClock,
+        showHeaderMeta = showHeaderMeta,
+        showSpeedUnit = showSpeedUnit,
+        showScaleNumbers = showScaleNumbers,
+        showPeakMarker = showPeakMarker,
         isBuiltIn = false
     )
+
+    /**
+     * Rastgele bir tasarım üretir: tüm eksenlerden bağımsız seçim yapar, renk paletini
+     * ve ölçeği de değiştirir. Amaç, kullanıcıya sıfırdan başlamadan keşfedebileceği
+     * uç bir kombinasyon göstermek; hiçbir alan "varsayılan"a geri dönmez.
+     */
+    fun applyRandomDesign() {
+        form = CustomGaugeForm.entries.random()
+        typography = CustomGaugeTypography.entries.random()
+        backdrop = CustomGaugeBackdrop.entries.random()
+        bezel = CustomGaugeBezel.entries.random()
+        tickStyle = CustomGaugeTickStyle.entries.random()
+        trackStyle = CustomGaugeTrackStyle.entries.random()
+        needleStyle = CustomGaugeNeedleStyle.entries.random()
+        redlineStyle = CustomGaugeRedlineStyle.entries.random()
+        numberStyle = CustomGaugeNumberStyle.entries.random()
+        shiftLedShape = CustomGaugeShiftLedShape.entries.random()
+        shiftLedCount = Random.nextInt(5, 22)
+        shiftLedStart = Random.nextInt(40, 86)
+        gearPod = CustomGaugeGearPod.entries.random()
+        dockStyle = CustomGaugeDockStyle.entries.random()
+        dockColumns = listOf(0, 2, 3, 4, 5, 6).random()
+        glowPercent = Random.nextInt(0, 101)
+        fontScalePercent = Random.nextInt(12, 31) * 5
+
+        val preset = presets.random()
+        paletteName = preset.name
+        dayBg = preset.dayBgColorHex
+        dayFg = preset.dayPrimaryColorHex
+        nightBg = preset.nightBgColorHex
+        nightFg = preset.nightPrimaryColorHex
+        accent = preset.accentColorHex
+        secondary = preset.secondaryColorHex
+        tertiary = preset.tertiaryColorHex
+
+        val scale = listOf(
+            9000.0 to 7500.0,
+            11000.0 to 9500.0,
+            13000.0 to 11000.0,
+            14500.0 to 12500.0,
+            16000.0 to 13500.0
+        ).random()
+        maxRpm = scale.first
+        redlineRpm = scale.second
+
+        widgets = ((CustomGaugeConfig.CORE_WIDGETS + CustomGaugeConfig.DATA_WIDGETS)
+            .filter { Random.nextBoolean() } + CustomGaugeWidget.SPEED)
+            .toSet()
+    }
 
     val previewSpec = remember(draft) { draft.copy(id = "preview").toDeclarativeSpec(9_999) }
     val previewTelemetry = remember(previewSpec) {
@@ -177,7 +326,7 @@ internal fun CustomGaugeBuilderDialog(
                             letterSpacing = 1.2.sp
                         )
                         Text(
-                            text = "12 YAPI · 8 PALET · 16 BİLEŞEN · CANLI ÖNİZLEME",
+                            text = "12 YAPI · 16 PALET · 22 BİLEŞEN · 9 EFEKT EKSENİ",
                             color = CcColors.green.copy(alpha = 0.85f),
                             fontSize = 8.sp,
                             fontFamily = FontFamily.Monospace,
@@ -263,6 +412,7 @@ internal fun CustomGaugeBuilderDialog(
                                             nightFg = preset.nightPrimaryColorHex
                                             accent = preset.accentColorHex
                                             secondary = preset.secondaryColorHex
+                                            tertiary = preset.tertiaryColorHex
                                         }
                                         .padding(4.dp)
                                 ) {
@@ -340,6 +490,282 @@ internal fun CustomGaugeBuilderDialog(
                         )
                     }
 
+                    BuilderSection("08", "STİL PAKETİ · SÜRPRİZ") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            builderStylePackages.forEach { pkg ->
+                                val selected = backdrop == pkg.backdrop &&
+                                    bezel == pkg.bezel &&
+                                    tickStyle == pkg.tickStyle &&
+                                    trackStyle == pkg.trackStyle &&
+                                    needleStyle == pkg.needleStyle &&
+                                    redlineStyle == pkg.redlineStyle &&
+                                    numberStyle == pkg.numberStyle &&
+                                    gearPod == pkg.gearPod &&
+                                    dockStyle == pkg.dockStyle
+                                CcChip(
+                                    text = pkg.name,
+                                    selected = selected,
+                                    onClick = {
+                                        backdrop = pkg.backdrop
+                                        bezel = pkg.bezel
+                                        tickStyle = pkg.tickStyle
+                                        trackStyle = pkg.trackStyle
+                                        needleStyle = pkg.needleStyle
+                                        redlineStyle = pkg.redlineStyle
+                                        numberStyle = pkg.numberStyle
+                                        shiftLedShape = pkg.shiftLedShape
+                                        shiftLedCount = pkg.shiftLedCount
+                                        shiftLedStart = pkg.shiftLedStart
+                                        gearPod = pkg.gearPod
+                                        dockStyle = pkg.dockStyle
+                                        dockColumns = pkg.dockColumns
+                                        glowPercent = pkg.glowPercent
+                                        fontScalePercent = pkg.fontScalePercent
+                                    },
+                                    accent = CcColors.gold
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = { applyRandomDesign() },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CcColors.cyan,
+                                    contentColor = Color.Black
+                                ),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("SÜRPRİZ TASARLA", fontWeight = FontWeight.Black, fontSize = 10.sp)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "≈ ${CustomGaugeCatalog.variationSpaceLabel()} kombinasyon",
+                                color = CcColors.muted,
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    BuilderSection("09", "DOKU · ÇERÇEVE") {
+                        BuilderChoiceGroup(
+                            title = "ARKA PLAN DOKUSU",
+                            items = CustomGaugeBackdrop.entries.map { it to it.shortLabel },
+                            isSelected = { it == backdrop },
+                            onSelect = { backdrop = it },
+                            accent = CcColors.cyan,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "PANEL ÇERÇEVESİ",
+                            items = CustomGaugeBezel.entries.map { it to it.shortLabel },
+                            isSelected = { it == bezel },
+                            onSelect = { bezel = it },
+                            accent = CcColors.cyan,
+                            perRow = 4
+                        )
+                    }
+
+                    BuilderSection("10", "ÖLÇEK · BAND · İBRE") {
+                        BuilderChoiceGroup(
+                            title = "ÇENTİK STİLİ",
+                            items = CustomGaugeTickStyle.entries.map { it to it.shortLabel },
+                            isSelected = { it == tickStyle },
+                            onSelect = { tickStyle = it },
+                            accent = CcColors.orange,
+                            perRow = 6
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "DEVİR BANDI",
+                            items = CustomGaugeTrackStyle.entries.map { it to it.shortLabel },
+                            isSelected = { it == trackStyle },
+                            onSelect = { trackStyle = it },
+                            accent = CcColors.orange,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "İBRE / UÇ",
+                            items = CustomGaugeNeedleStyle.entries.map { it to it.shortLabel },
+                            isSelected = { it == needleStyle },
+                            onSelect = { needleStyle = it },
+                            accent = CcColors.orange,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "KIRMIZI BÖLGE",
+                            items = CustomGaugeRedlineStyle.entries.map { it to it.shortLabel },
+                            isSelected = { it == redlineStyle },
+                            onSelect = { redlineStyle = it },
+                            accent = CcColors.red,
+                            perRow = 4
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "RAKAM STİLİ",
+                            items = CustomGaugeNumberStyle.entries.map { it to it.shortLabel },
+                            isSelected = { it == numberStyle },
+                            onSelect = { numberStyle = it },
+                            accent = CcColors.red,
+                            perRow = 4
+                        )
+                    }
+
+                    BuilderSection("11", "TİPOGRAFİ ÖLÇEĞİ · PARLAKLIK") {
+                        CcSliderRow(
+                            title = "YAZI ÖLÇEĞİ",
+                            valueLabel = "${fontScalePercent}%",
+                            value = fontScalePercent.toFloat(),
+                            range = 60f..150f,
+                            onChange = { fontScalePercent = it.roundToInt() }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        CcSliderRow(
+                            title = "PARLAKLIK / GLOW",
+                            valueLabel = "${glowPercent}%",
+                            value = glowPercent.toFloat(),
+                            range = 0f..100f,
+                            onChange = { glowPercent = it.roundToInt() }
+                        )
+                    }
+
+                    BuilderSection("12", "SHIFT LED") {
+                        BuilderChoiceGroup(
+                            title = "LED GEOMETRİSİ",
+                            items = CustomGaugeShiftLedShape.entries.map { it to it.shortLabel },
+                            isSelected = { it == shiftLedShape },
+                            onSelect = { shiftLedShape = it },
+                            accent = CcColors.green,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        CcSliderRow(
+                            title = "LED SAYISI",
+                            valueLabel = "$shiftLedCount",
+                            value = shiftLedCount.toFloat(),
+                            range = 5f..21f,
+                            onChange = { shiftLedCount = it.roundToInt().coerceIn(5, 21) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        CcSliderRow(
+                            title = "İLK LED EŞİĞİ",
+                            valueLabel = "${shiftLedStart}%",
+                            value = shiftLedStart.toFloat(),
+                            range = 40f..85f,
+                            onChange = { shiftLedStart = it.roundToInt().coerceIn(40, 85) }
+                        )
+                    }
+
+                    BuilderSection("13", "VİTES PODU · ALT PANEL") {
+                        BuilderChoiceGroup(
+                            title = "VİTES ROZETİ",
+                            items = CustomGaugeGearPod.entries.map { it to it.shortLabel },
+                            isSelected = { it == gearPod },
+                            onSelect = { gearPod = it },
+                            accent = CcColors.cyan,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "VERİ KARTI STİLİ",
+                            items = CustomGaugeDockStyle.entries.map { it to it.shortLabel },
+                            isSelected = { it == dockStyle },
+                            onSelect = { dockStyle = it },
+                            accent = CcColors.cyan,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "KART KOLONU",
+                            items = listOf(0, 2, 3, 4, 5, 6).map {
+                                it to if (it == 0) "OTO" else it.toString()
+                            },
+                            isSelected = { it == dockColumns },
+                            onSelect = { dockColumns = it },
+                            accent = CcColors.cyan,
+                            perRow = 6
+                        )
+                    }
+
+                    BuilderSection("14", "GÖRÜNÜM ANAHTARLARI") {
+                        val viewLabels = listOf(
+                            "AMBLEM",
+                            "SAAT",
+                            "BAŞLIK METNİ",
+                            "HIZ BİRİMİ",
+                            "ÖLÇEK RAKAMLARI",
+                            "PEAK İŞARETİ"
+                        )
+                        ChipRows(
+                            items = viewLabels.mapIndexed { index, labelText -> index to labelText },
+                            isSelected = { index ->
+                                when (index) {
+                                    0 -> showEmblem
+                                    1 -> showClock
+                                    2 -> showHeaderMeta
+                                    3 -> showSpeedUnit
+                                    4 -> showScaleNumbers
+                                    else -> showPeakMarker
+                                }
+                            },
+                            onSelect = { index ->
+                                when (index) {
+                                    0 -> showEmblem = !showEmblem
+                                    1 -> showClock = !showClock
+                                    2 -> showHeaderMeta = !showHeaderMeta
+                                    3 -> showSpeedUnit = !showSpeedUnit
+                                    4 -> showScaleNumbers = !showScaleNumbers
+                                    else -> showPeakMarker = !showPeakMarker
+                                }
+                            },
+                            accent = CcColors.gold,
+                            perRow = 3
+                        )
+                    }
+
+                    BuilderSection("15", "RENK LABORATUVARI") {
+                        Text(
+                            text = "Her paletin 3 aksan rengi vardır. Kanalları ayrı ayrı karıştır veya hex kodu doğrudan yaz.",
+                            color = CcColors.muted.copy(alpha = 0.8f),
+                            fontSize = 9.sp,
+                            lineHeight = 13.sp
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderColorRow(
+                            label = "AKSAN",
+                            value = accent,
+                            swatches = presets.map { it.accentColorHex },
+                            onChange = { accent = it }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderColorRow(
+                            label = "İKİNCİL",
+                            value = secondary,
+                            swatches = presets.map { it.secondaryColorHex },
+                            onChange = { secondary = it }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderColorRow(
+                            label = "ÜÇÜNCÜ",
+                            value = tertiary,
+                            swatches = presets.map { it.tertiaryColorHex },
+                            onChange = { tertiary = it }
+                        )
+                    }
+
                     Text(
                         text = "Hazır gelen 5 CUSTOM örnek ve 307 OEM kadran silinemez. Yalnızca kendi kaydettiğin tasarımlar galeriden silinebilir.",
                         color = CcColors.muted.copy(alpha = 0.75f),
@@ -401,13 +827,13 @@ internal fun CustomGaugeBuilderDialog(
                             letterSpacing = 1.4.sp
                         )
                         Text(
-                            text = "${form.shortLabel}  ·  ${typography.shortLabel}  ·  ${(maxRpm / 1000).toInt()}K / ${(redlineRpm / 1000).toInt()}K",
+                            text = "${form.shortLabel}  ·  ${typography.shortLabel}  ·  ${backdrop.shortLabel}  ·  ${bezel.shortLabel}",
                             color = CcColors.text,
                             fontSize = 9.sp,
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
-                            text = "${widgets.size} bileşen seçili",
+                            text = "${(maxRpm / 1000).toInt()}K / ${(redlineRpm / 1000).toInt()}K  ·  ${widgets.size} bileşen seçili",
                             color = CcColors.muted,
                             fontSize = 9.sp,
                             fontFamily = FontFamily.Monospace
@@ -533,3 +959,187 @@ private fun <T> ChipRows(
 
 private fun Set<CustomGaugeWidget>.toggle(widget: CustomGaugeWidget): Set<CustomGaugeWidget> =
     if (contains(widget)) this - widget else this + widget
+
+/**
+ * Başlıklı seçenek grubu: küçük etiket + kaydırılabilir chip satırları.
+ * Atölyedeki tüm çoklu seçim eksenleri bu tek bileşeni kullanır.
+ */
+@Composable
+private fun <T> BuilderChoiceGroup(
+    title: String,
+    items: List<Pair<T, String>>,
+    isSelected: (T) -> Boolean,
+    onSelect: (T) -> Unit,
+    accent: Color,
+    perRow: Int = 5
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            color = CcColors.muted.copy(alpha = 0.9f),
+            fontSize = 9.sp,
+            fontFamily = FontFamily.Monospace,
+            letterSpacing = 0.5.sp
+        )
+        ChipRows(
+            items = items,
+            isSelected = isSelected,
+            onSelect = onSelect,
+            accent = accent,
+            perRow = perRow
+        )
+    }
+}
+
+/**
+ * Tek bir renk kanalı: mevcut renk önizlemesi, 16 paletin aynı kanalından gelen
+ * hazır renkler ve serbest hex girişi. Palet değişse bile kanal bağımsız kalır.
+ */
+@Composable
+private fun BuilderColorRow(
+    label: String,
+    value: Long,
+    swatches: List<Long>,
+    onChange: (Long) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(Color(value))
+                    .border(1.dp, CcColors.border, CircleShape)
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(
+                text = label,
+                color = CcColors.muted,
+                fontSize = 9.sp,
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 0.6.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            swatches.distinct().forEach { hex ->
+                val selected = hex == value
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(Color(hex))
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) Color.White else CcColors.border,
+                            shape = CircleShape
+                        )
+                        .clickable { onChange(hex) }
+                )
+            }
+        }
+        HexColorField(value = value, onChange = onChange)
+    }
+}
+
+/** Serbest renk girişi: "#RRGGBB" veya "#AARRGGBB" kabul eder, geçersizde beklemede kalır. */
+@Composable
+private fun HexColorField(
+    value: Long,
+    onChange: (Long) -> Unit
+) {
+    var text by remember(value) { mutableStateOf(formatArgbHex(value)) }
+    CcTextField(
+        value = text,
+        onValueChange = { input ->
+            val cleaned = input.uppercase().filter { it.isDigit() || it in 'A'..'F' || it == '#' }.take(9)
+            text = cleaned
+            parseArgbHex(cleaned)?.let(onChange)
+        },
+        placeholder = "#AARRGGBB",
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+private fun formatArgbHex(value: Long): String = "#" + value.toUInt().toString(16).uppercase().padStart(8, '0')
+
+private fun parseArgbHex(input: String): Long? {
+    val raw = input.removePrefix("#")
+    if (raw.length != 6 && raw.length != 8) return null
+    val parsed = raw.toLongOrNull(16) ?: return null
+    return if (raw.length == 6) 0xFF000000L or parsed else parsed
+}
+
+/** Atölyenin tek dokunuşla uyguladığı hazır efekt kombinasyonu. */
+private data class BuilderStylePackage(
+    val name: String,
+    val backdrop: CustomGaugeBackdrop,
+    val bezel: CustomGaugeBezel,
+    val tickStyle: CustomGaugeTickStyle,
+    val trackStyle: CustomGaugeTrackStyle,
+    val needleStyle: CustomGaugeNeedleStyle,
+    val redlineStyle: CustomGaugeRedlineStyle,
+    val numberStyle: CustomGaugeNumberStyle,
+    val shiftLedShape: CustomGaugeShiftLedShape,
+    val shiftLedCount: Int,
+    val shiftLedStart: Int,
+    val gearPod: CustomGaugeGearPod,
+    val dockStyle: CustomGaugeDockStyle,
+    val dockColumns: Int,
+    val glowPercent: Int,
+    val fontScalePercent: Int
+)
+
+/**
+ * Stil paketleri; her biri farklı bir kadran ailesini temsil eder. Form, tipografi ve
+ * renk bilinçli olarak dışarıda bırakılmıştır: kullanıcı paketi yapısını bozmadan uygular.
+ */
+private val builderStylePackages: List<BuilderStylePackage> = listOf(
+    BuilderStylePackage(
+        "TFT RACE", CustomGaugeBackdrop.VIGNETTE, CustomGaugeBezel.CORNER_BRACKETS,
+        CustomGaugeTickStyle.MAJOR_MINOR, CustomGaugeTrackStyle.SEGMENTED,
+        CustomGaugeNeedleStyle.GLOW_DOT, CustomGaugeRedlineStyle.GLOW,
+        CustomGaugeNumberStyle.SOLID, CustomGaugeShiftLedShape.DIAMOND,
+        15, 58, CustomGaugeGearPod.HEX, CustomGaugeDockStyle.FLAT, 4, 75, 104
+    ),
+    BuilderStylePackage(
+        "ANALOG KLASİK", CustomGaugeBackdrop.SOLID, CustomGaugeBezel.DOUBLE_LINE,
+        CustomGaugeTickStyle.DOTTED, CustomGaugeTrackStyle.SOLID,
+        CustomGaugeNeedleStyle.TAPERED, CustomGaugeRedlineStyle.SOLID,
+        CustomGaugeNumberStyle.DUAL_SHADOW, CustomGaugeShiftLedShape.ROUND,
+        9, 70, CustomGaugeGearPod.NONE, CustomGaugeDockStyle.UNDERLINE, 0, 30, 110
+    ),
+    BuilderStylePackage(
+        "RALLY", CustomGaugeBackdrop.HEX_MESH, CustomGaugeBezel.TICK_RING,
+        CustomGaugeTickStyle.CHEVRON, CustomGaugeTrackStyle.BLOCK,
+        CustomGaugeNeedleStyle.THIN, CustomGaugeRedlineStyle.DASHED,
+        CustomGaugeNumberStyle.SOLID, CustomGaugeShiftLedShape.SQUARE,
+        11, 55, CustomGaugeGearPod.ROUND, CustomGaugeDockStyle.CHAMFER, 4, 50, 100
+    ),
+    BuilderStylePackage(
+        "LCD MATRIX", CustomGaugeBackdrop.SCANLINES, CustomGaugeBezel.PIXEL_BORDER,
+        CustomGaugeTickStyle.PIXEL, CustomGaugeTrackStyle.HATCHED,
+        CustomGaugeNeedleStyle.NONE, CustomGaugeRedlineStyle.GLOW,
+        CustomGaugeNumberStyle.GLOW, CustomGaugeShiftLedShape.BAR,
+        19, 60, CustomGaugeGearPod.HEX, CustomGaugeDockStyle.GHOST, 6, 85, 100
+    ),
+    BuilderStylePackage(
+        "NEON STREET", CustomGaugeBackdrop.GRADIENT, CustomGaugeBezel.THIN_LINE,
+        CustomGaugeTickStyle.DOTTED, CustomGaugeTrackStyle.SEGMENTED,
+        CustomGaugeNeedleStyle.WEDGE, CustomGaugeRedlineStyle.ZEBRA,
+        CustomGaugeNumberStyle.GLOW, CustomGaugeShiftLedShape.CHEVRON,
+        13, 62, CustomGaugeGearPod.SQUARE, CustomGaugeDockStyle.PILL, 3, 90, 98
+    ),
+    BuilderStylePackage(
+        "STEALTH", CustomGaugeBackdrop.BRUSHED_METAL, CustomGaugeBezel.THIN_LINE,
+        CustomGaugeTickStyle.MINIMAL, CustomGaugeTrackStyle.SOLID,
+        CustomGaugeNeedleStyle.TAPERED, CustomGaugeRedlineStyle.SOLID,
+        CustomGaugeNumberStyle.OUTLINE, CustomGaugeShiftLedShape.ROUND,
+        7, 65, CustomGaugeGearPod.NONE, CustomGaugeDockStyle.FLAT, 5, 15, 95
+    )
+)

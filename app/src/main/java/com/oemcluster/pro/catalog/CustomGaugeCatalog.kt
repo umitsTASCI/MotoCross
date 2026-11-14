@@ -1,6 +1,7 @@
 package com.oemcluster.pro.catalog
 
 import kotlinx.serialization.Serializable
+import java.util.Locale
 
 /**
  * Kullanıcının kendi göstergesini birleştirdiği yapısal formlar.
@@ -42,7 +43,13 @@ enum class CustomGaugeWidget {
     RIDE_TIME,
     BEST_0_100,
     AVG_SPEED,
-    PEAK_RPM
+    PEAK_RPM,
+    INSTANT_FUEL,
+    AVG_FUEL,
+    TRIP_B,
+    SESSION,
+    PEAK_SPEED,
+    PEAK_LEAN
 }
 
 /** Rakam ve etiket tipografisi. */
@@ -54,6 +61,113 @@ enum class CustomGaugeTypography {
     LCD
 }
 
+/** Arka plan dokusu — panelin içini boyayan ikinci katman. */
+@Serializable
+enum class CustomGaugeBackdrop {
+    SOLID,
+    CARBON_WEAVE,
+    BRUSHED_METAL,
+    GRID_MESH,
+    DOT_GRID,
+    HEX_MESH,
+    SCANLINES,
+    VIGNETTE,
+    GRADIENT,
+    DIAGONAL_STRIPES
+}
+
+/** Panel çerçevesi / bezel. */
+@Serializable
+enum class CustomGaugeBezel {
+    NONE,
+    THIN_LINE,
+    DOUBLE_LINE,
+    TICK_RING,
+    CORNER_BRACKETS,
+    HEX_FRAME,
+    CHROME,
+    PIXEL_BORDER
+}
+
+/** Ölçek çentikleri. */
+@Serializable
+enum class CustomGaugeTickStyle {
+    NONE,
+    MINIMAL,
+    MAJOR_MINOR,
+    DOTTED,
+    CHEVRON,
+    PIXEL
+}
+
+/** Devir bandının dolgu biçimi. */
+@Serializable
+enum class CustomGaugeTrackStyle {
+    SEGMENTED,
+    SOLID,
+    DOTTED,
+    BLOCK,
+    HATCHED
+}
+
+/** Devir göstergesinin uç işaretçisi / ibresi. */
+@Serializable
+enum class CustomGaugeNeedleStyle {
+    NONE,
+    THIN,
+    TAPERED,
+    GLOW_DOT,
+    WEDGE
+}
+
+/** Kırmızı bölge dokusu. */
+@Serializable
+enum class CustomGaugeRedlineStyle {
+    SOLID,
+    ZEBRA,
+    GLOW,
+    DASHED
+}
+
+/** Büyük rakamların (hız, devir, vites) çizim stili. */
+@Serializable
+enum class CustomGaugeNumberStyle {
+    SOLID,
+    OUTLINE,
+    GLOW,
+    DUAL_SHADOW
+}
+
+/** Shift LED'inin geometrisi. */
+@Serializable
+enum class CustomGaugeShiftLedShape {
+    BAR,
+    ROUND,
+    SQUARE,
+    CHEVRON,
+    DIAMOND
+}
+
+/** Vites rozetinin geometrisi. */
+@Serializable
+enum class CustomGaugeGearPod {
+    NONE,
+    HEX,
+    ROUND,
+    SQUARE,
+    SHIELD
+}
+
+/** Alt veri iskelesindeki kart stili. */
+@Serializable
+enum class CustomGaugeDockStyle {
+    FLAT,
+    PILL,
+    CHAMFER,
+    UNDERLINE,
+    GHOST
+}
+
 /** Hazır renk paleti — kullanıcı isterse tek dokunuşla tamamını değiştirir. */
 @Serializable
 data class CustomGaugePalette(
@@ -63,7 +177,8 @@ data class CustomGaugePalette(
     val nightBgColorHex: Long,
     val nightPrimaryColorHex: Long,
     val accentColorHex: Long,
-    val secondaryColorHex: Long
+    val secondaryColorHex: Long,
+    val tertiaryColorHex: Long = 0xFF7A5CFF
 )
 
 /**
@@ -72,6 +187,9 @@ data class CustomGaugePalette(
  * `isBuiltIn = true` olan kayıtlar uygulamayla birlikte gelir ve asla silinemez;
  * yalnızca `AppPreferencesRepository` içindeki kullanıcı listesinde duran kayıtlar
  * (isBuiltIn = false) silinebilir.
+ *
+ * Tüm efekt alanları varsayılan değer taşır: eski sürümlerde kaydedilmiş JSON
+ * belgeleri yeni alanlar olmadan da sorunsuz çözülür.
  */
 @Serializable
 data class CustomGaugeConfig(
@@ -85,9 +203,37 @@ data class CustomGaugeConfig(
     val nightPrimaryColorHex: Long = 0xFFBFE9FF,
     val accentColorHex: Long = 0xFF00E5FF,
     val secondaryColorHex: Long = 0xFFFF2D78,
+    val tertiaryColorHex: Long = 0xFF7A5CFF,
     val gaugeMaxRpm: Double = 13000.0,
     val gaugeRedlineRpm: Double = 11000.0,
     val widgets: List<CustomGaugeWidget> = DEFAULT_CUSTOM_WIDGETS,
+
+    // --- Görsel efekt katmanları -------------------------------------------------
+    val backdrop: CustomGaugeBackdrop = CustomGaugeBackdrop.SOLID,
+    val bezel: CustomGaugeBezel = CustomGaugeBezel.NONE,
+    val tickStyle: CustomGaugeTickStyle = CustomGaugeTickStyle.MINIMAL,
+    val trackStyle: CustomGaugeTrackStyle = CustomGaugeTrackStyle.SEGMENTED,
+    val needleStyle: CustomGaugeNeedleStyle = CustomGaugeNeedleStyle.NONE,
+    val redlineStyle: CustomGaugeRedlineStyle = CustomGaugeRedlineStyle.SOLID,
+    val numberStyle: CustomGaugeNumberStyle = CustomGaugeNumberStyle.SOLID,
+    val shiftLedShape: CustomGaugeShiftLedShape = CustomGaugeShiftLedShape.BAR,
+    val shiftLedCount: Int = 13,
+    val shiftLedStartPercent: Int = 60,
+    val gearPod: CustomGaugeGearPod = CustomGaugeGearPod.NONE,
+    val dockStyle: CustomGaugeDockStyle = CustomGaugeDockStyle.FLAT,
+    /** 0 = otomatik; 2..6 arası sabit kolon sayısı. */
+    val dockColumns: Int = 0,
+    val glowPercent: Int = 40,
+    val fontScalePercent: Int = 100,
+
+    // --- Görünüm anahtarları -----------------------------------------------------
+    val showEmblem: Boolean = true,
+    val showClock: Boolean = true,
+    val showHeaderMeta: Boolean = true,
+    val showSpeedUnit: Boolean = true,
+    val showScaleNumbers: Boolean = true,
+    val showPeakMarker: Boolean = true,
+
     val isBuiltIn: Boolean = false
 ) {
     fun shows(widget: CustomGaugeWidget): Boolean = widget in widgets
@@ -113,7 +259,13 @@ data class CustomGaugeConfig(
             CustomGaugeWidget.RIDE_TIME,
             CustomGaugeWidget.BEST_0_100,
             CustomGaugeWidget.AVG_SPEED,
-            CustomGaugeWidget.PEAK_RPM
+            CustomGaugeWidget.PEAK_RPM,
+            CustomGaugeWidget.INSTANT_FUEL,
+            CustomGaugeWidget.AVG_FUEL,
+            CustomGaugeWidget.TRIP_B,
+            CustomGaugeWidget.SESSION,
+            CustomGaugeWidget.PEAK_SPEED,
+            CustomGaugeWidget.PEAK_LEAN
         )
     }
 }
@@ -141,28 +293,52 @@ object CustomGaugeCatalog {
 
     val palettePresets: List<CustomGaugePalette> = listOf(
         CustomGaugePalette(
-            "Neon Cyan", 0xFF070B12, 0xFFE8F6FF, 0xFF03050A, 0xFFBFE9FF, 0xFF00E5FF, 0xFFFF2D78
+            "Neon Cyan", 0xFF070B12, 0xFFE8F6FF, 0xFF03050A, 0xFFBFE9FF, 0xFF00E5FF, 0xFFFF2D78, 0xFF7C4DFF
         ),
         CustomGaugePalette(
-            "Sakura", 0xFF120711, 0xFFFFF3F8, 0xFF0A0308, 0xFFFFE4EF, 0xFFFF4D8D, 0xFFFFD166
+            "Sakura", 0xFF120711, 0xFFFFF3F8, 0xFF0A0308, 0xFFFFE4EF, 0xFFFF4D8D, 0xFFFFD166, 0xFFB388FF
         ),
         CustomGaugePalette(
-            "Carbon Amber", 0xFF0B0B0C, 0xFFF2EDE4, 0xFF050506, 0xFFE8E1D4, 0xFFFFB000, 0xFFFF5A1F
+            "Carbon Amber", 0xFF0B0B0C, 0xFFF2EDE4, 0xFF050506, 0xFFE8E1D4, 0xFFFFB000, 0xFFFF5A1F, 0xFF8D6E63
         ),
         CustomGaugePalette(
-            "Acid Rally", 0xFF0A1008, 0xFFF1FFE6, 0xFF050803, 0xFFDFFFCC, 0xFF9BFF3D, 0xFFFFD000
+            "Acid Rally", 0xFF0A1008, 0xFFF1FFE6, 0xFF050803, 0xFFDFFFCC, 0xFF9BFF3D, 0xFFFFD000, 0xFF00BFA5
         ),
         CustomGaugePalette(
-            "Violet Volt", 0xFF060714, 0xFFE8E9FF, 0xFF02030A, 0xFFD6D8FF, 0xFF7C4DFF, 0xFF18FFFF
+            "Violet Volt", 0xFF060714, 0xFFE8E9FF, 0xFF02030A, 0xFFD6D8FF, 0xFF7C4DFF, 0xFF18FFFF, 0xFFFF4081
         ),
         CustomGaugePalette(
-            "Crimson Race", 0xFF120606, 0xFFFFF1F0, 0xFF090202, 0xFFFFE0DD, 0xFFFF3B30, 0xFFFFD700
+            "Crimson Race", 0xFF120606, 0xFFFFF1F0, 0xFF090202, 0xFFFFE0DD, 0xFFFF3B30, 0xFFFFD700, 0xFFFF6E40
         ),
         CustomGaugePalette(
-            "Ice Blue", 0xFF071018, 0xFFEAF8FF, 0xFF03080D, 0xFFD2EFFF, 0xFF4FC3F7, 0xFFB2EBF2
+            "Ice Blue", 0xFF071018, 0xFFEAF8FF, 0xFF03080D, 0xFFD2EFFF, 0xFF4FC3F7, 0xFFB2EBF2, 0xFF536DFE
         ),
         CustomGaugePalette(
-            "Ivory Classic", 0xFFEFE9DE, 0xFF1A1A1A, 0xFFD9D2C4, 0xFF101010, 0xFFB8860B, 0xFF8B0000
+            "Ivory Classic", 0xFFEFE9DE, 0xFF1A1A1A, 0xFFD9D2C4, 0xFF101010, 0xFFB8860B, 0xFF8B0000, 0xFF5D4037
+        ),
+        CustomGaugePalette(
+            "Midnight Gold", 0xFF0A0A08, 0xFFF6F0DC, 0xFF040403, 0xFFEDE4C8, 0xFFE0B84C, 0xFF8C6A1F, 0xFFFFF3C4
+        ),
+        CustomGaugePalette(
+            "Ocean Depth", 0xFF04121A, 0xFFE3F7FF, 0xFF020A0F, 0xFFC9EDFF, 0xFF00C2FF, 0xFF00E676, 0xFF2979FF
+        ),
+        CustomGaugePalette(
+            "Copper Rust", 0xFF140B07, 0xFFFFF0E6, 0xFF0A0503, 0xFFFFE2CC, 0xFFD96B2B, 0xFF8D3B12, 0xFFFFAB40
+        ),
+        CustomGaugePalette(
+            "Matrix Green", 0xFF030D06, 0xFFE6FFE9, 0xFF010603, 0xFFCBFFD4, 0xFF00FF66, 0xFFB6FF00, 0xFF00E5FF
+        ),
+        CustomGaugePalette(
+            "Miami Vice", 0xFF0A0616, 0xFFFFF0FF, 0xFF05030B, 0xFFFFD9FF, 0xFFFF2D95, 0xFF00E5FF, 0xFFFFD740
+        ),
+        CustomGaugePalette(
+            "Monochrome", 0xFF0D0D0F, 0xFFF5F5F7, 0xFF050506, 0xFFE0E0E4, 0xFFFFFFFF, 0xFF9E9E9E, 0xFF616161
+        ),
+        CustomGaugePalette(
+            "Blood Moon", 0xFF160607, 0xFFFFEDEA, 0xFF0B0203, 0xFFFFDAD4, 0xFFFF3D2E, 0xFFB71C1C, 0xFFFF9800
+        ),
+        CustomGaugePalette(
+            "Arctic Pearl", 0xFF0B1418, 0xFFF0FBFF, 0xFF040A0D, 0xFFDDF4FF, 0xFFE0F7FA, 0xFF4DD0E1, 0xFFB0BEC5
         )
     )
 
@@ -178,6 +354,7 @@ object CustomGaugeCatalog {
             nightPrimaryColorHex = 0xFFC9ECFF,
             accentColorHex = 0xFF00E5FF,
             secondaryColorHex = 0xFFFF2D95,
+            tertiaryColorHex = 0xFF7C4DFF,
             gaugeMaxRpm = 14000.0,
             gaugeRedlineRpm = 12000.0,
             widgets = listOf(
@@ -192,8 +369,24 @@ object CustomGaugeCatalog {
                 CustomGaugeWidget.TRIP,
                 CustomGaugeWidget.CLOCK,
                 CustomGaugeWidget.LEAN,
-                CustomGaugeWidget.PEAK_RPM
+                CustomGaugeWidget.PEAK_RPM,
+                CustomGaugeWidget.INSTANT_FUEL,
+                CustomGaugeWidget.PEAK_SPEED
             ),
+            backdrop = CustomGaugeBackdrop.VIGNETTE,
+            bezel = CustomGaugeBezel.CORNER_BRACKETS,
+            tickStyle = CustomGaugeTickStyle.MAJOR_MINOR,
+            trackStyle = CustomGaugeTrackStyle.SEGMENTED,
+            needleStyle = CustomGaugeNeedleStyle.GLOW_DOT,
+            redlineStyle = CustomGaugeRedlineStyle.GLOW,
+            numberStyle = CustomGaugeNumberStyle.SOLID,
+            shiftLedShape = CustomGaugeShiftLedShape.DIAMOND,
+            shiftLedCount = 15,
+            shiftLedStartPercent = 58,
+            gearPod = CustomGaugeGearPod.HEX,
+            dockStyle = CustomGaugeDockStyle.FLAT,
+            glowPercent = 75,
+            fontScalePercent = 104,
             isBuiltIn = true
         ),
         CustomGaugeConfig(
@@ -207,6 +400,7 @@ object CustomGaugeCatalog {
             nightPrimaryColorHex = 0xFFFFE4EF,
             accentColorHex = 0xFFFF4D8D,
             secondaryColorHex = 0xFFFFD166,
+            tertiaryColorHex = 0xFFB388FF,
             gaugeMaxRpm = 13000.0,
             gaugeRedlineRpm = 11000.0,
             widgets = listOf(
@@ -219,8 +413,24 @@ object CustomGaugeCatalog {
                 CustomGaugeWidget.RANGE,
                 CustomGaugeWidget.TRIP,
                 CustomGaugeWidget.CLOCK,
-                CustomGaugeWidget.VOLTAGE
+                CustomGaugeWidget.VOLTAGE,
+                CustomGaugeWidget.AVG_FUEL,
+                CustomGaugeWidget.PEAK_LEAN
             ),
+            backdrop = CustomGaugeBackdrop.GRADIENT,
+            bezel = CustomGaugeBezel.THIN_LINE,
+            tickStyle = CustomGaugeTickStyle.DOTTED,
+            trackStyle = CustomGaugeTrackStyle.DOTTED,
+            needleStyle = CustomGaugeNeedleStyle.TAPERED,
+            redlineStyle = CustomGaugeRedlineStyle.ZEBRA,
+            numberStyle = CustomGaugeNumberStyle.GLOW,
+            shiftLedShape = CustomGaugeShiftLedShape.ROUND,
+            shiftLedCount = 11,
+            shiftLedStartPercent = 64,
+            gearPod = CustomGaugeGearPod.SHIELD,
+            dockStyle = CustomGaugeDockStyle.PILL,
+            glowPercent = 65,
+            fontScalePercent = 98,
             isBuiltIn = true
         ),
         CustomGaugeConfig(
@@ -234,6 +444,7 @@ object CustomGaugeCatalog {
             nightPrimaryColorHex = 0xFFE8E1D4,
             accentColorHex = 0xFFFFB000,
             secondaryColorHex = 0xFFFF5A1F,
+            tertiaryColorHex = 0xFF8D6E63,
             gaugeMaxRpm = 12000.0,
             gaugeRedlineRpm = 10000.0,
             widgets = listOf(
@@ -246,8 +457,24 @@ object CustomGaugeCatalog {
                 CustomGaugeWidget.ODO,
                 CustomGaugeWidget.RIDE_TIME,
                 CustomGaugeWidget.BEST_0_100,
-                CustomGaugeWidget.AVG_SPEED
+                CustomGaugeWidget.AVG_SPEED,
+                CustomGaugeWidget.TRIP_B,
+                CustomGaugeWidget.SESSION
             ),
+            backdrop = CustomGaugeBackdrop.CARBON_WEAVE,
+            bezel = CustomGaugeBezel.CORNER_BRACKETS,
+            tickStyle = CustomGaugeTickStyle.MAJOR_MINOR,
+            trackStyle = CustomGaugeTrackStyle.SEGMENTED,
+            needleStyle = CustomGaugeNeedleStyle.WEDGE,
+            redlineStyle = CustomGaugeRedlineStyle.SOLID,
+            numberStyle = CustomGaugeNumberStyle.DUAL_SHADOW,
+            shiftLedShape = CustomGaugeShiftLedShape.CHEVRON,
+            shiftLedCount = 13,
+            shiftLedStartPercent = 62,
+            gearPod = CustomGaugeGearPod.SQUARE,
+            dockStyle = CustomGaugeDockStyle.UNDERLINE,
+            glowPercent = 35,
+            fontScalePercent = 102,
             isBuiltIn = true
         ),
         CustomGaugeConfig(
@@ -261,6 +488,7 @@ object CustomGaugeCatalog {
             nightPrimaryColorHex = 0xFFDFFFCC,
             accentColorHex = 0xFF9BFF3D,
             secondaryColorHex = 0xFFFFD000,
+            tertiaryColorHex = 0xFF00BFA5,
             gaugeMaxRpm = 11000.0,
             gaugeRedlineRpm = 9500.0,
             widgets = listOf(
@@ -274,8 +502,23 @@ object CustomGaugeCatalog {
                 CustomGaugeWidget.ODO,
                 CustomGaugeWidget.CLOCK,
                 CustomGaugeWidget.LEAN,
-                CustomGaugeWidget.VOLTAGE
+                CustomGaugeWidget.VOLTAGE,
+                CustomGaugeWidget.TRIP_B
             ),
+            backdrop = CustomGaugeBackdrop.HEX_MESH,
+            bezel = CustomGaugeBezel.TICK_RING,
+            tickStyle = CustomGaugeTickStyle.CHEVRON,
+            trackStyle = CustomGaugeTrackStyle.BLOCK,
+            needleStyle = CustomGaugeNeedleStyle.THIN,
+            redlineStyle = CustomGaugeRedlineStyle.DASHED,
+            numberStyle = CustomGaugeNumberStyle.SOLID,
+            shiftLedShape = CustomGaugeShiftLedShape.SQUARE,
+            shiftLedCount = 9,
+            shiftLedStartPercent = 55,
+            gearPod = CustomGaugeGearPod.ROUND,
+            dockStyle = CustomGaugeDockStyle.CHAMFER,
+            glowPercent = 50,
+            fontScalePercent = 100,
             isBuiltIn = true
         ),
         CustomGaugeConfig(
@@ -289,6 +532,7 @@ object CustomGaugeCatalog {
             nightPrimaryColorHex = 0xFFD6D8FF,
             accentColorHex = 0xFF7C4DFF,
             secondaryColorHex = 0xFF18FFFF,
+            tertiaryColorHex = 0xFFFF4081,
             gaugeMaxRpm = 16000.0,
             gaugeRedlineRpm = 13500.0,
             widgets = listOf(
@@ -301,8 +545,24 @@ object CustomGaugeCatalog {
                 CustomGaugeWidget.RANGE,
                 CustomGaugeWidget.ODO,
                 CustomGaugeWidget.PEAK_RPM,
-                CustomGaugeWidget.CLOCK
+                CustomGaugeWidget.CLOCK,
+                CustomGaugeWidget.INSTANT_FUEL,
+                CustomGaugeWidget.PEAK_SPEED
             ),
+            backdrop = CustomGaugeBackdrop.SCANLINES,
+            bezel = CustomGaugeBezel.PIXEL_BORDER,
+            tickStyle = CustomGaugeTickStyle.PIXEL,
+            trackStyle = CustomGaugeTrackStyle.HATCHED,
+            needleStyle = CustomGaugeNeedleStyle.NONE,
+            redlineStyle = CustomGaugeRedlineStyle.GLOW,
+            numberStyle = CustomGaugeNumberStyle.GLOW,
+            shiftLedShape = CustomGaugeShiftLedShape.BAR,
+            shiftLedCount = 19,
+            shiftLedStartPercent = 60,
+            gearPod = CustomGaugeGearPod.HEX,
+            dockStyle = CustomGaugeDockStyle.GHOST,
+            glowPercent = 85,
+            fontScalePercent = 100,
             isBuiltIn = true
         )
     )
@@ -312,6 +572,49 @@ object CustomGaugeCatalog {
 
     val builtInSpecs: List<DeclarativeGaugeSpec> = builtInGauges.mapIndexed { index, config ->
         config.toDeclarativeSpec(BUILT_IN_MODEL_NUMBER_BASE + index)
+    }
+
+    /**
+     * Atölyenin açtığı teorik kombinasyon uzayı.
+     *
+     * Form, tipografi, doku, çerçeve, çentik, dolgu, ibre, redline, rakam stili,
+     * LED geometrisi/sayısı/eşiği, vites podu, alt panel stili/kolonu, parlaklık,
+     * yazı ölçeği ve 22 bağımsız bileşenin açık/kapalı hâlleri çarpılır. Renkler
+     * (6 kanal × 16 hazır palet) bu sayıya dahil değildir; gerçek uzay daha büyüktür.
+     */
+    val variationSpaceApprox: Double = run {
+        var v = CustomGaugeForm.entries.size.toDouble()
+        v *= CustomGaugeTypography.entries.size
+        v *= CustomGaugeBackdrop.entries.size
+        v *= CustomGaugeBezel.entries.size
+        v *= CustomGaugeTickStyle.entries.size
+        v *= CustomGaugeTrackStyle.entries.size
+        v *= CustomGaugeNeedleStyle.entries.size
+        v *= CustomGaugeRedlineStyle.entries.size
+        v *= CustomGaugeNumberStyle.entries.size
+        v *= CustomGaugeShiftLedShape.entries.size
+        v *= 17.0   // shiftLedCount 5..21
+        v *= 46.0   // shiftLedStartPercent 40..85
+        v *= CustomGaugeGearPod.entries.size
+        v *= CustomGaugeDockStyle.entries.size
+        v *= 7.0    // dockColumns 0..6 (0 = otomatik)
+        v *= 19.0   // fontScalePercent 60..150, 5'er adım
+        v *= 101.0  // glowPercent 0..100
+        val widgetCount = CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size
+        var widgetCombos = 1.0
+        repeat(widgetCount) { widgetCombos *= 2.0 }
+        v * widgetCombos
+    }
+
+    /** "4.1 × 10^22" biçiminde okunur varyasyon etiketi. */
+    fun variationSpaceLabel(): String {
+        var mantissa = variationSpaceApprox
+        var exponent = 0
+        while (mantissa >= 10.0) {
+            mantissa /= 10.0
+            exponent++
+        }
+        return String.format(Locale.US, "%.1f × 10^%d", mantissa, exponent)
     }
 }
 
@@ -395,4 +698,107 @@ val CustomGaugeWidget.label: String
         CustomGaugeWidget.BEST_0_100 -> "0-100"
         CustomGaugeWidget.AVG_SPEED -> "ORT. HIZ"
         CustomGaugeWidget.PEAK_RPM -> "PEAK DEVİR"
+        CustomGaugeWidget.INSTANT_FUEL -> "ANLIK TÜKETİM"
+        CustomGaugeWidget.AVG_FUEL -> "ORT. TÜKETİM"
+        CustomGaugeWidget.TRIP_B -> "TRIP B"
+        CustomGaugeWidget.SESSION -> "SEANS KM"
+        CustomGaugeWidget.PEAK_SPEED -> "PEAK HIZ"
+        CustomGaugeWidget.PEAK_LEAN -> "PEAK YATIŞ"
+    }
+
+val CustomGaugeBackdrop.shortLabel: String
+    get() = when (this) {
+        CustomGaugeBackdrop.SOLID -> "DÜZ"
+        CustomGaugeBackdrop.CARBON_WEAVE -> "KARBON"
+        CustomGaugeBackdrop.BRUSHED_METAL -> "FIRÇALI"
+        CustomGaugeBackdrop.GRID_MESH -> "IZGARA"
+        CustomGaugeBackdrop.DOT_GRID -> "NOKTA"
+        CustomGaugeBackdrop.HEX_MESH -> "PETEK"
+        CustomGaugeBackdrop.SCANLINES -> "TARAMA"
+        CustomGaugeBackdrop.VIGNETTE -> "VİNYET"
+        CustomGaugeBackdrop.GRADIENT -> "GRADYAN"
+        CustomGaugeBackdrop.DIAGONAL_STRIPES -> "ÇAPRAZ"
+    }
+
+val CustomGaugeBezel.shortLabel: String
+    get() = when (this) {
+        CustomGaugeBezel.NONE -> "YOK"
+        CustomGaugeBezel.THIN_LINE -> "İNCE"
+        CustomGaugeBezel.DOUBLE_LINE -> "ÇİFT"
+        CustomGaugeBezel.TICK_RING -> "ÇENTİK"
+        CustomGaugeBezel.CORNER_BRACKETS -> "KÖŞE"
+        CustomGaugeBezel.HEX_FRAME -> "ALTIGEN"
+        CustomGaugeBezel.CHROME -> "KROM"
+        CustomGaugeBezel.PIXEL_BORDER -> "PİKSEL"
+    }
+
+val CustomGaugeTickStyle.shortLabel: String
+    get() = when (this) {
+        CustomGaugeTickStyle.NONE -> "YOK"
+        CustomGaugeTickStyle.MINIMAL -> "SADE"
+        CustomGaugeTickStyle.MAJOR_MINOR -> "ÇİFT"
+        CustomGaugeTickStyle.DOTTED -> "NOKTA"
+        CustomGaugeTickStyle.CHEVRON -> "OK"
+        CustomGaugeTickStyle.PIXEL -> "PİKSEL"
+    }
+
+val CustomGaugeTrackStyle.shortLabel: String
+    get() = when (this) {
+        CustomGaugeTrackStyle.SEGMENTED -> "SEGMENT"
+        CustomGaugeTrackStyle.SOLID -> "DOLU"
+        CustomGaugeTrackStyle.DOTTED -> "NOKTALI"
+        CustomGaugeTrackStyle.BLOCK -> "BLOK"
+        CustomGaugeTrackStyle.HATCHED -> "TARALI"
+    }
+
+val CustomGaugeNeedleStyle.shortLabel: String
+    get() = when (this) {
+        CustomGaugeNeedleStyle.NONE -> "YOK"
+        CustomGaugeNeedleStyle.THIN -> "İNCE"
+        CustomGaugeNeedleStyle.TAPERED -> "KONİK"
+        CustomGaugeNeedleStyle.GLOW_DOT -> "PARLAK"
+        CustomGaugeNeedleStyle.WEDGE -> "KAMA"
+    }
+
+val CustomGaugeRedlineStyle.shortLabel: String
+    get() = when (this) {
+        CustomGaugeRedlineStyle.SOLID -> "DÜZ"
+        CustomGaugeRedlineStyle.ZEBRA -> "ZEBRA"
+        CustomGaugeRedlineStyle.GLOW -> "GLOW"
+        CustomGaugeRedlineStyle.DASHED -> "KESİK"
+    }
+
+val CustomGaugeNumberStyle.shortLabel: String
+    get() = when (this) {
+        CustomGaugeNumberStyle.SOLID -> "DÜZ"
+        CustomGaugeNumberStyle.OUTLINE -> "KONTUR"
+        CustomGaugeNumberStyle.GLOW -> "GLOW"
+        CustomGaugeNumberStyle.DUAL_SHADOW -> "ÇİFT GÖLGE"
+    }
+
+val CustomGaugeShiftLedShape.shortLabel: String
+    get() = when (this) {
+        CustomGaugeShiftLedShape.BAR -> "BAR"
+        CustomGaugeShiftLedShape.ROUND -> "YUVARLAK"
+        CustomGaugeShiftLedShape.SQUARE -> "KARE"
+        CustomGaugeShiftLedShape.CHEVRON -> "ŞEV"
+        CustomGaugeShiftLedShape.DIAMOND -> "ELMAS"
+    }
+
+val CustomGaugeGearPod.shortLabel: String
+    get() = when (this) {
+        CustomGaugeGearPod.NONE -> "YOK"
+        CustomGaugeGearPod.HEX -> "ALTIGEN"
+        CustomGaugeGearPod.ROUND -> "YUVARLAK"
+        CustomGaugeGearPod.SQUARE -> "KARE"
+        CustomGaugeGearPod.SHIELD -> "KALKAN"
+    }
+
+val CustomGaugeDockStyle.shortLabel: String
+    get() = when (this) {
+        CustomGaugeDockStyle.FLAT -> "DÜZ"
+        CustomGaugeDockStyle.PILL -> "HAP"
+        CustomGaugeDockStyle.CHAMFER -> "KIRIK"
+        CustomGaugeDockStyle.UNDERLINE -> "ALT ÇİZGİ"
+        CustomGaugeDockStyle.GHOST -> "HAYALET"
     }

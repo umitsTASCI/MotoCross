@@ -1557,7 +1557,7 @@ private fun NewCustomGaugeCard(onClick: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "12 yapı · 8 palet · 16 bileşen · canlı önizleme",
+                text = "12 yapı · 16 palet · 22 bileşen · ${CustomGaugeCatalog.variationSpaceLabel()} kombinasyon",
                 color = CcColors.muted,
                 fontSize = 9.sp,
                 textAlign = TextAlign.Center
@@ -1728,7 +1728,7 @@ private fun GalleryCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${custom.form.shortLabel} · ${custom.typography.shortLabel} · ${custom.widgets.size} BİLEŞEN",
+                            text = "${custom.form.shortLabel} · ${custom.typography.shortLabel} · ${custom.backdrop.shortLabel} · ${custom.widgets.size} BİLEŞEN",
                             color = CcColors.green.copy(alpha = 0.88f),
                             fontSize = 7.5.sp,
                             fontFamily = FontFamily.Monospace,
