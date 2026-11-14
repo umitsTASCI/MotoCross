@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -41,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,8 +64,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
+import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.CustomGaugeCatalog
+import com.oemcluster.pro.catalog.CustomGaugeForm
+import com.oemcluster.pro.catalog.CustomGaugeTypography
+import com.oemcluster.pro.catalog.CustomGaugeWidget
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.catalog.OemGaugeCatalog
+import com.oemcluster.pro.catalog.label
+import com.oemcluster.pro.catalog.shortLabel
 import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.data.ClusterPreferences
@@ -122,9 +131,13 @@ fun ControlCenterScreen(
     onResetOdometer: () -> Unit
 ) {
     var tab by remember { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
-    val currentSpec = OemGaugeCatalog.allModels[
-        prefs.selectedGaugeIndex.coerceIn(0, OemGaugeCatalog.allModels.lastIndex)
-    ]
+    val gaugeCatalog = remember(prefs.customGauges) {
+        OemGaugeCatalog.fullCatalog(prefs.customGauges)
+    }
+    val selectedGaugeIndex = remember(gaugeCatalog, prefs.selectedGaugeIndex, prefs.selectedGaugeSkinId) {
+        OemGaugeCatalog.resolveSelectedIndex(gaugeCatalog, prefs.selectedGaugeSkinId, prefs.selectedGaugeIndex)
+    }
+    val currentSpec = gaugeCatalog[selectedGaugeIndex]
 
     BoxWithConstraints(
         modifier = Modifier
@@ -189,10 +202,13 @@ fun ControlCenterScreen(
                 )
                 1 -> GalleryTab(
                     prefs = prefs,
+                    catalog = gaugeCatalog,
+                    selectedSkinId = currentSpec.skinId,
                     activeBike = activeBike,
                     session = session,
                     language = language,
                     onSelectGauge = onSelectGauge,
+                    onPrefsChange = onPrefsChange,
                     onToggleFavorite = { skinId ->
                         onPrefsChange { p ->
                             val favs = p.favoriteSkinIds.toMutableList()
@@ -1268,19 +1284,25 @@ private fun GarageField(
 @Composable
 private fun GalleryTab(
     prefs: ClusterPreferences,
+    catalog: List<DeclarativeGaugeSpec>,
+    selectedSkinId: String,
     activeBike: BikeMechanicalProfile,
     session: RideSessionState,
     language: AppLanguage,
     onSelectGauge: (Int) -> Unit,
+    onPrefsChange: (transform: (ClusterPreferences) -> ClusterPreferences) -> Unit,
     onToggleFavorite: (String) -> Unit
 ) {
     var brand by remember { mutableStateOf("ALL") }
     var category by remember { mutableStateOf<GaugeDisplayCategory?>(null) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var builderOpen by remember { mutableStateOf(false) }
+    var builderInitial by remember { mutableStateOf<CustomGaugeConfig?>(null) }
+    var deleteTarget by remember { mutableStateOf<DeclarativeGaugeSpec?>(null) }
 
-    val filtered = remember(brand, category, favoritesOnly, query, prefs.favoriteSkinIds) {
-        OemGaugeCatalog.allModels.filter { spec ->
+    val filtered = remember(catalog, brand, category, favoritesOnly, query, prefs.favoriteSkinIds) {
+        catalog.filter { spec ->
             val brandOk = brand == "ALL" || spec.brand.equals(brand, ignoreCase = true)
             val catOk = category == null || spec.displayCategory == category
             val favOk = !favoritesOnly || prefs.favoriteSkinIds.contains(spec.skinId)
@@ -1291,6 +1313,7 @@ private fun GalleryTab(
             brandOk && catOk && favOk && qOk
         }
     }
+    val customVisible = category == GaugeDisplayCategory.CUSTOM || brand == "CUSTOM"
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -1313,7 +1336,7 @@ private fun GalleryTab(
                     CcChip(
                         text = LocalizationManager.getString(StringKey.GALLERY_ALL_BRANDS, language),
                         selected = brand == "ALL",
-                        onClick = { brand = "ALL" }
+                        onClick = { brand = "ALL"; if (category == GaugeDisplayCategory.CUSTOM) category = null }
                     )
                 }
                 item {
@@ -1324,8 +1347,28 @@ private fun GalleryTab(
                         accent = CcColors.gold
                     )
                 }
+                item {
+                    CcChip(
+                        text = "CUSTOM",
+                        selected = brand == "CUSTOM",
+                        onClick = {
+                            brand = "CUSTOM"
+                            category = GaugeDisplayCategory.CUSTOM
+                        },
+                        accent = CcColors.green
+                    )
+                }
                 lazyItems(OemGaugeCatalog.allBrands) { b ->
-                    CcChip(text = b, selected = brand == b, onClick = { brand = b })
+                    CcChip(
+                        text = b,
+                        selected = brand == b,
+                        onClick = {
+                            brand = b
+                            if (category == GaugeDisplayCategory.CUSTOM && b != "CUSTOM") {
+                                category = null
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -1344,19 +1387,27 @@ private fun GalleryTab(
                     CcChip(
                         text = LocalizationManager.getString(StringKey.LABEL_ALL, language),
                         selected = category == null,
-                        onClick = { category = null }
+                        onClick = { category = null; if (brand == "CUSTOM") brand = "ALL" }
                     )
                 }
                 lazyItems(GaugeDisplayCategory.entries) { cat ->
                     CcChip(
                         text = cat.label(),
                         selected = category == cat,
-                        onClick = { category = if (category == cat) null else cat }
+                        onClick = {
+                            category = if (category == cat) null else cat
+                            if (category == GaugeDisplayCategory.CUSTOM) {
+                                brand = "CUSTOM"
+                            } else if (brand == "CUSTOM" && category == null) {
+                                brand = "ALL"
+                            }
+                        },
+                        accent = if (cat == GaugeDisplayCategory.CUSTOM) CcColors.green else CcColors.cyan
                     )
                 }
             }
             Text(
-                text = "${filtered.size} / ${OemGaugeCatalog.allModels.size}",
+                text = "${filtered.size} / ${catalog.size}",
                 color = CcColors.muted,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace
@@ -1372,21 +1423,145 @@ private fun GalleryTab(
             horizontalArrangement = Arrangement.spacedBy(9.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
+            if (customVisible) {
+                item(key = "custom_creator") {
+                    NewCustomGaugeCard(
+                        onClick = {
+                            builderInitial = null
+                            builderOpen = true
+                        }
+                    )
+                }
+            }
             gridItems(filtered, key = { it.skinId }) { spec ->
-                val selected = spec.modelNumber - 1 == prefs.selectedGaugeIndex
+                val catalogIndex = catalog.indexOfFirst { it.skinId == spec.skinId }
                 val favorite = prefs.favoriteSkinIds.contains(spec.skinId)
+                val isUserCustom = spec.customConfig?.isBuiltIn == false
                 GalleryCard(
                     spec = spec,
                     prefs = prefs,
                     activeBike = activeBike,
                     session = session,
                     language = language,
-                    selected = selected,
+                    selected = spec.skinId == selectedSkinId,
                     favorite = favorite,
-                    onSelect = { onSelectGauge(spec.modelNumber - 1) },
-                    onToggleFavorite = { onToggleFavorite(spec.skinId) }
+                    onSelect = { if (catalogIndex >= 0) onSelectGauge(catalogIndex) },
+                    onToggleFavorite = { onToggleFavorite(spec.skinId) },
+                    onEditCustom = if (isUserCustom) {
+                        {
+                            builderInitial = spec.customConfig
+                            builderOpen = true
+                        }
+                    } else null,
+                    onDeleteCustom = if (isUserCustom) {
+                        { deleteTarget = spec }
+                    } else null
                 )
             }
+        }
+    }
+
+    if (builderOpen) {
+        CustomGaugeBuilderDialog(
+            initial = builderInitial,
+            onDismiss = { builderOpen = false },
+            onSave = { saved ->
+                val existingIndex = prefs.customGauges.indexOfFirst { it.id == saved.id }
+                onPrefsChange { p ->
+                    val list = p.customGauges.toMutableList()
+                    val at = list.indexOfFirst { it.id == saved.id }
+                    if (at >= 0) list[at] = saved else list.add(saved)
+                    p.copy(customGauges = list)
+                }
+                val userIndex = if (existingIndex >= 0) existingIndex else prefs.customGauges.size
+                onSelectGauge(OemGaugeCatalog.allModels.size + CustomGaugeCatalog.builtInSpecs.size + userIndex)
+                builderOpen = false
+            }
+        )
+    }
+
+    deleteTarget?.let { target ->
+        val custom = target.customConfig
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = {
+                Text(
+                    text = "CUSTOM göstergeyi sil",
+                    color = CcColors.text,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "\"${target.modelName}\" kalıcı olarak silinsin mi? Hazır gelen 5 CUSTOM örnek ve 307 OEM kadran silinemez.",
+                    color = CcColors.muted,
+                    fontSize = 12.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (custom != null && !custom.isBuiltIn) {
+                            onPrefsChange { p ->
+                                p.copy(customGauges = p.customGauges.filterNot { it.id == custom.id })
+                            }
+                            if (target.skinId == selectedSkinId) onSelectGauge(0)
+                        }
+                        deleteTarget = null
+                    }
+                ) {
+                    Text("SİL", color = CcColors.red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text("VAZGEÇ", color = CcColors.muted)
+                }
+            },
+            containerColor = CcColors.panel
+        )
+    }
+}
+
+@Composable
+private fun NewCustomGaugeCard(onClick: () -> Unit) {
+    Surface(
+        color = Color(0xFF0C1710),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, CcColors.green.copy(alpha = 0.55f)),
+        modifier = Modifier
+            .height(232.dp)
+            .clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "+",
+                color = CcColors.green,
+                fontSize = 38.sp,
+                fontWeight = FontWeight.Black
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "KENDİ GÖSTERGENİ TASARLA",
+                color = CcColors.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.8.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "12 yapı · 8 palet · 16 bileşen · canlı önizleme",
+                color = CcColors.muted,
+                fontSize = 9.sp,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -1401,7 +1576,9 @@ private fun GalleryCard(
     selected: Boolean,
     favorite: Boolean,
     onSelect: () -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onEditCustom: (() -> Unit)? = null,
+    onDeleteCustom: (() -> Unit)? = null
 ) {
     val demo = remember(spec.skinId, prefs.fuelLevelRatio) {
         demoTelemetryFor(spec).copy(fuelLevelRatio = prefs.fuelLevelRatio)
@@ -1460,7 +1637,9 @@ private fun GalleryCard(
                     verticalAlignment = Alignment.Top
                 ) {
                     Text(
-                        text = "#%03d".format(spec.modelNumber),
+                        text = spec.customConfig?.let {
+                            if (it.isBuiltIn) "CUSTOM · HAZIR" else "CUSTOM"
+                        } ?: "#%03d".format(spec.modelNumber),
                         color = Color.White.copy(alpha = 0.88f),
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
@@ -1541,6 +1720,48 @@ private fun GalleryCard(
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace
                     )
+                }
+                spec.customConfig?.let { custom ->
+                    Spacer(Modifier.height(7.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${custom.form.shortLabel} · ${custom.typography.shortLabel} · ${custom.widgets.size} BİLEŞEN",
+                            color = CcColors.green.copy(alpha = 0.88f),
+                            fontSize = 7.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        onEditCustom?.let { edit ->
+                            Text(
+                                text = "DÜZENLE",
+                                color = CcColors.cyan,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .clickable { edit() }
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
+                        onDeleteCustom?.let { delete ->
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "SİL",
+                                color = CcColors.red,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .clickable { delete() }
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -3647,6 +3868,7 @@ private fun GaugeDisplayCategory.label(): String = when (this) {
     GaugeDisplayCategory.ANALOG_HYBRID -> "ANALOG + LCD"
     GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD -> "LCD"
     GaugeDisplayCategory.RETRO_CLASSIC -> "RETRO"
+    GaugeDisplayCategory.CUSTOM -> "CUSTOM"
 }
 
 private fun GaugeDisplayCategory.shortLabel(): String = when (this) {
@@ -3654,6 +3876,7 @@ private fun GaugeDisplayCategory.shortLabel(): String = when (this) {
     GaugeDisplayCategory.ANALOG_HYBRID -> "ANALOG"
     GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD -> "LCD"
     GaugeDisplayCategory.RETRO_CLASSIC -> "RETRO"
+    GaugeDisplayCategory.CUSTOM -> "CUSTOM"
 }
 
 private fun GaugeDisplayCategory.tone(): Color = when (this) {
@@ -3661,6 +3884,7 @@ private fun GaugeDisplayCategory.tone(): Color = when (this) {
     GaugeDisplayCategory.ANALOG_HYBRID -> CcColors.orange
     GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD -> CcColors.green
     GaugeDisplayCategory.RETRO_CLASSIC -> CcColors.gold
+    GaugeDisplayCategory.CUSTOM -> CcColors.green
 }
 
 private fun ShiftLightState.shortLabel(): String = when (this) {
@@ -3693,6 +3917,7 @@ fun demoTelemetryFor(spec: DeclarativeGaugeSpec): UnifiedTelemetryState {
         GaugeDisplayCategory.ANALOG_HYBRID -> 112.0
         GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD -> 96.0
         GaugeDisplayCategory.RETRO_CLASSIC -> 84.0
+        GaugeDisplayCategory.CUSTOM -> 118.0
     }
     val rpm = spec.gaugeRedlineRpm * 0.82
     return UnifiedTelemetryState(

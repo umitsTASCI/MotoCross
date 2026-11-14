@@ -1,0 +1,33 @@
+{
+  "runs": [
+    {
+      "query": "KTM 390 Duke 2024 TFT instrument cluster dashboard close up",
+      "collectedAt": "2026-11-13T18:41:51.874Z",
+      "source": "https://yandex.com.tr/images/search",
+      "note": "Images stay the property of their authors. Check the licence of each source page before reuse.",
+      "images": [
+        {
+          "file": "ref-01.jpg",
+          "title": "Ktm Duke 125 2024 - CRS Blog",
+          "domain": "der.inf.biz.id",
+          "pageUrl": "https://der.inf.biz.id/ktm-duke-125-2024/",
+          "imageUrl": "https://www.philharmonicmoto.com/wp-content/uploads/2023/08/Screenshot-2023-08-25-at-09.51.22-e1726154817722.jpg"
+        },
+        {
+          "file": "ref-02.webp",
+          "title": "KTM 390 Duke Price - Specifications, features, Images - BikeKhoj",
+          "domain": "bikekhoj.com",
+          "pageUrl": "https://bikekhoj.com/ktm-390-duke/",
+          "imageUrl": "https://bikekhoj.com/wp-content/uploads/2023/09/390dukektmduketftinstrumentcluster0.jpeg"
+        },
+        {
+          "file": "ref-03.jpg",
+          "title": "2024 KTM 390 Duke Review Motorcycle Test MCNews",
+          "domain": "mcnews.com.au",
+          "pageUrl": "https://www.mcnews.com.au/2024-ktm-390-duke-review-motorcycle-test/",
+          "imageUrl": "https://www.mcnews.com.au/wp-content/uploads/2024/02/2024-KTM-390-Duke-Review-Spain-17.jpg"
+        }
+      ]
+    }
+  ]
+}

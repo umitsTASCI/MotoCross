@@ -1,0 +1,52 @@
+{
+ "n": 65,
+ "skin": "suzuki_hayabusa_gen3",
+ "brand": "Suzuki",
+ "model": "Hayabusa (Gen 3: 5-Dial Analog + Center TFT)",
+ "src": "Suzuki Hayabusa (Gen 3- 5-Dial Analog + Center TFT) 2021+.jpg",
+ "image": [
+  860,
+  483
+ ],
+ "panel": [
+  0.0395,
+  0.058,
+  0.9593,
+  0.94
+ ],
+ "kind": "analog",
+ "dials": [
+  {
+   "cx": 0.043,
+   "cy": 0.9524,
+   "r": 0.2279,
+   "rV": 0.4057,
+   "face": "dark",
+   "lum": 0.405,
+   "score": 0.106
+  },
+  {
+   "cx": 0.964,
+   "cy": 0.9462,
+   "r": 0.2279,
+   "rV": 0.4057,
+   "face": "dark",
+   "lum": 0.336,
+   "score": 0.071
+  }
+ ],
+ "palette": {
+  "bg": "#030203",
+  "ink": "#e8e2e3",
+  "accent": "#030203",
+  "bezel": "#e8e2e3",
+  "bgLum": 0.009,
+  "inkLum": 0.891
+ },
+ "catalog": {
+  "display": "ANALOG_HYBRID",
+  "geometry": "FIVE_DIAL_HAYABUSA_HYBRID",
+  "dayBg": "0xFF0A0C12",
+  "accent": "0xFFFF9100"
+ }
+}

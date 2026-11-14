@@ -1,0 +1,32 @@
+{
+ "n": 2,
+ "skin": "ktm_390_duke_gen3",
+ "brand": "KTM",
+ "model": "390 Duke (Gen 3 Bonded TFT)",
+ "src": "KTM 390 Duke (Gen 3 Bonded TFT) 2024+.jpg",
+ "panel": [
+  0.03,
+  0.18,
+  0.97,
+  0.96
+ ],
+ "panelAspect": 1.808,
+ "confidence": 0.55,
+ "kind": "lcd",
+ "dials": [],
+ "palette": {
+  "bg": "#060606",
+  "ink": "#ffffff",
+  "accent": null,
+  "accentSat": 0.0,
+  "bgLum": 0.023,
+  "inkLum": 0.998
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "SHARP_HORIZONTAL_EVO_TFT",
+  "dayBg": "0xFFF5F5F5",
+  "dayFg": "0xFF0C0C0C",
+  "accent": "0xFFFF6600"
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "n": 15,
+ "skin": "yamaha_r25_r3_gen1",
+ "brand": "Yamaha",
+ "model": "YZF-R25 / R3 (Gen 1 Analog + LCD)",
+ "src": "Yamaha YZF-R25 - R3 (Gen 1 Analog + LCD) 2015-2018.avif",
+ "image": [
+  860,
+  860
+ ],
+ "panel": [
+  0.0395,
+  0.0593,
+  0.9593,
+  0.9395
+ ],
+ "kind": "analog",
+ "dials": [
+  {
+   "cx": 0.043,
+   "cy": 0.0593,
+   "r": 0.4049,
+   "rV": 0.4049,
+   "face": "cream",
+   "lum": 0.705,
+   "score": 0.274
+  },
+  {
+   "cx": 0.043,
+   "cy": 0.9453,
+   "r": 0.4049,
+   "rV": 0.4049,
+   "face": "cream",
+   "lum": 0.708,
+   "score": 0.192
+  },
+  {
+   "cx": 0.9605,
+   "cy": 0.9453,
+   "r": 0.4049,
+   "rV": 0.4049,
+   "face": "cream",
+   "lum": 0.83,
+   "score": 0.246
+  }
+ ],
+ "palette": {
+  "bg": "#ffffff",
+  "ink": "#2b2a24",
+  "accent": "#e8ca5f",
+  "bezel": "#f1f5f6",
+  "bgLum": 0.999,
+  "inkLum": 0.163
+ },
+ "catalog": {
+  "display": "ANALOG_HYBRID",
+  "geometry": "CENTRAL_ANALOG_HYBRID_LCD",
+  "dayBg": "0xFF0D1017",
+  "accent": "0xFF2979FF"
+ }
+}

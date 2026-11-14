@@ -1,0 +1,41 @@
+{
+ "n": 38,
+ "skin": "kawasaki_zx4rr",
+ "brand": "Kawasaki",
+ "model": "Ninja ZX-4RR (16,000+ RPM 4.3\" TFT)",
+ "src": "Kawasaki Ninja ZX-4RR (16,000+ RPM 4.3- TFT) 2023+.jpg",
+ "panel": [
+  0.0211,
+  0.5787,
+  0.6611,
+  0.9985
+ ],
+ "panelAspect": 2.0,
+ "confidence": 1.0,
+ "kind": "mixed",
+ "dials": [
+  {
+   "cx": 0.6656,
+   "cy": 0.5787,
+   "r": 0.16,
+   "face": "dark",
+   "ink": 0.162,
+   "score": 0.42
+  }
+ ],
+ "palette": {
+  "bg": "#171515",
+  "ink": "#f0efee",
+  "accent": null,
+  "accentSat": 0.0,
+  "bgLum": 0.084,
+  "inkLum": 0.938
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "CURVED_SWEEP_BAR_TFT",
+  "dayBg": "0xFFF2F5F2",
+  "dayFg": "0xFF0B0E0B",
+  "accent": "0xFF64DD17"
+ }
+}

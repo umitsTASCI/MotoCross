@@ -1,0 +1,41 @@
+{
+ "n": 26,
+ "skin": "honda_cbr600rr_2024",
+ "brand": "Honda",
+ "model": "CBR600RR (5\" Fireblade-Style TFT)",
+ "src": "Honda CBR600RR (5- Fireblade-Style TFT) 2024+.jpg",
+ "panel": [
+  0.0344,
+  0.4289,
+  0.6744,
+  0.998
+ ],
+ "panelAspect": 2.0,
+ "confidence": 1.0,
+ "kind": "mixed",
+ "dials": [
+  {
+   "cx": 0.6789,
+   "cy": 0.4289,
+   "r": 0.16,
+   "face": "cream",
+   "ink": 0.222,
+   "score": 0.38
+  }
+ ],
+ "palette": {
+  "bg": "#263137",
+  "ink": "#cabda8",
+  "accent": "#c39d69",
+  "accentSat": 0.459,
+  "bgLum": 0.184,
+  "inkLum": 0.745
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "CIRCULAR_RING_TFT",
+  "dayBg": "0xFFF5F5F5",
+  "dayFg": "0xFF0E1015",
+  "accent": "0xFFE60012"
+ }
+}

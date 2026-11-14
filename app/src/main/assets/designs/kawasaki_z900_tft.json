@@ -1,0 +1,41 @@
+{
+ "n": 40,
+ "skin": "kawasaki_z900_tft",
+ "brand": "Kawasaki",
+ "model": "Z900 (4.3\" TFT Full Bar Invert)",
+ "src": "Kawasaki Z900 (4.3- TFT Full Bar Invert) 2020+.webp",
+ "panel": [
+  0.03,
+  0.18,
+  0.97,
+  0.96
+ ],
+ "panelAspect": 1.205,
+ "confidence": 0.55,
+ "kind": "analog",
+ "dials": [
+  {
+   "cx": 0.03,
+   "cy": 0.9644,
+   "r": 0.39,
+   "face": "dark",
+   "ink": 0.304,
+   "score": 0.354
+  }
+ ],
+ "palette": {
+  "bg": "#fefefe",
+  "ink": "#141413",
+  "accent": "#7d654f",
+  "accentSat": 0.369,
+  "bgLum": 0.997,
+  "inkLum": 0.078
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "CURVED_SWEEP_BAR_TFT",
+  "dayBg": "0xFFF2F5F2",
+  "dayFg": "0xFF0C0F0C",
+  "accent": "0xFF64DD17"
+ }
+}

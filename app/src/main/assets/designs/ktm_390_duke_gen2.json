@@ -1,0 +1,41 @@
+{
+ "n": 1,
+ "skin": "ktm_390_duke_gen2",
+ "brand": "KTM",
+ "model": "390 Duke (Gen 2)",
+ "src": "KTM 390 Duke (Gen 2) 2017-2023.jpg",
+ "panel": [
+  0.02,
+  0.57,
+  0.88,
+  0.9989
+ ],
+ "panelAspect": 2.005,
+ "confidence": 1.0,
+ "kind": "mixed",
+ "dials": [
+  {
+   "cx": 0.8844,
+   "cy": 0.57,
+   "r": 0.2144,
+   "face": "dark",
+   "ink": 0.217,
+   "score": 0.326
+  }
+ ],
+ "palette": {
+  "bg": "#06070e",
+  "ink": "#80b2de",
+  "accent": "#2f77d0",
+  "accentSat": 0.773,
+  "bgLum": 0.029,
+  "inkLum": 0.667
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "BOOMERANG_BAR_TFT",
+  "dayBg": "0xFFF5F5F5",
+  "dayFg": "0xFF0A0A0A",
+  "accent": "0xFFFF6600"
+ }
+}

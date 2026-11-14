@@ -1,6 +1,9 @@
 package com.oemcluster.pro
 
 import com.oemcluster.pro.catalog.OemGaugeCatalog
+import com.oemcluster.pro.catalog.CustomGaugeCatalog
+import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.ShiftLightState
@@ -326,5 +329,59 @@ class BikeAndGaugeAuditTest {
             }
         }
         assertTrue("Localization problems (${problems.size}):\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun auditCustomGaugeCatalogIntegrity() {
+        val builtIns = CustomGaugeCatalog.builtInGauges
+        assertEquals("Expected 5 built-in CUSTOM showcase gauges", 5, builtIns.size)
+        assertEquals("Built-in CUSTOM ids must be unique", 5, builtIns.map { it.id }.distinct().size)
+        builtIns.forEach { config ->
+            assertTrue("Built-in CUSTOM must be immutable flag: ${config.id}", config.isBuiltIn)
+            assertTrue("Empty CUSTOM name: ${config.id}", config.name.isNotBlank())
+            assertTrue("CUSTOM must expose at least one widget: ${config.id}", config.widgets.isNotEmpty())
+            assertTrue(
+                "CUSTOM RPM range invalid: ${config.id}",
+                config.gaugeRedlineRpm > 3000.0 && config.gaugeRedlineRpm < config.gaugeMaxRpm
+            )
+        }
+
+        val builtInSpecs = CustomGaugeCatalog.builtInSpecs
+        assertEquals(5, builtInSpecs.size)
+        assertTrue(
+            "Built-in CUSTOM specs must carry CUSTOM category and builtIn flag",
+            builtInSpecs.all {
+                it.displayCategory == GaugeDisplayCategory.CUSTOM &&
+                    it.customConfig?.isBuiltIn == true
+            }
+        )
+
+        val oemSkinIds = OemGaugeCatalog.allModels.map { it.skinId }.toSet()
+        builtInSpecs.forEach { spec ->
+            assertFalse("CUSTOM skinId collides with OEM: ${spec.skinId}", spec.skinId in oemSkinIds)
+        }
+
+        val userGauge = CustomGaugeConfig(id = "user_test", name = "TEST RIG", isBuiltIn = false)
+        val catalog = OemGaugeCatalog.fullCatalog(listOf(userGauge))
+        assertEquals("307 OEM + 5 built-in CUSTOM + 1 user CUSTOM", 313, catalog.size)
+        assertEquals("OEM block must stay first", 307, catalog.indexOfFirst { it.displayCategory == GaugeDisplayCategory.CUSTOM })
+        assertTrue(
+            "All catalog skin ids must be unique",
+            catalog.map { it.skinId }.distinct().size == catalog.size
+        )
+        val last = catalog.last()
+        assertEquals("custom_user_test", last.skinId)
+        assertFalse("User CUSTOM must be deletable (not built-in)", last.customConfig!!.isBuiltIn)
+
+        assertEquals(
+            "Selected skin id resolves to its catalog index",
+            catalog.indexOfFirst { it.skinId == last.skinId },
+            OemGaugeCatalog.resolveSelectedIndex(catalog, last.skinId, 0)
+        )
+        assertEquals(
+            "Removed skin id falls back to the coerced stored index",
+            307,
+            OemGaugeCatalog.resolveSelectedIndex(catalog, "custom_deleted", 307)
+        )
     }
 }

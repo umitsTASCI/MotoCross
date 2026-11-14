@@ -17,6 +17,14 @@
 
 ---
 
+## 🎛️ v5.1.0 — Custom Gauge Studio
+
+- **CUSTOM category (312 gauges total):** the gallery keeps the 307 OEM dashes untouched and adds a studio where you combine 12 structural layouts, 8 palettes, 4 typographies and 16 components into your own cluster, with a live preview while editing.
+- **5 built-in showcase designs** — NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT. They ship with the app and are structurally undeletable, like the 307 OEM clusters; only designs you save can be edited or deleted.
+- **Separate composition engine:** custom gauges go through `CustomGaugeRenderer`/`ClusterComposition`, not through the OEM renderers, so no factory layout can regress. A JVM integrity test locks catalog order, ids, palettes and the no-delete invariant.
+
+---
+
 ## 🆕 v5.0.0 — What's Changed in This Release
 
 - **307 OEM clusters across 32 brands** (was 270 / 23): new Voge, Kove, Norton, Bimota, Brixton, Jawa, Beta, GasGas, Fantic and Sherco families, plus the missing Hero Mavrick 440 / Karizma XMR 210, CFMoto 450MT / 675NK / 800MT, BMW K 1300 R, Kawasaki ZX-12R, Aprilia RSV Mille RP and Suzuki TL1000R / Intruder M1800R clusters.

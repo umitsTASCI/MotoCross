@@ -2,6 +2,7 @@ package com.oemcluster.pro.renderer
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -10,301 +11,109 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
-import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.catalog.ShiftLedPattern
-import com.oemcluster.pro.domain.BikeMechanicalProfile
+import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.ShiftLightState
+import com.oemcluster.pro.domain.TransmissionEngagementState
 import com.oemcluster.pro.domain.UnifiedTelemetryState
 import com.oemcluster.pro.runtime.DistanceFormatter
+import java.util.Calendar
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal val RL_RED = Color(0xFFFF2A36)
-internal val RL_GREEN = Color(0xFF20E070)
-internal val RL_AMBER = Color(0xFFFFB300)
-internal val RL_ICE = Color(0xFFEAF2FF)
+internal val RL_RED = Color(0xFFFF1744)
+internal val RL_AMBER = Color(0xFFFFAB00)
+internal val RL_GREEN = Color(0xFF00E676)
+internal val RL_BLUE = Color(0xFF00B0FF)
+internal val RL_CYAN = Color(0xFF00E5FF)
 
-/** Model-specific sinem — aynı kadranın her açılışta farklı piksel ofseti (OLED shift) değil, statik farklı kadran kimliği. */
-internal fun skinTilt(skinId: String, salt: Int, amplitude: Float): Float =
-    skinJitter(skinId, salt) * amplitude
-
-internal fun hexColor(value: Long): Color = Color(value)
+/* =====================================================================================
+ *  GERÇEK HAYAT GÖSTERGE REFLEKS HESAPLAYICILARI (OEM ECU MANTIĞI)
+ * ===================================================================================== */
 
 /**
- * skinId'ten türetilen deterministik değişken seçici.
- * Her model, modelNumber % 2/3 ile aynı 2-3 yerleşime düşmek yerine
- * kendi kimliğine göre farklı bir alt düzen alır — 307 kadran birbirinden
- * yapısal olarak ayrışır.
+ * Kontak Self-Check (İbre Selamlama) aşamasında mı?
  */
-internal fun skinVariant(skinId: String, mod: Int): Int {
-    var h = 1125899906842597L // büyük asal
-    for (c in skinId) {
-        h = h * 31 + c.code
-    }
-    return ((h xor (h ushr 32)) and 0x7fffffffL).toInt().mod(mod).let { if (it < 0) it + mod else it }
+internal fun UnifiedTelemetryState.isInSelfCheckSweep(): Boolean =
+    ignitionBootPhase == IgnitionBootPhase.NEEDLE_SWEEP_UP ||
+        ignitionBootPhase == IgnitionBootPhase.NEEDLE_SWEEP_RETURN
+
+/**
+ * Gerçek Yağ Basıncı (OIL) Lambası Refleksi:
+ * Kontak açık ve motor duruyorken (< 450 RPM) veya self-check sırasında KIRMIZI yanar.
+ * Motor marş alıp çalışmaya başladığı an (>= 450 RPM) yağ basıncı oluştuğu için SÖNER.
+ */
+internal fun UnifiedTelemetryState.isOilPressureWarningActive(): Boolean =
+    isInSelfCheckSweep() || actualEngineRpm < 450.0
+
+/**
+ * Gerçek ABS Lambası Refleksi:
+ * Tekerlek hız sensörleri 5 km/h hıza ulaşana kadar self-check nedeniyle KEHRİBAR yanık kalır;
+ * 5 km/h üstünde söner. ABS müdahalesi sırasında ise hızlı flaş yapar.
+ */
+internal fun UnifiedTelemetryState.isAbsLampOn(): Boolean = when {
+    isInSelfCheckSweep() -> true
+    absInterventionActive -> shiftFlashPhaseOn || ((timestampNanos / 60_000_000L) % 2L == 0L)
+    trueSpeedKmh < 5.0 -> true
+    else -> false
 }
 
-/** Her kadran için -1..1 arası yumuşak, deterministik "el yapımı" sapma (piksel düzeyinde benzersiz). */
-internal fun skinJitter(skinId: String, seed: Int): Float {
-    var h = 1469598103934665603L
-    val mixed = skinId + "#$seed"
-    for (c in mixed) {
-        h = h xor c.code.toLong()
-        h *= 1099511628211L
-    }
-    val v = ((h xor (h ushr 40)) and 0xffff).toLong()
-    return (v / 65535.0).toFloat() * 2f - 1f
+/**
+ * Gerçek Çekiş Kontrolü (TC / MTC / DTC / KTRC / HSTC) Lambası Refleksi:
+ * Arka tekerlek patinajda, yüksek yatışta veya tek tekerde müdahale ederken 8-10 Hz KEHRİBAR flaş yapar.
+ */
+internal fun UnifiedTelemetryState.isTcLampFlashing(): Boolean {
+    if (isInSelfCheckSweep()) return true
+    if (!tractionControlInterventionActive) return false
+    return shiftFlashPhaseOn || ((timestampNanos / 55_000_000L) % 2L == 0L)
 }
 
-/** Sıcaklık birimini uygular: 40..120 °C aralığına karşılık 104..248 °F */
-internal fun formatTemp(celsius: Double, useFahrenheit: Boolean): String =
-    if (useFahrenheit) "${(celsius * 9.0 / 5.0 + 32.0).roundToInt()}°F"
-    else "${celsius.roundToInt()}°C"
+/**
+ * Quickshifter (QS) Vites Geçiş Refleksi:
+ * Yukarı veya aşağı vites geçiş anında (55-80ms ateşleme kesmesi sırasında) aktif olur.
+ */
+internal fun UnifiedTelemetryState.isQuickshifterActive(): Boolean =
+    transmissionState == TransmissionEngagementState.UPSHIFT_IN_PROGRESS ||
+        transmissionState == TransmissionEngagementState.DOWNSHIFT_IN_PROGRESS
 
-/** Ortak, her karede yeniden üretilmeyen metin boyacısı. */
-private val gaugeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+/**
+ * Hararet (>= 105°C) veya Soğuk Motor (< 65°C) Durumu
+ */
+internal fun UnifiedTelemetryState.isOverheating(): Boolean = coolantTempCelsius >= 105.0
+internal fun UnifiedTelemetryState.isColdEngine(): Boolean = coolantTempCelsius < 65.0
+internal fun UnifiedTelemetryState.isLowFuelReserve(): Boolean = fuelLevelRatio <= 0.15f
+internal fun UnifiedTelemetryState.isCriticalFuel(): Boolean = fuelLevelRatio <= 0.08f
+
+/* =====================================================================================
+ *  METİN ÇİZİM YARDIMCILARI
+ * ===================================================================================== */
+private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     isSubpixelText = true
-    isDither = true
 }
 
 private val typefaceCache = HashMap<String, Typeface>()
 
-internal fun gaugeTypeface(family: String, bold: Boolean, italic: Boolean = false): Typeface {
+private fun resolveTypeface(family: String, bold: Boolean, italic: Boolean = false): Typeface {
     val style = when {
         bold && italic -> Typeface.BOLD_ITALIC
         bold -> Typeface.BOLD
         italic -> Typeface.ITALIC
         else -> Typeface.NORMAL
     }
-    val key = "$family/$style"
+    val key = "$family|$style"
     return typefaceCache.getOrPut(key) {
-        try {
-            Typeface.create(family, style)
-        } catch (_: Throwable) {
-            Typeface.create(Typeface.SANS_SERIF, style)
-        }
+        Typeface.create(family, style)
     }
-}
-
-internal data class GaugeType(
-    val label: String = "sans-serif-condensed",
-    val digits: String = "sans-serif-condensed",
-    val labelBold: Boolean = true
-)
-
-internal fun typographyFor(spec: DeclarativeGaugeSpec): GaugeType {
-    return when (spec.brand) {
-        "KTM", "GasGas" -> GaugeType("sans-serif-condensed", "sans-serif-condensed", true)
-        "Yamaha" -> GaugeType("sans-serif", "sans-serif-condensed", true)
-        "Honda" -> GaugeType("sans-serif", "sans-serif", true)
-        "Kawasaki" -> GaugeType("sans-serif-condensed", "sans-serif-condensed", true)
-        "BMW Motorrad" -> GaugeType("sans-serif-light", "sans-serif-light", false)
-        "Ducati" -> GaugeType("sans-serif-condensed", "sans-serif-condensed", true)
-        "Suzuki" -> GaugeType("sans-serif", "sans-serif", true)
-        "Aprilia" -> GaugeType("sans-serif-condensed", "sans-serif-condensed", true)
-        "Triumph" -> GaugeType("serif", "serif", true)
-        "MV Agusta" -> GaugeType("sans-serif-condensed", "sans-serif-condensed", true)
-        "Husqvarna" -> GaugeType("sans-serif-condensed", "sans-serif-condensed", true)
-        "CFMoto", "QJMotor", "Voge", "Zontes", "Kove" -> GaugeType("sans-serif", "sans-serif-condensed", true)
-        "Benelli", "Moto Guzzi" -> GaugeType("serif", "sans-serif-condensed", true)
-        "Royal Enfield", "Indian" -> GaugeType("serif", "serif", true)
-        "Harley-Davidson" -> GaugeType("serif", "sans-serif-condensed", true)
-        "TVS", "Bajaj", "Hero" -> GaugeType("sans-serif-condensed", "sans-serif-condensed", true)
-        else -> GaugeType()
-    }
-}
-
-internal class GaugePalette(
-    val bg: Color,
-    val fg: Color,
-    val accent: Color,
-    val stage1: Color,
-    val invertBg: Color,
-    val invertFg: Color,
-    val inverted: Boolean,
-    val lcd: Boolean
-) {
-    val redline: Color get() = RL_RED
-    val dim: Color get() = fg.copy(alpha = 0.14f)
-    val faint: Color get() = fg.copy(alpha = 0.065f)
-    val muted: Color get() = fg.copy(alpha = 0.58f)
-    val panel: Color get() = fg.copy(alpha = 0.055f)
-    val track: Color get() = fg.copy(alpha = 0.10f)
-    val edge: Color get() = fg.copy(alpha = 0.22f)
-    val bezelDark: Color get() = lerp(bg, Color.Black, 0.55f)
-    val bezelLight: Color get() = lerp(fg, Color.White, 0.25f)
-    val glass: Color get() = Color.White.copy(alpha = 0.10f)
-}
-
-internal class GaugeContext(
-    val spec: DeclarativeGaugeSpec,
-    val telemetry: UnifiedTelemetryState,
-    val palette: GaugePalette,
-    val type: GaugeType,
-    val subModeIndex: Int,
-    val rpmRatio: Float,
-    val peakRatio: Float,
-    val redlineRatio: Float,
-    val mappedRpm: Double,
-    val speedValue: Int,
-    val speedUnit: String,
-    val useMph: Boolean,
-    val useFahrenheit: Boolean = false,
-    val clock24h: Boolean = true,
-    val fuelUnitCode: String = "l100km",
-    val shiftOffset: Offset,
-    val tripKm: Double,
-    val odometerKm: Double,
-    val sessionKm: Double = 0.0,
-    val tripBKm: Double = 0.0,
-    val showStatusRail: Boolean = true,
-    val chromaKey: Boolean = false,
-    val activeBike: BikeMechanicalProfile? = null,
-    val best0to60Sec: Double = 0.0,
-    val best0to100Sec: Double = 0.0,
-    val peakSpeedKmh: Double = 0.0,
-    val peakLeanLeftDeg: Double = 0.0,
-    val peakLeanRightDeg: Double = 0.0,
-    val avgSpeedKmh: Double = 0.0,
-    val rideTimeSeconds: Double = 0.0,
-    val w: Float,
-    val h: Float
-) {
-    val u: Float = min(w, h) / 100f
-    val wide: Boolean = w > h * 1.22f
-    val maxRpm: Double = max(1000.0, spec.gaugeMaxRpm)
-    val redlineRpm: Double = spec.gaugeRedlineRpm
-    val gearText: String = telemetry.gearDisplayString
-    val isNeutral: Boolean = telemetry.isNeutral || telemetry.currentGear <= 0
-    val subMode: String = spec.availableSubModes.getOrElse(subModeIndex) {
-        spec.availableSubModes.firstOrNull() ?: "OEM"
-    }
-
-    val tankCapacityLiters: Double = (activeBike?.fuelTankCapacityLiters ?: 15.0).coerceAtLeast(5.0)
-    val avgFuelL100Km: Double = (activeBike?.avgFuelConsumptionLPer100Km ?: 5.2).coerceIn(1.5, 16.0)
-    val fullTankRangeKm: Double = (tankCapacityLiters / avgFuelL100Km) * 100.0
-    val computedRangeKm: Double = fullTankRangeKm * telemetry.fuelLevelRatio.toDouble().coerceIn(0.0, 1.0)
-    val instantFuelL100Km: Double
-        get() {
-            if (telemetry.actualEngineRpm < 300.0 || telemetry.trueSpeedKmh < 3.0) return 0.0
-            val refPower = max(15.0, activeBike?.maxPowerHp ?: 90.0)
-            val powerLoad = (telemetry.estimatedWheelHorsepower / refPower).coerceIn(0.0, 0.85)
-            return (avgFuelL100Km * (0.48 + 0.82 * rpmRatio.coerceIn(0f, 1.1f) + powerLoad)).coerceIn(1.5, 19.9)
-        }
-    val estimatedBatteryVolts: Double
-        get() = when {
-            telemetry.actualEngineRpm >= 1800.0 -> (13.8 + rpmRatio.coerceIn(0f, 1f) * 0.5).coerceIn(13.8, 14.3)
-            telemetry.actualEngineRpm >= 400.0 -> 13.4
-            else -> 12.6
-        }
-
-    val speedScaleMax: Int = estimateSpeedScale(spec, speedValue)
-    val rpmLabelStep: Double = when {
-        maxRpm >= 16000 -> 2000.0
-        maxRpm >= 12000 -> 2000.0
-        maxRpm >= 9000 -> 1000.0
-        else -> 1000.0
-    }
-    val rpmLabelEvery: Int = if (maxRpm >= 15000) 1 else 1
-
-    fun x(f: Float): Float = w * f + shiftOffset.x
-    fun y(f: Float): Float = h * f + shiftOffset.y
-
-    /** Kalıcı toplam kilometre (MPH modunda mil olarak gösterilir). */
-    fun formatOdometer(): String = DistanceFormatter.format(odometerKm, useMph)
-
-    /** Yol bilgisayarı turu (MPH modunda mil olarak gösterilir). */
-    fun formatTrip(): String = DistanceFormatter.format(tripKm, useMph)
-
-    /** İkinci yol bilgisayarı turu (Trip B). */
-    fun formatTripB(): String = DistanceFormatter.format(tripBKm, useMph)
-
-    /** Uygulama açıldığından beri biriken seans mesafesi. */
-    fun formatSession(): String = DistanceFormatter.format(sessionKm, useMph)
-
-    /** Aktif depo ve yakıt tüketiminden hesaplanan gerçek kalan menzil. */
-    fun formatRange(): String {
-        val dist = if (useMph) computedRangeKm * DistanceFormatter.KM_TO_MILE else computedRangeKm
-        val unit = if (useMph) "MI" else "KM"
-        return "${dist.roundToInt()} $unit"
-    }
-
-    /** Anlık veya ortalama yakıt tüketimi (seçili birimle). */
-    fun formatInstantFuel(): String =
-        if (telemetry.actualEngineRpm < 300.0 || telemetry.trueSpeedKmh < 3.0) "--.-"
-        else formatFuelConsumption(instantFuelL100Km, fuelUnitCode)
-
-    fun formatAvgFuel(): String = formatFuelConsumption(avgFuelL100Km, fuelUnitCode)
-
-    fun formatBattery(): String = String.format(java.util.Locale.US, "%.1f V", estimatedBatteryVolts)
-
-    fun formatBest0to60(): String =
-        if (best0to60Sec > 0.05) String.format(java.util.Locale.US, "%.2f s", best0to60Sec) else "--.-- s"
-
-    fun formatBest0to100(): String =
-        if (best0to100Sec > 0.05) String.format(java.util.Locale.US, "%.2f s", best0to100Sec) else "--.-- s"
-
-    fun formatPeakSpeed(): String {
-        val v = if (useMph) (peakSpeedKmh * DistanceFormatter.KM_TO_MILE).roundToInt() else peakSpeedKmh.roundToInt()
-        return "$v ${speedUnit.uppercase()}"
-    }
-
-    fun formatAvgSpeed(): String {
-        val v = if (useMph) (avgSpeedKmh * DistanceFormatter.KM_TO_MILE).roundToInt() else avgSpeedKmh.roundToInt()
-        return "$v ${speedUnit.uppercase()}"
-    }
-
-    fun formatRideTime(): String {
-        val mins = (rideTimeSeconds / 60.0).toInt().coerceAtLeast(0)
-        val hrs = (mins / 60).coerceAtMost(99)
-        val rem = mins % 60
-        return String.format(java.util.Locale.US, "%02d:%02d", hrs, rem)
-    }
-}
-
-internal fun estimateSpeedScale(spec: DeclarativeGaugeSpec, currentSpeed: Int): Int {
-    val base = when {
-        spec.skinId.contains("hayabusa_gen1") -> 340
-        spec.skinId.contains("hayabusa") || spec.skinId.contains("zzr1400") -> 320
-        spec.skinId.contains("h2") || spec.skinId.contains("zh2") -> 300
-        spec.skinId.contains("s1000") || spec.skinId.contains("m1000") -> 300
-        spec.skinId.contains("zx10r") || spec.skinId.contains("zx-10") -> 300
-        spec.skinId.contains("panigale_v4") || spec.skinId.contains("rsv4") || spec.skinId.contains("gp24") -> 300
-        spec.skinId.contains("rtr_160") || spec.skinId.contains("rtr_200") ||
-            spec.skinId.contains("ns125") || spec.skinId.contains("ns160") ||
-            spec.skinId.contains("xpulse") || spec.skinId.contains("125") -> 160
-        spec.skinId.contains("himalayan") || spec.skinId.contains("tenere") ||
-            spec.skinId.contains("tuareg") || spec.skinId.contains("africa") ||
-            spec.skinId.contains("vstrom") || spec.skinId.contains("norden") ||
-            spec.skinId.contains("450mt") || spec.skinId.contains("525dsx") -> 200
-        spec.skinId.contains("sportster") || spec.skinId.contains("iron") ||
-            spec.skinId.contains("diavel") || spec.skinId.contains("ftr") ||
-            spec.skinId.contains("scout") || spec.skinId.contains("fat_boy") -> 240
-        spec.skinId.contains("classic") || spec.skinId.contains("bonneville") ||
-            spec.skinId.contains("gt650") || spec.skinId.contains("thruxton") ||
-            spec.skinId.contains("v7") || spec.skinId.contains("meteor") -> 200
-        else -> when {
-            spec.gaugeMaxRpm >= 15000 -> 299
-            spec.gaugeMaxRpm >= 12000 -> 260
-            spec.gaugeMaxRpm >= 10500 -> 240
-            spec.gaugeMaxRpm >= 9000 -> 220
-            else -> 180
-        }
-    }
-    val needed = ceil(currentSpeed / 20.0).toInt() * 20
-    return max(base, max(120, needed))
 }
 
 internal fun DrawScope.gText(
@@ -314,56 +123,340 @@ internal fun DrawScope.gText(
     size: Float,
     color: Color,
     align: Paint.Align = Paint.Align.LEFT,
-    family: String = "sans-serif-condensed",
+    family: String = "sans-serif",
     bold: Boolean = true,
     italic: Boolean = false,
-    spacing: Float = 0.0f
-) {
-    if (text.isEmpty() || size <= 0.1f) return
-    gaugeTextPaint.reset()
-    gaugeTextPaint.isAntiAlias = true
-    gaugeTextPaint.isSubpixelText = true
-    gaugeTextPaint.color = color.toArgb()
-    gaugeTextPaint.textSize = size
-    gaugeTextPaint.textAlign = align
-    gaugeTextPaint.typeface = gaugeTypeface(family, bold, italic)
-    gaugeTextPaint.letterSpacing = spacing
-    drawContext.canvas.nativeCanvas.drawText(text, x, y, gaugeTextPaint)
-}
-
-internal fun DrawScope.gTextWidth(
-    text: String,
-    size: Float,
-    family: String = "sans-serif-condensed",
-    bold: Boolean = true,
     spacing: Float = 0f
-): Float {
-    gaugeTextPaint.reset()
-    gaugeTextPaint.isAntiAlias = true
-    gaugeTextPaint.textSize = size
-    gaugeTextPaint.typeface = gaugeTypeface(family, bold, false)
-    gaugeTextPaint.letterSpacing = spacing
-    return gaugeTextPaint.measureText(text)
+) {
+    if (text.isEmpty() || size <= 0.5f) return
+    val p = textPaint
+    p.color = color.toArgb()
+    p.textSize = size
+    p.textAlign = align
+    p.typeface = resolveTypeface(family, bold, italic)
+    p.letterSpacing = spacing
+    drawContext.canvas.nativeCanvas.drawText(text, x, y, p)
 }
 
 internal fun DrawScope.gTextCenter(
     text: String,
     x: Float,
-    centerY: Float,
+    y: Float,
     size: Float,
     color: Color,
-    family: String = "sans-serif-condensed",
-    bold: Boolean = true,
-    spacing: Float = 0f
+    family: String = "sans-serif",
+    bold: Boolean = true
 ) {
-    gText(text, x, centerY + size * 0.35f, size, color, Paint.Align.CENTER, family, bold, false, spacing)
+    val p = textPaint
+    p.color = color.toArgb()
+    p.textSize = size
+    p.textAlign = Paint.Align.CENTER
+    p.typeface = resolveTypeface(family, bold)
+    p.letterSpacing = 0f
+    val fm = p.fontMetrics
+    val baseline = y - (fm.ascent + fm.descent) * 0.5f
+    drawContext.canvas.nativeCanvas.drawText(text, x, baseline, p)
 }
 
-internal fun DrawScope.polar(cx: Float, cy: Float, radius: Float, angleDeg: Float): Offset {
-    val rad = angleDeg * PI / 180.0
-    return Offset(cx + (radius * cos(rad)).toFloat(), cy + (radius * sin(rad)).toFloat())
+/* =====================================================================================
+ *  PANEL, KADRAN YÜZEYİ VE 3D İBRE PRİMİTİFLERİ
+ * ===================================================================================== */
+internal fun DrawScope.drawPanel(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    palette: GaugePalette,
+    corner: Float = min(w, h) * 0.14f,
+    accentEdge: Boolean = false
+) {
+    drawRoundRect(
+        color = palette.panel,
+        topLeft = Offset(x, y),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(corner, corner)
+    )
+    drawRoundRect(
+        color = if (accentEdge) palette.accent.copy(alpha = 0.52f) else palette.fg.copy(alpha = 0.12f),
+        topLeft = Offset(x, y),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(corner, corner),
+        style = Stroke(width = max(1f, min(w, h) * 0.015f))
+    )
 }
 
+internal fun DrawScope.drawPanel(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    fillColor: Color,
+    borderColor: Color,
+    corner: Float = min(w, h) * 0.14f
+) {
+    drawRoundRect(
+        color = fillColor,
+        topLeft = Offset(x, y),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(corner, corner)
+    )
+    drawRoundRect(
+        color = borderColor,
+        topLeft = Offset(x, y),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(corner, corner),
+        style = Stroke(width = max(1.2f, min(w, h) * 0.016f))
+    )
+}
+
+internal fun DrawScope.drawDialFace(
+    cx: Float,
+    cy: Float,
+    radius: Float,
+    palette: GaugePalette,
+    chrome: Boolean = false,
+    cream: Boolean = false,
+    u: Float
+) {
+    val center = Offset(cx, cy)
+    if (chrome) {
+        drawCircle(
+            brush = Brush.sweepGradient(
+                colors = listOf(
+                    Color(0xFFDCE2EC),
+                    Color(0xFF565E6B),
+                    Color(0xFFF3F6FA),
+                    Color(0xFF3E4552),
+                    Color(0xFFDCE2EC)
+                ),
+                center = center
+            ),
+            radius = radius + u * 1.6f,
+            center = center
+        )
+        drawCircle(
+            color = Color(0xFF141820),
+            radius = radius + u * 0.35f,
+            center = center
+        )
+    } else {
+        drawCircle(
+            color = palette.fg.copy(alpha = 0.20f),
+            radius = radius + u * 0.9f,
+            center = center,
+            style = Stroke(width = u * 0.55f)
+        )
+    }
+
+    val faceTop = if (cream) Color(0xFFF6EFE0) else lerp(palette.bg, Color.White, if (palette.isLightBg) 0f else 0.05f)
+    val faceBottom = if (cream) Color(0xFFE3D8C2) else lerp(palette.bg, Color.Black, 0.38f)
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(faceTop, faceBottom),
+            center = Offset(cx - radius * 0.16f, cy - radius * 0.18f),
+            radius = radius * 1.18f
+        ),
+        radius = radius,
+        center = center
+    )
+
+    // 3D Bombeli Safir Cam Yansıması
+    drawArc(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.White.copy(alpha = 0.09f), Color.Transparent),
+            startY = cy - radius,
+            endY = cy
+        ),
+        startAngle = 195f,
+        sweepAngle = 150f,
+        useCenter = false,
+        topLeft = Offset(cx - radius * 0.92f, cy - radius * 0.92f),
+        size = Size(radius * 1.84f, radius * 1.84f),
+        style = Stroke(width = radius * 0.08f, cap = StrokeCap.Round)
+    )
+
+    drawCircle(
+        color = if (cream) Color(0xFF7D6B52) else palette.fg.copy(alpha = 0.22f),
+        radius = radius - u * 0.7f,
+        center = center,
+        style = Stroke(width = u * 0.32f)
+    )
+}
+
+internal fun DrawScope.drawTickRing(
+    cx: Float,
+    cy: Float,
+    radius: Float,
+    startAngle: Float,
+    sweepAngle: Float,
+    majorCount: Int,
+    minorPerMajor: Int,
+    fg: Color,
+    redlineRatio: Float,
+    u: Float,
+    labels: Boolean = true,
+    labelFamily: String = "sans-serif-condensed",
+    labelSize: Float = u * 2.5f,
+    labelFormatter: (Int) -> String = { it.toString() }
+) {
+    val totalMinor = majorCount * minorPerMajor
+    for (i in 0..totalMinor) {
+        val frac = i.toFloat() / totalMinor.toFloat()
+        val angle = startAngle + sweepAngle * frac
+        val rad = Math.toRadians(angle.toDouble())
+        val isMajor = i % minorPerMajor == 0
+        val inRed = frac >= redlineRatio - 0.001f
+        val len = if (isMajor) u * 2.9f else u * 1.5f
+        val stroke = if (isMajor) u * 0.50f else u * 0.24f
+        val col = when {
+            inRed && isMajor -> RL_RED
+            inRed -> RL_RED.copy(alpha = 0.78f)
+            isMajor -> fg
+            else -> fg.copy(alpha = 0.52f)
+        }
+        val rOuter = radius - u * 0.7f
+        val rInner = rOuter - len
+        val p1 = Offset(cx + (rOuter * cos(rad)).toFloat(), cy + (rOuter * sin(rad)).toFloat())
+        val p2 = Offset(cx + (rInner * cos(rad)).toFloat(), cy + (rInner * sin(rad)).toFloat())
+        drawLine(col, p1, p2, strokeWidth = stroke, cap = StrokeCap.Round)
+
+        if (labels && isMajor) {
+            val idx = i / minorPerMajor
+            val rText = radius - u * 5.6f
+            val tx = cx + (rText * cos(rad)).toFloat()
+            val ty = cy + (rText * sin(rad)).toFloat()
+            gTextCenter(
+                text = labelFormatter(idx),
+                x = tx,
+                y = ty,
+                size = labelSize,
+                color = if (inRed) RL_RED else fg,
+                family = labelFamily,
+                bold = true
+            )
+        }
+    }
+}
+
+/**
+ * 7f5f1215-e067-40e1-90fe-f07dce52c43e Tarzı Çok Katmanlı 3D Konik İbre + Metalik Göbek Kapağı
+ */
+internal fun DrawScope.drawNeedle(
+    cx: Float,
+    cy: Float,
+    angleDeg: Float,
+    length: Float,
+    u: Float,
+    color: Color = RL_RED,
+    hubColor: Color = Color(0xFF1E232B)
+) {
+    val rad = Math.toRadians(angleDeg.toDouble())
+    val cosA = cos(rad).toFloat()
+    val sinA = sin(rad).toFloat()
+    val perpX = -sinA
+    val perpY = cosA
+
+    val tip = Offset(cx + length * cosA, cy + length * sinA)
+    val tail = Offset(cx - length * 0.20f * cosA, cy - length * 0.20f * sinA)
+    val baseHalfW = u * 0.92f
+    val tipHalfW = u * 0.22f
+
+    // 1. 3D Gölge Katmanı
+    val shadowOff = Offset(u * 0.55f, u * 0.85f)
+    val shadowPath = Path().apply {
+        moveTo(tail.x + perpX * baseHalfW + shadowOff.x, tail.y + perpY * baseHalfW + shadowOff.y)
+        lineTo(tip.x + perpX * tipHalfW + shadowOff.x, tip.y + perpY * tipHalfW + shadowOff.y)
+        lineTo(tip.x - perpX * tipHalfW + shadowOff.x, tip.y - perpY * tipHalfW + shadowOff.y)
+        lineTo(tail.x - perpX * baseHalfW + shadowOff.x, tail.y - perpY * baseHalfW + shadowOff.y)
+        close()
+    }
+    drawPath(shadowPath, Color.Black.copy(alpha = 0.45f))
+
+    // 2. İbre Glow / Halo Katmanı
+    drawLine(
+        color = color.copy(alpha = 0.24f),
+        start = tail,
+        end = tip,
+        strokeWidth = u * 2.2f,
+        cap = StrokeCap.Round
+    )
+
+    // 3. Ana Konik 3D İbre Gövdesi
+    val bladePath = Path().apply {
+        moveTo(tail.x + perpX * baseHalfW, tail.y + perpY * baseHalfW)
+        lineTo(tip.x + perpX * tipHalfW, tip.y + perpY * tipHalfW)
+        lineTo(tip.x - perpX * tipHalfW, tip.y - perpY * tipHalfW)
+        lineTo(tail.x - perpX * baseHalfW, tail.y - perpY * baseHalfW)
+        close()
+    }
+    drawPath(bladePath, color)
+
+    // 4. İbre Sırtı Fosforlu Parlama Çizgisi
+    drawLine(
+        color = Color.White.copy(alpha = 0.72f),
+        start = Offset(cx - length * 0.06f * cosA, cy - length * 0.06f * sinA),
+        end = Offset(cx + length * 0.90f * cosA, cy + length * 0.90f * sinA),
+        strokeWidth = u * 0.28f,
+        cap = StrokeCap.Round
+    )
+
+    // 5. 3D Metalik Merkez Göbek Kapağı
+    val center = Offset(cx, cy)
+    drawCircle(Color.Black.copy(alpha = 0.50f), u * 3.1f, center + Offset(u * 0.25f, u * 0.4f))
+    drawCircle(Color(0xFF454E5E), u * 2.9f, center)
+    drawCircle(hubColor, u * 2.3f, center)
+    drawCircle(color, u * 0.95f, center)
+    drawCircle(Color.White.copy(alpha = 0.45f), u * 0.35f, center - Offset(u * 0.3f, u * 0.3f))
+}
+
+internal fun DrawScope.drawNeedleDial(
+    cx: Float,
+    cy: Float,
+    radius: Float,
+    startAngle: Float,
+    sweepAngle: Float,
+    ratio: Float,
+    palette: GaugePalette,
+    u: Float,
+    needleColor: Color = RL_RED,
+    redlineRatio: Float = 0.85f,
+    majorCount: Int = 10,
+    minorPerMajor: Int = 2,
+    labels: Boolean = true,
+    cream: Boolean = false,
+    chrome: Boolean = false,
+    labelFamily: String = "sans-serif-condensed",
+    labelFormatter: (Int) -> String = { it.toString() }
+) {
+    drawDialFace(cx, cy, radius, palette, chrome = chrome, cream = cream, u = u)
+    val redStart = startAngle + sweepAngle * redlineRatio
+    val redSweep = sweepAngle * (1f - redlineRatio)
+    val arcR = radius - u * 1.9f
+    drawArc(
+        color = RL_RED.copy(alpha = 0.36f),
+        startAngle = redStart,
+        sweepAngle = redSweep,
+        useCenter = false,
+        topLeft = Offset(cx - arcR, cy - arcR),
+        size = Size(arcR * 2, arcR * 2),
+        style = Stroke(width = u * 1.35f, cap = StrokeCap.Butt)
+    )
+    val fg = if (cream) Color(0xFF1B1916) else palette.fg
+    drawTickRing(
+        cx, cy, radius, startAngle, sweepAngle,
+        majorCount, minorPerMajor, fg, redlineRatio, u,
+        labels = labels, labelFamily = labelFamily,
+        labelSize = max(u * 2.0f, radius * 0.11f),
+        labelFormatter = labelFormatter
+    )
+    val angle = startAngle + sweepAngle * ratio.coerceIn(0f, 1f)
+    drawNeedle(cx, cy, angle, radius - u * 2.4f, u, needleColor)
+}
+
+/* =====================================================================================
+ *  DİJİTAL BARI, SEGMENT YAYI VE HIZ / VİTES PRİMİTİFLERİ
+ * ===================================================================================== */
 internal fun DrawScope.drawArcTrack(
     cx: Float,
     cy: Float,
@@ -380,7 +473,7 @@ internal fun DrawScope.drawArcTrack(
         sweepAngle = sweepAngle,
         useCenter = false,
         topLeft = Offset(cx - radius, cy - radius),
-        size = Size(radius * 2f, radius * 2f),
+        size = Size(radius * 2, radius * 2),
         style = Stroke(width = width, cap = cap)
     )
 }
@@ -393,15 +486,16 @@ internal fun DrawScope.drawArcSegment(
     sweepAngle: Float,
     width: Float,
     color: Color,
-    cap: StrokeCap = StrokeCap.Round
+    cap: StrokeCap = StrokeCap.Butt
 ) {
+    if (abs(sweepAngle) < 0.3f) return
     drawArc(
         color = color,
         startAngle = startAngle,
         sweepAngle = sweepAngle,
         useCenter = false,
         topLeft = Offset(cx - radius, cy - radius),
-        size = Size(radius * 2f, radius * 2f),
+        size = Size(radius * 2, radius * 2),
         style = Stroke(width = width, cap = cap)
     )
 }
@@ -415,800 +509,341 @@ internal fun DrawScope.drawSegmentedArc(
     segments: Int,
     filledRatio: Float,
     width: Float,
-    color: Color,
+    activeColor: Color,
     trackColor: Color,
-    redlineRatio: Float = 1.0f,
-    redlineColor: Color = RL_RED,
+    redlineRatio: Float = 0.85f,
+    redColor: Color = RL_RED,
     peakRatio: Float = -1f,
     peakColor: Color = Color.White,
-    gapDegrees: Float = 1.0f,
+    gapDeg: Float = 1.3f,
     cap: StrokeCap = StrokeCap.Butt
 ) {
-    val seg = sweepAngle / segments
-    val filled = (filledRatio.coerceIn(0f, 1f) * segments).roundToInt()
-    val peak = if (peakRatio >= 0f) (peakRatio.coerceIn(0f, 1f) * segments).roundToInt() else -1
-    val redSeg = (redlineRatio.coerceIn(0f, 1f) * segments).roundToInt()
+    val step = sweepAngle / segments
+    val segSweep = (step - gapDeg).coerceAtLeast(0.5f)
+    val filledCount = (filledRatio.coerceIn(0f, 1f) * segments).roundToInt()
+    val peakIdx = if (peakRatio >= 0f) (peakRatio.coerceIn(0f, 1f) * (segments - 1)).roundToInt() else -1
+
     for (i in 0 until segments) {
-        val s = startAngle + i * seg
-        val inRed = i >= redSeg
-        val c = when {
-            i < filled && inRed -> if (color == RL_RED) color else redlineColor
-            i < filled -> color
-            i == peak && peak > filled -> peakColor
-            inRed -> redlineColor.copy(alpha = 0.24f)
+        val frac = (i + 0.5f) / segments
+        val a0 = startAngle + i * step
+        val inRed = frac >= redlineRatio
+        val col = when {
+            i < filledCount && inRed -> redColor
+            i < filledCount -> activeColor
+            i == peakIdx && peakRatio > filledRatio -> peakColor
+            inRed -> redColor.copy(alpha = 0.24f)
             else -> trackColor
         }
-        drawArcSegment(cx, cy, radius, s, max(0.12f, seg - gapDegrees), width, c, cap)
-    }
-}
-
-internal fun DrawScope.drawNeedle(
-    cx: Float,
-    cy: Float,
-    angleDeg: Float,
-    length: Float,
-    width: Float,
-    color: Color,
-    tail: Float = 0.18f
-) {
-    val tip = polar(cx, cy, length, angleDeg)
-    val back = polar(cx, cy, -length * tail, angleDeg)
-    drawLine(color = color, start = back, end = tip, strokeWidth = width, cap = StrokeCap.Round)
-    drawLine(
-        color = Color.White.copy(alpha = 0.28f),
-        start = polar(cx, cy, -length * tail * 0.9f, angleDeg),
-        end = polar(cx, cy, length * 0.72f, angleDeg),
-        strokeWidth = max(1f, width * 0.22f),
-        cap = StrokeCap.Round
-    )
-}
-
-internal fun DrawScope.drawDialFace(
-    cx: Float,
-    cy: Float,
-    radius: Float,
-    palette: GaugePalette,
-    chrome: Boolean = false,
-    cream: Boolean = false,
-    u: Float
-) {
-    val faceOuter = if (cream) Color(0xFFF2E9D4) else lerp(palette.bg, Color.Black, 0.25f)
-    val faceInner = if (cream) Color(0xFFE2D5B8) else lerp(palette.bg, Color.Black, 0.55f)
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                if (cream) Color(0xFFFFFDF6) else lerp(faceOuter, Color.White, 0.16f),
-                faceOuter,
-                faceInner
-            ),
-            center = Offset(cx - radius * 0.18f, cy - radius * 0.22f),
-            radius = radius * 1.35f
-        ),
-        radius = radius,
-        center = Offset(cx, cy)
-    )
-    // Dış krom/bilezik
-    drawCircle(
-        color = if (chrome) Color(0xFFB8BDC6) else palette.edge,
-        radius = radius,
-        center = Offset(cx, cy),
-        style = Stroke(width = max(1.2f, u * 1.15f))
-    )
-    drawCircle(
-        brush = Brush.linearGradient(
-            colors = listOf(
-                if (chrome) Color(0xFFFFFFFF) else palette.fg.copy(alpha = 0.34f),
-                if (chrome) Color(0xFF5E646E) else palette.fg.copy(alpha = 0.08f)
-            ),
-            start = Offset(cx - radius, cy - radius),
-            end = Offset(cx + radius, cy + radius)
-        ),
-        radius = radius - u * 0.45f,
-        center = Offset(cx, cy),
-        style = Stroke(width = max(1f, u * 0.7f))
-    )
-    // Cam parlaması
-    drawArc(
-        color = Color.White.copy(alpha = 0.09f),
-        startAngle = 200f,
-        sweepAngle = 65f,
-        useCenter = false,
-        topLeft = Offset(cx - radius * 0.92f, cy - radius * 0.92f),
-        size = Size(radius * 1.84f, radius * 1.84f),
-        style = Stroke(width = max(2f, u * 2.2f), cap = StrokeCap.Round)
-    )
-}
-
-internal fun DrawScope.drawTickRing(
-    cx: Float,
-    cy: Float,
-    radius: Float,
-    startAngle: Float,
-    sweepAngle: Float,
-    majorCount: Int,
-    minorPerMajor: Int,
-    color: Color,
-    redlineRatio: Float,
-    u: Float,
-    labels: Boolean = true,
-    labelFamily: String = "sans-serif-condensed",
-    labelSize: Float = u * 3.1f,
-    outward: Boolean = true,
-    labelRadiusOverride: Float? = null,
-    labelFormatter: ((Int) -> String)? = null
-) {
-    val total = max(1, majorCount * max(1, minorPerMajor))
-    val tickOuter = radius
-    val tickInnerMajor = radius - u * (if (labels) 4.2f else 3.2f)
-    val tickInnerMinor = radius - u * 2.0f
-    for (i in 0..total) {
-        val ratio = i.toFloat() / total
-        val angle = startAngle + sweepAngle * ratio
-        val isMajor = i % max(1, minorPerMajor) == 0
-        val inner = if (isMajor) tickInnerMajor else tickInnerMinor
-        val tickColor = when {
-            ratio >= redlineRatio -> RL_RED
-            ratio >= redlineRatio - 0.06f -> lerp(color, RL_RED, 0.45f)
-            else -> color.copy(alpha = if (isMajor) 0.92f else 0.48f)
-        }
-        drawLine(
-            color = tickColor,
-            start = polar(cx, cy, inner, angle),
-            end = polar(cx, cy, tickOuter, angle),
-            strokeWidth = if (isMajor) u * 0.72f else u * 0.34f,
-            cap = StrokeCap.Round
+        drawArc(
+            color = col,
+            startAngle = a0,
+            sweepAngle = segSweep,
+            useCenter = false,
+            topLeft = Offset(cx - radius, cy - radius),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(width = width, cap = cap)
         )
-        if (labels && isMajor && i <= total) {
-            val majorIndex = i / max(1, minorPerMajor)
-            val labelRadius = labelRadiusOverride ?: (radius - u * 10.2f)
-            val p = polar(cx, cy, labelRadius, angle)
-            val txt = labelFormatter?.invoke(majorIndex) ?: majorIndex.toString()
-            gTextCenter(txt, p.x, p.y, labelSize, tickColor, labelFamily, true)
-        }
     }
-}
-
-internal fun DrawScope.drawNeedleDial(
-    cx: Float,
-    cy: Float,
-    radius: Float,
-    startAngle: Float,
-    sweepAngle: Float,
-    ratio: Float,
-    palette: GaugePalette,
-    u: Float,
-    needleColor: Color,
-    redlineRatio: Float,
-    majorCount: Int,
-    minorPerMajor: Int,
-    labels: Boolean = true,
-    cream: Boolean = false,
-    chrome: Boolean = false,
-    labelFamily: String = "sans-serif-condensed",
-    labelFormatter: ((Int) -> String)? = null
-) {
-    drawDialFace(cx, cy, radius, palette, chrome, cream, u)
-    drawTickRing(
-        cx, cy, radius - u * 1.4f, startAngle, sweepAngle,
-        majorCount, minorPerMajor,
-        if (cream) Color(0xFF20242A) else palette.fg,
-        redlineRatio, u, labels,
-        labelFamily = labelFamily,
-        labelSize = u * 2.75f,
-        labelRadiusOverride = radius - u * 9.4f,
-        labelFormatter = labelFormatter
-    )
-    val angle = startAngle + sweepAngle * ratio.coerceIn(0f, 1f)
-    drawNeedle(cx, cy, angle, radius * 0.80f, u * 1.65f, needleColor, 0.22f)
-    drawCircle(color = needleColor, radius = u * 2.35f, center = Offset(cx, cy))
-    drawCircle(color = lerp(needleColor, Color.Black, 0.45f), radius = u * 1.25f, center = Offset(cx, cy))
-    drawCircle(color = Color.White.copy(alpha = 0.55f), radius = u * 0.42f, center = Offset(cx - u * 0.5f, cy - u * 0.5f))
 }
 
 internal fun DrawScope.drawLinearBar(
-    left: Float,
-    top: Float,
-    width: Float,
-    height: Float,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
     ratio: Float,
-    color: Color,
+    activeColor: Color,
     trackColor: Color,
-    redlineRatio: Float = 1f,
-    redlineColor: Color = RL_RED,
-    radius: Float,
+    redlineRatio: Float = 0.85f,
+    redColor: Color = RL_RED,
+    corner: Float = h * 0.25f,
     vertical: Boolean = false
 ) {
+    drawRoundRect(
+        color = trackColor,
+        topLeft = Offset(x, y),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(corner, corner)
+    )
+    val clamped = ratio.coerceIn(0f, 1f)
+    val col = if (clamped >= redlineRatio) redColor else activeColor
     if (vertical) {
+        val fh = h * clamped
         drawRoundRect(
-            color = trackColor,
-            topLeft = Offset(left, top),
-            size = Size(width, height),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
+            color = col,
+            topLeft = Offset(x, y + (h - fh)),
+            size = Size(w, fh),
+            cornerRadius = CornerRadius(corner, corner)
         )
-        val redStart = top + height * redlineRatio
-        drawRoundRect(
-            color = redlineColor.copy(alpha = 0.28f),
-            topLeft = Offset(left, redStart),
-            size = Size(width, height * (1f - redlineRatio)),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
-        )
-        val fill = height * ratio.coerceIn(0f, 1f)
-        if (fill > 0.5f) {
-            drawRoundRect(
-                color = if (ratio > redlineRatio) redlineColor else color,
-                topLeft = Offset(left, top + height - fill),
-                size = Size(width, fill),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
-            )
-        }
     } else {
+        val fw = w * clamped
         drawRoundRect(
-            color = trackColor,
-            topLeft = Offset(left, top),
-            size = Size(width, height),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
+            color = col,
+            topLeft = Offset(x, y),
+            size = Size(fw, h),
+            cornerRadius = CornerRadius(corner, corner)
         )
-        val redStart = left + width * redlineRatio
-        drawRoundRect(
-            color = redlineColor.copy(alpha = 0.28f),
-            topLeft = Offset(redStart, top),
-            size = Size(width * (1f - redlineRatio), height),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
-        )
-        val fill = width * ratio.coerceIn(0f, 1f)
-        if (fill > 0.5f) {
-            drawRoundRect(
-                color = if (ratio > redlineRatio) redlineColor else color,
-                topLeft = Offset(left, top),
-                size = Size(fill, height),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius)
-            )
-        }
     }
 }
 
+internal enum class GearPodShape { ROUND, HEX, SQUARE, NONE }
+
+/**
+ * 3D Vites Podu — Quickshifter (QS) Vites Geçiş Pop + Shift Flaş Refleksi Dahil
+ */
 internal fun DrawScope.drawGearPod(
     cx: Float,
     cy: Float,
     size: Float,
     palette: GaugePalette,
     telemetry: UnifiedTelemetryState,
-    neutral: Boolean,
+    isNeutral: Boolean,
     u: Float,
     family: String = "sans-serif-condensed",
-    shape: GearPodShape = GearPodShape.SQUARE
+    shape: GearPodShape = GearPodShape.HEX
 ) {
-    val bg = when {
-        // Gerçek OEM kadranlarında "N" parlak yeşil bir kutu değil,
-        // koyu zemin üzerinde yeşil rakam + yeşil çerçevedir.
-        neutral -> RL_GREEN.copy(alpha = 0.15f)
-        telemetry.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW ||
-            telemetry.shiftLightState == ShiftLightState.OVER_REV_LIMITER ->
-            if (telemetry.shiftFlashPhaseOn) palette.invertFg else palette.accent
-        telemetry.shiftLightState == ShiftLightState.STAGE_1_APPROACHING -> palette.stage1
-        else -> palette.fg.copy(alpha = 0.10f)
+    val gearText = if (isNeutral) "N" else telemetry.gearDisplayString
+    val shiftHot = telemetry.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW ||
+        telemetry.shiftLightState == ShiftLightState.OVER_REV_LIMITER
+    val qsActive = telemetry.isQuickshifterActive()
+    val popScale = if (qsActive) 1.14f else 1.0f
+    val r = (size * 0.5f) * popScale
+
+    val borderCol = when {
+        qsActive -> RL_CYAN
+        isNeutral -> RL_GREEN
+        shiftHot && telemetry.shiftFlashPhaseOn -> RL_RED
+        else -> palette.accent
     }
-    val fg = when {
-        neutral -> RL_GREEN
-        telemetry.shiftLightState != ShiftLightState.NORMAL ->
-            if (bg.luminance() > 0.55f) Color(0xFF090C12) else Color.White
+    val textCol = when {
+        qsActive -> RL_CYAN
+        isNeutral -> RL_GREEN
+        shiftHot && telemetry.shiftFlashPhaseOn -> RL_RED
         else -> palette.fg
     }
-    val edge = when {
-        neutral -> RL_GREEN.copy(alpha = 0.55f)
-        telemetry.shiftLightState != ShiftLightState.NORMAL -> Color.White.copy(alpha = 0.35f)
-        else -> palette.fg.copy(alpha = 0.20f)
+    val fillCol = when {
+        qsActive -> RL_CYAN.copy(alpha = 0.22f)
+        isNeutral -> RL_GREEN.copy(alpha = 0.16f)
+        shiftHot && telemetry.shiftFlashPhaseOn -> RL_RED.copy(alpha = 0.24f)
+        else -> palette.panel
     }
+
     when (shape) {
         GearPodShape.NONE -> Unit
         GearPodShape.ROUND -> {
-            drawCircle(color = bg, radius = size * 0.58f, center = Offset(cx, cy))
-            drawCircle(color = edge, radius = size * 0.58f, center = Offset(cx, cy), style = Stroke(width = u * 0.5f))
-        }
-        GearPodShape.HEX -> {
-            val p = Path()
-            for (i in 0 until 6) {
-                val a = (60.0 * i - 90.0) * PI / 180.0
-                val x = cx + (size * 0.62f * cos(a)).toFloat()
-                val y = cy + (size * 0.62f * sin(a)).toFloat()
-                if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
-            }
-            p.close()
-            drawPath(p, bg)
-            drawPath(p, edge, style = Stroke(width = u * 0.55f))
+            drawCircle(fillCol, r, Offset(cx, cy))
+            drawCircle(borderCol, r, Offset(cx, cy), style = Stroke(width = u * 0.52f))
         }
         GearPodShape.SQUARE -> {
             drawRoundRect(
-                color = bg,
-                topLeft = Offset(cx - size * 0.55f, cy - size * 0.52f),
-                size = Size(size * 1.10f, size * 1.04f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.12f, size * 0.12f)
+                fillCol,
+                Offset(cx - r, cy - r),
+                Size(r * 2, r * 2),
+                CornerRadius(r * 0.26f, r * 0.26f)
             )
             drawRoundRect(
-                color = edge,
-                topLeft = Offset(cx - size * 0.55f, cy - size * 0.52f),
-                size = Size(size * 1.10f, size * 1.04f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.12f, size * 0.12f),
-                style = Stroke(width = u * 0.45f)
+                borderCol,
+                Offset(cx - r, cy - r),
+                Size(r * 2, r * 2),
+                CornerRadius(r * 0.26f, r * 0.26f),
+                style = Stroke(width = u * 0.52f)
             )
         }
+        GearPodShape.HEX -> {
+            val path = Path()
+            for (k in 0 until 6) {
+                val a = Math.toRadians((60 * k - 30).toDouble())
+                val px = cx + (r * cos(a)).toFloat()
+                val py = cy + (r * sin(a)).toFloat()
+                if (k == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            path.close()
+            drawPath(path, fillCol)
+            drawPath(path, borderCol, style = Stroke(width = u * 0.52f))
+        }
     }
-    gText(
-        text = if (neutral) "N" else telemetry.gearDisplayString,
+
+    gTextCenter(
+        text = gearText,
         x = cx,
-        y = cy + size * 0.36f,
-        size = size,
-        color = fg,
-        align = Paint.Align.CENTER,
+        y = cy,
+        size = size * 0.74f * popScale,
+        color = textCol,
         family = family,
         bold = true
     )
+
+    if (qsActive) {
+        val qsTag = if (telemetry.transmissionState == TransmissionEngagementState.UPSHIFT_IN_PROGRESS) "QS ▲" else "QS ▼"
+        gText(
+            text = qsTag,
+            x = cx,
+            y = cy - r - u * 0.9f,
+            size = u * 1.45f,
+            color = RL_CYAN,
+            align = Paint.Align.CENTER,
+            family = family,
+            bold = true
+        )
+    }
 }
 
-internal enum class GearPodShape { SQUARE, ROUND, HEX, NONE }
-
+/**
+ * 7f5f1215-e067-40e1-90fe-f07dce52c43e Tarzı 3D Derinlikli & LCD Hayalet (888) Segmentli Hız Göstergesi
+ */
 internal fun DrawScope.drawSpeed(
-    value: Int,
+    speedValue: Int,
     unit: String,
     x: Float,
-    baseline: Float,
-    size: Float,
-    color: Color,
-    unitColor: Color,
+    y: Float,
+    digitSize: Float,
+    fg: Color,
+    muted: Color,
     family: String,
-    align: Paint.Align = Paint.Align.CENTER
+    align: Paint.Align = Paint.Align.CENTER,
+    italic: Boolean = false
 ) {
-    // OEM kuralı: birim, rakamların sağında ve taban çizgisinde durur.
-    // (Altına ortalanmış "km/h" amatör görünür; tüm OEM kadranlarda bu düzeltildi.)
-    val text = value.toString()
-    val unitSize = size * 0.20f
-    val numberWidth = gTextWidth(text, size, family, true, -0.02f)
-    val unitText = unit.uppercase()
-    val unitWidth = gTextWidth(unitText, unitSize, "sans-serif-condensed", true, 0.07f)
-    val gap = size * 0.055f
-    val groupWidth = numberWidth + gap + unitWidth
-    val left = when (align) {
-        Paint.Align.CENTER -> x - groupWidth * 0.5f
-        Paint.Align.LEFT -> x
-        Paint.Align.RIGHT -> x - groupWidth
-    }
+    val text = speedValue.toString()
+
+    // TFT ve LCD kadranlarda ince 3D derinlik gölgesi (hayalet "888" izi yoktur)
     gText(
         text = text,
-        x = left,
-        y = baseline,
-        size = size,
-        color = color,
-        align = Paint.Align.LEFT,
+        x = x + digitSize * 0.025f,
+        y = y + digitSize * 0.032f,
+        size = digitSize,
+        color = Color.Black.copy(alpha = 0.35f),
+        align = align,
         family = family,
         bold = true,
-        spacing = -0.02f
+        italic = italic
     )
-    gText(
-        text = unitText,
-        x = left + numberWidth + gap,
-        y = baseline,
-        size = unitSize,
-        color = unitColor,
-        align = Paint.Align.LEFT,
-        family = "sans-serif-condensed",
-        bold = true,
-        spacing = 0.07f
-    )
-}
 
-internal fun DrawScope.drawBrandMark(
-    spec: DeclarativeGaugeSpec,
-    palette: GaugePalette,
-    cx: Float,
-    cy: Float,
-    size: Float,
-    u: Float,
-    tint: Color = palette.accent
-) {
-    when (spec.brand) {
-        "KTM" -> {
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - size * 0.62f, cy - size * 0.34f),
-                size = Size(size * 1.24f, size * 0.68f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.06f, size * 0.06f)
-            )
-            gText("KTM", cx, cy + size * 0.17f, size * 0.46f, Color.Black, Paint.Align.CENTER, "sans-serif", true, spacing = 0.06f)
-        }
-        "Yamaha" -> {
-            drawCircle(color = tint.copy(alpha = 0.16f), radius = size * 0.62f, center = Offset(cx, cy), style = Stroke(width = u * 0.5f))
-            drawLine(tint, Offset(cx - size * 0.44f, cy - size * 0.38f), Offset(cx + size * 0.44f, cy + size * 0.38f), u * 0.9f)
-            drawLine(tint, Offset(cx + size * 0.44f, cy - size * 0.38f), Offset(cx - size * 0.44f, cy + size * 0.38f), u * 0.9f)
-            drawCircle(tint, radius = size * 0.13f, center = Offset(cx, cy), style = Stroke(width = u * 0.55f))
-        }
-        "Honda" -> {
-            val p = Path()
-            p.moveTo(cx - size * 0.58f, cy + size * 0.10f)
-            p.quadraticTo(cx - size * 0.22f, cy - size * 0.42f, cx + size * 0.12f, cy - size * 0.20f)
-            p.quadraticTo(cx + size * 0.42f, cy - size * 0.02f, cx + size * 0.60f, cy - size * 0.26f)
-            p.quadraticTo(cx + size * 0.36f, cy + size * 0.34f, cx - size * 0.06f, cy + size * 0.22f)
-            p.quadraticTo(cx - size * 0.36f, cy + size * 0.14f, cx - size * 0.58f, cy + size * 0.10f)
-            p.close()
-            drawPath(p, tint)
-        }
-        "Kawasaki" -> {
-            gText("K", cx, cy + size * 0.34f, size * 1.06f, tint, Paint.Align.CENTER, "sans-serif", true, italic = true)
-            drawLine(tint, Offset(cx - size * 0.5f, cy + size * 0.42f), Offset(cx + size * 0.46f, cy + size * 0.42f), u * 0.7f)
-        }
-        "BMW Motorrad" -> {
-            drawCircle(Color(0xFF1C69D4), radius = size * 0.55f, center = Offset(cx, cy))
-            drawArc(
-                color = Color.White,
-                startAngle = 180f,
-                sweepAngle = 90f,
-                useCenter = true,
-                topLeft = Offset(cx - size * 0.55f, cy - size * 0.55f),
-                size = Size(size * 1.10f, size * 1.10f)
-            )
-            drawArc(
-                color = Color.White,
-                startAngle = 0f,
-                sweepAngle = 90f,
-                useCenter = true,
-                topLeft = Offset(cx - size * 0.55f, cy - size * 0.55f),
-                size = Size(size * 1.10f, size * 1.10f)
-            )
-            drawCircle(tint, radius = size * 0.55f, center = Offset(cx, cy), style = Stroke(width = u * 0.55f))
-        }
-        "Ducati" -> {
-            drawRoundRect(
-                color = Color(0xFFCC0000),
-                topLeft = Offset(cx - size * 0.66f, cy - size * 0.26f),
-                size = Size(size * 1.32f, size * 0.52f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.05f, size * 0.05f)
-            )
-            gText("DUCATI", cx, cy + size * 0.15f, size * 0.34f, Color.White, Paint.Align.CENTER, "sans-serif-condensed", true, spacing = 0.14f)
-        }
-        "Suzuki" -> {
-            val p = Path()
-            p.moveTo(cx - size * 0.46f, cy - size * 0.42f)
-            p.quadraticTo(cx + size * 0.22f, cy - size * 0.34f, cx + size * 0.32f, cy - size * 0.02f)
-            p.quadraticTo(cx + size * 0.40f, cy + size * 0.34f, cx - size * 0.08f, cy + size * 0.40f)
-            p.quadraticTo(cx - size * 0.50f, cy + size * 0.44f, cx - size * 0.52f, cy + size * 0.10f)
-            p.quadraticTo(cx - size * 0.52f, cy - size * 0.10f, cx - size * 0.20f, cy - size * 0.06f)
-            drawPath(p, tint, style = Stroke(width = u * 1.25f, cap = StrokeCap.Round))
-        }
-        "Aprilia" -> {
-            gText("a", cx, cy + size * 0.38f, size * 1.16f, tint, Paint.Align.CENTER, "sans-serif", true, italic = true)
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - size * 0.62f, cy - size * 0.48f),
-                size = Size(size * 1.24f, size * 0.12f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.04f, size * 0.04f)
-            )
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - size * 0.62f, cy + size * 0.34f),
-                size = Size(size * 1.24f, size * 0.12f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.04f, size * 0.04f)
+    gText(
+        text = text,
+        x = x,
+        y = y,
+        size = digitSize,
+        color = fg,
+        align = align,
+        family = family,
+        bold = true,
+        italic = italic
+    )
+
+    val unitSize = (digitSize * 0.20f).coerceAtLeast(10f)
+    when (align) {
+        Paint.Align.CENTER -> {
+            val p = textPaint
+            p.textSize = digitSize
+            p.typeface = resolveTypeface(family, true, italic)
+            p.letterSpacing = 0f
+            val halfW = p.measureText(text) * 0.5f
+            val gap = digitSize * 0.08f
+            gText(
+                text = unit.uppercase(),
+                x = x + halfW + gap,
+                y = y - digitSize * 0.04f,
+                size = unitSize,
+                color = muted,
+                align = Paint.Align.LEFT,
+                family = family,
+                bold = true,
+                spacing = 0.08f
             )
         }
-        "Triumph" -> {
-            val p = Path()
-            p.moveTo(cx, cy - size * 0.52f)
-            p.lineTo(cx + size * 0.48f, cy + size * 0.34f)
-            p.lineTo(cx - size * 0.48f, cy + size * 0.34f)
-            p.close()
-            drawPath(p, tint, style = Stroke(width = u * 0.95f))
-            drawCircle(tint, radius = size * 0.10f, center = Offset(cx, cy + size * 0.06f))
-        }
-        "MV Agusta" -> {
-            gText("MV", cx, cy + size * 0.20f, size * 0.52f, tint, Paint.Align.CENTER, "sans-serif", true, spacing = 0.04f)
-            drawLine(tint, Offset(cx - size * 0.46f, cy + size * 0.30f), Offset(cx + size * 0.46f, cy + size * 0.30f), u * 0.65f)
-            drawLine(tint, Offset(cx - size * 0.30f, cy - size * 0.34f), Offset(cx + size * 0.30f, cy - size * 0.34f), u * 0.65f)
-        }
-        "Husqvarna" -> {
-            val p = Path()
-            p.moveTo(cx - size * 0.52f, cy + size * 0.26f)
-            p.lineTo(cx - size * 0.52f, cy - size * 0.18f)
-            p.lineTo(cx - size * 0.18f, cy + size * 0.02f)
-            p.lineTo(cx, cy - size * 0.42f)
-            p.lineTo(cx + size * 0.18f, cy + size * 0.02f)
-            p.lineTo(cx + size * 0.52f, cy - size * 0.18f)
-            p.lineTo(cx + size * 0.52f, cy + size * 0.26f)
-            p.close()
-            drawPath(p, tint, style = Stroke(width = u * 0.9f))
-        }
-        "CFMoto" -> {
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - size * 0.58f, cy - size * 0.34f),
-                size = Size(size * 1.16f, size * 0.68f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.1f, size * 0.1f),
-                style = Stroke(width = u * 0.72f)
+        Paint.Align.RIGHT -> gText(
+            text = unit.uppercase(),
+            x = x,
+            y = y + unitSize * 1.18f,
+            size = unitSize,
+            color = muted,
+            align = Paint.Align.RIGHT,
+            family = family,
+            bold = true,
+            spacing = 0.10f
+        )
+        Paint.Align.LEFT -> {
+            val p = textPaint
+            p.textSize = digitSize
+            p.typeface = resolveTypeface(family, true, italic)
+            p.letterSpacing = 0f
+            val fullW = p.measureText(text)
+            gText(
+                text = unit.uppercase(),
+                x = x + fullW + digitSize * 0.08f,
+                y = y - digitSize * 0.04f,
+                size = unitSize,
+                color = muted,
+                align = Paint.Align.LEFT,
+                family = family,
+                bold = true,
+                spacing = 0.08f
             )
-            gText("CF", cx, cy + size * 0.18f, size * 0.48f, tint, Paint.Align.CENTER, "sans-serif", true)
         }
-        "Benelli" -> {
-            drawCircle(tint, radius = size * 0.46f, center = Offset(cx, cy), style = Stroke(width = u * 0.8f))
-            gText("B", cx, cy + size * 0.22f, size * 0.52f, tint, Paint.Align.CENTER, "serif", true)
-        }
-        "Royal Enfield" -> {
-            drawCircle(tint, radius = size * 0.5f, center = Offset(cx, cy), style = Stroke(width = u * 0.65f))
-            gText("RE", cx, cy + size * 0.18f, size * 0.40f, tint, Paint.Align.CENTER, "serif", true, spacing = 0.04f)
-        }
-        "Harley-Davidson" -> {
-            val p = Path()
-            p.moveTo(cx - size * 0.52f, cy - size * 0.34f)
-            p.lineTo(cx + size * 0.52f, cy - size * 0.34f)
-            p.lineTo(cx + size * 0.36f, cy + size * 0.40f)
-            p.lineTo(cx - size * 0.36f, cy + size * 0.40f)
-            p.close()
-            drawPath(p, tint, style = Stroke(width = u * 0.85f))
-            gText("HD", cx, cy + size * 0.16f, size * 0.38f, tint, Paint.Align.CENTER, "sans-serif-condensed", true)
-        }
-        "TVS" -> {
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - size * 0.66f, cy - size * 0.30f),
-                size = Size(size * 1.32f, size * 0.60f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.08f, size * 0.08f),
-                style = Stroke(width = u * 0.72f)
-            )
-            gText("TVS", cx, cy + size * 0.16f, size * 0.44f, tint, Paint.Align.CENTER, "sans-serif-condensed", true, italic = true, spacing = 0.08f)
-        }
-        "Bajaj" -> {
-            val p = Path()
-            p.moveTo(cx, cy - size * 0.50f)
-            p.lineTo(cx + size * 0.50f, cy)
-            p.lineTo(cx, cy + size * 0.50f)
-            p.lineTo(cx - size * 0.50f, cy)
-            p.close()
-            drawPath(p, tint, style = Stroke(width = u * 0.75f))
-            gText("B", cx, cy + size * 0.18f, size * 0.46f, tint, Paint.Align.CENTER, "sans-serif-condensed", true)
-        }
-        "Hero" -> {
-            drawLine(tint, Offset(cx - size * 0.36f, cy - size * 0.42f), Offset(cx - size * 0.12f, cy + size * 0.42f), u * 0.95f)
-            drawLine(tint, Offset(cx + size * 0.12f, cy - size * 0.42f), Offset(cx + size * 0.36f, cy + size * 0.42f), u * 0.95f)
-            drawLine(tint, Offset(cx - size * 0.28f, cy), Offset(cx + size * 0.28f, cy), u * 0.8f)
-        }
-        "QJMotor" -> {
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - size * 0.62f, cy - size * 0.32f),
-                size = Size(size * 1.24f, size * 0.64f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.10f, size * 0.10f),
-                style = Stroke(width = u * 0.70f)
-            )
-            gText("QJ", cx, cy + size * 0.17f, size * 0.44f, tint, Paint.Align.CENTER, "sans-serif-condensed", true)
-        }
-        "Voge" -> {
-            val p = Path()
-            p.moveTo(cx - size * 0.52f, cy - size * 0.36f)
-            p.lineTo(cx, cy + size * 0.42f)
-            p.lineTo(cx + size * 0.52f, cy - size * 0.36f)
-            drawPath(p, tint, style = Stroke(width = u * 0.95f, cap = StrokeCap.Round))
-        }
-        "Zontes" -> {
-            gText("ZT", cx, cy + size * 0.20f, size * 0.52f, tint, Paint.Align.CENTER, "sans-serif-condensed", true, italic = true)
-            drawLine(tint, Offset(cx - size * 0.48f, cy + size * 0.34f), Offset(cx + size * 0.48f, cy + size * 0.34f), u * 0.6f)
-        }
-        "Kove" -> {
-            gText("KOVE", cx, cy + size * 0.16f, size * 0.38f, tint, Paint.Align.CENTER, "sans-serif-condensed", true, italic = true, spacing = 0.06f)
-        }
-        "Moto Guzzi" -> {
-            drawLine(tint, Offset(cx - size * 0.68f, cy - size * 0.10f), Offset(cx + size * 0.68f, cy - size * 0.10f), u * 0.85f)
-            drawLine(tint, Offset(cx - size * 0.48f, cy + size * 0.08f), Offset(cx + size * 0.48f, cy + size * 0.08f), u * 0.65f)
-            drawCircle(tint, radius = size * 0.14f, center = Offset(cx, cy - size * 0.10f))
-        }
-        "GasGas" -> {
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - size * 0.66f, cy - size * 0.28f),
-                size = Size(size * 1.32f, size * 0.56f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.06f, size * 0.06f)
-            )
-            gText("GASGAS", cx, cy + size * 0.14f, size * 0.30f, Color.White, Paint.Align.CENTER, "sans-serif-condensed", true, spacing = 0.06f)
-        }
-        "Indian" -> {
-            drawCircle(tint, radius = size * 0.48f, center = Offset(cx, cy), style = Stroke(width = u * 0.65f))
-            gText("IND", cx, cy + size * 0.16f, size * 0.36f, tint, Paint.Align.CENTER, "serif", true, italic = true)
-        }
-        else -> gText(spec.brand.uppercase(), cx, cy + size * 0.2f, size * 0.42f, tint, Paint.Align.CENTER, "sans-serif", true)
     }
 }
 
+/* =====================================================================================
+ *  3 KADEMELİ SHIFT LED DİZİSİ (STAGE 1 -> STAGE 2 8Hz -> LIMITER 12Hz)
+ * ===================================================================================== */
 internal fun DrawScope.drawShiftLeds(
     spec: DeclarativeGaugeSpec,
-    telemetry: UnifiedTelemetryState,
-    palette: GaugePalette,
+    t: UnifiedTelemetryState,
+    p: GaugePalette,
     cx: Float,
-    cy: Float,
-    span: Float,
+    y: Float,
+    spanWidth: Float,
     u: Float,
-    verticalSides: Boolean = false
+    count: Int = 7
 ) {
     if (spec.shiftLedPattern == ShiftLedPattern.NONE_INTERNAL_ONLY) return
-    val ratio = (telemetry.normalizedRpmRatio).toFloat().coerceIn(0f, 1.12f)
-    val flashOn = telemetry.shiftFlashPhaseOn
-    val stage = telemetry.shiftLightState
+    val ratio = t.normalizedRpmRatio.toFloat().coerceIn(0f, 1.1f)
+    val startRatio = 0.62f
+    val activeFrac = ((ratio - startRatio) / (1f - startRatio)).coerceIn(0f, 1f)
+    val step = spanWidth / (count - 1).coerceAtLeast(1)
+    val x0 = cx - spanWidth * 0.5f
+    val ledW = min(step * 0.68f, u * 3.8f)
+    val ledH = u * 1.35f
 
-    fun litAt(threshold: Float): Boolean {
-        if (ratio < threshold) return false
-        return when (stage) {
-            ShiftLightState.OVER_REV_LIMITER -> flashOn
-            ShiftLightState.STAGE_2_SHIFT_NOW -> flashOn || spec.shiftLedPattern == ShiftLedPattern.CONVERGING_5_LEDS
-            else -> true
+    for (i in 0 until count) {
+        val symFrac = if (spec.shiftLedPattern == ShiftLedPattern.CONVERGING_5_LEDS) {
+            val distFromEdge = min(i, count - 1 - i).toFloat() / ((count - 1) / 2f).coerceAtLeast(1f)
+            distFromEdge
+        } else {
+            i.toFloat() / (count - 1).coerceAtLeast(1)
         }
-    }
-
-    when (spec.shiftLedPattern) {
-        ShiftLedPattern.NONE_INTERNAL_ONLY -> Unit
-        ShiftLedPattern.SINGLE_UPPER_LED -> {
-            val isStage1 = stage == ShiftLightState.STAGE_1_APPROACHING
-            val isStage2 = stage == ShiftLightState.STAGE_2_SHIFT_NOW
-            val isOverRev = stage == ShiftLightState.OVER_REV_LIMITER
-            val on = isStage1 || ((isStage2 || isOverRev) && flashOn)
-            val glowColor = when {
-                isOverRev -> RL_RED
-                isStage2 -> Color.White
-                else -> palette.stage1
-            }
-            val coreColor = when {
-                isOverRev -> if (flashOn) Color.White else RL_RED.copy(alpha = 0.25f)
-                isStage2 -> if (flashOn) Color.White else palette.stage1.copy(alpha = 0.22f)
-                isStage1 -> palette.stage1
-                else -> palette.fg.copy(alpha = 0.13f)
-            }
-            if (on) drawCircle(glowColor.copy(alpha = if (isStage1) 0.22f else 0.34f), u * 3.4f, Offset(cx, cy))
-            drawCircle(coreColor, u * 1.55f, Offset(cx, cy))
-            if (on) drawCircle(Color.White.copy(alpha = if (isStage1) 0.55f else 0.90f), u * 0.72f, Offset(cx, cy))
+        val lit = activeFrac > symFrac && ratio > startRatio
+        val flashOff = (t.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW ||
+            t.shiftLightState == ShiftLightState.OVER_REV_LIMITER) && !t.shiftFlashPhaseOn
+        val col = when {
+            !lit || flashOff -> p.track
+            t.shiftLightState == ShiftLightState.OVER_REV_LIMITER -> RL_RED
+            symFrac > 0.78f -> RL_RED
+            symFrac > 0.45f -> p.stage1
+            else -> RL_GREEN
         }
-        ShiftLedPattern.CONVERGING_5_LEDS -> {
-            val gap = span / 6f
-            for (i in 0 until 5) {
-                val dist = abs(i - 2)
-                val threshold = when (dist) { 2 -> 0.70f; 1 -> 0.82f; else -> 0.93f }
-                val on = litAt(threshold)
-                val c = when {
-                    !on -> palette.fg.copy(alpha = 0.10f)
-                    dist == 0 -> RL_RED
-                    dist == 1 -> RL_AMBER
-                    else -> RL_GREEN
-                }
-                val x = cx + (i - 2) * gap
-                if (on) drawRoundRect(c.copy(alpha = 0.18f), Offset(x - u * 1.7f, cy - u * 1.5f), Size(u * 3.4f, u * 3.0f), androidx.compose.ui.geometry.CornerRadius(u * 0.6f, u * 0.6f))
-                drawRoundRect(c, Offset(x - u * 1.25f, cy - u * 0.62f), Size(u * 2.5f, u * 1.24f), androidx.compose.ui.geometry.CornerRadius(u * 0.3f, u * 0.3f))
-            }
+        val lx = x0 + i * step - ledW * 0.5f
+        if (lit && !flashOff) {
+            drawRoundRect(
+                color = col.copy(alpha = 0.32f),
+                topLeft = Offset(lx - u * 0.4f, y - ledH * 0.5f - u * 0.4f),
+                size = Size(ledW + u * 0.8f, ledH + u * 0.8f),
+                cornerRadius = CornerRadius(ledH, ledH)
+            )
         }
-        ShiftLedPattern.SEQUENTIAL_6_WHITE_LEDS -> {
-            val gap = span / 6f
-            for (i in 0 until 6) {
-                val on = litAt(0.64f + i * 0.055f)
-                val c = when {
-                    !on -> palette.fg.copy(alpha = 0.10f)
-                    i >= 5 -> RL_RED
-                    i >= 4 -> RL_AMBER
-                    else -> Color.White
-                }
-                val x = cx + (i - 2.5f) * gap
-                if (on) drawCircle(c.copy(alpha = 0.20f), u * 2.0f, Offset(x, cy))
-                drawCircle(c, u * 0.85f, Offset(x, cy))
-            }
-        }
-        ShiftLedPattern.TRIUMPH_7_BLUE_LEDS -> {
-            val gap = span / 7f
-            for (i in 0 until 7) {
-                val on = litAt(0.62f + i * 0.048f)
-                val x = cx + (i - 3f) * gap
-                val c = when {
-                    !on -> palette.fg.copy(alpha = 0.10f)
-                    i >= 6 -> Color(0xFFFF3B30)
-                    else -> Color(0xFF2A7BFF)
-                }
-                if (on) drawCircle(c.copy(alpha = 0.22f), u * 1.9f, Offset(x, cy))
-                drawCircle(c, u * 0.80f, Offset(x, cy))
-            }
-        }
-        ShiftLedPattern.KAWASAKI_LED_ARCH_BAR -> {
-            val count = 11
-            val radius = span * 0.55f
-            for (i in 0 until count) {
-                val t = i.toFloat() / (count - 1)
-                val angle = 200f + 140f * t
-                val p = polar(cx, cy + radius * 0.55f, radius, angle)
-                val on = litAt(0.58f + t * 0.36f)
-                val c = when {
-                    !on -> palette.fg.copy(alpha = 0.09f)
-                    t >= 0.82f -> RL_RED
-                    t >= 0.64f -> RL_AMBER
-                    else -> Color(0xFF35E36B)
-                }
-                if (on) drawCircle(c.copy(alpha = 0.18f), u * 1.6f, p)
-                drawCircle(c, u * 0.72f, p)
-            }
-        }
-        ShiftLedPattern.DUAL_SIDE_LIGHTNING_LEDS -> {
-            val on = stage != ShiftLightState.NORMAL && (flashOn || stage == ShiftLightState.STAGE_1_APPROACHING)
-            val color = if (stage == ShiftLightState.OVER_REV_LIMITER) RL_RED else Color(0xFFFFD54A)
-            val dx = if (verticalSides) span * 0.5f else span * 0.46f
-            for (side in listOf(-1f, 1f)) {
-                val baseX = cx + side * dx
-                if (on) {
-                    drawLine(color.copy(alpha = 0.22f), Offset(baseX, cy - u * 2.4f), Offset(baseX, cy + u * 2.4f), u * 2.2f, StrokeCap.Round)
-                }
-                drawLine(if (on) color else palette.fg.copy(alpha = 0.10f), Offset(baseX, cy - u * 1.6f), Offset(baseX, cy + u * 1.6f), u * 0.8f, StrokeCap.Round)
-            }
-        }
-        ShiftLedPattern.MOTOGP_MARSHAL_BAR -> {
-            val count = 8
-            val gap = span / count
-            for (i in 0 until count) {
-                val on = litAt(0.66f + i * 0.038f)
-                val c = when {
-                    !on -> palette.fg.copy(alpha = 0.08f)
-                    i >= 6 -> RL_RED
-                    i >= 4 -> RL_AMBER
-                    else -> RL_GREEN
-                }
-                val x = cx + (i - (count - 1) / 2f) * gap
-                drawRoundRect(c, Offset(x - gap * 0.36f, cy - u * 0.8f), Size(gap * 0.72f, u * 1.6f), androidx.compose.ui.geometry.CornerRadius(u * 0.25f, u * 0.25f))
-            }
-        }
+        drawRoundRect(
+            color = col,
+            topLeft = Offset(lx, y - ledH * 0.5f),
+            size = Size(ledW, ledH),
+            cornerRadius = CornerRadius(ledH * 0.5f, ledH * 0.5f)
+        )
     }
 }
 
-internal fun DrawScope.drawBootSplash(
-    ctx: GaugeContext,
-    progress: Float
-) {
-    val p = ctx.palette
-    drawRect(p.bg)
-    // ince grid
-    val step = ctx.u * 8f
-    var gx = 0f
-    while (gx < ctx.w) {
-        drawLine(p.fg.copy(alpha = 0.035f), Offset(gx, 0f), Offset(gx, ctx.h), 1f)
-        gx += step
-    }
-    var gy = 0f
-    while (gy < ctx.h) {
-        drawLine(p.fg.copy(alpha = 0.035f), Offset(0f, gy), Offset(ctx.w, gy), 1f)
-        gy += step
-    }
-    val cx = ctx.w * 0.5f
-    val cy = ctx.h * 0.44f
-    drawCircle(p.accent.copy(alpha = 0.08f), ctx.u * 24f, Offset(cx, cy))
-    drawCircle(p.accent.copy(alpha = 0.22f), ctx.u * 24f, Offset(cx, cy), style = Stroke(width = ctx.u * 0.6f))
-    drawBrandMark(ctx.spec, p, cx, cy - ctx.u * 2f, ctx.u * 15f, ctx.u)
-    gText(
-        ctx.spec.bootSplashLogoText,
-        cx, cy + ctx.u * 17.5f, ctx.u * 3.5f, p.fg,
-        Paint.Align.CENTER, ctx.type.label, true, spacing = 0.08f
-    )
-    gText(
-        "${ctx.spec.brand.uppercase()}  //  ${ctx.spec.modelName.uppercase()}",
-        cx, cy + ctx.u * 22.5f, ctx.u * 2.2f, p.muted,
-        Paint.Align.CENTER, ctx.type.label, false, spacing = 0.04f
-    )
-
-    // Self-check ikonları
-    val icons = listOf("ABS", "TC", "OIL", "BAT", "GPS", "ECU")
-    val iconY = ctx.h * 0.78f
-    val gap = min(ctx.w * 0.13f, ctx.u * 15f)
-    val startX = cx - (icons.size - 1) * gap * 0.5f
-    icons.forEachIndexed { i, label ->
-        val threshold = (i + 1) / (icons.size + 1f)
-        val on = progress >= threshold || progress >= 1f
-        val x = startX + i * gap
-        drawCircle(if (on) p.accent.copy(alpha = 0.16f) else p.fg.copy(alpha = 0.05f), ctx.u * 4.2f, Offset(x, iconY))
-        drawCircle(if (on) p.accent else p.fg.copy(alpha = 0.18f), ctx.u * 4.2f, Offset(x, iconY), style = Stroke(width = ctx.u * 0.5f))
-        gText(label, x, iconY + ctx.u * 1.0f, ctx.u * 1.5f, if (on) p.accent else p.fg.copy(alpha = 0.25f), Paint.Align.CENTER, "sans-serif-condensed", true, spacing = 0.04f)
-    }
-    val barLeft = cx - ctx.w * 0.22f
-    val barTop = ctx.h * 0.885f
-    drawRoundRect(p.fg.copy(alpha = 0.10f), Offset(barLeft, barTop), Size(ctx.w * 0.44f, ctx.u * 0.9f), androidx.compose.ui.geometry.CornerRadius(ctx.u, ctx.u))
-    drawRoundRect(p.accent, Offset(barLeft, barTop), Size(ctx.w * 0.44f * progress.coerceIn(0f, 1f), ctx.u * 0.9f), androidx.compose.ui.geometry.CornerRadius(ctx.u, ctx.u))
-    gText(
-        if (progress > 0.98f) "SYSTEM READY" else "SYSTEM CHECK ${(progress.coerceIn(0f, 1f) * 100).roundToInt()}%",
-        cx, barTop + ctx.u * 3.4f, ctx.u * 1.7f, p.muted, Paint.Align.CENTER, "sans-serif-condensed", true, spacing = 0.12f
-    )
-}
+/* =====================================================================================
+ *  ALT TELEMETRİ & İKAZ LAMBALARI ŞERİDİ (GERÇEK REFLEKSLİ)
+ * ===================================================================================== */
+internal enum class RailStyle { TFT, LCD, CLASSIC }
 
 internal fun DrawScope.drawStatusRail(
     ctx: GaugeContext,
@@ -1217,238 +852,148 @@ internal fun DrawScope.drawStatusRail(
     if (!ctx.showStatusRail) return
     val p = ctx.palette
     val t = ctx.telemetry
-    val railH = if (style == RailStyle.CLASSIC) ctx.h * 0.088f else ctx.h * 0.082f
-    val top = ctx.h - railH
+    val u = ctx.u
+    val h = ctx.h
+    val w = ctx.w
+    val railH = when (style) {
+        RailStyle.TFT -> h * 0.082f
+        RailStyle.LCD -> h * 0.072f
+        RailStyle.CLASSIC -> h * 0.088f
+    }
+    val top = h - railH
+
     when (style) {
-        RailStyle.TFT, RailStyle.LCD -> {
-            drawRect(lerp(p.bg, Color.Black, 0.38f), Offset(0f, top), Size(ctx.w, railH))
-            drawRect(p.fg.copy(alpha = 0.045f), Offset(0f, top), Size(ctx.w, railH))
-            drawLine(p.fg.copy(alpha = 0.16f), Offset(0f, top), Offset(ctx.w, top), max(1f, ctx.u * 0.18f))
+        RailStyle.TFT -> {
+            drawRect(
+                color = lerp(p.bg, Color.Black, if (p.isLightBg) 0.10f else 0.42f),
+                topLeft = Offset(0f, top),
+                size = Size(w, railH)
+            )
+            drawLine(
+                color = p.accent.copy(alpha = 0.45f),
+                start = Offset(0f, top),
+                end = Offset(w, top),
+                strokeWidth = u * 0.25f
+            )
+        }
+        RailStyle.LCD -> {
+            drawLine(
+                color = p.fg.copy(alpha = 0.25f),
+                start = Offset(w * 0.03f, top),
+                end = Offset(w * 0.97f, top),
+                strokeWidth = u * 0.22f
+            )
         }
         RailStyle.CLASSIC -> {
-            drawRect(lerp(p.bg, Color.Black, 0.45f), Offset(0f, top), Size(ctx.w, railH))
-            drawLine(p.accent.copy(alpha = 0.38f), Offset(0f, top), Offset(ctx.w, top), max(1f, ctx.u * 0.22f))
+            drawRect(
+                color = Color(0xFF0A0C10).copy(alpha = 0.88f),
+                topLeft = Offset(0f, top),
+                size = Size(w, railH)
+            )
         }
     }
 
-    val cy = top + railH * 0.50f
-    val yTop = top + railH * 0.41f
-    val yBot = top + railH * 0.81f
-    val textSize = min(ctx.u * 2.25f, railH * 0.36f)
-    val small = textSize * 0.76f
-    val family = ctx.type.label
-    val pad = ctx.w * 0.025f
+    val cy = top + railH * 0.52f
 
-    // 1. Sol blok: OEM ikaz lambaları (Sinyal, Uzun Far, Yağ, TC, ABS)
-    var iconX = pad + ctx.u * 0.8f
-    val iconR = min(ctx.u * 1.35f, railH * 0.22f)
-    drawTurnIcon(iconX, cy, iconR, p.fg.copy(alpha = 0.32f), false)
-    iconX += iconR * 2.6f
-    drawTurnIcon(iconX, cy, iconR, p.fg.copy(alpha = 0.32f), true)
-    iconX += iconR * 2.2f
-    drawHeadlightIcon(iconX, cy, iconR, if (t.nightModeTransitionFactor > 0.5f) Color(0xFF4DA3FF) else p.fg.copy(alpha = 0.36f))
-    iconX += iconR * 2.2f
-    drawOilIcon(iconX, cy, iconR, if (t.actualEngineRpm in 1.0..450.0) RL_AMBER else p.fg.copy(alpha = 0.30f))
-    iconX += iconR * 2.3f
+    // 1. Sol İkaz Lambaları: N, OIL (<450 RPM gerçek refleks), ABS (<5 km/h self-check + müdahale flaşı), TC (müdahale flaşı), QS
+    val oilOn = t.isOilPressureWarningActive()
+    val absOn = t.isAbsLampOn()
+    val tcOn = t.isTcLampFlashing()
+    val qsOn = t.isQuickshifterActive()
 
-    if (t.tractionControlInterventionActive) {
-        drawRoundRect(RL_AMBER, Offset(iconX - iconR, cy - iconR * 0.85f), Size(iconR * 2.6f, iconR * 1.7f), androidx.compose.ui.geometry.CornerRadius(iconR * 0.3f, iconR * 0.3f))
-        gText("TC", iconX + iconR * 0.3f, cy + small * 0.35f, small, Color.Black, Paint.Align.CENTER, family, true)
-    } else {
-        gText("TC", iconX + iconR * 0.3f, cy + small * 0.35f, small, p.fg.copy(alpha = 0.34f), Paint.Align.CENTER, family, true)
-    }
-    iconX += iconR * 2.6f
-    gText("ABS", iconX + iconR * 0.5f, cy + small * 0.35f, small, if (t.absInterventionActive) RL_RED else p.fg.copy(alpha = 0.34f), Paint.Align.CENTER, family, true)
-
-    val divTop = top + railH * 0.16f
-    val divBot = top + railH * 0.84f
-    fun drawDivider(x: Float) {
-        drawLine(p.fg.copy(alpha = 0.12f), Offset(x, divTop), Offset(x, divBot), max(1f, ctx.u * 0.12f))
-    }
-
-    // 2. Yakıt bloğu
-    drawDivider(ctx.w * 0.195f)
-    val fuelX = ctx.w * 0.212f
-    drawFuelIcon(fuelX, top + railH * 0.36f, iconR * 0.92f, p.fg.copy(alpha = 0.65f))
-    val barW = ctx.w * 0.072f
-    val barH = max(2f, railH * 0.15f)
-    drawLinearBar(fuelX + iconR * 1.7f, top + railH * 0.28f, barW, barH, t.fuelLevelRatio, p.accent, p.track, 0.88f, RL_RED, barH * 0.45f)
-    gText("FUEL ${(t.fuelLevelRatio * 100).roundToInt()}%", fuelX + iconR * 1.7f, yBot, small, p.muted, Paint.Align.LEFT, family, true)
-
-    // 3. Hararet bloğu
-    drawDivider(ctx.w * 0.328f)
-    val tempX = ctx.w * 0.345f
-    drawTempIcon(tempX, top + railH * 0.36f, iconR * 0.92f, if (t.coolantTempCelsius > 108.0) RL_RED else p.fg.copy(alpha = 0.65f))
-    val tempRatio = ((t.coolantTempCelsius - 40.0) / 80.0).toFloat().coerceIn(0f, 1f)
-    drawLinearBar(tempX + iconR * 1.7f, top + railH * 0.28f, barW, barH, tempRatio, if (t.coolantTempCelsius > 108.0) RL_RED else p.fg, p.track, 0.82f, RL_RED, barH * 0.45f)
-    gText("TEMP ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", tempX + iconR * 1.7f, yBot, small, p.muted, Paint.Align.LEFT, family, true)
-
-    // 4. GNSS Uydu bloğu
-    drawDivider(ctx.w * 0.462f)
-    val gpsX = ctx.w * 0.478f
-    val sat = t.gpsSatelliteCount.coerceIn(0, 24)
-    val satColor = when {
-        sat >= 6 -> RL_GREEN
-        sat >= 3 -> RL_AMBER
-        else -> p.fg.copy(alpha = 0.45f)
-    }
-    drawGpsIcon(gpsX, top + railH * 0.36f, iconR * 0.90f, satColor)
-    for (i in 0 until 4) {
-        val bh = railH * (0.12f + i * 0.065f)
-        val on = sat >= (i + 1) * 2
+    val pills = listOf(
+        Triple("N", ctx.isNeutral, RL_GREEN),
+        Triple("OIL", oilOn, RL_RED),
+        Triple("ABS", absOn, if (t.absInterventionActive) RL_RED else RL_AMBER),
+        Triple("TC", tcOn, RL_AMBER),
+        Triple("QS", qsOn, RL_CYAN)
+    )
+    var px = w * 0.025f
+    val pillH = railH * 0.58f
+    val pillW = u * 5.6f
+    for ((label, active, activeCol) in pills) {
+        val bgCol = if (active) activeCol.copy(alpha = 0.24f) else p.fg.copy(alpha = 0.05f)
+        val borderCol = if (active) activeCol else p.fg.copy(alpha = 0.16f)
+        val txtCol = if (active) activeCol else p.fg.copy(alpha = 0.30f)
         drawRoundRect(
-            if (on) satColor else p.fg.copy(alpha = 0.14f),
-            Offset(gpsX + iconR * 1.55f + i * iconR * 0.56f, top + railH * 0.50f - bh),
-            Size(iconR * 0.36f, bh),
-            androidx.compose.ui.geometry.CornerRadius(iconR * 0.12f, iconR * 0.12f)
+            color = bgCol,
+            topLeft = Offset(px, cy - pillH * 0.5f),
+            size = Size(pillW, pillH),
+            cornerRadius = CornerRadius(u * 0.8f, u * 0.8f)
         )
+        drawRoundRect(
+            color = borderCol,
+            topLeft = Offset(px, cy - pillH * 0.5f),
+            size = Size(pillW, pillH),
+            cornerRadius = CornerRadius(u * 0.8f, u * 0.8f),
+            style = Stroke(width = u * 0.24f)
+        )
+        gTextCenter(
+            text = label,
+            x = px + pillW * 0.5f,
+            y = cy,
+            size = pillH * 0.50f,
+            color = txtCol,
+            family = "sans-serif-condensed",
+            bold = true
+        )
+        px += pillW + u * 0.9f
     }
-    gText("$sat SAT", gpsX + iconR * 1.55f, yBot, small, p.muted, Paint.Align.LEFT, family, true)
 
-    // 5. Yatış (Lean Angle) bloğu
-    drawDivider(ctx.w * 0.558f)
-    val lean = t.leanAngleDeg
-    val leanTxt = "${if (lean < 0) "L" else "R"} ${abs(lean).roundToInt()}°"
-    val leanCenterX = ctx.w * 0.598f
-    gText(leanTxt, leanCenterX, yTop, textSize, p.accent, Paint.Align.CENTER, family, true)
-    gText("LEAN", leanCenterX, yBot, small, p.muted, Paint.Align.CENTER, family, true)
-
-    // 6. Kalıcı Sabit KM / Mil Sayacı Bloğu (Tüm kadranlarda aynı koordinatta, üstünü kapatmaz)
-    drawDivider(ctx.w * 0.638f)
-    val tripColX = ctx.w * 0.652f
-    gText("SEANS ${ctx.formatSession()}", tripColX, yTop, small * 1.06f, p.accent, Paint.Align.LEFT, family, true)
-    gText("TRIP A ${ctx.formatTrip()}", tripColX, yBot, small, p.fg.copy(alpha = 0.78f), Paint.Align.LEFT, family, true)
-
-    drawDivider(ctx.w * 0.805f)
-    val right = ctx.w - pad
-    gText("ODO ${ctx.formatOdometer()}", right, yTop, textSize, p.fg.copy(alpha = 0.94f), Paint.Align.RIGHT, family, true)
-    gText("TRIP B ${ctx.formatTripB()}", right, yBot, small, p.muted, Paint.Align.RIGHT, family, true)
-}
-
-internal enum class RailStyle { TFT, LCD, CLASSIC }
-
-/** OEM kadran saati: dakikada bir güncellenir, her karede tarih biçimlendirmez. */
-private var clusterClockMinute: Long = -1L
-private var clusterClockValue: String = "00:00"
-private var clusterClock24h: Boolean = true
-
-internal fun clusterClockText(clock24h: Boolean = true): String {
-    val minute = System.currentTimeMillis() / 60_000L
-    if (minute != clusterClockMinute || clock24h != clusterClock24h) {
-        clusterClockMinute = minute
-        clusterClock24h = clock24h
-        val pattern = if (clock24h) "HH:mm" else "h:mm a"
-        clusterClockValue = java.text.SimpleDateFormat(pattern, java.util.Locale.US)
-            .format(java.util.Date(minute * 60_000L))
+    // 2. Orta: ODO / TRIP A / SEANS
+    val odoStr = DistanceFormatter.numeric(ctx.odometerKm, ctx.useMph, 0)
+    val tripStr = DistanceFormatter.numeric(ctx.tripKm, ctx.useMph, 1)
+    val sesStr = DistanceFormatter.numeric(ctx.sessionKm, ctx.useMph, 1)
+    val distUnit = DistanceFormatter.unit(ctx.useMph).uppercase()
+    val midX = w * 0.52f
+    val midText = if (ctx.wide) {
+        "ODO $odoStr $distUnit   •   TRIP $tripStr   •   SES $sesStr"
+    } else {
+        "ODO $odoStr   •   T1 $tripStr"
     }
-    return clusterClockValue
-}
+    gTextCenter(
+        text = midText,
+        x = midX,
+        y = cy,
+        size = railH * 0.35f,
+        color = if (style == RailStyle.CLASSIC) Color(0xFFD6DCE5) else p.fg.copy(alpha = 0.88f),
+        family = ctx.type.digits,
+        bold = true
+    )
 
-/** Yakıt tüketimi birimi: "l100km" | "kml" | "mpg". Girdi L/100km'dir. */
-internal fun formatFuelConsumption(lPer100Km: Double, unitCode: String): String {
-    val safe = if (lPer100Km > 0.0) lPer100Km else 4.8
-    return when (unitCode.lowercase()) {
-        "kml" -> String.format(java.util.Locale.US, "%.1f km/L", 100.0 / safe)
-        "mpg" -> String.format(java.util.Locale.US, "%.1f mpg", 235.214583 / safe)
-        else -> String.format(java.util.Locale.US, "%.1f L/100", safe)
+    // 3. Sağ: Hararet (<65°C COLD mavi / >=105°C KIRMIZI flaş) + Yakıt Rezerv (<=15% kehribar / <=8% kırmızı flaş) + Saat
+    val tempStr = formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)
+    val fuelPct = (t.fuelLevelRatio * 100f).roundToInt()
+    val clock = clusterClockText(ctx.clock24h)
+
+    val tempCol = when {
+        t.isOverheating() -> if (t.shiftFlashPhaseOn) RL_RED else Color.White
+        t.isColdEngine() -> RL_CYAN
+        style == RailStyle.CLASSIC -> Color(0xFFD6DCE5)
+        else -> p.fg
     }
-}
+    val fuelCol = when {
+        t.isCriticalFuel() -> if (t.shiftFlashPhaseOn) RL_RED else RL_AMBER
+        t.isLowFuelReserve() -> RL_AMBER
+        else -> p.accent
+    }
 
-internal fun formatKm(value: Double): String {
-    if (!value.isFinite() || value < 0.0) return "0.0"
-    return if (value >= 10000.0) String.format(java.util.Locale.US, "%.0f", value)
-    else String.format(java.util.Locale.US, "%.1f", value)
-}
+    val tempLabel = when {
+        t.isOverheating() -> "HIGH $tempStr"
+        t.isColdEngine() -> "COLD $tempStr"
+        else -> tempStr
+    }
 
-private fun DrawScope.drawTurnIcon(x: Float, y: Float, r: Float, color: Color, right: Boolean) {
-    val dir = if (right) 1f else -1f
-    val p = Path()
-    p.moveTo(x + dir * r, y)
-    p.lineTo(x - dir * r * 0.25f, y - r * 0.78f)
-    p.lineTo(x - dir * r * 0.25f, y - r * 0.26f)
-    p.lineTo(x - dir * r * 0.9f, y - r * 0.26f)
-    p.lineTo(x - dir * r * 0.9f, y + r * 0.26f)
-    p.lineTo(x - dir * r * 0.25f, y + r * 0.26f)
-    p.lineTo(x - dir * r * 0.25f, y + r * 0.78f)
-    p.close()
-    drawPath(p, color)
-}
-
-private fun DrawScope.drawHeadlightIcon(x: Float, y: Float, r: Float, color: Color) {
-    drawCircle(color, r * 0.68f, Offset(x, y), style = Stroke(width = r * 0.24f))
-    drawLine(color, Offset(x - r * 1.1f, y - r * 0.55f), Offset(x - r * 0.55f, y - r * 0.3f), r * 0.22f)
-    drawLine(color, Offset(x - r * 1.1f, y + r * 0.55f), Offset(x - r * 0.55f, y + r * 0.3f), r * 0.22f)
-    drawLine(color, Offset(x - r * 1.1f, y), Offset(x - r * 0.62f, y), r * 0.22f)
-}
-
-private fun DrawScope.drawOilIcon(x: Float, y: Float, r: Float, color: Color) {
-    val p = Path()
-    p.moveTo(x - r * 0.15f, y - r * 0.95f)
-    p.quadraticTo(x + r * 0.95f, y + r * 0.1f, x + r * 0.5f, y + r * 0.75f)
-    p.quadraticTo(x, y + r * 1.2f, x - r * 0.5f, y + r * 0.75f)
-    p.quadraticTo(x - r * 0.95f, y + r * 0.1f, x - r * 0.15f, y - r * 0.95f)
-    p.close()
-    drawPath(p, color, style = Stroke(width = r * 0.24f))
-}
-
-private fun DrawScope.drawFuelIcon(x: Float, y: Float, r: Float, color: Color) {
-    drawRoundRect(color, Offset(x - r * 0.7f, y - r * 0.8f), Size(r * 1.25f, r * 1.6f), androidx.compose.ui.geometry.CornerRadius(r * 0.16f, r * 0.16f), style = Stroke(width = r * 0.2f))
-    drawLine(color, Offset(x + r * 0.55f, y - r * 0.15f), Offset(x + r * 1.05f, y + r * 0.35f), r * 0.2f)
-    drawLine(color, Offset(x + r * 1.05f, y + r * 0.35f), Offset(x + r * 1.05f, y + r * 0.85f), r * 0.2f)
-    drawLine(color, Offset(x - r * 0.45f, y - r * 0.3f), Offset(x + r * 0.15f, y - r * 0.3f), r * 0.18f)
-}
-
-private fun DrawScope.drawTempIcon(x: Float, y: Float, r: Float, color: Color) {
-    drawRoundRect(color, Offset(x - r * 0.22f, y - r * 0.9f), Size(r * 0.44f, r * 1.35f), androidx.compose.ui.geometry.CornerRadius(r * 0.22f, r * 0.22f), style = Stroke(width = r * 0.19f))
-    drawCircle(color, r * 0.42f, Offset(x, y + r * 0.62f), style = Stroke(width = r * 0.19f))
-    drawLine(color, Offset(x, y - r * 0.35f), Offset(x, y + r * 0.55f), r * 0.16f)
-}
-
-private fun DrawScope.drawGpsIcon(x: Float, y: Float, r: Float, color: Color) {
-    drawCircle(color, r * 0.42f, Offset(x, y), style = Stroke(width = r * 0.18f))
-    drawLine(color, Offset(x - r * 0.9f, y), Offset(x + r * 0.9f, y), r * 0.14f)
-    drawLine(color, Offset(x, y - r * 0.9f), Offset(x, y + r * 0.9f), r * 0.14f)
-    drawCircle(color, r * 0.13f, Offset(x, y))
-}
-
-internal fun DrawScope.drawLeanArc(
-    cx: Float,
-    cy: Float,
-    radius: Float,
-    leanDeg: Double,
-    color: Color,
-    track: Color,
-    u: Float
-) {
-    drawArcTrack(cx, cy, radius, 150f, 240f, u * 1.1f, track)
-    val center = 270f
-    val sweep = (leanDeg / 60.0 * 120.0).toFloat().coerceIn(-120f, 120f)
-    drawArcSegment(cx, cy, radius, center, sweep, u * 1.4f, color, StrokeCap.Round)
-    val tip = polar(cx, cy, radius, center + sweep)
-    drawCircle(color, u * 0.9f, tip)
-}
-
-internal fun DrawScope.drawWheelieCard(
-    ctx: GaugeContext,
-    cx: Float,
-    cy: Float,
-    width: Float
-) {
-    val t = ctx.telemetry
-    val p = ctx.palette
-    val height = width * 0.42f
-    drawRoundRect(p.bg.copy(alpha = 0.90f), Offset(cx - width * 0.5f, cy - height * 0.5f), Size(width, height), androidx.compose.ui.geometry.CornerRadius(width * 0.045f, width * 0.045f))
-    drawRoundRect(p.accent, Offset(cx - width * 0.5f, cy - height * 0.5f), Size(width, height), androidx.compose.ui.geometry.CornerRadius(width * 0.045f, width * 0.045f), style = Stroke(width = ctx.u * 0.4f))
-    gText("WHEELIE", cx - width * 0.43f, cy - height * 0.22f, height * 0.20f, p.accent, Paint.Align.LEFT, ctx.type.label, true, spacing = 0.14f)
-    gText("${t.wheelieAngleDeg.roundToInt()}°", cx - width * 0.43f, cy + height * 0.16f, height * 0.46f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-    gText("${String.format(java.util.Locale.US, "%.1f", t.currentWheelieDurationSec)} s", cx + width * 0.02f, cy + height * 0.08f, height * 0.22f, p.fg, Paint.Align.LEFT, ctx.type.label, true)
-    gText("${t.currentWheelieDistanceMeters.roundToInt()} m", cx + width * 0.02f, cy + height * 0.32f, height * 0.18f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-    // mini tepe çizgisi
-    val bx = cx + width * 0.22f
-    val bw = width * 0.22f
-    drawLinearBar(bx, cy - height * 0.22f, bw, height * 0.08f, (t.wheelieAngleDeg / 60.0).toFloat().coerceIn(0f, 1f), p.accent, p.track, 0.85f, RL_RED, height * 0.04f)
-    gText("MAX ${t.maxWheelieAngleDeg.roundToInt()}°", bx + bw * 0.5f, cy + height * 0.02f, height * 0.13f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
-    gText("${String.format(java.util.Locale.US, "%.1f", t.longestWheelieDurationSec)} s / ${t.longestWheelieDistanceMeters.roundToInt()} m", bx + bw * 0.5f, cy + height * 0.24f, height * 0.12f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    gText(
+        text = "$tempLabel   •   FUEL $fuelPct%   •   $clock",
+        x = w * 0.975f,
+        y = cy + railH * 0.13f,
+        size = railH * 0.33f,
+        color = if (t.isOverheating()) tempCol else if (t.isLowFuelReserve()) fuelCol else tempCol,
+        align = Paint.Align.RIGHT,
+        family = ctx.type.label,
+        bold = true
+    )
 }
 
 internal fun DrawScope.drawSubModeChip(
@@ -1456,163 +1001,200 @@ internal fun DrawScope.drawSubModeChip(
     x: Float,
     y: Float,
     alignRight: Boolean = false,
-    small: Boolean = false,
-    alignCenter: Boolean = false
+    alignCenter: Boolean = false,
+    small: Boolean = false
 ) {
+    val p = ctx.palette
+    val u = ctx.u
+    val h = if (small) u * 3.8f else u * 4.8f
     val text = ctx.subMode.uppercase()
-    val size = if (small) ctx.u * 1.8f else ctx.u * 2.1f
-    val padX = size * 0.7f
-    val width = gTextWidth(text, size, ctx.type.label, true, 0.08f) + padX * 2f
-    val height = size * 2.1f
+    val padX = u * 2.0f
+    val w = max(u * 13f, text.length * h * 0.44f + padX * 2)
     val left = when {
-        alignCenter -> x - width * 0.5f
-        alignRight -> x - width
+        alignCenter -> x - w * 0.5f
+        alignRight -> x - w
         else -> x
     }
     drawRoundRect(
-        ctx.palette.accent.copy(alpha = 0.14f),
-        Offset(left, y - height * 0.5f),
-        Size(width, height),
-        androidx.compose.ui.geometry.CornerRadius(height * 0.22f, height * 0.22f)
+        color = p.accent.copy(alpha = 0.16f),
+        topLeft = Offset(left, y - h * 0.5f),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(h * 0.3f, h * 0.3f)
     )
     drawRoundRect(
-        ctx.palette.accent.copy(alpha = 0.45f),
-        Offset(left, y - height * 0.5f),
-        Size(width, height),
-        androidx.compose.ui.geometry.CornerRadius(height * 0.22f, height * 0.22f),
-        style = Stroke(width = max(1f, ctx.u * 0.15f))
+        color = p.accent,
+        topLeft = Offset(left, y - h * 0.5f),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(h * 0.3f, h * 0.3f),
+        style = Stroke(width = u * 0.32f)
     )
-    gText(text, left + width * 0.5f, y + size * 0.35f, size, ctx.palette.accent, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.08f)
-}
-
-internal fun DrawScope.drawPanel(
-    left: Float,
-    top: Float,
-    width: Float,
-    height: Float,
-    palette: GaugePalette,
-    accentEdge: Boolean = false,
-    radius: Float = 0f
-) {
-    val r = if (radius > 0f) radius else min(width, height) * 0.06f
-    drawRoundRect(
-        palette.panel,
-        Offset(left, top),
-        Size(width, height),
-        androidx.compose.ui.geometry.CornerRadius(r, r)
-    )
-    drawRoundRect(
-        if (accentEdge) palette.accent.copy(alpha = 0.35f) else palette.fg.copy(alpha = 0.10f),
-        Offset(left, top),
-        Size(width, height),
-        androidx.compose.ui.geometry.CornerRadius(r, r),
-        style = Stroke(width = max(1f, r * 0.08f))
-    )
-}
-
-internal fun DrawScope.drawPanel(
-    left: Float,
-    top: Float,
-    width: Float,
-    height: Float,
-    fillColor: Color,
-    borderColor: Color,
-    radius: Float = 0f
-) {
-    val r = if (radius > 0f) radius else min(width, height) * 0.06f
-    drawRoundRect(
-        fillColor,
-        Offset(left, top),
-        Size(width, height),
-        androidx.compose.ui.geometry.CornerRadius(r, r)
-    )
-    drawRoundRect(
-        borderColor,
-        Offset(left, top),
-        Size(width, height),
-        androidx.compose.ui.geometry.CornerRadius(r, r),
-        style = Stroke(width = max(1f, r * 0.09f))
-    )
-}
-
-internal fun DrawScope.drawGearBadge(
-    gearText: String,
-    isNeutral: Boolean,
-    cx: Float,
-    cy: Float,
-    size: Float,
-    accent: Color,
-    fg: Color,
-    family: String = "sans-serif-condensed"
-) {
-    val bg = if (isNeutral) RL_GREEN.copy(alpha = 0.16f) else accent.copy(alpha = 0.14f)
-    val edge = if (isNeutral) RL_GREEN.copy(alpha = 0.72f) else accent.copy(alpha = 0.60f)
-    val textCol = if (isNeutral) RL_GREEN else fg
-    val boxW = size * 1.12f
-    val boxH = size * 1.06f
-    val rad = size * 0.14f
-    drawRoundRect(
-        bg,
-        Offset(cx - boxW * 0.5f, cy - boxH * 0.5f),
-        Size(boxW, boxH),
-        androidx.compose.ui.geometry.CornerRadius(rad, rad)
-    )
-    drawRoundRect(
-        edge,
-        Offset(cx - boxW * 0.5f, cy - boxH * 0.5f),
-        Size(boxW, boxH),
-        androidx.compose.ui.geometry.CornerRadius(rad, rad),
-        style = Stroke(width = max(1.2f, size * 0.045f))
-    )
-    gText(
-        text = if (isNeutral) "N" else gearText,
-        x = cx,
-        y = cy + size * 0.35f,
-        size = size * 0.86f,
-        color = textCol,
-        align = Paint.Align.CENTER,
-        family = family,
+    gTextCenter(
+        text = text,
+        x = left + w * 0.5f,
+        y = y,
+        size = h * 0.52f,
+        color = p.fg,
+        family = ctx.type.label,
         bold = true
     )
 }
 
-internal fun DrawScope.drawCrosshairTexture(palette: GaugePalette, w: Float, h: Float, spacing: Float) {
-    var x = 0f
-    while (x <= w) {
-        drawLine(palette.fg.copy(alpha = 0.028f), Offset(x, 0f), Offset(x, h), 1f)
-        x += spacing
-    }
-    var y = 0f
-    while (y <= h) {
-        drawLine(palette.fg.copy(alpha = 0.028f), Offset(0f, y), Offset(w, y), 1f)
-        y += spacing
+/* =====================================================================================
+ *  MARKA AMBLEMİ VE VEKTÖR İKONLAR
+ * ===================================================================================== */
+internal fun DrawScope.drawBrandMark(
+    spec: DeclarativeGaugeSpec,
+    p: GaugePalette,
+    cx: Float,
+    cy: Float,
+    size: Float,
+    u: Float,
+    tint: Color = p.accent
+) {
+    val r = size * 0.5f
+    val c = Offset(cx, cy)
+    when (spec.brand) {
+        "BMW" -> {
+            drawCircle(Color(0xFF1A1E24), r, c)
+            drawArc(Color(0xFF0066B1), 0f, 90f, true, Offset(cx - r * 0.8f, cy - r * 0.8f), Size(r * 1.6f, r * 1.6f))
+            drawArc(Color.White, 90f, 90f, true, Offset(cx - r * 0.8f, cy - r * 0.8f), Size(r * 1.6f, r * 1.6f))
+            drawArc(Color(0xFF0066B1), 180f, 90f, true, Offset(cx - r * 0.8f, cy - r * 0.8f), Size(r * 1.6f, r * 1.6f))
+            drawArc(Color.White, 270f, 90f, true, Offset(cx - r * 0.8f, cy - r * 0.8f), Size(r * 1.6f, r * 1.6f))
+            drawCircle(p.fg, r, c, style = Stroke(width = u * 0.3f))
+        }
+        "Ducati", "Ferrari", "Lamborghini", "Bimota" -> {
+            val shield = Path().apply {
+                moveTo(cx - r * 0.85f, cy - r * 0.85f)
+                lineTo(cx + r * 0.85f, cy - r * 0.85f)
+                lineTo(cx + r * 0.65f, cy + r * 0.25f)
+                lineTo(cx, cy + r * 0.95f)
+                lineTo(cx - r * 0.65f, cy + r * 0.25f)
+                close()
+            }
+            drawPath(shield, tint.copy(alpha = 0.25f))
+            drawPath(shield, tint, style = Stroke(width = u * 0.4f))
+            drawLine(Color.White.copy(alpha = 0.7f), Offset(cx - r * 0.5f, cy - r * 0.3f), Offset(cx + r * 0.5f, cy + r * 0.4f), u * 0.35f)
+        }
+        "Yamaha" -> {
+            drawCircle(tint, r, c, style = Stroke(width = u * 0.38f))
+            for (k in 0 until 3) {
+                val a = Math.toRadians((120 * k - 90).toDouble())
+                drawLine(
+                    tint,
+                    Offset(cx - (r * 0.75f * cos(a)).toFloat(), cy - (r * 0.75f * sin(a)).toFloat()),
+                    Offset(cx + (r * 0.85f * cos(a)).toFloat(), cy + (r * 0.85f * sin(a)).toFloat()),
+                    strokeWidth = u * 0.32f
+                )
+            }
+        }
+        "Honda" -> {
+            val wing = Path().apply {
+                moveTo(cx - r * 0.9f, cy + r * 0.5f)
+                lineTo(cx - r * 0.2f, cy + r * 0.5f)
+                lineTo(cx + r * 0.9f, cy - r * 0.6f)
+                lineTo(cx + r * 0.1f, cy - r * 0.3f)
+                lineTo(cx + r * 0.7f, cy - r * 0.1f)
+                lineTo(cx - r * 0.1f, cy + r * 0.1f)
+                close()
+            }
+            drawPath(wing, tint)
+        }
+        "Kawasaki" -> {
+            val mark = Path().apply {
+                moveTo(cx - r * 0.8f, cy - r * 0.8f)
+                lineTo(cx - r * 0.25f, cy - r * 0.8f)
+                lineTo(cx - r * 0.25f, cy + r * 0.8f)
+                lineTo(cx - r * 0.8f, cy + r * 0.8f)
+                close()
+                moveTo(cx + r * 0.8f, cy - r * 0.8f)
+                lineTo(cx - r * 0.15f, cy)
+                lineTo(cx + r * 0.8f, cy + r * 0.8f)
+            }
+            drawPath(mark, tint, style = Stroke(width = u * 0.45f))
+        }
+        "KTM", "Husqvarna", "GasGas" -> {
+            val slash = Path().apply {
+                moveTo(cx - r * 0.9f, cy + r * 0.6f)
+                lineTo(cx - r * 0.2f, cy - r * 0.6f)
+                lineTo(cx + r * 0.9f, cy - r * 0.6f)
+                lineTo(cx + r * 0.2f, cy + r * 0.6f)
+                close()
+            }
+            drawPath(slash, tint.copy(alpha = 0.24f))
+            drawPath(slash, tint, style = Stroke(width = u * 0.4f))
+        }
+        "Suzuki" -> {
+            val s = Path().apply {
+                moveTo(cx + r * 0.7f, cy - r * 0.75f)
+                lineTo(cx - r * 0.7f, cy - r * 0.15f)
+                lineTo(cx + r * 0.7f, cy + r * 0.15f)
+                lineTo(cx - r * 0.7f, cy + r * 0.75f)
+            }
+            drawPath(s, tint, style = Stroke(width = u * 0.55f, cap = StrokeCap.Square))
+        }
+        "Harley-Davidson" -> {
+            val bar = r * 1.15f
+            val shield = Path().apply {
+                moveTo(cx - r * 0.75f, cy - r * 0.75f)
+                lineTo(cx + r * 0.75f, cy - r * 0.75f)
+                lineTo(cx + r * 0.75f, cy + r * 0.25f)
+                lineTo(cx, cy + r * 0.85f)
+                lineTo(cx - r * 0.75f, cy + r * 0.25f)
+                close()
+            }
+            drawPath(shield, tint, style = Stroke(width = u * 0.42f))
+            drawRect(tint, Offset(cx - bar, cy - r * 0.22f), Size(bar * 2, r * 0.44f))
+        }
+        else -> {
+            drawCircle(tint.copy(alpha = 0.2f), r, c)
+            drawCircle(tint, r, c, style = Stroke(width = u * 0.38f))
+            gTextCenter(
+                text = spec.brand.take(2).uppercase(),
+                x = cx,
+                y = cy,
+                size = r * 0.95f,
+                color = tint,
+                family = "sans-serif-condensed",
+                bold = true
+            )
+        }
     }
 }
 
-internal fun DrawScope.drawCompassStrip(ctx: GaugeContext, top: Float, height: Float) {
-    val p = ctx.palette
-    val w = ctx.w
-    drawRect(p.fg.copy(alpha = 0.035f), Offset(0f, top), Size(w, height))
-    val labels = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-    val center = w * 0.5f
-    for (i in -6..6) {
-        val idx = ((i % 8) + 8) % 8
-        val x = center + i * w * 0.075f
-        if (x < -w * 0.08f || x > w * 1.08f) continue
-        val isMajor = i % 2 == 0
-        drawLine(
-            p.fg.copy(alpha = if (isMajor) 0.35f else 0.18f),
-            Offset(x, top + height * if (isMajor) 0.25f else 0.42f),
-            Offset(x, top + height * 0.92f),
-            max(1f, ctx.u * 0.18f)
-        )
-        if (i == 0) {
-            gText("N", x, top + height * 0.62f, height * 0.36f, p.accent, Paint.Align.CENTER, ctx.type.label, true)
-        } else if (isMajor) {
-            gText(labels[idx], x, top + height * 0.62f, height * 0.30f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
-        }
-    }
-    drawLine(p.accent, Offset(center, top + height * 0.05f), Offset(center, top + height * 0.20f), max(1f, ctx.u * 0.35f))
+/* =====================================================================================
+ *  YARDIMCI BİLEŞENLER: EĞİM YAYI, PUSULA, YAKIT/HARARET VE FORMATLAYICILAR
+ * ===================================================================================== */
+internal fun DrawScope.drawLeanArc(
+    cx: Float,
+    cy: Float,
+    radius: Float,
+    leanDeg: Double,
+    accent: Color,
+    track: Color,
+    u: Float
+) {
+    drawArc(
+        color = track,
+        startAngle = 210f,
+        sweepAngle = 120f,
+        useCenter = false,
+        topLeft = Offset(cx - radius, cy - radius),
+        size = Size(radius * 2, radius * 2),
+        style = Stroke(width = u * 1.2f, cap = StrokeCap.Round)
+    )
+    val clamped = leanDeg.coerceIn(-60.0, 60.0).toFloat()
+    drawArc(
+        color = accent,
+        startAngle = 270f,
+        sweepAngle = clamped,
+        useCenter = false,
+        topLeft = Offset(cx - radius, cy - radius),
+        size = Size(radius * 2, radius * 2),
+        style = Stroke(width = u * 1.4f, cap = StrokeCap.Round)
+    )
+    val rad = Math.toRadians((270.0 + clamped))
+    val dot = Offset(cx + (radius * cos(rad)).toFloat(), cy + (radius * sin(rad)).toFloat())
+    drawCircle(Color.White, u * 1.1f, dot)
 }
 
 internal fun DrawScope.drawTemperatureAndFuel(
@@ -1624,15 +1206,245 @@ internal fun DrawScope.drawTemperatureAndFuel(
 ) {
     val p = ctx.palette
     val t = ctx.telemetry
-    val h = if (compact) ctx.u * 0.9f else ctx.u * 1.4f
-    val gap = ctx.u * 2.4f
-    drawLinearBar(x, y, width, h, t.fuelLevelRatio, p.accent, p.track, 0.9f, RL_RED, h * 0.5f)
-    gText("E", x - ctx.u * 1.2f, y + h * 0.9f, ctx.u * 1.5f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-    gText("F", x + width + ctx.u * 0.5f, y + h * 0.9f, ctx.u * 1.5f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-    drawLinearBar(x, y + gap, width, h, ((t.coolantTempCelsius - 40) / 80).toFloat().coerceIn(0f, 1f), if (t.coolantTempCelsius > 108.0) RL_RED else p.fg, p.track, 0.85f, RL_RED, h * 0.5f)
-    gText("C", x - ctx.u * 1.2f, y + gap + h * 0.9f, ctx.u * 1.5f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-    gText("H", x + width + ctx.u * 0.5f, y + gap + h * 0.9f, ctx.u * 1.5f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-    if (!compact) {
-        gText("${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", x + width * 0.5f, y + gap + h + ctx.u * 2.1f, ctx.u * 1.7f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    val u = ctx.u
+    val barH = if (compact) u * 1.2f else u * 1.6f
+    val labelSize = if (compact) u * 1.55f else u * 1.85f
+
+    val fuelColor = when {
+        t.isCriticalFuel() -> if (t.shiftFlashPhaseOn) RL_RED else RL_AMBER
+        t.isLowFuelReserve() -> RL_AMBER
+        else -> p.accent
+    }
+    val fuelLabel = if (t.isLowFuelReserve()) {
+        "LOW FUEL  ${(t.fuelLevelRatio * 100).roundToInt()}%"
+    } else {
+        "FUEL  ${(t.fuelLevelRatio * 100).roundToInt()}%"
+    }
+
+    gText(
+        text = fuelLabel,
+        x = x,
+        y = y,
+        size = labelSize,
+        color = if (t.isLowFuelReserve()) fuelColor else p.muted,
+        align = Paint.Align.LEFT,
+        family = ctx.type.label,
+        bold = true,
+        spacing = 0.08f
+    )
+    drawLinearBar(
+        x = x,
+        y = y + u * 0.9f,
+        w = width,
+        h = barH,
+        ratio = t.fuelLevelRatio,
+        activeColor = fuelColor,
+        trackColor = p.track,
+        redlineRatio = 1.05f,
+        redColor = RL_RED
+    )
+
+    val tempY = y + (if (compact) u * 4.4f else u * 5.6f)
+    val tempNorm = ((t.coolantTempCelsius - 40.0) / 80.0).toFloat().coerceIn(0f, 1f)
+    val tempCol = when {
+        t.isOverheating() -> if (t.shiftFlashPhaseOn) RL_RED else Color.White
+        t.isColdEngine() -> RL_CYAN
+        else -> p.accent
+    }
+    val tempPrefix = when {
+        t.isOverheating() -> "HIGH TEMP"
+        t.isColdEngine() -> "COLD"
+        else -> "TEMP"
+    }
+    gText(
+        text = "$tempPrefix  ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}",
+        x = x,
+        y = tempY,
+        size = labelSize,
+        color = if (t.isOverheating() || t.isColdEngine()) tempCol else p.muted,
+        align = Paint.Align.LEFT,
+        family = ctx.type.label,
+        bold = true,
+        spacing = 0.08f
+    )
+    drawLinearBar(
+        x = x,
+        y = tempY + u * 0.9f,
+        w = width,
+        h = barH,
+        ratio = tempNorm,
+        activeColor = tempCol,
+        trackColor = p.track,
+        redlineRatio = 0.82f,
+        redColor = RL_RED
+    )
+}
+
+internal fun DrawScope.drawCompassStrip(
+    ctx: GaugeContext,
+    y: Float,
+    height: Float
+) {
+    val p = ctx.palette
+    val u = ctx.u
+    val cx = ctx.w * 0.5f
+    val w = ctx.w * 0.64f
+    val left = cx - w * 0.5f
+    drawRoundRect(
+        color = p.panel,
+        topLeft = Offset(left, y),
+        size = Size(w, height),
+        cornerRadius = CornerRadius(u * 0.9f, u * 0.9f)
+    )
+    val marks = listOf("W", "300", "330", "N", "030", "060", "E")
+    val step = w / (marks.size + 1)
+    marks.forEachIndexed { idx, m ->
+        val mx = left + (idx + 1) * step
+        val isCard = m.length == 1
+        gTextCenter(
+            text = m,
+            x = mx,
+            y = y + height * 0.5f,
+            size = if (isCard) height * 0.52f else height * 0.36f,
+            color = if (m == "N") p.accent else if (isCard) p.fg else p.muted,
+            family = ctx.type.label,
+            bold = true
+        )
+    }
+    val tri = Path().apply {
+        moveTo(cx, y + u * 0.9f)
+        lineTo(cx - u * 0.8f, y)
+        lineTo(cx + u * 0.8f, y)
+        close()
+    }
+    drawPath(tri, p.accent)
+}
+
+internal fun skinVariant(skinId: String, modulo: Int): Int =
+    (abs(skinId.hashCode()) % modulo.coerceAtLeast(1))
+
+internal fun skinJitter(skinId: String, salt: Int): Float {
+    val h = abs((skinId.hashCode() * 31) xor (salt * 1103515245))
+    return ((h % 1000) / 1000f) - 0.5f
+}
+
+internal fun polar(cx: Float, cy: Float, r: Float, angleDeg: Float): Offset {
+    val rad = Math.toRadians(angleDeg.toDouble())
+    return Offset(cx + (r * cos(rad)).toFloat(), cy + (r * sin(rad)).toFloat())
+}
+
+internal fun formatTemp(tempC: Double, useFahrenheit: Boolean): String {
+    return if (useFahrenheit) {
+        "${(tempC * 9.0 / 5.0 + 32.0).roundToInt()}°F"
+    } else {
+        "${tempC.roundToInt()}°C"
+    }
+}
+
+internal fun clusterClockText(clock24h: Boolean): String {
+    val cal = Calendar.getInstance()
+    val minute = cal.get(Calendar.MINUTE)
+    return if (clock24h) {
+        val hour = cal.get(Calendar.HOUR_OF_DAY)
+        String.format(Locale.US, "%02d:%02d", hour, minute)
+    } else {
+        val hour12 = cal.get(Calendar.HOUR).let { if (it == 0) 12 else it }
+        val amPm = if (cal.get(Calendar.AM_PM) == Calendar.AM) "AM" else "PM"
+        String.format(Locale.US, "%d:%02d %s", hour12, minute, amPm)
+    }
+}
+
+internal fun GaugeContext.formatOdometer(): String =
+    DistanceFormatter.format(odometerKm, useMph, decimals = 0)
+
+internal fun GaugeContext.formatTrip(): String =
+    DistanceFormatter.format(tripKm, useMph, decimals = 1)
+
+internal fun GaugeContext.formatTripB(): String =
+    DistanceFormatter.format(tripBKm, useMph, decimals = 1)
+
+internal fun GaugeContext.formatSession(): String =
+    DistanceFormatter.format(sessionKm, useMph, decimals = 1)
+
+internal fun GaugeContext.formatRange(): String =
+    DistanceFormatter.format(computedRangeKm, useMph, decimals = 0)
+
+internal fun GaugeContext.formatAvgSpeed(): String {
+    val v = if (useMph) avgSpeedKmh * 0.621371 else avgSpeedKmh
+    return "${v.roundToInt()} $speedUnit"
+}
+
+internal fun GaugeContext.formatPeakSpeed(): String {
+    val v = if (useMph) peakSpeedKmh * 0.621371 else peakSpeedKmh
+    return "${v.roundToInt()} $speedUnit"
+}
+
+internal fun GaugeContext.formatInstantFuel(): String =
+    formatFuelConsumptionValue(instantFuelL100Km, fuelUnitCode)
+
+internal fun GaugeContext.formatAvgFuel(): String =
+    formatFuelConsumptionValue(avgFuelL100Km, fuelUnitCode)
+
+internal fun GaugeContext.formatBest0to60(): String =
+    if (best0to60Sec > 0.01) String.format(Locale.US, "%.2fs", best0to60Sec) else "--.--s"
+
+internal fun GaugeContext.formatBest0to100(): String =
+    if (best0to100Sec > 0.01) String.format(Locale.US, "%.2fs", best0to100Sec) else "--.--s"
+
+internal fun GaugeContext.formatRideTime(): String {
+    val totalSec = rideTimeSeconds.roundToInt().coerceAtLeast(0)
+    val hrs = totalSec / 3600
+    val mins = (totalSec % 3600) / 60
+    val secs = totalSec % 60
+    return if (hrs > 0) {
+        String.format(Locale.US, "%d:%02d:%02d", hrs, mins, secs)
+    } else {
+        String.format(Locale.US, "%02d:%02d", mins, secs)
+    }
+}
+
+internal fun GaugeContext.formatBattery(): String {
+    val charging = telemetry.actualEngineRpm > 1800.0
+    val v = if (charging) 14.2 else 12.6
+    return String.format(Locale.US, "%.1fV", v)
+}
+
+internal val GaugeContext.gearText: String
+    get() = if (isNeutral) "N" else telemetry.gearDisplayString
+
+internal fun DrawScope.drawGearBadge(
+    gear: String,
+    isNeutral: Boolean,
+    x: Float,
+    y: Float,
+    size: Float,
+    accent: Color,
+    fg: Color,
+    family: String = "sans-serif-condensed"
+) {
+    val col = if (isNeutral) RL_GREEN else accent
+    // 3D derinlik gölgesi
+    gTextCenter(gear, x + size * 0.03f, y + size * 0.035f, size, Color.Black.copy(alpha = 0.38f), family = family, bold = true)
+    gTextCenter(gear, x, y, size, col, family = family, bold = true)
+    gText(
+        "GEAR",
+        x,
+        y + size * 0.56f,
+        size * 0.16f,
+        fg.copy(alpha = 0.58f),
+        Paint.Align.CENTER,
+        family,
+        true,
+        spacing = 0.16f
+    )
+}
+
+internal fun formatFuelConsumptionValue(lPer100Km: Double, unitCode: String): String {
+    val safeL = lPer100Km.coerceIn(0.8, 35.0)
+    return when (unitCode.lowercase(Locale.US)) {
+        "kml" -> String.format(Locale.US, "%.1f km/L", 100.0 / safeL)
+        "mpg_us" -> String.format(Locale.US, "%.1f MPG", 235.215 / safeL)
+        "mpg_uk" -> String.format(Locale.US, "%.1f MPG", 282.481 / safeL)
+        else -> String.format(Locale.US, "%.1f L/100", safeL)
     }
 }

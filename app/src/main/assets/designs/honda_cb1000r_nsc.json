@@ -1,0 +1,32 @@
+{
+ "n": 32,
+ "skin": "honda_cb1000r_nsc",
+ "brand": "Honda",
+ "model": "CB1000R Neo Sports Café",
+ "src": "Honda CB1000R Neo Sports Café 2021-2024.avif",
+ "panel": [
+  0.2222,
+  0.63,
+  0.9622,
+  0.9989
+ ],
+ "panelAspect": 2.006,
+ "confidence": 1.0,
+ "kind": "lcd",
+ "dials": [],
+ "palette": {
+  "bg": "#1a1a1b",
+  "ink": "#c4c4c7",
+  "accent": null,
+  "accentSat": 0.0,
+  "bgLum": 0.103,
+  "inkLum": 0.769
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "CIRCULAR_RING_TFT",
+  "dayBg": "0xFFF2F4F8",
+  "dayFg": "0xFF0E1118",
+  "accent": "0xFFE60012"
+ }
+}

@@ -284,8 +284,13 @@ fun MotoCrossClusterApp(
     var gaugeToastNonce by remember { mutableIntStateOf(0) }
     var rideRevision by remember { mutableIntStateOf(0) }
 
-    val gaugeIndex = prefs.selectedGaugeIndex.coerceIn(0, OemGaugeCatalog.allModels.lastIndex)
-    val spec = OemGaugeCatalog.allModels[gaugeIndex]
+    val gaugeCatalog = remember(prefs.customGauges) {
+        OemGaugeCatalog.fullCatalog(prefs.customGauges)
+    }
+    val gaugeIndex = remember(gaugeCatalog, prefs.selectedGaugeIndex, prefs.selectedGaugeSkinId) {
+        OemGaugeCatalog.resolveSelectedIndex(gaugeCatalog, prefs.selectedGaugeSkinId, prefs.selectedGaugeIndex)
+    }
+    val spec = gaugeCatalog[gaugeIndex]
     val subModeIndex = prefs.selectedSubModeIndex.coerceIn(
         0,
         max(0, spec.availableSubModes.size - 1)
@@ -297,19 +302,33 @@ fun MotoCrossClusterApp(
     }
 
     fun selectGauge(index: Int) {
-        val count = OemGaugeCatalog.allModels.size
+        // Liste kullanıcı custom'larıyla birlikte her çağrıda taze çözülür: kaydetme veya
+        // silme sonrası indeks kayması yanlış kadranı seçmez.
+        val catalog = OemGaugeCatalog.fullCatalog(AppPreferencesRepository.state.value.customGauges)
+        val count = catalog.size
+        if (count == 0) return
         val next = ((index % count) + count) % count
         // Gösterge değişimi kalıcı ayar yazdırır; sayaçların en güncel değerleri
         // bu yazma ile birlikte gitsin (kadran değişse bile km sayacı korunur).
         session.pushToPrefs()
+        val nextSpec = catalog[next]
         AppPreferencesRepository.update {
-            it.copy(selectedGaugeIndex = next, selectedSubModeIndex = 0)
+            it.copy(
+                selectedGaugeIndex = next,
+                selectedGaugeSkinId = nextSpec.skinId,
+                selectedSubModeIndex = 0
+            )
         }
         if (AppPreferencesRepository.state.value.ignitionSweepEnabled) {
             NativeTelemetryEngineBridge.nativeTriggerIgnitionSweep(System.nanoTime())
         }
-        val nextSpec = OemGaugeCatalog.allModels[next]
-        showToast("#%02d  %s %s".format(nextSpec.modelNumber, nextSpec.brand, nextSpec.modelName))
+        showToast(
+            if (nextSpec.customConfig != null) {
+                "CUSTOM  ${nextSpec.modelName}"
+            } else {
+                "#%02d  %s %s".format(nextSpec.modelNumber, nextSpec.brand, nextSpec.modelName)
+            }
+        )
     }
 
     fun cycleSubMode() {

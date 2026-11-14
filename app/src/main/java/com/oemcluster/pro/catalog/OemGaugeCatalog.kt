@@ -13,7 +13,8 @@ enum class GaugeDisplayCategory {
     MODERN_TFT,
     ANALOG_HYBRID,
     NEGATIVE_POSITIVE_LCD,
-    RETRO_CLASSIC
+    RETRO_CLASSIC,
+    CUSTOM
 }
 
 enum class GaugeGeometryType {
@@ -65,7 +66,9 @@ data class DeclarativeGaugeSpec(
     val accentBrandColorHex: Long,
     val stage1ShiftColorHex: Long,      // Evre 1 Ön Uyarı Rengi (Örn: KTM #FF6600, Ducati #FF8800)
     val stage2InvertBgColorHex: Long,   // Evre 2 (8 Hz) Tam Renk Tersleme Arka Plan Rengi
-    val stage2InvertFgColorHex: Long    // Evre 2 (8 Hz) Tam Renk Tersleme Yazı/Bar Rengi
+    val stage2InvertFgColorHex: Long,   // Evre 2 (8 Hz) Tam Renk Tersleme Yazı/Bar Rengi
+    /** null: gerçek OEM kadranı. Dolu: kullanıcı/hazır CUSTOM kompozisyonu. */
+    val customConfig: CustomGaugeConfig? = null
 )
 
 object OemGaugeCatalog {
@@ -82,7 +85,7 @@ object OemGaugeCatalog {
             0xFFFF6600, 0xFFFF6600, 0xFF080808
         ),
         DeclarativeGaugeSpec(
-            2, "ktm_390_duke_gen3", "KTM", "390 Duke (Gen 3 Bonded TFT)", "2024+",
+            2, "ktm_390_duke_gen3", "KTM", "390 Duke (Gen 3 Bonded TFT)", "2026",
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10200.0, 12000.0, true, true, "READY TO RACE", listOf("Street", "Track"),
             0xFFF5F5F5, 0xFF0C0C0C, 0xFF060608, 0xFFFFFFFF, 0xFFFF6600,
@@ -171,10 +174,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             14, "yamaha_yzf_r7", "Yamaha", "YZF-R7 (Negative LCD)", "2022+",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             10000.0, 12000.0, true, true, "R7 // R-WORLD", listOf("R-World LCD"),
-            0xFF0A0D14, 0xFFFFFFFF, 0xFF06080D, 0xFFFFFFFF, 0xFF00E5FF,
-            0xFF00E5FF, 0xFFFFFFFF, 0xFF06080D
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             15, "yamaha_r25_r3_gen1", "Yamaha", "YZF-R25 / R3 (Gen 1 Analog + LCD)", "2015–2018",
@@ -273,10 +276,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             28, "honda_cbr650r_lcd", "Honda", "CBR650R / CB650R (Dual Negative LCD)", "2019–2023",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             12500.0, 14000.0, true, true, "FOUR CYLINDER // 650R", listOf("Negative LCD"),
-            0xFF0A0D14, 0xFFF2F5FA, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
-            0xFFFFAB00, 0xFFFFFFFF, 0xFF06080D
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             29, "honda_cbr650r_2024_tft", "Honda", "CBR650R / CB650R (5\" E-Clutch TFT)", "2024+",
@@ -530,7 +533,7 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             63, "ducati_scrambler_800", "Ducati", "Scrambler 800 Next-Gen (4.3\" Ellipse TFT)", "2023+",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10500.0, false, false, "LAND OF JOY // SCRAMBLER", listOf("Retro Ellipse"),
             0xFFF5F5F5, 0xFF101014, 0xFF08080B, 0xFFFFFFFF, 0xFFFFC400,
             0xFFFF8800, 0xFFFF0000, 0xFFFFFFFF
@@ -562,7 +565,7 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             67, "suzuki_hayabusa_gen1_340", "Suzuki", "Hayabusa (Gen 1: 340 km/h Unfathomed Analog)", "1999–2000",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.FIVE_DIAL_HAYABUSA_HYBRID, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10800.0, 13000.0, false, false, "HAYABUSA // 340 KM/H", listOf("1999 340 km/h Spec"),
             0xFF14161C, 0xFFF5E6C8, 0xFF0A0C10, 0xFFFFE8B8, 0xFFFF5722,
             0xFFFF9100, 0xFFFF1744, 0xFFFFFFFF
@@ -714,10 +717,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             87, "husqvarna_svartpilen_puck_lcd", "Husqvarna", "Svartpilen 401 / 701 (Round Puck LCD)", "2018–2023",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             9000.0, 10500.0, false, false, "SVARTPILEN // VITPILEN", listOf("Monochrome Puck"),
-            0xFF0D0F14, 0xFFF5F5F5, 0xFF08090C, 0xFFFFEA00, 0xFFFFEA00,
-            0xFFFFEA00, 0xFFFFEA00, 0xFF08090C
+            0xFF0A0C10, 0xFFF5F7FA, 0xFF06070A, 0xFFFFFFFF, 0xFFFFEA00,
+            0xFFFF9100, 0xFFFFEA00, 0xFF06070A
         ),
         DeclarativeGaugeSpec(
             88, "husqvarna_norden_901", "Husqvarna", "Norden 901 Expedition (Cyan/Yellow TFT)", "2022+",
@@ -824,7 +827,7 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             101, "tvs_apache_rr310", "TVS", "Apache RR 310", "2017–2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.SEQUENTIAL_6_WHITE_LEDS,
             10000.0, 11500.0, true, true, "APACHE // RACE CYLINDER", listOf("Race", "Urban / Rain"),
             0xFFF5F5F5, 0xFF141414, 0xFF06080D, 0xFFFFFFFF, 0xFFE30612,
             0xFFE30612, 0xFFFFFFFF, 0xFF06080D
@@ -838,10 +841,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             103, "tvs_ronin_225", "TVS", "Ronin 225", "2023",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             8500.0, 10000.0, false, true, "RONIN // UNLEASHED", listOf("Gravel", "Street"),
-            0xFFF5F5F5, 0xFF141414, 0xFF08090C, 0xFFF2E9D4, 0xFFE30612,
-            0xFFFF9100, 0xFFE30612, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             104, "tvs_raider_125", "TVS", "Raider 125", "2022+",
@@ -856,73 +859,73 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             105, "bajaj_pulsar_ns160", "Bajaj", "Pulsar NS160", "2023",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             11000.0, 12500.0, true, true, "PULSAR // NS160 SPIRIT", listOf("Sport", "Urban"),
             0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFFFFFFF, 0xFFFF3D00,
             0xFFFF3D00, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             106, "bajaj_pulsar_ns200", "Bajaj", "Pulsar NS200", "2023",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             11500.0, 13000.0, true, true, "PULSAR // NS200 SPIRIT", listOf("Sport", "Urban"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFFF3D00, 0xFFFF3D00,
-            0xFFFF3D00, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0B0E14, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFFFF5500,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             107, "bajaj_pulsar_rs200", "Bajaj", "Pulsar RS200", "2023",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             11500.0, 13000.0, true, true, "PULSAR // RS200 RACE SPEC", listOf("Race", "Sport"),
             0xFF0A0C12, 0xFFFFFFFF, 0xFF05070B, 0xFFFFFFFF, 0xFFFF3D00,
             0xFFFF3D00, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             108, "bajaj_pulsar_n250", "Bajaj", "Pulsar N250", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             10000.0, 11000.0, false, true, "PULSAR // N250 NEO", listOf("Sport", "Urban"),
-            0xFFF5F5F5, 0xFF101010, 0xFF07080A, 0xFFF5F5F5, 0xFF00E5FF,
-            0xFF00E5FF, 0xFF00E5FF, 0xFF07080A
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             109, "bajaj_dominar_250", "Bajaj", "Dominar 250", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             9500.0, 11000.0, false, true, "DOMINAR // 250 TOURING", listOf("Touring", "Sport"),
-            0xFFF5F5F5, 0xFF101010, 0xFF07080A, 0xFFF5F5F5, 0xFF00E5FF,
-            0xFF00B0FF, 0xFF00E5FF, 0xFF07080A
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             110, "bajaj_dominar_400", "Bajaj", "Dominar 400", "2021",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             10000.0, 11500.0, true, true, "DOMINAR // 400 TOURING", listOf("Touring", "Sport"),
-            0xFFF5F5F5, 0xFF101010, 0xFF07080A, 0xFFF5F5F5, 0xFF00E5FF,
-            0xFF00B0FF, 0xFF00E5FF, 0xFF07080A
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             111, "bajaj_pulsar_150", "Bajaj", "Pulsar 150", "2023",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             9500.0, 10500.0, false, true, "PULSAR // 150 SPIRIT", listOf("Street", "Urban"),
             0xFF0C0F18, 0xFFFFFFFF, 0xFF080A10, 0xFFFF6A00, 0xFFFF6A00,
             0xFFFF3D00, 0xFF1F0A00, 0xFFFF6A00
         ),
         DeclarativeGaugeSpec(
             112, "bajaj_avenger_street_220", "Bajaj", "Avenger Street 220", "2020",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10000.0, false, false, "AVENGER // CRUISER", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFB74D, 0xFFFF6A00,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0B0D12, 0xFFF5F7FA, 0xFF06080C, 0xFFFFFFFF, 0xFFFF6600,
+            0xFFFF9100, 0xFFFF6600, 0xFF06080C
         ),
         DeclarativeGaugeSpec(
             113, "bajaj_pulsar_n150", "Bajaj", "Pulsar N150", "2022",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             9000.0, 10000.0, false, true, "PULSAR // N150 NEO", listOf("Street", "Urban"),
             0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFF00E5FF, 0xFF00E5FF,
             0xFF00E5FF, 0xFF00E5FF, 0xFF06080D
         ),
         DeclarativeGaugeSpec(
             114, "bajaj_pulsar_ns400z", "Bajaj", "Pulsar NS400 Z", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
             9500.0, 11000.0, true, true, "PULSAR // NS400 Z", listOf("Sport", "Track"),
-            0xFFF5F5F5, 0xFF0A0A0A, 0xFF060608, 0xFFF5F5F5, 0xFFFF3D00,
-            0xFFFF3D00, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0B0D12, 0xFFF5F7FA, 0xFF06080C, 0xFFFFFFFF, 0xFFFF6600,
+            0xFFFF9100, 0xFFFF6600, 0xFF06080C
         ),
 
         // =====================================================================
@@ -944,14 +947,14 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             117, "hero_xpulse_200_4v", "Hero", "Xpulse 200 4V", "2023",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10000.0, false, true, "XPULSE // FEARLESS", listOf("Trail", "Rally"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFFEB3B,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFFDCE4F0, 0xFF0E141E, 0xFFCED8E8, 0xFF0A0F18, 0xFF0091EA,
+            0xFFFF9100, 0xFF0E141E, 0xFFDCE4F0
         ),
         DeclarativeGaugeSpec(
             118, "hero_xpulse_210", "Hero", "Xpulse 210", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11500.0, false, true, "XPULSE // 210 RALLY", listOf("Rally", "Trail"),
             0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFFEB3B,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
@@ -1001,7 +1004,7 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             124, "zontes_310r", "Zontes", "310R", "2022",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SYMMETRIC_PINCER_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11500.0, false, true, "ZONTES // 310R SPIRIT", listOf("Street", "Sport"),
             0xFFF5F5F5, 0xFF101010, 0xFF07080A, 0xFFF5F5F5, 0xFF00E5FF,
             0xFF00E5FF, 0xFF00E5FF, 0xFF07080A
@@ -1019,17 +1022,17 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             126, "benelli_trk_502", "Benelli", "TRK 502", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             9000.0, 10000.0, false, true, "TRK // 502 ADVENTURE", listOf("Adventure", "Rally"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF00B4A0,
-            0xFF00B4A0, 0xFF00B4A0, 0xFFFFFFFF
+            0xFF0B0E16, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFF0091EA,
+            0xFFFF9100, 0xFF0091EA, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             127, "benelli_leoncino_500", "Benelli", "Leoncino 500", "2019",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10000.0, false, true, "LEONCINO // LITTLE LION", listOf("Street", "Urban"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF00B4A0,
-            0xFF00B4A0, 0xFF00B4A0, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             128, "benelli_752s", "Benelli", "752S", "2019",
@@ -1065,24 +1068,24 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             132, "honda_cb350", "Honda", "CB350 H'ness", "2023",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7500.0, 8500.0, false, false, "CLASSIC // H'NESS 350", listOf("Classic", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFE60012,
-            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             133, "honda_cb500f", "Honda", "CB500F", "2016",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             10500.0, 12000.0, true, true, "HONDA // CB500F SPORT", listOf("Street", "Sport"),
-            0xFFF5F5F5, 0xFF0A0A0A, 0xFF060608, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             134, "honda_cb500x", "Honda", "CB500X", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             10500.0, 12000.0, false, true, "CB500X // ADVENTURE", listOf("Adventure", "Touring"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             135, "honda_cb125r", "Honda", "CB125R", "2020",
@@ -1093,17 +1096,17 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             136, "honda_cb300r", "Honda", "CB300R", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             10000.0, 11000.0, false, true, "CB // 300 NEO", listOf("Street", "Sport"),
-            0xFFF5F5F5, 0xFF101010, 0xFF07080A, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFF07080A
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             137, "honda_nc750x", "Honda", "NC750X", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7000.0, 8500.0, false, true, "NC // 750X DCT", listOf("Touring", "Urban"),
-            0xFFF5F5F5, 0xFF101218, 0xFF080A0F, 0xFFF4F4F6, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             138, "honda_rebel_500", "Honda", "Rebel 500", "2017–2024",
@@ -1114,38 +1117,38 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             139, "honda_cbr500r", "Honda", "CBR500R", "2016",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             10500.0, 12000.0, true, true, "CBR // 500R SPORT", listOf("Sport", "Track"),
-            0xFFF5F5F5, 0xFF0A0A0A, 0xFF060608, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             140, "honda_cbr300r", "Honda", "CBR300R", "2023",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             10500.0, 12000.0, true, true, "CBR // 300R SPORT", listOf("Sport", "Street"),
-            0xFFF5F5F5, 0xFF0A0A0A, 0xFF060608, 0xFFF5F5F5, 0xFFE60012,
+            0xFF0B0E14, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFFE60012,
             0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             141, "honda_crf450r", "Honda", "CRF450R", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11000.0, 12000.0, false, true, "CRF // 450 RACE", listOf("Motocross", "Race"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             142, "honda_crf300l", "Honda", "CRF300L", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9500.0, 10500.0, false, true, "CRF // 300 DUAL SPORT", listOf("Trail", "Urban"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFFDCE4F0, 0xFF0E141E, 0xFFCED8E8, 0xFF0A0F18, 0xFF0091EA,
+            0xFFFF9100, 0xFF0E141E, 0xFFDCE4F0
         ),
         DeclarativeGaugeSpec(
             143, "honda_crf250l", "Honda", "CRF250L", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9500.0, 10500.0, false, true, "CRF // 250 DUAL SPORT", listOf("Trail", "Urban"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFFDCE4F0, 0xFF0E141E, 0xFFCED8E8, 0xFF0A0F18, 0xFF0091EA,
+            0xFFFF9100, 0xFF0E141E, 0xFFDCE4F0
         ),
 
         // =====================================================================
@@ -1153,10 +1156,10 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             144, "yamaha_mt03", "Yamaha", "MT-03", "2023",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
-            12500.0, 14000.0, true, true, "CP3 // DARK SIDE OF JAPAN", listOf("Street", "Track"),
-            0xFFF0F4F8, 0xFF0B0E14, 0xFF06080D, 0xFFF5F7FA, 0xFF00B0FF,
-            0xFFFF9100, 0xFFFF1744, 0xFF06080D
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
+            12500.0, 14000.0, true, true, "MT-03 // DARK SIDE OF JAPAN", listOf("Street", "Track"),
+            0xFFDCE4F0, 0xFF0E141E, 0xFFCED8E8, 0xFF0A0F18, 0xFF0091EA,
+            0xFFFF9100, 0xFF0E141E, 0xFFDCE4F0
         ),
         DeclarativeGaugeSpec(
             145, "yamaha_mt15", "Yamaha", "MT-15", "2022",
@@ -1167,7 +1170,7 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             146, "yamaha_xsr125", "Yamaha", "XSR125", "2021",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11500.0, 12500.0, true, true, "XSR // HERITAGE RACER", listOf("Street", "Urban"),
             0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFE6E6E6, 0xFF00B0FF,
             0xFF00B0FF, 0xFFFFFFFF, 0xFF06080D
@@ -1176,22 +1179,22 @@ object OemGaugeCatalog {
             147, "yamaha_xsr700", "Yamaha", "XSR700", "2016",
             GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10500.0, 11500.0, true, true, "XSR // HERITAGE RACER", listOf("Negative LCD", "Sport"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFE8F2FF, 0xFF00B0FF,
-            0xFFFF9100, 0xFF00B0FF, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             148, "yamaha_xsr900", "Yamaha", "XSR900", "2020",
             GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11000.0, 12500.0, true, true, "XSR // CP3 HERITAGE", listOf("Round Negative LCD", "Sport"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFE8F2FF, 0xFF00B0FF,
-            0xFFFF9100, 0xFF00B0FF, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             149, "yamaha_tracer_7", "Yamaha", "Tracer 7", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10500.0, 11500.0, false, true, "TRACER // SPORT TOURING", listOf("Touring", "Sport"),
-            0xFFF5F5F5, 0xFF101218, 0xFF080A0F, 0xFFF4F4F6, 0xFF00B0FF,
-            0xFFFF9100, 0xFF00B0FF, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             150, "yamaha_tracer_9_gt", "Yamaha", "Tracer 9 GT", "2021",
@@ -1202,24 +1205,24 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             151, "yamaha_yz450f", "Yamaha", "YZ450F", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11000.0, 12000.0, false, true, "YZ // 450F MOTOCROSS", listOf("Motocross", "Race"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF00B0FF,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             152, "yamaha_wr450f", "Yamaha", "WR450F", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11000.0, 12000.0, false, true, "WR // 450F ENDURO", listOf("Enduro", "Rally"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF00B0FF,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFFDCE4F0, 0xFF0E141E, 0xFFCED8E8, 0xFF0A0F18, 0xFF0091EA,
+            0xFFFF9100, 0xFF0E141E, 0xFFDCE4F0
         ),
         DeclarativeGaugeSpec(
             153, "yamaha_bolt_rspec", "Yamaha", "Bolt R-Spec", "2017",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             6500.0, 8000.0, false, false, "BOLT // MUSCLE CRUISER", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFF00B0FF,
-            0xFF00B0FF, 0xFFFF6A00, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             154, "yamaha_xjr1300", "Yamaha", "XJR1300", "2016",
@@ -1237,10 +1240,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             156, "yamaha_yz250f", "Yamaha", "YZ250F", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             13500.0, 14500.0, false, true, "YZ // 250F MOTOCROSS", listOf("Motocross", "Race"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF00B0FF,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             157, "yamaha_tenere_700_xtreme", "Yamaha", "Ténéré 700 Extreme", "2024",
@@ -1262,66 +1265,66 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             159, "kawasaki_vulcan_s", "Kawasaki", "Vulcan S", "2017",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10500.0, false, false, "VULCAN // S CRUISER", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFF64DD17,
-            0xFF64DD17, 0xFFFF9100, 0xFFFFFFFF
+            0xFF0B0E12, 0xFFFFFFFF, 0xFF07090C, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF07090C
         ),
         DeclarativeGaugeSpec(
             160, "kawasaki_eliminator", "Kawasaki", "Eliminator", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10500.0, 11500.0, false, true, "ELIMINATOR // MODERN CRUISER", listOf("Cruiser", "Urban"),
-            0xFFF5F5F5, 0xFF101010, 0xFF07080A, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF090D0B, 0xFFF2F7F4, 0xFF050806, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF050806
         ),
         DeclarativeGaugeSpec(
             161, "kawasaki_versys_650", "Kawasaki", "Versys 650", "2016",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11000.0, false, true, "VERSYS // 650 ADVENTURE", listOf("Touring", "Adventure"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF0B0E12, 0xFFFFFFFF, 0xFF07090C, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF07090C
         ),
         DeclarativeGaugeSpec(
             162, "kawasaki_klx230", "Kawasaki", "KLX230", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             8500.0, 10000.0, false, true, "KLX // 230 DUAL SPORT", listOf("Trail", "Urban"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF090D0B, 0xFFF2F7F4, 0xFF050806, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF050806
         ),
         DeclarativeGaugeSpec(
             163, "kawasaki_kx450", "Kawasaki", "KX450", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11000.0, 12000.0, false, true, "KX // 450 MOTOCROSS", listOf("Motocross", "Race"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF090D0B, 0xFFF2F7F4, 0xFF050806, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF050806
         ),
         DeclarativeGaugeSpec(
             164, "kawasaki_z400", "Kawasaki", "Z400", "2019",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
             11750.0, 13000.0, true, true, "Z // SUGOMI 400", listOf("Street", "Sport"),
-            0xFFF5F5F5, 0xFF0B0E0B, 0xFF060906, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF090D0B, 0xFFF2F7F4, 0xFF050806, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF050806
         ),
         DeclarativeGaugeSpec(
             165, "kawasaki_z650_rs", "Kawasaki", "Z650 RS", "2022",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 12000.0, true, true, "Z // 650RS RETRO", listOf("Retro", "Sport"),
-            0xFFF5F5F5, 0xFF0B0E0B, 0xFF060906, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             166, "kawasaki_ninja_250", "Kawasaki", "Ninja 250", "2018",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             13500.0, 14500.0, true, true, "NINJA // 250 SPORT", listOf("Sport", "Street"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFFFFFFF, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFF06080D
+            0xFF0B0E12, 0xFFFFFFFF, 0xFF07090C, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF07090C
         ),
         DeclarativeGaugeSpec(
             167, "kawasaki_versys_x300", "Kawasaki", "Versys-X 300", "2017",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             12000.0, 13000.0, false, true, "VERSYS // X300 ADVENTURE", listOf("Adventure", "Trail"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF0B0E12, 0xFFFFFFFF, 0xFF07090C, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF07090C
         ),
         DeclarativeGaugeSpec(
             168, "kawasaki_ninja_1000sx", "Kawasaki", "Ninja 1000SX", "2021",
@@ -1332,10 +1335,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             169, "kawasaki_versys_1000se", "Kawasaki", "Versys 1000 SE", "2019",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             11000.0, 12500.0, false, true, "VERSYS // 1000 SE GRACE", listOf("Touring", "Adventure"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF64DD17,
-            0xFFFFB300, 0xFF64DD17, 0xFFFFFFFF
+            0xFF0B0E12, 0xFFFFFFFF, 0xFF07090C, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF07090C
         ),
 
         // =====================================================================
@@ -1343,14 +1346,14 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             170, "suzuki_vstrom_650", "Suzuki", "V-Strom 650", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11000.0, false, true, "V-STROM // MASTER OF ADVENTURE", listOf("Adventure", "Touring"),
-            0xFFF5F5F5, 0xFF0D1016, 0xFF07090D, 0xFFFFFFFF, 0xFF0091EA,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0B0E16, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFF0091EA,
+            0xFFFF9100, 0xFF0091EA, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             171, "suzuki_vstrom_800de", "Suzuki", "V-Strom 800DE", "2023",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11000.0, false, true, "V-STROM // 800 DE DARE", listOf("Adventure", "Rally"),
             0xFFF5F5F5, 0xFF0D1016, 0xFF07090D, 0xFFFFFFFF, 0xFF0091EA,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
@@ -1364,17 +1367,17 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             173, "suzuki_gsx250r", "Suzuki", "GSX250R", "2014",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             11000.0, 12500.0, true, true, "GSX // 250R SPORT", listOf("Sport", "Street"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFF00B0FF, 0xFF0091EA,
-            0xFFFFAB00, 0xFF0091EA, 0xFF06080D
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             174, "suzuki_katana_gsxs1000", "Suzuki", "Katana GSX-S1000", "2019",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             13000.0, 14500.0, true, true, "KATANA // GSX-S1000", listOf("Street", "Sport"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFFFFFFF, 0xFF0091EA,
-            0xFFFFAB00, 0xFF0091EA, 0xFF06080D
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             175, "suzuki_sv650", "Suzuki", "SV650", "2019",
@@ -1403,14 +1406,14 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             178, "bmw_r1200gs", "BMW Motorrad", "R 1200 GS", "2014–2018",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
             8500.0, 9500.0, false, true, "GS // SPIRIT OF ADVENTURE", listOf("Offroad", "Touring"),
-            0xFFF4F6FA, 0xFF0B0E14, 0xFF06080E, 0xFFFFFFFF, 0xFF0066B1,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0B0E16, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFF0091EA,
+            0xFFFF9100, 0xFF0091EA, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             179, "bmw_g310rr", "BMW Motorrad", "G310RR", "2021",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
             10500.0, 12000.0, true, true, "RR // SPORT", listOf("Sport", "Track"),
             0xFFF4F6FA, 0xFF0B0E14, 0xFF06080E, 0xFFFFFFFF, 0xFF0066B1,
             0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
@@ -1438,10 +1441,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             183, "bmw_k1600gt", "BMW Motorrad", "K 1600 GT", "2011",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10000.0, false, true, "K // 1600 GRAND TOURER", listOf("Touring", "Pure Ride"),
-            0xFFF4F6FA, 0xFF0B0E14, 0xFF06080E, 0xFFFFFFFF, 0xFF0066B1,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0B0E16, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFF0091EA,
+            0xFFFF9100, 0xFF0091EA, 0xFFFFFFFF
         ),
 
         // =====================================================================
@@ -1463,10 +1466,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             186, "ducati_scrambler_1100", "Ducati", "Scrambler 1100", "2018",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             8000.0, 9000.0, false, true, "SCRAMBLER // 1100 LAND OF JOY", listOf("Classic", "Street"),
-            0xFFF5F5F5, 0xFF101014, 0xFF08080B, 0xFFFFE4B5, 0xFFFF0000,
-            0xFFFF8800, 0xFFFF0000, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             187, "ducati_streetfighter_v2", "Ducati", "Streetfighter V2", "2022",
@@ -1477,10 +1480,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             188, "ducati_panigale_899", "Ducati", "Panigale 899", "2014",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.CONVERGING_5_LEDS,
             11500.0, 13000.0, true, true, "PANIGALE // 899 SUPERQUADRO", listOf("Track", "Road"),
-            0xFF0A0A0E, 0xFFFFFFFF, 0xFF050508, 0xFFFFFFFF, 0xFFFF0000,
-            0xFFFF8800, 0xFFFF0000, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             189, "ducati_desertx", "Ducati", "DesertX", "2022",
@@ -1491,7 +1494,7 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             190, "ducati_supersport_950", "Ducati", "Supersport 950", "2023",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
             10500.0, 11500.0, true, true, "SUPERSPORT // 950 GP-STYLE", listOf("Sport", "Track"),
             0xFFF5F5F5, 0xFF0B0B0E, 0xFF060608, 0xFFFFFFFF, 0xFFFF0000,
             0xFFFF8800, 0xFFFF0000, 0xFFFFFFFF
@@ -1505,10 +1508,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             192, "ducati_monster_696", "Ducati", "Monster 696", "2008",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             9500.0, 11000.0, false, true, "MONSTER // 696 ALESSANDRO", listOf("Street", "Sport"),
-            0xFFF5F5F5, 0xFF101014, 0xFF08080B, 0xFFFFE4B5, 0xFFFF0000,
-            0xFFFF8800, 0xFFFF0000, 0xFFFFFFFF
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
 
         // =====================================================================
@@ -1541,28 +1544,28 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             196, "triumph_speed_400", "Triumph", "Speed 400", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             10000.0, 11000.0, false, true, "SPEED // 400 MODERN CLASSIC", listOf("Street", "Sport"),
-            0xFFF4F5F7, 0xFF0E1014, 0xFF07080B, 0xFFFFFFFF, 0xFFE60012,
+            0xFF0B0E14, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFFE60012,
             0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             197, "triumph_scrambler_400x", "Triumph", "Scrambler 400X", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             10000.0, 11000.0, false, true, "SCRAMBLER // 400X ADVENTURE", listOf("Adventure", "Urban"),
-            0xFFF4F5F7, 0xFF0E1014, 0xFF07080B, 0xFFFFFFFF, 0xFFE60012,
+            0xFF0B0E14, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFFE60012,
             0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             198, "triumph_trident_660", "Triumph", "Trident 660", "2021",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             12000.0, 13000.0, true, true, "TRIDENT // 660 MODERN CLASSIC", listOf("Street", "Sport"),
             0xFFF4F5F7, 0xFF0E1014, 0xFF07080B, 0xFFFFFFFF, 0xFFE60012,
             0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             199, "triumph_rocket_3r", "Triumph", "Rocket 3 R", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7000.0, 8500.0, false, true, "ROCKET // 3R ULTIMATE", listOf("Cruiser", "Sport"),
             0xFFF4F5F7, 0xFF0E1014, 0xFF07080B, 0xFFFFFFFF, 0xFFE60012,
             0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
@@ -1583,10 +1586,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             202, "triumph_street_twin", "Triumph", "Street Twin", "2016",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7000.0, 8000.0, false, false, "BONNEVILLE // STREET TWIN", listOf("Classic", "Street"),
-            0xFF0D0F14, 0xFFF5F0E6, 0xFF08090C, 0xFFFFE4B5, 0xFFE60012,
-            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
 
         // =====================================================================
@@ -1594,16 +1597,16 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             203, "mv_agusta_brutale_800rr", "MV Agusta", "Brutale 800 RR", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.CONVERGING_5_LEDS,
             14000.0, 15500.0, true, true, "BRUTALE // 800RR TRIPLE", listOf("Street", "Track"),
-            0xFF0B0D12, 0xFFFFFFFF, 0xFF06070A, 0xFFFFFFFF, 0xFFE60012,
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
             0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             204, "mv_agusta_f3_800", "MV Agusta", "F3 800", "2012",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.CONVERGING_5_LEDS,
             13500.0, 15000.0, true, true, "F3 // 800 TRIPLE", listOf("Track", "Road"),
-            0xFF0B0D12, 0xFFFFFFFF, 0xFF06070A, 0xFFFFFFFF, 0xFFE60012,
+            0xFF0A0D14, 0xFFF4F7FC, 0xFF06080D, 0xFFFFFFFF, 0xFFE60012,
             0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
@@ -1619,10 +1622,10 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             206, "indian_ftr_1200", "Indian Motorcycle", "FTR 1200", "2019",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11000.0, false, true, "FTR // 1200 FLAT TRACK", listOf("Street", "Track"),
-            0xFFF5F5F5, 0xFF101010, 0xFF07080A, 0xFFF5F5F5, 0xFFC9A227,
-            0xFFC9A227, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             207, "indian_ftr_1200_s", "Indian Motorcycle", "FTR 1200 S", "2020",
@@ -1633,17 +1636,17 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             208, "indian_scout_1200", "Indian Motorcycle", "Scout 1200", "2015",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10500.0, false, false, "SCOUT // 1200 CRUISER", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFC9A227,
-            0xFFC9A227, 0xFFFF9100, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             209, "indian_scout_bobber", "Indian Motorcycle", "Scout Bobber", "2018",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10500.0, false, false, "SCOUT // BOBBER CRUISER", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFC9A227,
-            0xFFC9A227, 0xFFFF9100, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             210, "indian_challenger_1800", "Indian Motorcycle", "Challenger 1800", "2020",
@@ -1665,44 +1668,44 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             212, "royal_enfield_meteor_350", "Royal Enfield", "Meteor 350", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7500.0, 8500.0, false, true, "METEOR // 350 MODERN CRUISER", listOf("Cruiser", "Urban"),
-            0xFFF5F0E6, 0xFF12151C, 0xFF08090C, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             213, "royal_enfield_hunter_350", "Royal Enfield", "Hunter 350", "2022",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7500.0, 8500.0, false, true, "HUNTER // 350 STREET", listOf("Street", "Urban"),
-            0xFFF5F0E6, 0xFF12151C, 0xFF08090C, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             214, "royal_enfield_classic_350", "Royal Enfield", "Classic 350", "2021",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7500.0, 8500.0, false, false, "CLASSIC // 350 HERITAGE", listOf("Classic", "Urban"),
             0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             215, "royal_enfield_super_meteor_650", "Royal Enfield", "Super Meteor 650", "2023",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10000.0, false, false, "SUPER METEOR // 650 CRUISER", listOf("Cruiser", "Touring"),
             0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             216, "royal_enfield_bullet_350", "Royal Enfield", "Bullet 350", "2022",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7500.0, 8500.0, false, false, "BULLET // 350 ICONIC", listOf("Classic", "Urban"),
             0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             217, "royal_enfield_scramble_411", "Royal Enfield", "Scram 411", "2022",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             6500.0, 8000.0, false, true, "SCRAM // 411 RALLY", listOf("Adventure", "Trail"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFFAB00,
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
 
@@ -1732,16 +1735,16 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             221, "harley_softail_street_bob", "Harley-Davidson", "Softail Street Bob", "2018",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             6000.0, 7000.0, false, false, "SOFTAIL // STREET BOB", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFF6600,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0B0D12, 0xFFF5F7FA, 0xFF06080C, 0xFFFFFFFF, 0xFFFF6600,
+            0xFFFF9100, 0xFFFF6600, 0xFF06080C
         ),
         DeclarativeGaugeSpec(
             222, "harley_fat_boy", "Harley-Davidson", "Fat Boy", "2018",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             6000.0, 7000.0, false, false, "FAT BOY // 115", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFF6600,
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
@@ -1757,17 +1760,17 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             224, "ktm_390_adventure", "KTM", "390 Adventure", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10200.0, 12000.0, false, true, "ADVENTURE // 390 READY TO EXPLORE", listOf("Adventure", "Street"),
             0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFF6600,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             225, "ktm_rc_200", "KTM", "RC 200", "2024",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
             11000.0, 12500.0, false, true, "RC // 200 GP", listOf("Track", "Sport"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFFFF7700, 0xFFFF6600,
-            0xFFFF5500, 0xFFFF7700, 0xFF06080D
+            0xFF0B0D12, 0xFFF5F7FA, 0xFF06080C, 0xFFFFFFFF, 0xFFFF6600,
+            0xFFFF9100, 0xFFFF6600, 0xFF06080C
         ),
         DeclarativeGaugeSpec(
             226, "ktm_rc_125", "KTM", "RC 125", "2024",
@@ -1778,24 +1781,24 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             227, "ktm_790_adventure", "KTM", "790 Adventure", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11500.0, false, true, "ADVENTURE // 790 EXPEDITION", listOf("Adventure", "Offroad"),
             0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFF6600,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             228, "ktm_890_adventure", "KTM", "890 Adventure", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 11500.0, false, true, "ADVENTURE // 890 EXPEDITION", listOf("Adventure", "Offroad"),
             0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFF6600,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             229, "ktm_250_adventure", "KTM", "250 Adventure", "2020",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
             10000.0, 11500.0, false, true, "ADVENTURE // 250 EXPEDITION", listOf("Adventure", "Street"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFF6600,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0B0D12, 0xFFF5F7FA, 0xFF06080C, 0xFFFFFFFF, 0xFFFF6600,
+            0xFFFF9100, 0xFFFF6600, 0xFF06080C
         ),
         DeclarativeGaugeSpec(
             230, "ktm_125_duke", "KTM", "125 Duke", "2024",
@@ -1806,10 +1809,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             231, "ktm_exc_450", "KTM", "EXC 450", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11000.0, 12500.0, false, true, "EXC // 450 RALLY RAID", listOf("Rally", "Enduro"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFF6600,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFFFF7A00, 0xFF180800, 0xFFFF6800, 0xFF140600, 0xFFFF5500,
+            0xFFFF2200, 0xFF180800, 0xFFFF7A00
         ),
         DeclarativeGaugeSpec(
             232, "ktm_690_duke", "KTM", "690 Duke", "2016",
@@ -1820,9 +1823,9 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             233, "ktm_1190_adventure", "KTM", "1190 Adventure", "2013",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             11000.0, 12500.0, false, true, "ADVENTURE // 1190 EXPEDITION", listOf("Adventure", "Touring"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFF6600,
+            0xFF0B0E14, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFFFF5500,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
 
@@ -1831,17 +1834,17 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             234, "husqvarna_fe_450", "Husqvarna", "FE 450", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11000.0, 12500.0, false, true, "FE // 450 ENDURO", listOf("Enduro", "Rally"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFFEA00,
-            0xFFFFEA00, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0A0C10, 0xFFF5F7FA, 0xFF06070A, 0xFFFFFFFF, 0xFFFFEA00,
+            0xFFFF9100, 0xFFFFEA00, 0xFF06070A
         ),
         DeclarativeGaugeSpec(
             235, "husqvarna_701_enduro", "Husqvarna", "701 Enduro", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             8000.0, 9000.0, false, true, "701 // ENDURO BUILT TO EXCITE", listOf("Enduro", "Adventure"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFFFEA00,
-            0xFFFFEA00, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0A0C10, 0xFFF5F7FA, 0xFF06070A, 0xFFFFFFFF, 0xFFFFEA00,
+            0xFFFF9100, 0xFFFFEA00, 0xFF06070A
         ),
         DeclarativeGaugeSpec(
             236, "husqvarna_vitpilen_801", "Husqvarna", "Vitpilen 801", "2024",
@@ -1852,17 +1855,17 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             237, "husqvarna_fc_450", "Husqvarna", "FC 450", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             11500.0, 13000.0, false, true, "FC // 450 MOTOCROSS", listOf("Motocross", "Race"),
-            0xFFF5F5F5, 0xFF0C0E12, 0xFF08090C, 0xFFFFFFFF, 0xFFFFEA00,
-            0xFFFFEA00, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF0A0C10, 0xFFF5F7FA, 0xFF06070A, 0xFFFFFFFF, 0xFFFFEA00,
+            0xFFFF9100, 0xFFFFEA00, 0xFF06070A
         ),
         DeclarativeGaugeSpec(
             238, "husqvarna_701_supermoto", "Husqvarna", "701 Supermoto", "2024",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             8000.0, 9000.0, true, true, "701 // SUPERMOTO STREET FIGHT", listOf("Supermoto", "Track"),
-            0xFFF5F5F5, 0xFF0C0E12, 0xFF08090C, 0xFFFFFFFF, 0xFFFFEA00,
-            0xFFFFEA00, 0xFFFFEA00, 0xFF08090C
+            0xFF0A0C10, 0xFFF5F7FA, 0xFF06070A, 0xFFFFFFFF, 0xFFFFEA00,
+            0xFFFF9100, 0xFFFFEA00, 0xFF06070A
         ),
 
         // =====================================================================
@@ -1895,16 +1898,16 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             242, "moto_guzzi_v7_stone", "Moto Guzzi", "V7 Stone", "2018",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             7000.0, 8000.0, false, false, "V7 // STONE CLASSIC", listOf("Classic", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFE60012,
+            0xFF0C1016, 0xFFEFF4FA, 0xFF070A0E, 0xFFEAF2FA, 0xFFE60012,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             243, "moto_guzzi_v9_bobber", "Moto Guzzi", "V9 Bobber", "2016",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             7500.0, 8500.0, false, false, "V9 // BOBBER", listOf("Cruiser", "Urban"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFE60012,
+            0xFF0C1016, 0xFFEFF4FA, 0xFF070A0E, 0xFFEAF2FA, 0xFFE60012,
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
 
@@ -1913,10 +1916,10 @@ object OemGaugeCatalog {
         // =====================================================================
         DeclarativeGaugeSpec(
             244, "bmw_r18", "BMW Motorrad", "R 18", "2020",
-            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             5500.0, 6500.0, false, false, "R // 18 MIGHTY BOXER", listOf("Cruiser", "Touring"),
-            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFF0066B1,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             245, "honda_cb400_super_four", "Honda", "CB400 Super Four", "1999",
@@ -1941,24 +1944,24 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             248, "yamaha_mt25", "Yamaha", "MT-25", "2020",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             13000.0, 14500.0, true, true, "MT // 25 STREET WARRIOR", listOf("Street", "Urban"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFF00B0FF, 0xFF00B0FF,
+            0xFFDCE2EA, 0xFF10141C, 0xFF0B0E15, 0xFFF0F4FA, 0xFF0055FF,
             0xFF00B0FF, 0xFFFFFFFF, 0xFF06080D
         ),
         DeclarativeGaugeSpec(
             249, "yamaha_r15v4", "Yamaha", "YZF-R15 v4", "2021",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             13000.0, 14500.0, true, true, "R // 15 VVA MONSTER", listOf("Sport", "Track"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFF00B0FF, 0xFF00B0FF,
-            0xFF00B0FF, 0xFFFFFFFF, 0xFF06080D
+            0xFFDCE4F0, 0xFF0E141E, 0xFFCED8E8, 0xFF0A0F18, 0xFF0091EA,
+            0xFFFF9100, 0xFF0E141E, 0xFFDCE4F0
         ),
         DeclarativeGaugeSpec(
             250, "honda_xr650l", "Honda", "XR650L", "2000",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.SINGLE_PUCK_ROUND_TFT_LCD, ShiftLedPattern.NONE_INTERNAL_ONLY,
             6500.0, 8000.0, false, true, "XR // 650L LEGEND", listOf("Trail", "Dual Sport"),
-            0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFF0C0D10, 0xFFF5E6C8, 0xFF07080A, 0xFFFFE4B5, 0xFFFFAB00,
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             251, "honda_cbr1000f", "Honda", "CBR1000F", "1987",
@@ -1969,17 +1972,17 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             252, "suzuki_gixxer_sf250", "Suzuki", "Gixxer SF 250", "2020",
-            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.SINGLE_UPPER_LED,
             11500.0, 13000.0, true, true, "GIXXER // SF 250 SPORT", listOf("Sport", "Street"),
-            0xFF0B0E16, 0xFFFFFFFF, 0xFF06080D, 0xFF00B0FF, 0xFF0091EA,
-            0xFFFFAB00, 0xFF0091EA, 0xFF06080D
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             253, "suzuki_vstrom_250", "Suzuki", "V-Strom 250", "2017",
-            GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
+            GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9500.0, 11000.0, false, true, "V-STROM // 250 ADVENTURE", listOf("Adventure", "Urban"),
-            0xFFF5F5F5, 0xFF0D1016, 0xFF07090D, 0xFFFFFFFF, 0xFF0091EA,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFF090C14, 0xFFF2F6FC, 0xFF06080E, 0xFFFFFFFF, 0xFF00E5FF,
+            0xFFFF9100, 0xFFFFFFFF, 0xFF06080E
         ),
         DeclarativeGaugeSpec(
             254, "yamaha_xt500", "Yamaha", "XT500", "1976",
@@ -2091,8 +2094,8 @@ object OemGaugeCatalog {
             0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
-            269, "yamaha_vmax_1700", "Yamaha", "VMAX 1700 (Analog Tach + Tank OLED Console)", "2009–2020",
-            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            269, "yamaha_vmax_1700", "Yamaha", "VMAX 1700 (Analog Tach + Tank OLED Console)", "2009-2020",
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             9500.0, 11000.0, false, true, "YAMAHA // VMAX V4 1700", listOf("Muscle V4"),
             0xFF090A0D, 0xFFFFFFFF, 0xFF050608, 0xFFFFFFFF, 0xFFFF3D00,
             0xFFFF9100, 0xFFFF1744, 0xFFFFFFFF
@@ -2101,8 +2104,8 @@ object OemGaugeCatalog {
             270, "kawasaki_klr_650", "Kawasaki", "KLR 650 (Adventure Negative LCD)", "2022+",
             GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD, GaugeGeometryType.F1_DIGITAL_ARC_BAR, ShiftLedPattern.NONE_INTERNAL_ONLY,
             7500.0, 9000.0, false, false, "KAWASAKI // KLR 650", listOf("Adventure LCD"),
-            0xFF0B0E0B, 0xFFF2F7F2, 0xFF060906, 0xFFF2F7F2, 0xFF64DD17,
-            0xFFFFAB00, 0xFF64DD17, 0xFF060906
+            0xFF090D0B, 0xFFF2F7F4, 0xFF050806, 0xFFFFFFFF, 0xFF64DD17,
+            0xFFFFB300, 0xFF64DD17, 0xFF050806
         ),
         DeclarativeGaugeSpec(
             271, "kawasaki_concours_14", "Kawasaki", "Concours 14 / 1400GTR (Twin Analog + LCD)", "2015–2022",
@@ -2134,10 +2137,10 @@ object OemGaugeCatalog {
         ),
         DeclarativeGaugeSpec(
             275, "suzuki_intruder_m1800r", "Suzuki", "Intruder M1800R / M109R (Cowl Tach + Tank Speedo)", "2014–2024",
-            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT, ShiftLedPattern.SINGLE_UPPER_LED,
+            GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.CENTRAL_ANALOG_HYBRID_LCD, ShiftLedPattern.SINGLE_UPPER_LED,
             7500.0, 9000.0, false, false, "SUZUKI // BOULEVARD M109R", listOf("Power Cruiser"),
-            0xFF0C0E14, 0xFFFFFFFF, 0xFF07080C, 0xFFFFFFFF, 0xFF00B0FF,
-            0xFFFFAB00, 0xFFFF1744, 0xFFFFFFFF
+            0xFF0B0E16, 0xFFFFFFFF, 0xFF07090E, 0xFFFFFFFF, 0xFF0091EA,
+            0xFFFF9100, 0xFF0091EA, 0xFFFFFFFF
         ),
         DeclarativeGaugeSpec(
             276, "bmw_k1300r", "BMW Motorrad", "K 1300 R (Asymmetric HP Analog + LCD)", "2009–2016",
@@ -2367,7 +2370,38 @@ object OemGaugeCatalog {
 
     val allBrands: List<String> = allModels.map { it.brand }.distinct()
 
+    /**
+     * OEM 307 model + hazır gelen 5 CUSTOM örnek + kullanıcının kaydettiği CUSTOM'lar.
+     *
+     * Sıra sabittir: [allModels] (0..306), hazır custom'lar (307..311), kullanıcı
+     * custom'ları (312...). Böylece [selectedGaugeIndex] tek bir liste indeksidir ve
+     * galeri ile tam ekran kadran aynı kaydı seçer.
+     */
+    fun fullCatalog(userCustoms: List<CustomGaugeConfig>): List<DeclarativeGaugeSpec> {
+        if (userCustoms.isEmpty()) return allModels + CustomGaugeCatalog.builtInSpecs
+        return allModels + CustomGaugeCatalog.builtInSpecs +
+            userCustoms.mapIndexed { index, config ->
+                config.toDeclarativeSpec(CUSTOM_USER_MODEL_NUMBER_BASE + index)
+            }
+    }
+
+    /**
+     * Kayıtlı seçimi çözer: skin kimliği bulunursa onun indeksi, bulunamazsa
+     * (silinen custom gibi) güvenli indeks aralığına düşer.
+     */
+    fun resolveSelectedIndex(catalog: List<DeclarativeGaugeSpec>, skinId: String, fallbackIndex: Int): Int {
+        if (catalog.isEmpty()) return 0
+        if (skinId.isNotBlank()) {
+            val found = catalog.indexOfFirst { it.skinId == skinId }
+            if (found >= 0) return found
+        }
+        return fallbackIndex.coerceIn(0, catalog.lastIndex)
+    }
+
     fun getBySkinId(skinId: String): DeclarativeGaugeSpec =
         allModels.firstOrNull { it.skinId == skinId } ?: allModels.first()
+
+    /** Kullanıcı custom'larının model numarası tabanı (hazır 308..312 ile çakışmaz). */
+    const val CUSTOM_USER_MODEL_NUMBER_BASE: Int = 1000
 }
 

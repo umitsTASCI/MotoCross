@@ -2,6 +2,7 @@ package com.oemcluster.pro.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.domain.RpmScalingMode
 import com.oemcluster.pro.domain.WheelieGaugeDisplayMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,11 +20,15 @@ import kotlinx.serialization.json.Json
  */
 @Serializable
 data class ClusterPreferences(
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 3,
 
     // Gösterge seçimi
     val selectedGaugeIndex: Int = 0,
+    /** Kayıtlı seçimin kalıcı kimliği: custom silinince indeks kayması seçimi bozmaz. */
+    val selectedGaugeSkinId: String = "",
     val selectedSubModeIndex: Int = 0,
+    /** Yalnızca kullanıcının oluşturduğu CUSTOM kadranlar; hazır gelenler koda gömülüdür. */
+    val customGauges: List<CustomGaugeConfig> = emptyList(),
     val favoriteSkinIds: List<String> = listOf(
         "ktm_390_duke_gen2",
         "bmw_s1000rr_k67",

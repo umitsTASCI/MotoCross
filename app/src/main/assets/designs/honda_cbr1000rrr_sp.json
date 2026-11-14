@@ -1,0 +1,32 @@
+{
+ "n": 24,
+ "skin": "honda_cbr1000rrr_sp",
+ "brand": "Honda",
+ "model": "CBR1000RR-R Fireblade SP (5\" TFT)",
+ "src": "Honda CBR1000RR-R Fireblade SP (5- TFT) 2020+.jpg",
+ "panel": [
+  0.0544,
+  0.3528,
+  0.9144,
+  0.9983
+ ],
+ "panelAspect": 2.005,
+ "confidence": 1.0,
+ "kind": "lcd",
+ "dials": [],
+ "palette": {
+  "bg": "#0b0d0f",
+  "ink": "#d5e3f1",
+  "accent": null,
+  "accentSat": 0.0,
+  "bgLum": 0.049,
+  "inkLum": 0.882
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "CIRCULAR_RING_TFT",
+  "dayBg": "0xFFF5F5F5",
+  "dayFg": "0xFF0E1015",
+  "accent": "0xFFE60012"
+ }
+}

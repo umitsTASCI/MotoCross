@@ -1,0 +1,32 @@
+{
+ "n": 34,
+ "skin": "kawasaki_zx10r_2021",
+ "brand": "Kawasaki",
+ "model": "Ninja ZX-10R / ZX-10RR (4.3\" TFT)",
+ "src": "Kawasaki Ninja ZX-10R - ZX-10RR (4.3- TFT) 2021+.png",
+ "panel": [
+  0.0822,
+  0.3955,
+  0.6222,
+  0.9975
+ ],
+ "panelAspect": 2.008,
+ "confidence": 1.0,
+ "kind": "lcd",
+ "dials": [],
+ "palette": {
+  "bg": "#070405",
+  "ink": "#e9e8ec",
+  "accent": null,
+  "accentSat": 0.0,
+  "bgLum": 0.019,
+  "inkLum": 0.913
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "CURVED_SWEEP_BAR_TFT",
+  "dayBg": "0xFFF2F5F2",
+  "dayFg": "0xFF0B0E0B",
+  "accent": "0xFF64DD17"
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "n": 11,
+ "skin": "yamaha_yzf_r1",
+ "brand": "Yamaha",
+ "model": "YZF-R1 / R1M (4.2\" TFT)",
+ "src": "Yamaha YZF-R1 - R1M (4.2- TFT) 2015-2025.jpg",
+ "panel": [
+  0.03,
+  0.18,
+  0.97,
+  0.96
+ ],
+ "panelAspect": 1.205,
+ "confidence": 0.55,
+ "kind": "analog",
+ "dials": [
+  {
+   "cx": 0.03,
+   "cy": 0.9644,
+   "r": 0.39,
+   "face": "dark",
+   "ink": 0.225,
+   "score": 0.358
+  }
+ ],
+ "palette": {
+  "bg": "#fefefe",
+  "ink": "#0d0a08",
+  "accent": "#694b3f",
+  "accentSat": 0.399,
+  "bgLum": 0.997,
+  "inkLum": 0.041
+ },
+ "catalog": {
+  "display": "MODERN_TFT",
+  "geometry": "CURVED_SWEEP_BAR_TFT",
+  "dayBg": "0xFFF2F4F8",
+  "dayFg": "0xFF0D1117",
+  "accent": "0xFF00C853"
+ }
+}
