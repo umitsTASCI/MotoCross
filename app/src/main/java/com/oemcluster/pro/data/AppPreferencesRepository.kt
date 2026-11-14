@@ -74,6 +74,10 @@ data class ClusterPreferences(
     val tripBKm: Double = 0.0,
     val odometerKm: Double = 0.0,
     val fuelLevelRatio: Float = 0.78f,
+
+    // Servis / bakım hatırlatıcısı (0 = henüz servis kaydı yok)
+    val serviceIntervalKm: Double = 5000.0,
+    val lastServiceOdometerKm: Double = 0.0,
     val peakSpeedKmh: Double = 0.0,
     val peakRpm: Double = 0.0,
     val peakLeanLeftDeg: Double = 0.0,

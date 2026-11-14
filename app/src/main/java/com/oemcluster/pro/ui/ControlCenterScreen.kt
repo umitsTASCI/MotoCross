@@ -72,6 +72,7 @@ import com.oemcluster.pro.domain.AccelerationModel
 import com.oemcluster.pro.domain.EngineFiringConfig
 import com.oemcluster.pro.domain.FinalDriveType
 import com.oemcluster.pro.domain.GearPerformance
+import com.oemcluster.pro.domain.MaintenanceCalculator
 import com.oemcluster.pro.domain.PerformanceCalculator
 import com.oemcluster.pro.domain.TransmissionType
 import com.oemcluster.pro.domain.RpmScalingMode
@@ -219,11 +220,19 @@ fun ControlCenterScreen(
                     activeBike = activeBike,
                     fuelLevelRatio = prefs.fuelLevelRatio,
                     fuelUnitCode = prefs.fuelUnitCode,
+                    serviceIntervalKm = prefs.serviceIntervalKm,
+                    lastServiceOdometerKm = prefs.lastServiceOdometerKm,
                     useMph = prefs.useMph,
                     onResetTripA = session::resetTripA,
                     onResetTripB = session::resetTripB,
                     onResetPeaks = session::resetPeaks,
-                    onResetDrag = session::resetDragRecords
+                    onResetDrag = session::resetDragRecords,
+                    onMarkServiced = {
+                        onPrefsChange { it.copy(lastServiceOdometerKm = session.odometerKm) }
+                    },
+                    onServiceIntervalChange = { km ->
+                        onPrefsChange { it.copy(serviceIntervalKm = km) }
+                    }
                 )
                 else -> SimulatorTab(
                     simulation = simulation,
@@ -2148,6 +2157,56 @@ private fun SettingsTab(
                             Text("ODO YAZ", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         }
                     }
+
+                    // Servis aralığı: odometreye bağlı, kilometre bazlı bakım hatırlatıcısı.
+                    val serviceStatus = MaintenanceCalculator.status(
+                        odometerKm = session.odometerKm,
+                        lastServiceOdometerKm = prefs.lastServiceOdometerKm,
+                        intervalKm = prefs.serviceIntervalKm
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Slider(
+                            value = prefs.serviceIntervalKm.toFloat(),
+                            onValueChange = { raw ->
+                                val snapped = ((raw / 500f).roundToInt() * 500).toDouble()
+                                onPrefsChange { it.copy(serviceIntervalKm = snapped.coerceIn(MaintenanceCalculator.MIN_INTERVAL_KM.toDouble(), MaintenanceCalculator.MAX_INTERVAL_KM.toDouble())) }
+                            },
+                            valueRange = MaintenanceCalculator.MIN_INTERVAL_KM.toFloat()..MaintenanceCalculator.MAX_INTERVAL_KM.toFloat(),
+                            modifier = Modifier.weight(1f),
+                            colors = SliderDefaults.colors(
+                                thumbColor = CcColors.orange,
+                                activeTrackColor = CcColors.orange,
+                                inactiveTrackColor = CcColors.panel3
+                            )
+                        )
+                        Text(
+                            "${String.format(Locale.US, "%,.0f", prefs.serviceIntervalKm)} km",
+                            color = CcColors.muted,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CcSmallButton(
+                            text = if (serviceStatus.hasRecord) "SERVİS YAPILDI" else "SERVİS TAKİBİNİ BAŞLAT",
+                            onClick = { onPrefsChange { it.copy(lastServiceOdometerKm = session.odometerKm) } },
+                            danger = serviceStatus.isOverdue
+                        )
+                        Text(
+                            "kalan ${if (serviceStatus.hasRecord) String.format(Locale.US, "%,.0f", kotlin.math.abs(serviceStatus.remainingKm)) else "—"} km ${if (serviceStatus.isOverdue) "GECİKEN" else if (serviceStatus.isDueSoon) "(yaklaşıyor)" else ""}",
+                            color = if (serviceStatus.isOverdue) CcColors.red else if (serviceStatus.isDueSoon) CcColors.orange else CcColors.green,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
                     Text(
                         text = "Güncel toplam: ${DistanceFormatter.format(session.odometerKm, useMph, 1)}  ·  Trip A: ${DistanceFormatter.format(session.tripAKm, useMph, 1)}  ·  Trip B: ${DistanceFormatter.format(session.tripBKm, useMph, 1)}",
                         color = CcColors.muted,
@@ -2384,11 +2443,15 @@ private fun RideDataTab(
     activeBike: BikeMechanicalProfile,
     fuelLevelRatio: Float,
     fuelUnitCode: String,
+    serviceIntervalKm: Double,
+    lastServiceOdometerKm: Double,
     useMph: Boolean,
     onResetTripA: () -> Unit,
     onResetTripB: () -> Unit,
     onResetPeaks: () -> Unit,
-    onResetDrag: () -> Unit
+    onResetDrag: () -> Unit,
+    onMarkServiced: () -> Unit,
+    onServiceIntervalChange: (Double) -> Unit
 ) {
     // rideRevision, 2 Hz'lik sayaç yenilemesini bu ekrana bağlar.
     val revision = rideRevision
@@ -2501,6 +2564,130 @@ private fun RideDataTab(
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace
                 )
+            }
+        }
+
+        item {
+            // Servis aralığı: yağ/filtre bakımı km bazlı izlenir. Kayıt yoksa
+            // sayaç başlatılmaz; kullanıcı "SERVİS YAPILDI" ile o anki ODO'yu
+            // referans alır. Böylece ikinci el motosiklette yanlış alarm olmaz.
+            val service = MaintenanceCalculator.status(
+                odometerKm = session.odometerKm,
+                lastServiceOdometerKm = lastServiceOdometerKm,
+                intervalKm = serviceIntervalKm
+            )
+            val serviceColor = when {
+                service.isOverdue -> CcColors.red
+                service.isDueSoon -> CcColors.orange
+                else -> CcColors.green
+            }
+            val remainingValue = if (service.hasRecord) {
+                DistanceFormatter.numeric(kotlin.math.abs(service.remainingKm), useMph, 0)
+            } else {
+                "—"
+            }
+
+            CcPanel(
+                title = "🔧  SERVİS & BAKIM",
+                subtitle = "Kilometre bazlı bakım hatırlatıcısı · yağ/filtre servisi"
+            ) {
+                CcStatGrid(
+                    items = listOf(
+                        CcStatSpec(
+                            if (service.isOverdue) "GECİKEN" else "KALAN",
+                            remainingValue,
+                            if (service.hasRecord) DistanceFormatter.unit(useMph) else "",
+                            serviceColor
+                        ),
+                        CcStatSpec(
+                            "DURUM",
+                            when {
+                                !service.hasRecord -> "KAYIT YOK"
+                                service.isOverdue -> "GECİKTİ"
+                                service.isDueSoon -> "YAKLAŞTI"
+                                else -> "NORMAL"
+                            },
+                            "",
+                            serviceColor
+                        ),
+                        CcStatSpec("ARALIK", String.format(Locale.US, "%,.0f", service.intervalKm), "km", CcColors.text),
+                        CcStatSpec(
+                            "SON SERVİS",
+                            if (service.hasRecord) DistanceFormatter.numeric(service.lastServiceKm, useMph, 0) else "—",
+                            if (service.hasRecord) DistanceFormatter.unit(useMph) else "",
+                            CcColors.cyan
+                        ),
+                        CcStatSpec(
+                            "SERVİSTEN BERİ",
+                            if (service.hasRecord) DistanceFormatter.numeric(service.sinceServiceKm, useMph, 0) else "—",
+                            if (service.hasRecord) DistanceFormatter.unit(useMph) else "",
+                            CcColors.muted
+                        ),
+                        CcStatSpec("İLERLEME", "${(service.progress * 100).roundToInt()}", "%", serviceColor)
+                    ),
+                    portraitColumns = 3
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(CcColors.panel3)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(service.progress)
+                            .fillMaxHeight()
+                            .background(serviceColor)
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        "ARALIK  ${String.format(Locale.US, "%,.0f", serviceIntervalKm)} km",
+                        color = CcColors.muted,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Slider(
+                        value = serviceIntervalKm.toFloat(),
+                        onValueChange = { raw ->
+                            val snapped = ((raw / 500f).roundToInt() * 500).toDouble()
+                            onServiceIntervalChange(
+                                snapped.coerceIn(
+                                    MaintenanceCalculator.MIN_INTERVAL_KM,
+                                    MaintenanceCalculator.MAX_INTERVAL_KM
+                                )
+                            )
+                        },
+                        valueRange = MaintenanceCalculator.MIN_INTERVAL_KM.toFloat()..
+                            MaintenanceCalculator.MAX_INTERVAL_KM.toFloat(),
+                        modifier = Modifier.weight(1f),
+                        colors = SliderDefaults.colors(
+                            thumbColor = CcColors.orange,
+                            activeTrackColor = CcColors.orange,
+                            inactiveTrackColor = CcColors.panel3
+                        )
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                CcSmallButton(
+                    if (service.hasRecord) "SERVİS YAPILDI" else "SERVİS TAKİBİNİ BAŞLAT",
+                    onMarkServiced
+                )
+                if (service.isOverdue) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Servis aralığı aşıldı; yağ/filtre bakımını yaptırıp sayacı sıfırla.",
+                        color = CcColors.red,
+                        fontSize = 10.sp
+                    )
+                }
             }
         }
 
