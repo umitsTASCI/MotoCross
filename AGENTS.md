@@ -90,8 +90,15 @@ CI installs Gradle 8.11.1 and calls it directly, so do the same locally:
 
 ```bash
 gradle assembleDebug   # APK + C++20 NDK (JDK 17, NDK 27.0.12077973, CMake 3.22.1)
-gradle test            # JVM unit tests (BikeAndGaugeAuditTest)
+gradle test            # JVM unit tests (catalog audit, gear guard, GPS, ride math)
 ```
 
 The Golden Rule of the README still applies: `BikeMechanicalProfile` (My Garage) is the
-only mechanical source of truth, and the 105 catalog clusters are pure visual skins.
+only mechanical source of truth, and the 307 catalog clusters are pure visual skins.
+
+## Release
+
+`.github/workflows/android-apk.yml` publishes a GitHub Release on every push to `main`
+(and on `v*` tags), with the tag, APK filename and release body hardcoded. Bump all of
+them in the same commit as `versionCode`/`versionName` in `app/build.gradle.kts`, or a
+main push will publish the new APK under the previous tag.

@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
 import com.oemcluster.pro.catalog.CustomGaugeBackdrop
 import com.oemcluster.pro.catalog.CustomGaugeBezel
 import com.oemcluster.pro.catalog.CustomGaugeConfig
@@ -38,6 +40,7 @@ import kotlin.math.asin
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.tan
 
 /**
  * CUSTOM kategorisinin bağımsız kompozisyon motoru.
@@ -55,6 +58,7 @@ import kotlin.math.roundToInt
 internal fun DrawScope.drawCustomGauge(ctx: GaugeContext) {
     val cfg = ctx.spec.customConfig ?: return
     val h = ctx.h
+    val w = ctx.w
     val accent = Color(cfg.accentColorHex)
     val secondary = Color(cfg.secondaryColorHex)
     val tertiary = Color(cfg.tertiaryColorHex)
@@ -68,40 +72,56 @@ internal fun DrawScope.drawCustomGauge(ctx: GaugeContext) {
     val dockTop = h * 0.728f
     val dockBottom = h - railH - ctx.u * 2.0f
 
+    // Elle geometri: tüm gövdeyi (çentik, ibre, bant, rakamlar) birlikte kaydırır.
+    // Böylece kullanıcı yayı sağa/sola veya yukarı/aşağı taşıyabilir; serbest
+    // yerleşimdeki widget'lar bu kaydırmadan bağımsız kalır.
+    val bodyShiftX = w * cfg.dialCenterXPercent.coerceIn(-30, 30) / 100f
+    val bodyShiftY = (mainBottom - mainTop) * cfg.dialCenterYPercent.coerceIn(-30, 30) / 100f
+
     // Katman sırası: doku → çerçeve → başlık → shift → gövde → veri iskelesi → rail.
     drawCustomBackdrop(ctx, cfg, accent, secondary, tertiary)
     drawCustomBezel(ctx, cfg, accent, secondary, tertiary)
     drawCustomEdgeGlow(ctx, cfg, accent)
     drawCustomHeader(ctx, cfg, accent, secondary)
-    drawCustomShiftBar(ctx, cfg, accent, secondary)
 
-    when (cfg.form) {
-        CustomGaugeForm.ARC_LEFT, CustomGaugeForm.ARC_RIGHT ->
-            drawCustomArc(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
+    if (cfg.showGaugeBody) {
+        if (!cfg.freeformLayout) {
+            drawCustomShiftBar(ctx, cfg, accent, secondary)
+        }
+        withTransform({ translate(bodyShiftX, bodyShiftY) }) {
+            when (cfg.form) {
+                CustomGaugeForm.ARC_LEFT, CustomGaugeForm.ARC_RIGHT ->
+                    drawCustomArc(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
 
-        CustomGaugeForm.BAR_TOP, CustomGaugeForm.BAR_BOTTOM ->
-            drawCustomBar(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
+                CustomGaugeForm.BAR_TOP, CustomGaugeForm.BAR_BOTTOM ->
+                    drawCustomBar(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
 
-        CustomGaugeForm.VERTICAL_LEFT, CustomGaugeForm.VERTICAL_RIGHT ->
-            drawCustomVertical(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
+                CustomGaugeForm.VERTICAL_LEFT, CustomGaugeForm.VERTICAL_RIGHT ->
+                    drawCustomVertical(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
 
-        CustomGaugeForm.DUAL_VERTICAL ->
-            drawCustomDualVertical(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
+                CustomGaugeForm.DUAL_VERTICAL ->
+                    drawCustomDualVertical(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
 
-        CustomGaugeForm.RING_LEFT, CustomGaugeForm.RING_RIGHT ->
-            drawCustomRing(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
+                CustomGaugeForm.RING_LEFT, CustomGaugeForm.RING_RIGHT ->
+                    drawCustomRing(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
 
-        CustomGaugeForm.STAIRCASE ->
-            drawCustomStaircase(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
+                CustomGaugeForm.STAIRCASE ->
+                    drawCustomStaircase(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
 
-        CustomGaugeForm.SPLIT_COLUMNS ->
-            drawCustomSplitColumns(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
+                CustomGaugeForm.SPLIT_COLUMNS ->
+                    drawCustomSplitColumns(ctx, cfg, accent, secondary, digits, labels, italic, mainTop, mainBottom)
 
-        CustomGaugeForm.DOT_MATRIX ->
-            drawCustomDotMatrix(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
+                CustomGaugeForm.DOT_MATRIX ->
+                    drawCustomDotMatrix(ctx, cfg, accent, digits, labels, italic, mainTop, mainBottom)
+            }
+        }
     }
 
-    drawCustomDock(ctx, cfg, accent, digits, labels, dockTop, dockBottom)
+    if (cfg.freeformLayout) {
+        drawCustomFreeformWidgets(ctx, cfg, accent, secondary, digits, labels, italic)
+    } else {
+        drawCustomDock(ctx, cfg, accent, digits, labels, dockTop, dockBottom)
+    }
     drawStatusRail(ctx, RailStyle.TFT)
 }
 
@@ -660,18 +680,18 @@ private fun DrawScope.drawCustomShiftBar(
     ctx: GaugeContext,
     cfg: CustomGaugeConfig,
     accent: Color,
-    secondary: Color
+    secondary: Color,
+    centerX: Float = ctx.w * 0.5f,
+    centerY: Float = ctx.h * 0.148f,
+    span: Float = ctx.w * 0.64f
 ) {
     if (!cfg.shows(CustomGaugeWidget.SHIFT_LEDS)) return
     val u = ctx.u
-    val w = ctx.w
-    val h = ctx.h
     val count = cfg.shiftLedCount.coerceIn(5, 21)
     val start = cfg.shiftLedStartPercent.coerceIn(40, 85) / 100f
-    val span = w * 0.64f
-    val y = h * 0.148f
+    val y = centerY
     val step = span / (count - 1).coerceAtLeast(1)
-    val x0 = w * 0.5f - span * 0.5f
+    val x0 = centerX - span * 0.5f
     val brightness = cfg.ledBrightnessFraction
     val ledW = min(step * 0.62f * cfg.ledSpacingFraction, u * 4.6f * cfg.ledSpacingFraction)
     val ledH = u * 1.50f * (0.90f + 0.10f * brightness)
@@ -808,14 +828,21 @@ private fun DrawScope.drawCustomArc(
     // merkez gövdenin ortasına taşınır; aksi hâlde yay veri iskelesine taşardı.
     val customSweep = cfg.dialSweepDeg in 90..330
     val bodyHeight = (mainBottom - mainTop).coerceAtLeast(u * 8f)
-    val radius = if (customSweep) min(arcW * 0.5f, bodyHeight * 0.5f) * 0.86f else autoRadius
+    val radius = (if (customSweep) min(arcW * 0.5f, bodyHeight * 0.5f) * 0.86f else autoRadius) *
+        (cfg.dialRadiusPercent.coerceIn(50, 150) / 100f)
     val sweep = if (customSweep) cfg.dialSweepDeg.toFloat() else autoSweep
     val cxArc = w * 0.5f
     val cyArc = if (customSweep) mainTop + bodyHeight * 0.52f else mainTop + u * 1.2f + radius
     val rotation = cfg.dialRotationDeg.coerceIn(-60, 60)
     val ccw = cfg.dialDirection == CustomGaugeDialDirection.COUNTER_CLOCKWISE
     val sweepSigned = if (ccw) -sweep else sweep
-    val startAngle = (if (ccw) 270f + sweep * 0.5f else 270f - sweep * 0.5f) + rotation
+    // -1 = otomatik; 0..359 arası elle başlangıç açısı. Dönüş trim olarak eklenir.
+    val autoStart = if (ccw) 270f + sweep * 0.5f else 270f - sweep * 0.5f
+    val startAngle = (if (cfg.dialStartAngleDeg in 0..359) {
+        cfg.dialStartAngleDeg.toFloat()
+    } else {
+        autoStart
+    }) + rotation
 
     drawCustomArcBand(
         ctx, cfg, cxArc, cyArc, radius, startAngle, sweepSigned,
@@ -1142,10 +1169,20 @@ private fun DrawScope.drawCustomRing(
     val rightSide = cfg.form == CustomGaugeForm.RING_RIGHT
     val cx = w * (if (rightSide) 0.715f else 0.285f)
     val cy = (mainTop + mainBottom) * 0.5f
-    val r = min((mainBottom - mainTop) * 0.46f, w * 0.215f)
+    val r = min((mainBottom - mainTop) * 0.46f, w * 0.215f) *
+        (cfg.dialRadiusPercent.coerceIn(50, 150) / 100f)
+    val sweep = if (cfg.dialSweepDeg in 90..330) cfg.dialSweepDeg.toFloat() else 270f
+    val ccw = cfg.dialDirection == CustomGaugeDialDirection.COUNTER_CLOCKWISE
+    val sweepSigned = if (ccw) -sweep else sweep
+    val autoStart = if (ccw) 270f + sweep * 0.5f else 270f - sweep * 0.5f
+    val start = (if (cfg.dialStartAngleDeg in 0..359) {
+        cfg.dialStartAngleDeg.toFloat()
+    } else {
+        autoStart
+    }) + cfg.dialRotationDeg.coerceIn(-60, 60)
 
-    drawCustomArcBand(ctx, cfg, cx, cy, r, 135f, 270f, u * 3.8f * cfg.trackThicknessFraction, accent)
-    drawCustomArcTicks(ctx, cfg, cx, cy, r, 135f, 270f, u, accent, labels)
+    drawCustomArcBand(ctx, cfg, cx, cy, r, start, sweepSigned, u * 3.8f * cfg.trackThicknessFraction, accent)
+    drawCustomArcTicks(ctx, cfg, cx, cy, r, start, sweepSigned, u, accent, labels)
     drawCircle(p.bg.copy(alpha = 0.84f), r - u * 3.9f, Offset(cx, cy))
 
     if (cfg.showScaleNumbers) {
@@ -1153,7 +1190,7 @@ private fun DrawScope.drawCustomRing(
         var rpm = 0
         while (rpm <= ctx.maxRpm.roundToInt()) {
             val frac = rpm / ctx.maxRpm.toFloat()
-            val pt = polar(cx, cy, labelRadius, 135f + 270f * frac)
+            val pt = polar(cx, cy, labelRadius, start + sweepSigned * frac)
             gTextCenter((rpm / 1000).toString(), pt.x, pt.y, cfg.scaled(u * 1.55f), if (frac >= ctx.redlineRatio) RL_RED else p.muted, labels)
             rpm += cfg.tickLabelStep
         }
@@ -1161,7 +1198,7 @@ private fun DrawScope.drawCustomRing(
 
     drawCustomRingNeedle(
         cfg, cx, cy, r - u * 4.2f,
-        135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f),
+        start + sweepSigned * ctx.rpmRatio.coerceIn(0f, 1f),
         u, accent, p.bg, digits
     )
 
@@ -1398,7 +1435,7 @@ private fun DrawScope.drawCustomDock(
     dockBottom: Float
 ) {
     val items = cfg.widgets.filter { it in CustomGaugeConfig.DATA_WIDGETS }
-    if (items.isEmpty()) return
+    if (items.isEmpty() || cfg.freeformLayout) return
     val p = ctx.palette
     val u = ctx.u
     val w = ctx.w
@@ -1469,6 +1506,101 @@ private fun DrawScope.drawCustomDock(
                 }
             }
         }
+    }
+}
+
+/* =====================================================================================
+ *  SERBEST YERLEŞİM (freeform)
+ * ===================================================================================== */
+
+/**
+ * Kullanıcı bileşenleri kendi koordinatlarına taşıdığında çizilen katman.
+ *
+ * Her bileşen kendi merkezine taşınır, döndürülür, yatay eğilir, ölçeklenir ve
+ * opaklığı uygulanır; ardından mevcut çizim yardımcıları yerel merkezde çağrılır.
+ * Böylece formun hazır iskelesiyle aynı görsel dil korunur, ama konum tamamen
+ * kullanıcıya aittir. Eksik yerleşim [CustomGaugeConfig.defaultWidgetLayouts]
+ * ızgarasına düşer; eski kayıtlar serbest yerleşimi açtığında boş kalmaz.
+ */
+private fun DrawScope.drawCustomFreeformWidgets(
+    ctx: GaugeContext,
+    cfg: CustomGaugeConfig,
+    accent: Color,
+    secondary: Color,
+    digits: String,
+    labels: String,
+    italic: Boolean
+) {
+    val w = ctx.w
+    val h = ctx.h
+    val u = ctx.u
+    val defaults = CustomGaugeConfig
+        .defaultWidgetLayouts(cfg.form, cfg.widgets)
+        .associateBy { it.widget }
+
+    // Katman sırası: LED şeridi en arkada, veri kartları ortada, büyük rakamlar önde.
+    val ordered = cfg.widgets.sortedBy { widget ->
+        when (widget) {
+            CustomGaugeWidget.SHIFT_LEDS -> 0
+            in CustomGaugeConfig.DATA_WIDGETS -> 1
+            else -> 2
+        }
+    }
+
+    ordered.forEach { widget ->
+        val layout = (cfg.layoutFor(widget) ?: defaults[widget])?.sanitized() ?: return@forEach
+        val cx = w * layout.xPercent / 100f
+        val cy = h * layout.yPercent / 100f
+        val scale = layout.scalePercent / 100f
+        val alpha = layout.opacityPercent / 100f
+        val native = drawContext.canvas.nativeCanvas
+
+        native.save()
+        native.translate(cx, cy)
+        native.rotate(layout.rotationDeg.toFloat())
+        val skew = tan(layout.skewDeg * PI / 180.0).toFloat()
+        if (abs(skew) > 0.001f) native.skew(skew, 0f)
+        native.scale(scale, scale)
+        native.translate(-cx, -cy)
+        if (alpha < 0.999f) native.saveLayerAlpha(null, (alpha * 255f).roundToInt())
+
+        when (widget) {
+            CustomGaugeWidget.SHIFT_LEDS ->
+                drawCustomShiftBar(ctx, cfg, accent, secondary, cx, cy, w * 0.64f)
+
+            CustomGaugeWidget.SPEED ->
+                customSpeed(ctx, cfg, cx, cy, u * 22.0f, digits, italic, force = true)
+
+            CustomGaugeWidget.GEAR ->
+                customGear(ctx, cfg, cx, cy, u * 13.5f, accent, digits, force = true)
+
+            CustomGaugeWidget.RPM_DIGITAL ->
+                customRpmText(
+                    ctx, cfg, cx, cy, u * 2.30f, accent, digits,
+                    Paint.Align.CENTER, force = true
+                )
+
+            else -> {
+                val tileW = w * 0.18f
+                val tileH = u * 9.0f
+                drawCustomTile(
+                    cx - tileW * 0.5f,
+                    cy - tileH * 0.5f,
+                    tileW,
+                    tileH,
+                    customWidgetReadout(ctx, widget, accent),
+                    cfg,
+                    ctx.palette.panel,
+                    ctx.palette.muted,
+                    accent,
+                    digits,
+                    labels
+                )
+            }
+        }
+
+        if (alpha < 0.999f) native.restore()
+        native.restore()
     }
 }
 
@@ -2580,9 +2712,11 @@ private fun DrawScope.customSpeed(
     size: Float,
     digits: String,
     italic: Boolean,
-    align: Paint.Align = Paint.Align.CENTER
+    align: Paint.Align = Paint.Align.CENTER,
+    force: Boolean = false
 ) {
     if (!cfg.shows(CustomGaugeWidget.SPEED)) return
+    if (cfg.freeformLayout && !force) return
     val p = ctx.palette
     val u = ctx.u
     val scaled = size * cfg.fontFactor
@@ -2666,9 +2800,11 @@ private fun DrawScope.customGear(
     y: Float,
     size: Float,
     accent: Color,
-    digits: String
+    digits: String,
+    force: Boolean = false
 ) {
     if (!cfg.shows(CustomGaugeWidget.GEAR)) return
+    if (cfg.freeformLayout && !force) return
     val p = ctx.palette
     val u = ctx.u
     // Rozet, altındaki/yanındaki hız rakamıyla çakışmaması için yazı ölçeğinin
@@ -2796,9 +2932,11 @@ private fun DrawScope.customRpmText(
     size: Float,
     accent: Color,
     digits: String,
-    align: Paint.Align
+    align: Paint.Align,
+    force: Boolean = false
 ) {
     if (!cfg.shows(CustomGaugeWidget.RPM_DIGITAL)) return
+    if (cfg.freeformLayout && !force) return
     val scaled = size * cfg.fontFactor
     drawStyledNumber(
         ctx, cfg,

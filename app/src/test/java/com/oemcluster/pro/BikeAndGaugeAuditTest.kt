@@ -8,6 +8,7 @@ import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.catalog.CustomGaugeDialDirection
 import com.oemcluster.pro.catalog.CustomGaugeDockDivider
 import com.oemcluster.pro.catalog.CustomGaugeDockStyle
+import com.oemcluster.pro.catalog.CustomGaugeForm
 import com.oemcluster.pro.catalog.CustomGaugeGearPod
 import com.oemcluster.pro.catalog.CustomGaugeNeedleCap
 import com.oemcluster.pro.catalog.CustomGaugeNeedleStyle
@@ -19,6 +20,7 @@ import com.oemcluster.pro.catalog.CustomGaugeTickStyle
 import com.oemcluster.pro.catalog.CustomGaugeTrackStyle
 import com.oemcluster.pro.catalog.CustomGaugeUnitStyle
 import com.oemcluster.pro.catalog.CustomGaugeWidget
+import com.oemcluster.pro.catalog.CustomWidgetLayout
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.domain.IgnitionBootPhase
@@ -30,6 +32,7 @@ import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.i18n.StringKey
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.RideSessionState
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -467,5 +470,95 @@ class BikeAndGaugeAuditTest {
             "Varyasyon etiketi üs biçiminde olmalı: ${CustomGaugeCatalog.variationSpaceLabel()}",
             CustomGaugeCatalog.variationSpaceLabel().contains("10^")
         )
+    }
+
+    @Test
+    fun auditCustomGaugeFreeformLayout() {
+        val defaults = CustomGaugeConfig(id = "freeform_defaults", name = "DEFAULTS")
+        assertFalse("Serbest yerleşim varsayılan olarak kapalı", defaults.freeformLayout)
+        assertTrue("Bileşen yerleşimi varsayılan olarak boş", defaults.widgetLayouts.isEmpty())
+        assertTrue("Gövde varsayılan olarak çizilir", defaults.showGaugeBody)
+        assertEquals(0, defaults.dialCenterXPercent)
+        assertEquals(0, defaults.dialCenterYPercent)
+        assertEquals(100, defaults.dialRadiusPercent)
+        assertEquals(-1, defaults.dialStartAngleDeg)
+
+        // Otomatik ızgara her formda eksiksiz, tekrarsız ve sınırlar içinde olmalı.
+        val allWidgets = CustomGaugeWidget.entries.toList()
+        CustomGaugeForm.entries.forEach { form ->
+            val layouts = CustomGaugeConfig.defaultWidgetLayouts(form, allWidgets)
+            assertEquals("${form.name}: her bileşen için tek yerleşim", allWidgets.size, layouts.size)
+            assertEquals(
+                "${form.name}: yerleşimler tekrarsız",
+                allWidgets.size,
+                layouts.map { it.widget }.distinct().size
+            )
+            assertEquals(
+                "${form.name}: tüm bileşenler kapsanmalı",
+                allWidgets.toSet(),
+                layouts.map { it.widget }.toSet()
+            )
+            layouts.forEach { layout ->
+                assertTrue("${form.name}/${layout.widget}: X sınırda", layout.xPercent in 0..100)
+                assertTrue("${form.name}/${layout.widget}: Y sınırda", layout.yPercent in 0..100)
+                assertEquals(100, layout.scalePercent)
+                assertEquals(0, layout.rotationDeg)
+                assertEquals(0, layout.skewDeg)
+                assertEquals(100, layout.opacityPercent)
+            }
+            val byWidget = layouts.associateBy { it.widget }
+            assertEquals("${form.name}: hız yatayda ortada", 50, byWidget.getValue(CustomGaugeWidget.SPEED).xPercent)
+            assertEquals("${form.name}: vites solda", 16, byWidget.getValue(CustomGaugeWidget.GEAR).xPercent)
+            assertEquals("${form.name}: dijital devir sağda", 84, byWidget.getValue(CustomGaugeWidget.RPM_DIGITAL).xPercent)
+            assertEquals("${form.name}: LED şeridi tepede", 15, byWidget.getValue(CustomGaugeWidget.SHIFT_LEDS).yPercent)
+        }
+
+        // Veri kartları alt bölgede kalmalı; hız/vites ile çakışmamalı.
+        CustomGaugeConfig
+            .defaultWidgetLayouts(CustomGaugeForm.ARC_LEFT, allWidgets)
+            .filter { it.widget in CustomGaugeConfig.DATA_WIDGETS }
+            .forEach { assertTrue("${it.widget}: veri kartı alt bölgede", it.yPercent in 70..93) }
+
+        // Aşırı değerler güvenli aralığa kırpılır.
+        val clamped = CustomWidgetLayout(
+            widget = CustomGaugeWidget.SPEED,
+            xPercent = -40,
+            yPercent = 180,
+            scalePercent = 900,
+            rotationDeg = 540,
+            skewDeg = -90,
+            opacityPercent = 0
+        ).sanitized()
+        assertEquals(0, clamped.xPercent)
+        assertEquals(100, clamped.yPercent)
+        assertEquals(260, clamped.scalePercent)
+        assertEquals(180, clamped.rotationDeg)
+        assertEquals(-45, clamped.skewDeg)
+        assertEquals(15, clamped.opacityPercent)
+
+        // Yerleşim ekleme aynı bileşeni değiştirir, diğerlerini korur.
+        val placed = CustomGaugeConfig(id = "layout_test", name = "LAYOUT")
+            .withLayout(CustomWidgetLayout(CustomGaugeWidget.SPEED, 31, 42, 120, 15, -8, 80))
+            .withLayout(CustomWidgetLayout(CustomGaugeWidget.GEAR, 12, 60))
+        assertEquals(2, placed.widgetLayouts.size)
+        assertEquals(31, placed.layoutFor(CustomGaugeWidget.SPEED)?.xPercent)
+        val replaced = placed.withLayout(CustomWidgetLayout(CustomGaugeWidget.SPEED, 70, 20))
+        assertEquals("Aynı bileşen ikinci kez eklenmez", 2, replaced.widgetLayouts.size)
+        assertEquals(70, replaced.layoutFor(CustomGaugeWidget.SPEED)?.xPercent)
+        assertEquals(12, replaced.layoutFor(CustomGaugeWidget.GEAR)?.xPercent)
+        val cleared = replaced.withoutLayout(CustomGaugeWidget.SPEED)
+        assertEquals(1, cleared.widgetLayouts.size)
+        assertEquals(null, cleared.layoutFor(CustomGaugeWidget.SPEED))
+
+        // JSON gidiş-dönüşü tüm serbest yerleşim alanlarını korumalı.
+        val json = Json {
+            encodeDefaults = true
+            ignoreUnknownKeys = true
+        }
+        val encoded = json.encodeToString(CustomGaugeConfig.serializer(), replaced)
+        val decoded = json.decodeFromString(CustomGaugeConfig.serializer(), encoded)
+        assertEquals(replaced, decoded)
+        assertTrue("Serbest yerleşim JSON'da korunur", encoded.contains("widgetLayouts"))
+        assertEquals(70, decoded.layoutFor(CustomGaugeWidget.SPEED)?.xPercent)
     }
 }

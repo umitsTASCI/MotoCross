@@ -36,53 +36,60 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Build Debug APK (315 Clusters + Studio 2 + C++20 400Hz EKF Engine)
+      - name: Build Debug APK (307 Clusters + Freeform Studio + C++20 400Hz EKF Engine)
         run: gradle assembleDebug --stacktrace --no-daemon
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.4.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.5.0.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.4.0.apk
+          path: MotoCross-v5.5.0.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.4.0
-          name: "🏍️ MotoCross v5.4.0 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.5.0
+          name: "🏍️ MotoCross v5.5.0 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.4.0 — Ready-to-Install Android APK
-            **Sequential Gearbox • Studio 2: 32 Components, 23 Palettes, ≈ 8.0 × 10^40 Combinations • 315 Instrument Clusters • One-Block Settings Console • Location-Only GPS Speedometer • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.5.0 — Ready-to-Install Android APK
+            **Freeform Gauge Studio • Manual Arc/Ring Geometry • Inline Help for Every Setting • Studio 2: 32 Components, 23 Palettes • 307 Instrument Clusters • One-Block Settings Console • Location-Only GPS Speedometer • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
 
             ---
 
-            ### ⚙️ New in v5.4.0 — Sequential Gearbox
-            - The C++ ECU now moves **N → 1 and ±1 gear per shift only**; multi-gear jumps, arbitrary launch gears and acoustic overrides to distant gears are gone.
-            - `GearSequenceGuard` enforces the same rule at display level (N→1, ±1, 90 ms hold), so the readout can never jump 1 → 3 even on a profile change or sensor glitch.
+            ### 🆓 New in v5.5.0 — Freeform Gauge Studio
+            - Turn on **SERBEST YERLEŞİM** to place every component anywhere: drag it on the live preview or set X/Y, then tune **scale (40–260 %)**, **rotation (−180…180°)**, **horizontal skew (−45…45°)** and **opacity (15–100 %)** per component.
+            - Missing placements fall back to a form-aware automatic grid, so existing designs keep rendering even with freeform enabled.
+            - **GÖVDEYİ ÇİZ** hides the arc, ticks, needle and band for a pure widget dashboard.
 
-            ### 🎛️ New in v5.4.0 — Custom Gauge Studio 2
-            - **32 components** (10 new: power, torque, accel G, shift hint, wheelie time/max, fuel bar, GPS accuracy, satellites, heading).
-            - **23 palettes** and **8 built-in showcase designs** (NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT, SOLARIS HUD, ONYX RING, SAKURA PETAL).
-            - **16 new effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and dividers — all applied by `CustomGaugeRenderer`, grouped into 22 builder sections.
+            ### 📐 New in v5.5.0 — Manual Dial Geometry
+            - Arc and ring forms now take a **radius (50–150 %)**, **start angle (0–359° or auto)**, whole-body **center offset X/Y (−30…30 %)** plus the existing sweep, rotation and direction axes.
 
-            ### 🖥️ New in v5.4.0 — One-Block Console
-            - Settings, Ride Data, Garage and Simulator render as a **single inline console** instead of stacked cards, so the menu keeps its full width.
-            - The simulator uses one narrow-layout scroll with a fixed preview and a gear rocker; the nav rail scrolls vertically.
+            ### 💬 New in v5.5.0 — Inline Help Everywhere
+            - All 24 numbered builder sections, every choice group, slider and colour channel now show a one-line explanation, so each axis is documented where it is changed.
 
-            ### 🛰️ v5.2.0 — GPS Speedometer (included)
+            ### ⚙️ Sequential Gearbox (v5.4.0)
+            - The C++ ECU moves **N → 1 and ±1 gear per shift only**; `GearSequenceGuard` enforces the same rule at display level (N→1, ±1, 90 ms hold), so the readout can never jump 1 → 3.
+
+            ### 🎛️ Studio 2 (v5.4.0)
+            - **32 components**, **23 palettes**, **8 built-in showcase designs** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and dividers, all applied by `CustomGaugeRenderer`.
+
+            ### 🖥️ One-Block Console (v5.4.0)
+            - Settings, Ride Data, Garage and Simulator render as a **single inline console** instead of stacked cards; the simulator uses one narrow-layout scroll with a fixed preview and a gear rocker.
+
+            ### 🛰️ GPS Speedometer (v5.2.0)
             - Hardware GNSS Doppler as the primary speed source, Haversine position delta as fallback, variance fusion with physical gating, teleport/outlier rejection, standstill anchor without locking out creep speeds, and a clean zero when the fix goes stale.
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.4.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            1. Download **`MotoCross-v5.5.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
             2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
-          files: MotoCross-v5.4.0.apk
+          files: MotoCross-v5.5.0.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -3850,7 +3850,8 @@ fun CcSliderRow(
     valueLabel: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    onChange: (Float) -> Unit
+    onChange: (Float) -> Unit,
+    help: String? = null
 ) {
     Column(
         modifier = Modifier
@@ -3880,6 +3881,15 @@ fun CcSliderRow(
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                 )
             }
+        }
+        if (help != null) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = help,
+                color = CcColors.muted.copy(alpha = 0.78f),
+                fontSize = 8.5.sp,
+                lineHeight = 12.sp
+            )
         }
         Spacer(Modifier.height(2.dp))
         Slider(

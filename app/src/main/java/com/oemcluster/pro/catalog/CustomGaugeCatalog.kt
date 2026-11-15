@@ -2,6 +2,7 @@ package com.oemcluster.pro.catalog
 
 import kotlinx.serialization.Serializable
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Kullanıcının kendi göstergesini birleştirdiği yapısal formlar.
@@ -60,6 +61,34 @@ enum class CustomGaugeWidget {
     GPS_ACCURACY,
     SATELLITES,
     HEADING
+}
+
+/**
+ * Serbest yerleşimde tek bir bileşenin konumu ve dönüşü.
+ *
+ * Tüm değerler yüzde tam sayıdır; böylece JSON küçük kalır ve eski kayıtlar yeni
+ * alanlar olmadan da çözülür. [xPercent]/[yPercent] bileşenin **merkezini**
+ * gösterir (0 = sol/üst kenar, 100 = sağ/alt kenar). [skewDeg] yatay eğikliktir:
+ * negatif değer sola, pozitif değer sağa yatırır.
+ */
+@Serializable
+data class CustomWidgetLayout(
+    val widget: CustomGaugeWidget,
+    val xPercent: Int = 50,
+    val yPercent: Int = 50,
+    val scalePercent: Int = 100,
+    val rotationDeg: Int = 0,
+    val skewDeg: Int = 0,
+    val opacityPercent: Int = 100
+) {
+    fun sanitized(): CustomWidgetLayout = copy(
+        xPercent = xPercent.coerceIn(0, 100),
+        yPercent = yPercent.coerceIn(0, 100),
+        scalePercent = scalePercent.coerceIn(40, 260),
+        rotationDeg = rotationDeg.coerceIn(-180, 180),
+        skewDeg = skewDeg.coerceIn(-45, 45),
+        opacityPercent = opacityPercent.coerceIn(15, 100)
+    )
 }
 
 /** Rakam ve etiket tipografisi. */
@@ -308,6 +337,22 @@ data class CustomGaugeConfig(
     val dockDivider: CustomGaugeDockDivider = CustomGaugeDockDivider.NONE,
     val dockCornerPercent: Int = 100,
 
+    // --- Serbest yerleşim ve elle geometri ---------------------------------------
+    /** Açıkken formun hazır rakam iskelesi ve alt paneli çizilmez; bileşenler [widgetLayouts] ile yerleşir. */
+    val freeformLayout: Boolean = false,
+    /** Serbest yerleşimde her bileşenin konumu; eksik bileşen otomatik ızgaraya düşer. */
+    val widgetLayouts: List<CustomWidgetLayout> = emptyList(),
+    /** Form gövdesi (yay, çentikler, ibre, bant) çizilsin mi; saf widget panosu için kapatılabilir. */
+    val showGaugeBody: Boolean = true,
+    /** Tüm gövdeyi yatayda kaydırır (-30..30, yüzde). 0 = formun kendi merkezi. */
+    val dialCenterXPercent: Int = 0,
+    /** Tüm gövdeyi dikeyde kaydırır (-30..30, yüzde). 0 = formun kendi merkezi. */
+    val dialCenterYPercent: Int = 0,
+    /** Yay/halka yarıçapı (50..150). 100 = formun kendi yarıçapı. */
+    val dialRadiusPercent: Int = 100,
+    /** Yay/halka başlangıç açısı (0..359). -1 = formun kendi başlangıcı. */
+    val dialStartAngleDeg: Int = -1,
+
     // --- Görünüm anahtarları -----------------------------------------------------
     val showEmblem: Boolean = true,
     val showClock: Boolean = true,
@@ -319,6 +364,19 @@ data class CustomGaugeConfig(
     val isBuiltIn: Boolean = false
 ) {
     fun shows(widget: CustomGaugeWidget): Boolean = widget in widgets
+
+    /** Kayıtlı serbest yerleşim; yoksa null (çağıran otomatik ızgaraya düşer). */
+    fun layoutFor(widget: CustomGaugeWidget): CustomWidgetLayout? =
+        widgetLayouts.firstOrNull { it.widget == widget }
+
+    /** Aynı bileşenin eski kaydını değiştirir; diğer bileşenlerin yerleşimini korur. */
+    fun withLayout(layout: CustomWidgetLayout): CustomGaugeConfig = copy(
+        widgetLayouts = widgetLayouts.filterNot { it.widget == layout.widget } + layout.sanitized()
+    )
+
+    /** Bileşeni otomatik ızgaraya döndürür. */
+    fun withoutLayout(widget: CustomGaugeWidget): CustomGaugeConfig =
+        copy(widgetLayouts = widgetLayouts.filterNot { it.widget == widget })
 
     /** Seri hale getirmede sıra korunur; arayüzde de aynı sıra kullanılır. */
     companion object {
@@ -359,6 +417,70 @@ data class CustomGaugeConfig(
             CustomGaugeWidget.SATELLITES,
             CustomGaugeWidget.HEADING
         )
+
+        /**
+         * Serbest yerleşim için başlangıç ızgarası.
+         *
+         * Çekirdek bileşenler formun ailesine göre kabaca eski yerlerinde kalır;
+         * veri bileşenleri alt bölgede eşit aralıklı bir ızgaraya dağıtılır.
+         * Kullanıcı her birini sürükleyerek serbestçe taşıyabilir.
+         */
+        fun defaultWidgetLayouts(
+            form: CustomGaugeForm,
+            widgets: Collection<CustomGaugeWidget>
+        ): List<CustomWidgetLayout> {
+            val ordered = widgets.distinct()
+            val data = ordered.filter { it in DATA_WIDGETS }
+            val columns = when {
+                data.isEmpty() -> 1
+                data.size <= 4 -> data.size
+                data.size <= 8 -> 4
+                else -> 6
+            }
+            val rows = if (data.isEmpty()) 1 else (data.size + columns - 1) / columns
+            val dataLayouts = data.mapIndexed { index, widget ->
+                val row = index / columns
+                val col = index % columns
+                val x = ((col + 0.5f) * 100f / columns).roundToInt()
+                val y = if (rows == 1) {
+                    82
+                } else {
+                    (70f + (row + 0.5f) * 23f / rows).roundToInt()
+                }
+                CustomWidgetLayout(widget = widget, xPercent = x, yPercent = y)
+            }
+
+            val speedY = when (form) {
+                CustomGaugeForm.BAR_TOP, CustomGaugeForm.BAR_BOTTOM -> 58
+                CustomGaugeForm.STAIRCASE -> 44
+                CustomGaugeForm.SPLIT_COLUMNS -> 44
+                CustomGaugeForm.DUAL_VERTICAL -> 48
+                CustomGaugeForm.DOT_MATRIX -> 52
+                else -> 50
+            }
+            val core = buildList {
+                if (CustomGaugeWidget.SPEED in ordered) {
+                    add(CustomWidgetLayout(CustomGaugeWidget.SPEED, 50, speedY))
+                }
+                if (CustomGaugeWidget.GEAR in ordered) {
+                    val gearY = when (form) {
+                        CustomGaugeForm.DUAL_VERTICAL -> speedY + 12
+                        CustomGaugeForm.SPLIT_COLUMNS -> speedY + 14
+                        CustomGaugeForm.BAR_TOP, CustomGaugeForm.BAR_BOTTOM -> 64
+                        CustomGaugeForm.STAIRCASE -> 45
+                        else -> 56
+                    }
+                    add(CustomWidgetLayout(CustomGaugeWidget.GEAR, 16, gearY))
+                }
+                if (CustomGaugeWidget.RPM_DIGITAL in ordered) {
+                    add(CustomWidgetLayout(CustomGaugeWidget.RPM_DIGITAL, 84, speedY))
+                }
+                if (CustomGaugeWidget.SHIFT_LEDS in ordered) {
+                    add(CustomWidgetLayout(CustomGaugeWidget.SHIFT_LEDS, 50, 15))
+                }
+            }
+            return core + dataLayouts
+        }
     }
 }
 
@@ -862,8 +984,11 @@ object CustomGaugeCatalog {
      * Form, tipografi, doku, çerçeve, çentik, dolgu, ibre, redline, rakam stili,
      * LED geometrisi/sayısı/eşiği, vites podu, alt panel stili/kolonu, parlaklık,
      * yazı ölçeği, yay geometrisi, ibre kökü, birim yazımı, ölçek yönü, panel
-     * kenarı, iskele ayırıcısı ve 32 bağımsız bileşenin açık/kapalı hâlleri
-     * çarpılır. Renkler (6 kanal × 23 hazır palet) bu sayıya dahil değildir.
+     * kenarı, iskele ayırıcısı, serbest yerleşim açık/kapalı ve 32 bağımsız
+     * bileşenin açık/kapalı hâlleri çarpılır. Serbest yerleşimdeki konum, dönüş,
+     * eğiklik, ölçek ve opaklık sürekli değerler olduğu için bu sayıya dahil
+     * edilmez; yalnızca açık/kapalı hâli sayılır. Renkler (6 kanal × 23 hazır
+     * palet) de bu sayıya dahil değildir.
      */
     val variationSpaceApprox: Double = run {
         var v = CustomGaugeForm.entries.size.toDouble()
@@ -899,6 +1024,7 @@ object CustomGaugeCatalog {
         v *= 11.0   // ledBrightnessPercent 50..150
         v *= 11.0   // shiftLedSpacingPercent 50..150
         v *= 21.0   // dockCornerPercent 0..200
+        v *= 2.0    // serbest yerleşim açık/kapalı (dönüşümler sürekli)
         val widgetCount = CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size
         var widgetCombos = 1.0
         repeat(widgetCount) { widgetCombos *= 2.0 }

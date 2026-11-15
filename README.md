@@ -17,13 +17,16 @@
 
 ---
 
-## 🎛️ v5.4.0 — Studio 2, Sequential Gearbox & Single-Block Console
+## 🎛️ v5.5.0 — Freeform Gauge Studio, Manual Geometry & Inline Help
 
-- **Custom Gauge Studio 2:** 12 structural layouts, **23 palettes**, **32 components** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and card dividers. Every axis is applied by `CustomGaugeRenderer`, and the builder groups them into 22 numbered sections.
+- **Freeform layout:** switch on **SERBEST YERLEŞİM** and every component leaves its fixed slot. Drag it directly on the live preview or place it with X/Y sliders; each component also gets its own **scale (40–260 %)**, **rotation (−180…180°)**, **horizontal skew (−45…45°)** and **opacity (15–100 %)**. Missing placements fall back to a form-aware automatic grid, so old designs never open empty.
+- **Manual dial geometry:** arc and ring forms now accept a **radius (50–150 %)**, a **start angle (0–359°, or auto)**, a whole-body **center offset X/Y (−30…30 %)** and the existing sweep/rotation/direction axes. A **GÖVDEYİ ÇİZ** switch hides the arc, ticks, needle and band for a pure widget dashboard.
+- **Help on every setting:** all 24 numbered sections, every choice group, slider and colour channel carry a one-line explanation in the builder, so no axis is left undocumented.
+- **Studio 2 (v5.4.0):** 12 structural layouts, **23 palettes**, **32 components** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and card dividers. Every axis is applied by `CustomGaugeRenderer`.
 - **8 built-in showcase designs** — NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT, SOLARIS HUD, ONYX RING and SAKURA PETAL. They ship with the app and are structurally undeletable, like the 307 OEM clusters; only designs you save can be edited or deleted.
 - **Sequential gearbox invariant:** the C++ ECU can only move N→1 or ±1 gear per shift, and `GearSequenceGuard` enforces the same rule at display level (N→1 only, ±1 per change, 90 ms hold), so the readout can never jump 1→3.
 - **One-block settings console:** Settings, Ride Data, Garage and Simulator render as a single inline console instead of stacked cards, and the simulator uses one narrow-layout scroll with a fixed preview plus a gear rocker.
-- **Separate composition engine:** custom gauges go through `CustomGaugeRenderer`/`ClusterComposition`, not through the OEM renderers, so no factory layout can regress. A JVM integrity test locks catalog order, ids, palettes, widget coverage and the no-delete invariant.
+- **Separate composition engine:** custom gauges go through `CustomGaugeRenderer`/`ClusterComposition`, not through the OEM renderers, so no factory layout can regress. A JVM integrity test locks catalog order, ids, palettes, widget coverage, freeform layouts and the no-delete invariant.
 
 ---
 

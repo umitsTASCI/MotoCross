@@ -3,6 +3,7 @@ package com.oemcluster.pro.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,18 +29,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -64,6 +70,7 @@ import com.oemcluster.pro.catalog.CustomGaugeTrackStyle
 import com.oemcluster.pro.catalog.CustomGaugeTypography
 import com.oemcluster.pro.catalog.CustomGaugeUnitStyle
 import com.oemcluster.pro.catalog.CustomGaugeWidget
+import com.oemcluster.pro.catalog.CustomWidgetLayout
 import com.oemcluster.pro.catalog.DEFAULT_CUSTOM_WIDGETS
 import com.oemcluster.pro.catalog.label
 import com.oemcluster.pro.catalog.shortLabel
@@ -251,6 +258,39 @@ internal fun CustomGaugeBuilderDialog(
     var dockCornerPercent by remember(initial) {
         mutableStateOf(initial?.dockCornerPercent ?: 100)
     }
+    var freeformLayout by remember(initial) {
+        mutableStateOf(initial?.freeformLayout ?: false)
+    }
+    var widgetLayouts by remember(initial) {
+        mutableStateOf(initial?.widgetLayouts ?: emptyList())
+    }
+    var selectedLayoutWidget by remember(initial) {
+        mutableStateOf(initial?.widgets?.firstOrNull() ?: CustomGaugeWidget.SPEED)
+    }
+    var showGaugeBody by remember(initial) {
+        mutableStateOf(initial?.showGaugeBody ?: true)
+    }
+    var dialCenterXPercent by remember(initial) {
+        mutableStateOf(initial?.dialCenterXPercent ?: 0)
+    }
+    var dialCenterYPercent by remember(initial) {
+        mutableStateOf(initial?.dialCenterYPercent ?: 0)
+    }
+    var dialRadiusPercent by remember(initial) {
+        mutableStateOf(initial?.dialRadiusPercent ?: 100)
+    }
+    var dialStartAngleDeg by remember(initial) {
+        mutableStateOf(initial?.dialStartAngleDeg ?: -1)
+    }
+    var previewSize by remember { mutableStateOf(IntSize.Zero) }
+
+    // Bileşen seçimi değişince düzenlenen öğe seçili kümede kalmalı; aksi hâlde
+    // görünmeyen bir bileşenin kaydırıcıları düzenlenirdi.
+    LaunchedEffect(widgets) {
+        if (selectedLayoutWidget !in widgets) {
+            selectedLayoutWidget = widgets.firstOrNull() ?: CustomGaugeWidget.SPEED
+        }
+    }
 
     val draft = CustomGaugeConfig(
         id = sessionId,
@@ -304,8 +344,42 @@ internal fun CustomGaugeBuilderDialog(
         shiftLedSpacingPercent = ledSpacingPercent,
         dockDivider = dockDivider,
         dockCornerPercent = dockCornerPercent,
+        freeformLayout = freeformLayout,
+        widgetLayouts = widgetLayouts,
+        showGaugeBody = showGaugeBody,
+        dialCenterXPercent = dialCenterXPercent,
+        dialCenterYPercent = dialCenterYPercent,
+        dialRadiusPercent = dialRadiusPercent,
+        dialStartAngleDeg = dialStartAngleDeg,
         isBuiltIn = false
     )
+
+    /** Seçili bileşenin kayıtlı yerleşimi; yoksa formun otomatik ızgarası. */
+    fun layoutOrDefault(widget: CustomGaugeWidget): CustomWidgetLayout =
+        widgetLayouts.firstOrNull { it.widget == widget }
+            ?: CustomGaugeConfig.defaultWidgetLayouts(form, widgets)
+                .firstOrNull { it.widget == widget }
+            ?: CustomWidgetLayout(widget)
+
+    /** Tek bileşenin yerleşimini günceller; diğer bileşenlere dokunmaz. */
+    fun updateLayout(
+        widget: CustomGaugeWidget,
+        transform: (CustomWidgetLayout) -> CustomWidgetLayout
+    ) {
+        val next = transform(layoutOrDefault(widget)).sanitized()
+        widgetLayouts = widgetLayouts.filterNot { it.widget == widget } + next
+    }
+
+    // Önizlemede parmak sürüklemesi: yüzde koordinatlarına çevrilir. `rememberUpdatedState`
+    // sayesinde pointerInput bloğu yeniden başlatılmadan güncel seçimi okur.
+    val onPreviewDrag by rememberUpdatedState<(Float, Float) -> Unit> { dx, dy ->
+        updateLayout(selectedLayoutWidget) { layout ->
+            layout.copy(
+                xPercent = (layout.xPercent + dx).roundToInt(),
+                yPercent = (layout.yPercent + dy).roundToInt()
+            )
+        }
+    }
 
     /**
      * Rastgele bir tasarım üretir: tüm eksenlerden bağımsız seçim yapar, renk paletini
@@ -716,7 +790,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSection("11", "TİPOGRAFİ ÖLÇEĞİ · PARLAKLIK") {
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "YAZI ÖLÇEĞİ",
                             valueLabel = "${fontScalePercent}%",
                             value = fontScalePercent.toFloat(),
@@ -724,7 +798,7 @@ internal fun CustomGaugeBuilderDialog(
                             onChange = { fontScalePercent = it.roundToInt() }
                         )
                         Spacer(Modifier.height(6.dp))
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "PARLAKLIK / GLOW",
                             valueLabel = "${glowPercent}%",
                             value = glowPercent.toFloat(),
@@ -743,7 +817,7 @@ internal fun CustomGaugeBuilderDialog(
                             perRow = 5
                         )
                         Spacer(Modifier.height(8.dp))
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "LED SAYISI",
                             valueLabel = "$shiftLedCount",
                             value = shiftLedCount.toFloat(),
@@ -751,7 +825,7 @@ internal fun CustomGaugeBuilderDialog(
                             onChange = { shiftLedCount = it.roundToInt().coerceIn(5, 21) }
                         )
                         Spacer(Modifier.height(6.dp))
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "İLK LED EŞİĞİ",
                             valueLabel = "${shiftLedStart}%",
                             value = shiftLedStart.toFloat(),
@@ -869,7 +943,7 @@ internal fun CustomGaugeBuilderDialog(
                             perRow = 5
                         )
                         Spacer(Modifier.height(6.dp))
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "ÖLÇEK DÖNÜŞÜ",
                             valueLabel = if (dialRotationDeg == 0) "0°" else "${dialRotationDeg}°",
                             value = dialRotationDeg.toFloat(),
@@ -900,6 +974,19 @@ internal fun CustomGaugeBuilderDialog(
                             accent = CcColors.orange,
                             perRow = 4
                         )
+                        val arcOrRing = form == CustomGaugeForm.ARC_LEFT ||
+                            form == CustomGaugeForm.ARC_RIGHT ||
+                            form == CustomGaugeForm.RING_LEFT ||
+                            form == CustomGaugeForm.RING_RIGHT
+                        if (!arcOrRing) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Yay genişliği, ölçek dönüşü ve dönüş yönü yalnızca yay/halka formlarında uygulanır; rakam etiket adımı tüm formlarda geçerlidir.",
+                                color = CcColors.muted.copy(alpha = 0.75f),
+                                fontSize = 9.sp,
+                                lineHeight = 13.sp
+                            )
+                        }
                     }
 
                     BuilderSection("17", "İBRE FİZİĞİ · KÖK SÜSÜ") {
@@ -912,7 +999,7 @@ internal fun CustomGaugeBuilderDialog(
                             perRow = 5
                         )
                         Spacer(Modifier.height(6.dp))
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "İBRE KALINLIĞI",
                             valueLabel = "${needleWidthPercent}%",
                             value = needleWidthPercent.toFloat(),
@@ -922,7 +1009,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSection("18", "BAND KALINLIĞI · ÇENTİK VURGUSU") {
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "DEVİR BANDI KALINLIĞI",
                             valueLabel = "${trackThicknessPercent}%",
                             value = trackThicknessPercent.toFloat(),
@@ -943,7 +1030,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSection("19", "DERİNLİK · KENAR IŞIĞI") {
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "DOKU OPAKLIK",
                             valueLabel = "${backdropOpacityPercent}%",
                             value = backdropOpacityPercent.toFloat(),
@@ -951,7 +1038,7 @@ internal fun CustomGaugeBuilderDialog(
                             onChange = { backdropOpacityPercent = it.roundToInt() }
                         )
                         Spacer(Modifier.height(6.dp))
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "KENAR IŞIĞI",
                             valueLabel = "${edgeGlowPercent}%",
                             value = edgeGlowPercent.toFloat(),
@@ -981,7 +1068,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSection("21", "SHIFT LED PARLAKLIĞI · ARALIĞI") {
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "LED PARLAKLIĞI",
                             valueLabel = "${ledBrightnessPercent}%",
                             value = ledBrightnessPercent.toFloat(),
@@ -989,7 +1076,7 @@ internal fun CustomGaugeBuilderDialog(
                             onChange = { ledBrightnessPercent = (it / 5f).roundToInt() * 5 }
                         )
                         Spacer(Modifier.height(6.dp))
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "LED ARALIĞI",
                             valueLabel = "${ledSpacingPercent}%",
                             value = ledSpacingPercent.toFloat(),
@@ -999,7 +1086,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSection("22", "VERİ KARTI KÖŞESİ · AYIRICI") {
-                        CcSliderRow(
+                        BuilderSliderRow(
                             title = "KART KÖŞE YARIÇAPI",
                             valueLabel = "${dockCornerPercent}%",
                             value = dockCornerPercent.toFloat(),
@@ -1014,6 +1101,192 @@ internal fun CustomGaugeBuilderDialog(
                             onSelect = { dockDivider = it },
                             accent = CcColors.cyan,
                             perRow = 4
+                        )
+                    }
+
+                    BuilderSection("23", "SERBEST YERLEŞİM") {
+                        CcSwitchRow(
+                            title = "SERBEST YERLEŞİM",
+                            description = "Formun hazır rakam iskelesini kapatır. Her bileşeni önizlemede sürükleyerek veya X/Y kaydırıcılarıyla istediğin yere koyarsın.",
+                            checked = freeformLayout,
+                            onChange = { enabled -> freeformLayout = enabled }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        CcSwitchRow(
+                            title = "GÖVDEYİ ÇİZ",
+                            description = "Yay, çentik, ibre ve devir bandını gizler. Serbest yerleşimde yalnızca bileşen katmanı kalır.",
+                            checked = showGaugeBody,
+                            onChange = { showGaugeBody = it }
+                        )
+                        if (freeformLayout && widgets.isNotEmpty()) {
+                            val editing = layoutOrDefault(selectedLayoutWidget)
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "DÜZENLENEN BİLEŞEN",
+                                items = widgets.map { it to it.label },
+                                isSelected = { it == selectedLayoutWidget },
+                                onSelect = { selectedLayoutWidget = it },
+                                accent = CcColors.cyan,
+                                perRow = 4
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Önizlemede parmağınla sürükle veya değerleri kullan. Negatif eğiklik sola, pozitif sağa yatırır.",
+                                color = CcColors.muted.copy(alpha = 0.8f),
+                                fontSize = 9.sp,
+                                lineHeight = 13.sp
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "YATAY KONUM",
+                                valueLabel = "${editing.xPercent}%",
+                                value = editing.xPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { v ->
+                                    updateLayout(selectedLayoutWidget) { it.copy(xPercent = v.roundToInt()) }
+                                }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "DİKEY KONUM",
+                                valueLabel = "${editing.yPercent}%",
+                                value = editing.yPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { v ->
+                                    updateLayout(selectedLayoutWidget) { it.copy(yPercent = v.roundToInt()) }
+                                }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "ÖLÇEK",
+                                valueLabel = "${editing.scalePercent}%",
+                                value = editing.scalePercent.toFloat(),
+                                range = 40f..260f,
+                                onChange = { v ->
+                                    updateLayout(selectedLayoutWidget) {
+                                        it.copy(scalePercent = (v / 5f).roundToInt() * 5)
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "DÖNÜŞ",
+                                valueLabel = "${editing.rotationDeg}°",
+                                value = editing.rotationDeg.toFloat(),
+                                range = -180f..180f,
+                                onChange = { v ->
+                                    updateLayout(selectedLayoutWidget) {
+                                        it.copy(rotationDeg = (v / 5f).roundToInt() * 5)
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "EĞİKLİK",
+                                valueLabel = "${editing.skewDeg}°",
+                                value = editing.skewDeg.toFloat(),
+                                range = -45f..45f,
+                                onChange = { v ->
+                                    updateLayout(selectedLayoutWidget) {
+                                        it.copy(skewDeg = v.roundToInt())
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "OPAKLIK",
+                                valueLabel = "${editing.opacityPercent}%",
+                                value = editing.opacityPercent.toFloat(),
+                                range = 15f..100f,
+                                onChange = { v ->
+                                    updateLayout(selectedLayoutWidget) {
+                                        it.copy(opacityPercent = (v / 5f).roundToInt() * 5)
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        widgetLayouts = widgetLayouts.filterNot {
+                                            it.widget == selectedLayoutWidget
+                                        }
+                                    }
+                                ) {
+                                    Text(
+                                        "SEÇİLİYİ SIFIRLA",
+                                        color = CcColors.orange,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                TextButton(
+                                    onClick = {
+                                        widgetLayouts = CustomGaugeConfig.defaultWidgetLayouts(form, widgets)
+                                    }
+                                ) {
+                                    Text(
+                                        "TÜMÜNÜ OTOMATİK YERLEŞTİR",
+                                        color = CcColors.cyan,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    BuilderSection("24", "ELLE GEOMETRİ · AÇI") {
+                        CcSwitchRow(
+                            title = "BAŞLANGIÇ AÇISINI ELLE AYARLA",
+                            description = "Yayın ve halkanın başlangıç açısını sen belirle. Kapalıyken formun kendi açısı kullanılır.",
+                            checked = dialStartAngleDeg >= 0,
+                            onChange = { dialStartAngleDeg = if (it) 135 else -1 }
+                        )
+                        if (dialStartAngleDeg >= 0) {
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "BAŞLANGIÇ AÇISI",
+                                valueLabel = "${dialStartAngleDeg}°",
+                                value = dialStartAngleDeg.toFloat(),
+                                range = 0f..359f,
+                                onChange = {
+                                    dialStartAngleDeg = (it / 5f).roundToInt() * 5
+                                }
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "YAY / HALKA YARIÇAPI",
+                            valueLabel = "${dialRadiusPercent}%",
+                            value = dialRadiusPercent.toFloat(),
+                            range = 50f..150f,
+                            onChange = {
+                                dialRadiusPercent = (it / 5f).roundToInt() * 5
+                            }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "YATAY MERKEZ KAYMASI",
+                            valueLabel = "${dialCenterXPercent}%",
+                            value = dialCenterXPercent.toFloat(),
+                            range = -30f..30f,
+                            onChange = { dialCenterXPercent = it.roundToInt() }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "DİKEY MERKEZ KAYMASI",
+                            valueLabel = "${dialCenterYPercent}%",
+                            value = dialCenterYPercent.toFloat(),
+                            range = -30f..30f,
+                            onChange = { dialCenterYPercent = it.roundToInt() }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Bu değerler yay ve halka formlarında tüm gövdeyi birlikte taşır; serbest yerleşimdeki bileşenler etkilenmez.",
+                            color = CcColors.muted.copy(alpha = 0.75f),
+                            fontSize = 9.sp,
+                            lineHeight = 13.sp
                         )
                     }
 
@@ -1036,9 +1309,29 @@ internal fun CustomGaugeBuilderDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(2.15f)
+                                .onSizeChanged { previewSize = it }
+                                .pointerInput(freeformLayout, selectedLayoutWidget, previewSize) {
+                                    if (!freeformLayout ||
+                                        previewSize.width == 0 ||
+                                        previewSize.height == 0
+                                    ) {
+                                        return@pointerInput
+                                    }
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        onPreviewDrag(
+                                            dragAmount.x / previewSize.width * 100f,
+                                            dragAmount.y / previewSize.height * 100f
+                                        )
+                                    }
+                                }
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(Color.Black)
-                                .border(1.dp, CcColors.border, RoundedCornerShape(14.dp))
+                                .border(
+                                    1.dp,
+                                    if (freeformLayout) CcColors.cyan.copy(alpha = 0.65f) else CcColors.border,
+                                    RoundedCornerShape(14.dp)
+                                )
                         ) {
                             OemClusterCanvasRenderer(
                                 spec = previewSpec,
@@ -1096,6 +1389,17 @@ internal fun CustomGaugeBuilderDialog(
                             fontSize = 9.sp,
                             fontFamily = FontFamily.Monospace
                         )
+                        if (freeformLayout) {
+                            val previewLayout = layoutOrDefault(selectedLayoutWidget)
+                            Text(
+                                text = "SÜRÜKLE: ${selectedLayoutWidget.label}  ·  X ${previewLayout.xPercent}%  ·  Y ${previewLayout.yPercent}%  ·  ${previewLayout.rotationDeg}°  ·  EĞİK ${previewLayout.skewDeg}°",
+                                color = CcColors.cyan.copy(alpha = 0.9f),
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "Yerleşim, gerçek kadranla aynı oranda (2.15:1) çizilir.",
@@ -1146,6 +1450,126 @@ internal fun CustomGaugeBuilderDialog(
     }
 }
 
+/**
+ * Atölyedeki her ayarın tek satırlık açıklaması.
+ *
+ * Anahtar, denetimin görünen başlığıdır: bölüm başlığı, seçenek grubu başlığı,
+ * kaydırıcı başlığı veya renk kanalı etiketi. Yeni bir denetim eklendiğinde
+ * yalnızca buraya bir satır yazmak yeterlidir; karşılığı olmayan başlık
+ * açıklamasız kalır, hata vermez.
+ */
+private val builderHelp: Map<String, String> = mapOf(
+    // 01–08 · temel kimlik
+    "GÖSTERGE ADI" to "Kadranın galeride ve üst başlıkta görünen adı. En fazla 28 karakter.",
+    "YAPI · FORMAN" to "Devir göstergesinin iskeleti: yay, çubuk, dikey, halka, merdiven, sütun veya nokta matrisi.",
+    "TİPOGRAFİ" to "Rakam ve etiketlerin yazı ailesi. RACING ayrıca tüm rakamları eğik çizer.",
+    "PALET" to "23 hazır renk paketinden biri. Seçim gündüz/gece zeminini ve üç aksan rengini birlikte kurar.",
+    "DEVİR ÖLÇEĞİ" to "Kadranın maksimum devri ve kırmızı bölgenin başladığı devir. Motor profiline göre seç.",
+    "ÇEKİRDEK BİLEŞENLER" to "Hız, vites, dijital devir ve shift LED'leri gibi gövdeye bağlı ana bileşenler.",
+    "VERİ BİLEŞENLERİ" to "Yakıt, sıcaklık, menzil, tur, saat ve performans kartları. Seçtiklerin alt panelde veya serbest yerleşimde çizilir.",
+    "STİL PAKETİ · SÜRPRİZ" to "Doku, çerçeve, ibre ve panel stilini birlikte değiştiren hazır paketler; SÜRPRİZ rastgele bir kombinasyon üretir.",
+
+    // 09–14 · görsel dil
+    "DOKU · ÇERÇEVE" to "Arka plan dokusu ve panel çerçevesi; kadranın malzeme hissini belirler.",
+    "ARKA PLAN DOKUSU" to "Zeminin deseni: düz, karbon, fırçalı, ızgara, nokta, petek, tarama, vinyet, gradyan veya çapraz.",
+    "PANEL ÇERÇEVESİ" to "Kadranı çevreleyen çerçevenin biçimi ve kalınlığı.",
+    "ÖLÇEK · BAND · İBRE" to "Çentik, devir bandı, ibre, kırmızı bölge ve rakam stillerinin tamamı.",
+    "ÇENTİK STİLİ" to "Ölçek çentiklerinin biçimi: yok, sade, çift, nokta veya ok.",
+    "DEVİR BANDI" to "Devir göstergesinin arkasındaki renkli bandın stili: segment, dolu, noktalı, blok veya taralı.",
+    "İBRE / UÇ" to "İbre gövdesi ve ucunun biçimi: yok, ince, konik, parlak veya kama.",
+    "KIRMIZI BÖLGE" to "Kırmızı bölgenin deseni: düz, zebra, glow veya kesik.",
+    "RAKAM STİLİ" to "Büyük rakamların dolgusu: düz, kontur, glow veya çift gölge.",
+    "YAZI ÖLÇEĞİ" to "Tüm rakam ve etiketlerin boyutu. %100 formun kendi ölçüsüdür.",
+    "PARLAKLIK / GLOW" to "Aksan renklerinin ışıma gücü. Yükseldikçe neon etkisi artar.",
+    "SHIFT LED" to "Vites uyarı LED şeridinin geometrisi, sayısı ve yanmaya başladığı devir.",
+    "LED GEOMETRİSİ" to "Her LED'in biçimi: bar, yuvarlak, kare, şev veya elmas.",
+    "LED SAYISI" to "Şeritteki LED sayısı (5–21). Devir aralığı bu sayıya eşit bölünür.",
+    "İLK LED EŞİĞİ" to "İlk LED'in yanmaya başladığı devir oranı. %85 geç, %40 erken uyarı demektir.",
+    "VİTES PODU · ALT PANEL" to "Vites rozetinin kabuğu ve alttaki veri kartlarının yerleşimi.",
+    "VİTES ROZETİ" to "Vites rakamının kabuğu: sade, altıgen, yuvarlak, kare veya kalkan.",
+    "VERİ KARTI STİLİ" to "Alt paneldeki veri kartlarının biçimi: düz, hap, kırık, alt çizgi veya hayalet.",
+    "KART KOLONU" to "Veri kartlarının kaç kolonda dizileceği. OTO, kart sayısına göre kendisi seçer.",
+    "GÖRÜNÜM ANAHTARLARI" to "Her chip bir öğeyi açar/kapatır: amblem, saat, başlık metni, hız birimi, ölçek rakamları, peak işareti.",
+
+    // 15–22 · ince ayar
+    "AKSAN" to "Ana vurgu rengi: ibre, aktif LED'ler ve öne çıkan rakamlar.",
+    "İKİNCİL" to "İkincil vurgu: ikinci seri, bazı çentikler ve dengeleyici öğeler.",
+    "ÜÇÜNCÜ" to "Üçüncü vurgu: yardımcı çizgiler, rozet kenarları ve doku detayları.",
+    "ÖLÇEK GEOMETRİSİ · YÖN" to "Yayın genişliği, dönüşü, yönü ve rakam etiketlerinin sıklığı.",
+    "YAY GENİŞLİĞİ" to "Yayın kaç derece açıldığı. OTO, formun kendi genişliğini kullanır.",
+    "ÖLÇEK DÖNÜŞÜ" to "Tüm ölçeği saat yönünde/tersine döndürür; başlangıç ve bitiş birlikte kayar.",
+    "DÖNÜŞ YÖNÜ" to "İbre ve dolgunun saat yönünde mi, tersine mi ilerleyeceği.",
+    "RAKAM ETİKET ADIMI" to "Ölçekte kaç devirde bir rakam yazılacağı. OTO, çentik sıklığından türetir.",
+    "İBRE FİZİĞİ · KÖK SÜSÜ" to "İbrenin kök kapağı ve kalınlığı.",
+    "İBRE KÖKÜ" to "İbrenin döndüğü merkezdeki kapağın biçimi: yok, nokta, halka, artı veya altıgen.",
+    "İBRE KALINLIĞI" to "İbre gövdesinin kalınlığı. %100 formun kendi ölçüsüdür.",
+    "BAND KALINLIĞI · ÇENTİK VURGUSU" to "Devir bandının kalınlığı ve vurgulu çentik sıklığı.",
+    "DEVİR BANDI KALINLIĞI" to "Devir bandının kalınlığı. Yükseldikçe ibre bandın içinde daha dolgun durur.",
+    "VURGULU ÇENTİK" to "Kaç çentikte bir uzun/vurgulu çentik çizileceği; KAPALI hepsini eşit bırakır.",
+    "DERİNLİK · KENAR IŞIĞI" to "Doku opaklığı, dış kenar ışıması ve panel kenar çizgisi.",
+    "DOKU OPAKLIK" to "Arka plan dokusunun yoğunluğu. %0 dokuyu tamamen gizler.",
+    "KENAR IŞIĞI" to "Panelin dış kenarındaki aksan ışımasının gücü.",
+    "PANEL KENAR ÇİZGİSİ" to "Vurgu çizgisinin hangi kenarda olacağı: yok, üst, alt, sol veya sağ.",
+    "HIZ BİRİMİ TİPOGRAFİSİ" to "Hızın yanındaki birim yazımı: düz, eğik çizgili, parantezli veya gizli.",
+    "BİRİM YAZIMI" to "km/h yazımının biçimi: düz, bölü, parantez, dikey veya gizli.",
+    "SHIFT LED PARLAKLIĞI · ARALIĞI" to "LED'lerin parlaklığı ve birbirine olan mesafesi.",
+    "LED PARLAKLIĞI" to "Yanan LED'lerin ışık gücü. %100 dengeli, üstü daha agresif görünür.",
+    "LED ARALIĞI" to "LED genişliği ve aralarındaki boşluk; şeridin toplam uzunluğunu değiştirmez.",
+    "VERİ KARTI KÖŞESİ · AYIRICI" to "Veri kartlarının köşe yuvarlaklığı ve kartlar arası ayırıcı.",
+    "KART KÖŞE YARIÇAPI" to "Kart köşelerinin yuvarlaklığı. HAP stilinde daima tam yuvarlaktır.",
+    "KART AYIRICI" to "Kartlar arasına çizilen ayırıcının biçimi: yok, çizgi, nokta veya gradyan.",
+
+    // 23–24 · serbest yerleşim ve elle geometri
+    "SERBEST YERLEŞİM" to "Bileşenleri sürükleyerek taşı; ölçek, dönüş, eğiklik ve opaklığı ayrı ayrı ayarla.",
+    "GÖVDEYİ ÇİZ" to "Yay, çentik, ibre ve bandı gösterir. Kapatınca yalnızca bileşenler kalır.",
+    "DÜZENLENEN BİLEŞEN" to "Aşağıdaki kaydırıcıların hangi bileşene uygulanacağını seçer.",
+    "YATAY KONUM" to "Bileşenin merkezinin yatay konumu. %0 sol kenar, %100 sağ kenar.",
+    "DİKEY KONUM" to "Bileşenin merkezinin dikey konumu. %0 üst kenar, %100 alt kenar.",
+    "ÖLÇEK" to "Bileşenin boyutu. %100 formun kendi ölçüsü, %40–%260 arası serbest.",
+    "DÖNÜŞ" to "Bileşeni kendi merkezi etrafında döndürür (-180°…180°).",
+    "EĞİKLİK" to "Bileşeni yatayda yatırır. Negatif sola, pozitif sağa; italik rakam etkisi verir.",
+    "OPAKLIK" to "Bileşenin saydamlığı. %15'e kadar soluklaştırıp arka plana gömebilirsin.",
+    "ELLE GEOMETRİ · AÇI" to "Yay ve halkanın yarıçapı, başlangıç açısı ve gövde merkezi.",
+    "BAŞLANGIÇ AÇISI" to "Yayın başladığı açı (0° sağ, 90° aşağı). Kapalıyken formun kendi açısı kullanılır.",
+    "YAY / HALKA YARIÇAPI" to "Yay veya halkanın yarıçapı. %100 formun kendi yarıçapıdır.",
+    "YATAY MERKEZ KAYMASI" to "Tüm gövdeyi yatayda kaydırır. Serbest yerleşimdeki bileşenler etkilenmez.",
+    "DİKEY MERKEZ KAYMASI" to "Tüm gövdeyi dikeyde kaydırır. Serbest yerleşimdeki bileşenler etkilenmez."
+)
+
+/** Ayar açıklamasını çizer: soluk, küçük ve en fazla iki satır. */
+@Composable
+private fun BuilderHelpLine(text: String) {
+    Text(
+        text = text,
+        color = CcColors.muted.copy(alpha = 0.78f),
+        fontSize = 8.5.sp,
+        lineHeight = 12.sp,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/**
+ * Kaydırıcı + otomatik açıklama. Başlık [builderHelp] haritasında varsa
+ * açıklama kendiliğinden çizilir; çağrı yerinde metin tekrarı olmaz.
+ */
+@Composable
+private fun BuilderSliderRow(
+    title: String,
+    valueLabel: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onChange: (Float) -> Unit
+) {
+    CcSliderRow(
+        title = title,
+        valueLabel = valueLabel,
+        value = value,
+        range = range,
+        onChange = onChange,
+        help = builderHelp[title]
+    )
+}
+
 @Composable
 private fun BuilderSection(
     index: String,
@@ -1176,6 +1600,10 @@ private fun BuilderSection(
                     .height(1.dp)
                     .background(CcColors.border)
             )
+        }
+        builderHelp[title]?.let {
+            Spacer(Modifier.height(4.dp))
+            BuilderHelpLine(it)
         }
         Spacer(Modifier.height(6.dp))
         content()
@@ -1239,6 +1667,7 @@ private fun <T> BuilderChoiceGroup(
             fontFamily = FontFamily.Monospace,
             letterSpacing = 0.5.sp
         )
+        builderHelp[title]?.let { BuilderHelpLine(it) }
         ChipRows(
             items = items,
             isSelected = isSelected,
@@ -1279,6 +1708,7 @@ private fun BuilderColorRow(
                 fontWeight = FontWeight.Bold
             )
         }
+        builderHelp[label]?.let { BuilderHelpLine(it) }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
