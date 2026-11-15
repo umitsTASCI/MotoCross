@@ -17,6 +17,16 @@
 
 ---
 
+## 🎯 v5.7.0 — Lean & Wheelie On/Off + Sensitivity, Version Gate and Data-Safe Updates
+
+- **Eğimölçer (lean) aç/kapa + hassasiyet:** a master switch and three sensitivity levels (`Düşük` ±4.0°, `Normal` ±1.5°, `Yüksek` 0° deadband) in **Settings → Eğim ve Teker Analizörü**. The deadband kills sensor twitch at a standstill while a real corner still reads live; switching the pod off publishes 0° to every gauge and stops new lean records without touching the ones already stored.
+- **Teker ölçer (wheelie) aç/kapa + hassasiyet:** the master switch now gates the whole analyzer — off ends a running wheelie immediately, stops new records and keeps the old ones. Sensitivity drives the C++ state machine's enter/exit thresholds (`8.0/6.5°`, `5.0/3.8°`, `3.0/2.2°`) with hysteresis instead of the old fixed `5.0/3.8°` pair. Display mode (smart auto / always on / hidden OEM) moved next to these controls and stays a pure visibility choice.
+- **One gate, three consumers:** `withRideTelemetrySettings` + `RideTelemetrySensitivity` feed the renderers, the ride-session records and the native analyzer with the same numbers, so the gauge, the record book and the C++ engine cannot disagree.
+- **Version gate (no downgrade damage):** the settings/garage document carries **schema v4**. On the first launch after an update the old document is backed up as `cluster_document_backup_v<n>` and then upgraded in place; an unreadable document is backed up instead of overwritten. If the stored document was written by a **newer** MotoCross than the installed APK, the app does not open the cluster at all: a blocking screen explains it, shows both schema versions, links to the official GitHub Releases page, and exits without writing a byte — the garage, odometers, trips and records stay exactly as they were.
+- **Update path inside the app:** **Settings → USTlabs / Application** shows the live version and data schema with a one-tap update page link. The app itself still has no `INTERNET` permission; the browser downloads the APK, which installs over `com.oemcluster.pro`, so Android keeps all app data.
+
+---
+
 ## 🛣️ v5.6.0 — Drive Modes, Working Downshifts & Legal Notice
 
 - **Four automatic shift strategies in Advanced Settings:** `ECO` upshifts around the torque peak and clamps full throttle to the economy band; `URBAN` (default) uses the mechanical wheel-torque crossover as its ceiling; `SPORT` holds the power band with late upshifts, early downshifts and a redline ceiling; `CUSTOM` exposes the light-throttle upshift, full-throttle ceiling, downshift threshold and throttle aggression as sliders. Live tiles show the resulting upshift RPM, Stage 1 warning and current gear for the active garage profile.

@@ -118,6 +118,21 @@ public:
     ) noexcept;
 
     /**
+     * Eğim/teker (lean/wheelie) analizörü ayarları.
+     *
+     * @param wheelieEnabled false iken teker durum makinesi hiç çalışmaz:
+     *        mevcut teker anında kapanır, yeni rekor yazılmaz ve eski rekorlar
+     *        olduğu gibi kalır.
+     * @param wheelieEnterDeg Net teker açısı bu değeri geçince teker başlar.
+     * @param wheelieExitDeg Bu değerin altına inince teker biter (histerezis).
+     */
+    void setRideAnalyzerSettings(
+        bool wheelieEnabled,
+        double wheelieEnterDeg,
+        double wheelieExitDeg
+    ) noexcept;
+
+    /**
      * Bölüm 4.1: Kontak Açılış Selamlaması (Ignition Boot & Needle Sweep) başlatır.
      */
     void triggerIgnitionNeedleSweep(int64_t currentTimestampNanos) noexcept;
@@ -219,6 +234,9 @@ private:
     double manualThrottleRpm_{-1.0};
 
     // Bosch 6D IMU Tarzı Teker (Wheelie) Durum Makinesi (Yokuş Eğimi Arındırılmış)
+    bool wheelieAnalyzerEnabled_{true};
+    double wheelieEnterThresholdDeg_{5.0};
+    double wheelieExitThresholdDeg_{3.8};
     double roadSlopeBaselineRad_{0.0};
     double prevPitchRad_{0.0};
     bool wheelieActive_{false};

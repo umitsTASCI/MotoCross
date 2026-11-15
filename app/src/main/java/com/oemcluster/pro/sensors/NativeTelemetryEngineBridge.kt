@@ -4,6 +4,7 @@ import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.domain.DriveShiftWindow
 import com.oemcluster.pro.domain.IgnitionBootPhase
+import com.oemcluster.pro.domain.RideTelemetrySensitivity
 import com.oemcluster.pro.domain.ShiftLightState
 import com.oemcluster.pro.domain.TransmissionEngagementState
 import com.oemcluster.pro.domain.UnifiedTelemetryState
@@ -89,6 +90,18 @@ object NativeTelemetryEngineBridge {
         upshiftFullFraction: Double,
         downshiftFraction: Double,
         aggression: Double
+    )
+
+    /**
+     * Eğim/teker analizörü: teker ölçümünü açar/kapatır ve hassasiyet
+     * eşiklerini C++ durum makinesine yükler. Eğim tarafı Kotlin sunum
+     * kapısında ([com.oemcluster.pro.domain.withRideTelemetrySettings])
+     * uygulanır; burada yalnızca teker eşikleri vardır.
+     */
+    external fun nativeConfigureRideAnalyzers(
+        wheelieEnabled: Boolean,
+        wheelieEnterDeg: Double,
+        wheelieExitDeg: Double
     )
 
     external fun nativeTriggerZeroLeanCalibrationNow()
@@ -201,6 +214,23 @@ object NativeTelemetryEngineBridge {
             upshiftFullFraction = safe.upshiftFullFraction.toDouble(),
             downshiftFraction = safe.downshiftFraction.toDouble(),
             aggression = safe.aggression.toDouble()
+        )
+    }
+
+    /**
+     * Teker analizörünün aç/kapa ve hassasiyet ayarını motor tarafına uygular.
+     * Kapalıyken analizör hiç çalışmaz; açıldığında eşikler Kotlin'deki
+     * [RideTelemetrySensitivity] tanımıyla aynıdır, iki taraf ayrışmaz.
+     */
+    fun applyRideAnalyzerSettings(
+        wheelieEnabled: Boolean,
+        sensitivity: RideTelemetrySensitivity
+    ) {
+        if (!nativeLibraryLoaded) return
+        nativeConfigureRideAnalyzers(
+            wheelieEnabled = wheelieEnabled,
+            wheelieEnterDeg = sensitivity.wheelieEnterDeg,
+            wheelieExitDeg = sensitivity.wheelieExitDeg
         )
     }
 

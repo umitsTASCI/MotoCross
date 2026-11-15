@@ -192,6 +192,22 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeConfigureDrive
 }
 
 JNIEXPORT void JNICALL
+Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeConfigureRideAnalyzers(
+    JNIEnv* /*env*/,
+    jobject /*thiz*/,
+    jboolean wheelieEnabled,
+    jdouble wheelieEnterDeg,
+    jdouble wheelieExitDeg
+) {
+    std::scoped_lock lock(g_engine.mutex);
+    g_engine.virtualEcu.setRideAnalyzerSettings(
+        static_cast<bool>(wheelieEnabled),
+        static_cast<double>(wheelieEnterDeg),
+        static_cast<double>(wheelieExitDeg)
+    );
+}
+
+JNIEXPORT void JNICALL
 Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeTriggerZeroLeanCalibrationNow(
     JNIEnv* /*env*/,
     jobject /*thiz*/

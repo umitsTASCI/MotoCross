@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -69,6 +70,8 @@ import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
 import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.data.ClusterPreferences
+import com.oemcluster.pro.data.PREFERENCES_SCHEMA_VERSION
+import com.oemcluster.pro.data.PreferencesLoadStatus
 import com.oemcluster.pro.data.driveShiftWindow
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.domain.DriveMode
@@ -76,9 +79,11 @@ import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.ShiftLightState
 import com.oemcluster.pro.domain.TransmissionEngagementState
 import com.oemcluster.pro.domain.UnifiedTelemetryState
+import com.oemcluster.pro.domain.withRideTelemetrySettings
 import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
+import com.oemcluster.pro.runtime.AppUpdate
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.RideSessionStateHolder
@@ -89,6 +94,7 @@ import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import com.oemcluster.pro.ui.ControlCenterScreen
 import com.oemcluster.pro.ui.LaunchSequenceOverlay
+import com.oemcluster.pro.ui.UpdateRequiredScreen
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import kotlin.math.PI
@@ -121,7 +127,51 @@ class MainActivity : ComponentActivity() {
         AppPreferencesRepository.init(this)
         BikeDatabaseRepository.init(this)
 
+        // Sürüm kapısı: cihazdaki ayar/garaj belgesi bu APK'den yeni bir şemayla
+        // yazıldıysa normal akış hiç başlamaz. Sensör hattı, C++ motoru ve yazma
+        // döngüsü açılmadığı için yeni sürümün verisi ezilemez; kullanıcıyı
+        // güncelleme sayfasına yönlendiren ekran gösterilir.
+        AppPreferencesRepository.blockingIssue?.let { blocked ->
+            hideSystemUi()
+            setContent {
+                MaterialTheme(
+                    colorScheme = darkColorScheme(
+                        primary = Color(0xFFFF6A00),
+                        secondary = Color(0xFF00E5FF),
+                        background = Color(0xFF000000),
+                        surface = Color(0xFF10141C)
+                    )
+                ) {
+                    Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
+                        UpdateRequiredScreen(
+                            versionName = BuildConfig.VERSION_NAME,
+                            versionCode = BuildConfig.VERSION_CODE,
+                            storedSchema = blocked.storedSchema,
+                            supportedSchema = blocked.supportedSchema,
+                            onOpenUpdatePage = { AppUpdate.openLatestRelease(this) },
+                            onExit = { finish() }
+                        )
+                    }
+                }
+            }
+            return
+        }
+
         val startupPrefs = AppPreferencesRepository.state.value
+        when (val loadStatus = AppPreferencesRepository.loadStatus.value) {
+            is PreferencesLoadStatus.Migrated -> Toast.makeText(
+                this,
+                "Ayarlar şema ${loadStatus.fromSchema} → ${PREFERENCES_SCHEMA_VERSION} yükseltildi; " +
+                    "garaj, sayaçlar ve rekorlar korundu.",
+                Toast.LENGTH_LONG
+            ).show()
+            is PreferencesLoadStatus.Unreadable -> Toast.makeText(
+                this,
+                "Ayar belgesi okunamadı. Eski belge yedekte saklandı; hiçbir veri silinmedi.",
+                Toast.LENGTH_LONG
+            ).show()
+            else -> Unit
+        }
         LocalizationManager.setLanguage(AppLanguage.fromCode(startupPrefs.languageCode))
 
         // Motosiklet sürüşünde ekran kapanmasın (ayarlardan kapatılabilir); panel 120 Hz'e kilitlenir.
@@ -154,6 +204,10 @@ class MainActivity : ComponentActivity() {
         )
         NativeTelemetryEngineBridge.applyDriveMode(
             DriveMode.fromName(startupPrefs.driveMode).resolve(startupPrefs.driveShiftWindow)
+        )
+        NativeTelemetryEngineBridge.applyRideAnalyzerSettings(
+            wheelieEnabled = startupPrefs.wheeliePodEnabled,
+            sensitivity = startupPrefs.wheelieSensitivity
         )
         if (startupPrefs.ignitionSweepEnabled) {
             NativeTelemetryEngineBridge.nativeTriggerIgnitionSweep(System.nanoTime())
@@ -460,6 +514,15 @@ fun MotoCrossClusterApp(
         )
     }
 
+    // Eğim/teker analizörü aç/kapa + hassasiyet: teker eşikleri C++ durum
+    // makinesine anında yüklenir, sürüş ortasında kapatmak tekeri bitirir.
+    LaunchedEffect(prefs.wheeliePodEnabled, prefs.wheelieSensitivity) {
+        NativeTelemetryEngineBridge.applyRideAnalyzerSettings(
+            wheelieEnabled = prefs.wheeliePodEnabled,
+            sensitivity = prefs.wheelieSensitivity
+        )
+    }
+
     // Tek çerçeve döngüsü: gerçek sensör hattı, test sürüşü, seans sayaçları ve kayıt.
     LaunchedEffect(Unit) {
         var lastFrameNanos = 0L
@@ -502,9 +565,20 @@ fun MotoCrossClusterApp(
                         onStepGpsDisplay(SystemClock.elapsedRealtimeNanos())
                     }
 
+                    // Eğim/teker aç/kapa ve hassasiyet tek yerde uygulanır:
+                    // seans sayaçları da kapıdan geçen değeri görür, böylece
+                    // kapalıyken rekor işlenmez ve eski rekorlar korunur.
+                    val livePrefs = AppPreferencesRepository.state.value
+                    val rideTelemetry = NativeTelemetryEngineBridge.telemetryState.value
+                        .withRideTelemetrySettings(
+                            leanPodEnabled = livePrefs.leanPodEnabled,
+                            leanSensitivity = livePrefs.leanSensitivity,
+                            wheeliePodEnabled = livePrefs.wheeliePodEnabled
+                        )
+
                     session.update(
                         tickDt,
-                        NativeTelemetryEngineBridge.telemetryState.value,
+                        rideTelemetry,
                         BikeDatabaseRepository.activeBikeProfile.value,
                         simulated = simulation.active
                     )
@@ -698,7 +772,13 @@ private fun LiveClusterHost(
         OemClusterCanvasRenderer(
             spec = spec,
             subModeIndex = subModeIndex,
-            telemetry = telemetry.copy(fuelLevelRatio = prefs.fuelLevelRatio),
+            telemetry = telemetry
+                .copy(fuelLevelRatio = prefs.fuelLevelRatio)
+                .withRideTelemetrySettings(
+                    leanPodEnabled = prefs.leanPodEnabled,
+                    leanSensitivity = prefs.leanSensitivity,
+                    wheeliePodEnabled = prefs.wheeliePodEnabled
+                ),
             rpmScalingMode = prefs.rpmScalingMode,
             wheelieDisplayMode = prefs.wheelieDisplayMode,
             useMph = prefs.useMph,

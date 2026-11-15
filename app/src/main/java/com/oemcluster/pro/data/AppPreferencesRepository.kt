@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.domain.DriveShiftWindow
+import com.oemcluster.pro.domain.RideTelemetrySensitivity
 import com.oemcluster.pro.domain.RpmScalingMode
 import com.oemcluster.pro.domain.ShiftCeiling
 import com.oemcluster.pro.domain.WheelieGaugeDisplayMode
@@ -14,6 +15,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
+ * Ayar/garaj belgesinin şema sürümü.
+ *
+ * Yeni bir kalıcı alan eklendiğinde artırılır. Eski belgeler açılışta önce
+ * yedeklenir, sonra eksik alanlar varsayılanla tamamlanarak bu sürüme
+ * yükseltilir; böylece güncelleme sonrası kullanıcı verisi kaybolmaz.
+ */
+const val PREFERENCES_SCHEMA_VERSION = 4
+
+/**
  * Uygulamanın kalıcı ayar ve seans kaydı.
  *
  * Gösterge seçimi, tüm ekran/telemetri ayarları, dil, yol bilgisayarı ve rekorlar
@@ -22,7 +32,7 @@ import kotlinx.serialization.json.Json
  */
 @Serializable
 data class ClusterPreferences(
-    val schemaVersion: Int = 3,
+    val schemaVersion: Int = PREFERENCES_SCHEMA_VERSION,
 
     // Gösterge seçimi
     val selectedGaugeIndex: Int = 0,
@@ -48,6 +58,14 @@ data class ClusterPreferences(
     val japan299Lock: Boolean = false,
     val rpmScalingMode: RpmScalingMode = RpmScalingMode.MODE_A_PROPORTIONAL_REDLINE,
     val wheelieDisplayMode: WheelieGaugeDisplayMode = WheelieGaugeDisplayMode.SMART_AUTO_POPUP,
+
+    // Eğim (lean) ve teker (wheelie) analizörü: aç/kapa + hassasiyet.
+    // Kapalıyken ilgili ölçüm kadrana yayınlanmaz ve rekor işlenmez; kullanıcı
+    // verisi (eski rekorlar) silinmez.
+    val leanPodEnabled: Boolean = true,
+    val leanSensitivity: RideTelemetrySensitivity = RideTelemetrySensitivity.NORMAL,
+    val wheeliePodEnabled: Boolean = true,
+    val wheelieSensitivity: RideTelemetrySensitivity = RideTelemetrySensitivity.NORMAL,
     val themeOverrideMode: Int = 2,
     val chromaKeyGreen: Boolean = false,
     val oledPixelShiftEnabled: Boolean = true,
@@ -146,6 +164,8 @@ object AppPreferencesRepository {
 
     private const val PREFS_NAME = "motocross_cluster_prefs_v2"
     private const val KEY_DOCUMENT = "cluster_document"
+    private const val KEY_BACKUP_PREFIX = "cluster_document_backup_v"
+    private const val KEY_UNREADABLE_BACKUP = "cluster_document_unreadable"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -158,8 +178,27 @@ object AppPreferencesRepository {
     private val _state = MutableStateFlow(ClusterPreferences())
     val state: StateFlow<ClusterPreferences> = _state.asStateFlow()
 
+    private val _loadStatus = MutableStateFlow<PreferencesLoadStatus>(PreferencesLoadStatus.Fresh)
+
+    /** Açılışta belgenin nasıl okunduğu (taze / güncel / taşındı / engellendi). */
+    val loadStatus: StateFlow<PreferencesLoadStatus> = _loadStatus.asStateFlow()
+
+    /**
+     * Açılışı engelleyen durum: cihazdaki belge bu APK'den daha yeni bir
+     * sürümle yazılmış. Dolu ise normal ekran açılmaz, güncelleme ekranı çıkar.
+     */
+    val blockingIssue: PreferencesLoadStatus.BlockedNewerSchema?
+        get() = _loadStatus.value as? PreferencesLoadStatus.BlockedNewerSchema
+
     @Volatile
     private var initialized = false
+
+    /**
+     * Engellenen belge üzerine yazma kapalıdır. Böylece bir hata veya arka plan
+     * yazımı, yeni sürümün verisini varsayılanlarla ezemez.
+     */
+    @Volatile
+    private var writable = true
 
     fun init(context: Context) {
         if (initialized) return
@@ -167,12 +206,56 @@ object AppPreferencesRepository {
             if (initialized) return
             prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val raw = prefs.getString(KEY_DOCUMENT, null)
-            if (!raw.isNullOrBlank()) {
-                runCatching { json.decodeFromString<ClusterPreferences>(raw) }
-                    .onSuccess { _state.value = it }
+            if (raw.isNullOrBlank()) {
+                _state.value = ClusterPreferences()
+                _loadStatus.value = PreferencesLoadStatus.Fresh
+                initialized = true
+                return
+            }
+
+            // Önce yalnızca şema alanı okunur: daha yeni bir belgenin bilinmeyen
+            // enum değerlerini çözmeye çalışmak, kararı vermeden çökmek demektir.
+            val storedSchema = PreferencesDocumentMigrator.readSchemaVersion(raw) ?: 0
+            if (storedSchema > PREFERENCES_SCHEMA_VERSION) {
+                writable = false
+                _state.value = ClusterPreferences()
+                _loadStatus.value = PreferencesLoadStatus.BlockedNewerSchema(
+                    storedSchema = storedSchema,
+                    supportedSchema = PREFERENCES_SCHEMA_VERSION
+                )
+                initialized = true
+                return
+            }
+
+            val decoded = PreferencesDocumentMigrator.decode(raw)
+            if (decoded == null) {
+                // Bozuk belge: ham içerik yedeğe alınır, uygulama varsayılanlarla açılır.
+                val backupKey = backupRaw(KEY_UNREADABLE_BACKUP, raw)
+                _state.value = ClusterPreferences()
+                _loadStatus.value = PreferencesLoadStatus.Unreadable(backupKey)
+            } else if (storedSchema < PREFERENCES_SCHEMA_VERSION) {
+                // Yükseltme sırası önemli: yedek önce alınır, yeni belge sonra yazılır.
+                backupRaw(KEY_BACKUP_PREFIX + storedSchema, raw)
+                val migrated = decoded.copy(schemaVersion = PREFERENCES_SCHEMA_VERSION)
+                _state.value = migrated
+                _loadStatus.value = PreferencesLoadStatus.Migrated(storedSchema)
+                initialized = true
+                write(migrated)
+                return
+            } else {
+                _state.value = decoded
+                _loadStatus.value = PreferencesLoadStatus.Current
             }
             initialized = true
         }
+    }
+
+    /** Ham belgeyi ilk hâliyle saklar; dolu anahtarın üzerine yazmaz. */
+    private fun backupRaw(key: String, raw: String): String {
+        if (!prefs.contains(key)) {
+            prefs.edit().putString(key, raw).apply()
+        }
+        return key
     }
 
     /** Ayar değişikliklerinde anında kaydeder (küçük ve seyrek güncellemeler). */
@@ -200,7 +283,7 @@ object AppPreferencesRepository {
     }
 
     private fun write(value: ClusterPreferences) {
-        if (!initialized) return
+        if (!initialized || !writable) return
         runCatching {
             prefs.edit().putString(KEY_DOCUMENT, json.encodeToString(ClusterPreferences.serializer(), value)).apply()
         }

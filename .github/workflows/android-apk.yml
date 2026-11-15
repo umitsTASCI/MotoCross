@@ -41,26 +41,37 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.6.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.7.0.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.6.0.apk
+          path: MotoCross-v5.7.0.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.6.0
-          name: "🏍️ MotoCross v5.6.0 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.7.0
+          name: "🏍️ MotoCross v5.7.0 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.6.0 — Ready-to-Install Android APK
-            **Drive Modes (ECO · URBAN · SPORT · CUSTOM) • Working Downshifts • One Shift Window for Gearbox + Shift-Light • Legal Notice • 307 Instrument Clusters • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.7.0 — Ready-to-Install Android APK
+            **Lean & Wheelie Analyzers with On/Off + Sensitivity • Version Gate with Data-Safe Updates • Drive Modes (ECO · URBAN · SPORT · CUSTOM) • 307 Instrument Clusters • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
 
             ---
+
+            ### 🎯 New in v5.7.0 — Lean & Wheelie Analyzers: On/Off + Sensitivity
+            - **Eğimölçer (lean)** now has a master switch and a three-level sensitivity. Sensitivity sets the noise deadband (±4.0° / ±1.5° / 0°), so the lean readout stops twitching at a standstill while a real corner still reads live. Switching it off publishes 0° to every gauge and stops new lean records; stored records are untouched.
+            - **Teker ölçer (wheelie)** now has a master switch plus sensitivity that drives the C++ analyzer's enter/exit thresholds (8.0/6.5°, 5.0/3.8°, 3.0/2.2°) with hysteresis, instead of the old fixed 5.0/3.8° pair. Switching it off ends a running wheelie immediately, stops new records and keeps the old ones.
+            - Display, ride records and the native analyzer read the same values (`withRideTelemetrySettings` + `RideTelemetrySensitivity`), so the three can no longer disagree.
+            - The wheelie display mode (smart auto / always on / hidden OEM) moved next to the new controls, and stays a pure visibility setting.
+
+            ### 🛡️ New in v5.7.0 — Version Gate, Update Path and Data Safety
+            - The settings/garage document now carries **schema v4**. On the first launch after an update the old document is backed up as `cluster_document_backup_v<n>` and then upgraded in place; an unreadable document is backed up instead of being overwritten.
+            - If the stored document was written by a **newer** MotoCross than the installed APK (a downgrade), the app no longer starts into the cluster. A blocking screen explains why, shows the installed version and both schema versions, and offers the official GitHub Releases page; the app exits without writing a single byte, so the garage, odometers, trip meters and records cannot be lost.
+            - **Settings → USTlabs / Application** shows the live version and data schema, plus a one-tap update page link. The APK installs over the same `com.oemcluster.pro` application id, so Android keeps all app data.
 
             ### 🛣️ New in v5.6.0 — Drive Modes in Advanced Settings
             - **ECO** upshifts around the torque peak and clamps full throttle to the economy band, so the engine never bogs but stays in its most fuel-efficient range.
@@ -94,10 +105,10 @@ jobs:
             - Hardware GNSS Doppler as the primary speed source, Haversine position delta as fallback, variance fusion with physical gating, teleport/outlier rejection, standstill anchor without locking out creep speeds, and a clean zero when the fix goes stale.
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.6.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            1. Download **`MotoCross-v5.7.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
             2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
-          files: MotoCross-v5.6.0.apk
+          files: MotoCross-v5.7.0.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

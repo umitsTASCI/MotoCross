@@ -154,6 +154,32 @@ void VirtualEcuPhysicsEngine::setDriveModeSettings(
     shiftConfirmSec_ = 0.0;
 }
 
+void VirtualEcuPhysicsEngine::setRideAnalyzerSettings(
+    bool wheelieEnabled,
+    double wheelieEnterDeg,
+    double wheelieExitDeg
+) noexcept {
+    const auto finiteOr = [](double value, double fallback) {
+        return std::isfinite(value) ? value : fallback;
+    };
+
+    // Girdi hijyeni: iki eşik de kaydırıcıdan gelir. Ters veya absürt bir eşik
+    // tekerin hiç başlamamasına ya da hiç bitmemesine yol açmasın.
+    const double enter = std::clamp(finiteOr(wheelieEnterDeg, 5.0), 2.0, 20.0);
+    wheelieAnalyzerEnabled_ = wheelieEnabled;
+    wheelieEnterThresholdDeg_ = enter;
+    wheelieExitThresholdDeg_ = std::clamp(finiteOr(wheelieExitDeg, 3.8), 1.0, enter - 0.2);
+
+    if (!wheelieEnabled) {
+        // Kapatma anında devam eden teker varsa hemen kapat; rekorlar korunur.
+        wheelieActive_ = false;
+        wheelieSummaryHoldSec_ = 0.0;
+        currentWheelieDurationSec_ = 0.0;
+        currentWheelieDistanceMeters_ = 0.0;
+        currentWheeliePeakAngleDeg_ = 0.0;
+    }
+}
+
 double VirtualEcuPhysicsEngine::driveModeUpshiftTargetRpm(
     int gear,
     double throttleEffort
@@ -922,8 +948,10 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
     //  - Teker aktif değilken ve hızlı burun kalkışı yokken (< 12°/s) yol eğimi
     //    yavaşça (tau = 2.5s) referans alınır.
     //  - Net teker açısı: wheelieAngleDeg = max(0°, (pitch - roadBaseline) * 180/pi)
-    //  - >= 5.0° (başlangıç) / >= 4.0° (sürdürme) ve hız > 1.8 m/s iken süre (sn)
-    //    ve mesafe (m = integral(v_true * dt)) gerçek zamanlı sayılır.
+    //  - Giriş/çıkış eşikleri kullanıcı hassasiyetinden gelir (varsayılan
+    //    5.0° / 3.8°) ve analizör kapalıyken durum makinesi hiç çalışmaz.
+    //  - Hız > 1.8 m/s iken süre (sn) ve mesafe (m = integral(v_true * dt))
+    //    gerçek zamanlı sayılır.
     // -------------------------------------------------------------------------
     const double pitchRateRadSec = (pitchAngleRad - prevPitchRad_) / safeDt;
     prevPitchRad_ = pitchAngleRad;
@@ -937,9 +965,10 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
     const double cleanWheelieDeg = std::clamp(rawWheelieDeg, 0.0, 72.0);
     const double absLeanDeg = std::abs(leanAngleRad) * (180.0 / PI);
 
-    const double enterThresholdDeg = 5.0;
-    const double exitThresholdDeg = 3.8;
-    const bool canWheelie = (trueSpeedMs > 1.8) && (absLeanDeg < 22.0);
+    const double enterThresholdDeg = wheelieEnterThresholdDeg_;
+    const double exitThresholdDeg = wheelieExitThresholdDeg_;
+    const bool canWheelie = wheelieAnalyzerEnabled_ &&
+        (trueSpeedMs > 1.8) && (absLeanDeg < 22.0);
 
     if (!wheelieActive_) {
         if (canWheelie && cleanWheelieDeg >= enterThresholdDeg) {

@@ -61,12 +61,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.oemcluster.pro.BuildConfig
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.catalog.CustomGaugeCatalog
@@ -80,6 +82,7 @@ import com.oemcluster.pro.catalog.shortLabel
 import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.data.ClusterPreferences
+import com.oemcluster.pro.data.PREFERENCES_SCHEMA_VERSION
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.domain.AccelerationModel
 import com.oemcluster.pro.domain.DriveMode
@@ -91,6 +94,7 @@ import com.oemcluster.pro.domain.GpsSpeedSource
 import com.oemcluster.pro.domain.GpsSpeedUiState
 import com.oemcluster.pro.domain.MaintenanceCalculator
 import com.oemcluster.pro.domain.PerformanceCalculator
+import com.oemcluster.pro.domain.RideTelemetrySensitivity
 import com.oemcluster.pro.domain.TransmissionType
 import com.oemcluster.pro.domain.RpmScalingMode
 import com.oemcluster.pro.domain.ShiftLightState
@@ -103,6 +107,7 @@ import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.i18n.StringKey
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import com.oemcluster.pro.runtime.DistanceFormatter
+import com.oemcluster.pro.runtime.AppUpdate
 import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.GpsSpeedMonitor
@@ -2031,26 +2036,6 @@ private fun SettingsTab(
                             }
                         }
                     )
-                    CcChoiceRow(
-                        title = "Teker göstergesi",
-                        options = listOf("Akıllı otomatik", "Her zaman açık", "Gizli / OEM"),
-                        selectedIndex = when (prefs.wheelieDisplayMode) {
-                            WheelieGaugeDisplayMode.SMART_AUTO_POPUP -> 0
-                            WheelieGaugeDisplayMode.ALWAYS_VISIBLE -> 1
-                            WheelieGaugeDisplayMode.HIDDEN_OEM_PURE -> 2
-                        },
-                        onSelect = { idx ->
-                            onPrefsChange {
-                                it.copy(
-                                    wheelieDisplayMode = when (idx) {
-                                        0 -> WheelieGaugeDisplayMode.SMART_AUTO_POPUP
-                                        1 -> WheelieGaugeDisplayMode.ALWAYS_VISIBLE
-                                        else -> WheelieGaugeDisplayMode.HIDDEN_OEM_PURE
-                                    }
-                                )
-                            }
-                        }
-                    )
                     CcSwitchRow(
                         title = "Ekran her zaman açık (WakeLock)",
                         description = "Sürüş sırasında ekran kapanmaz; yolun ortasında karanlıkta kalınmaz",
@@ -2086,6 +2071,94 @@ private fun SettingsTab(
                         options = listOf("Otomatik", "Yatay", "Dikey"),
                         selectedIndex = prefs.screenOrientationMode.coerceIn(0, 2),
                         onSelect = { mode -> onPrefsChange { it.copy(screenOrientationMode = mode) } }
+                    )
+                }
+            }
+        }
+
+        settingsItem(visible = matchesQuery(query, "egim egimolcer yatis lean imu hassasiyet sensitivity teker wheelie ac kapa pod analizor olcum histerezis")) {
+            CcPanel(
+                title = "🎯  EĞİM VE TEKER ANALİZÖRÜ",
+                subtitle = "Yatış ve teker ölçümünü aç/kapa · hassasiyet eşikleri"
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CcSwitchRow(
+                        title = "Eğimölçer (yatış açısı)",
+                        description = if (prefs.leanPodEnabled) {
+                            "Açık: viraj yatışı tüm kadranlarda canlı okunur; sol/sağ eğim rekorları işlenir"
+                        } else {
+                            "Kapalı: yatış ölçülmez, kadranlar 0° kalır; kayıtlı eğim rekorları silinmez"
+                        },
+                        checked = prefs.leanPodEnabled,
+                        onChange = { v -> onPrefsChange { it.copy(leanPodEnabled = v) } }
+                    )
+                    CcChoiceRow(
+                        title = "Yatış hassasiyeti",
+                        options = RideTelemetrySensitivity.entries.map { it.label },
+                        selectedIndex = prefs.leanSensitivity.ordinal,
+                        onSelect = { idx ->
+                            onPrefsChange {
+                                it.copy(leanSensitivity = RideTelemetrySensitivity.entries[idx])
+                            }
+                        }
+                    )
+                    Text(
+                        text = "Ölü bant ±${prefs.leanSensitivity.leanDeadbandDeg}° · altındaki sensör " +
+                            "salınımı 0° sayılır (kadran titremez)",
+                        color = CcColors.muted,
+                        fontSize = 9.5.sp
+                    )
+                    CcSwitchRow(
+                        title = "Teker ölçer (wheelie)",
+                        description = if (prefs.wheeliePodEnabled) {
+                            "Açık: C++ analizör teker açısını, süresini ve mesafesini 120 Hz ölçer"
+                        } else {
+                            "Kapalı: teker izlenmez ve kadranda çizilmez; rekorlar korunur"
+                        },
+                        checked = prefs.wheeliePodEnabled,
+                        onChange = { v -> onPrefsChange { it.copy(wheeliePodEnabled = v) } }
+                    )
+                    CcChoiceRow(
+                        title = "Teker hassasiyeti",
+                        options = RideTelemetrySensitivity.entries.map { it.label },
+                        selectedIndex = prefs.wheelieSensitivity.ordinal,
+                        onSelect = { idx ->
+                            onPrefsChange {
+                                it.copy(wheelieSensitivity = RideTelemetrySensitivity.entries[idx])
+                            }
+                        }
+                    )
+                    Text(
+                        text = "Giriş ${prefs.wheelieSensitivity.wheelieEnterDeg}° · iniş " +
+                            "${prefs.wheelieSensitivity.wheelieExitDeg}° (histerezis) · " +
+                            "eşikler C++ teker durum makinesinde uygulanır",
+                        color = CcColors.muted,
+                        fontSize = 9.5.sp
+                    )
+                    CcChoiceRow(
+                        title = "Teker göstergesi (yalnızca görünüm)",
+                        options = listOf("Akıllı otomatik", "Her zaman açık", "Gizli / OEM"),
+                        selectedIndex = when (prefs.wheelieDisplayMode) {
+                            WheelieGaugeDisplayMode.SMART_AUTO_POPUP -> 0
+                            WheelieGaugeDisplayMode.ALWAYS_VISIBLE -> 1
+                            WheelieGaugeDisplayMode.HIDDEN_OEM_PURE -> 2
+                        },
+                        onSelect = { idx ->
+                            onPrefsChange {
+                                it.copy(
+                                    wheelieDisplayMode = when (idx) {
+                                        0 -> WheelieGaugeDisplayMode.SMART_AUTO_POPUP
+                                        1 -> WheelieGaugeDisplayMode.ALWAYS_VISIBLE
+                                        else -> WheelieGaugeDisplayMode.HIDDEN_OEM_PURE
+                                    }
+                                )
+                            }
+                        }
+                    )
+                    Text(
+                        text = "Teker ölçer kapalıyken gösterim modu ne olursa olsun teker kartı çizilmez.",
+                        color = CcColors.muted.copy(alpha = 0.78f),
+                        fontSize = 9.sp
                     )
                 }
             }
@@ -2472,7 +2545,7 @@ private fun SettingsTab(
             item { CcSectionLabel("03", "UYGULAMA VE BAKIM", "APP · GARAGE · DATA") }
         }
 
-        settingsItem(visible = matchesQuery(query, "uygulama app ustlabs ust labs launch acilis acilis animasyon boot oyna replay")) {
+        settingsItem(visible = matchesQuery(query, "uygulama app ustlabs ust labs launch acilis acilis animasyon boot oyna replay surum version guncelleme update apk github")) {
             CcPanel(
                 title = "🏷  USTLABS / UYGULAMA",
                 subtitle = "Açılış sekansı, geliştirici ve sürüm bilgisi"
@@ -2497,11 +2570,33 @@ private fun SettingsTab(
                         )
                     }
                     Text(
-                        text = "Geliştirici: USTlabs  ·  MotoCross 1.0.5-PRO\n" +
+                        text = "Geliştirici: USTlabs  ·  MotoCross v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
                             "${OemGaugeCatalog.allModels.size} OEM gösterge  ·  ${OemGaugeCatalog.allBrands.size} marka  ·  15 durumlu EKF  ·  C++20 NDK  ·  400 Hz IMU / 120 Hz render",
                         color = CcColors.muted,
                         fontSize = 10.sp,
                         lineHeight = 15.sp
+                    )
+                    val context = LocalContext.current
+                    Button(
+                        onClick = { AppUpdate.openLatestRelease(context) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10202A)),
+                        border = BorderStroke(1.dp, CcColors.cyan.copy(alpha = 0.55f)),
+                        shape = RoundedCornerShape(7.dp)
+                    ) {
+                        Text(
+                            "GÜNCELLEME SAYFASINI AÇ",
+                            color = CcColors.cyan,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Text(
+                        text = "Veri şeması v$PREFERENCES_SCHEMA_VERSION  ·  Güncelleme aynı uygulamanın " +
+                            "üzerine kurulur; garaj, sayaçlar, rekorlar ve ayarlar korunur. " +
+                            "Uygulama ağa çıkmaz, indirmeyi tarayıcı yapar.",
+                        color = CcColors.muted,
+                        fontSize = 9.5.sp,
+                        lineHeight = 14.sp
                     )
                 }
             }
@@ -2555,7 +2650,7 @@ private fun SettingsTab(
                         }
                     }
                     Text(
-                        text = "USTlabs  ·  MotoCross 1.0.5-PRO  ·  ${OemGaugeCatalog.allModels.size} OEM gösterge  ·  15 durumlu EKF  ·  C++20 NDK  ·  400 Hz IMU / 120 Hz render",
+                        text = "USTlabs  ·  MotoCross v${BuildConfig.VERSION_NAME}  ·  ${OemGaugeCatalog.allModels.size} OEM gösterge  ·  15 durumlu EKF  ·  C++20 NDK  ·  400 Hz IMU / 120 Hz render",
                         color = CcColors.muted,
                         fontSize = 10.sp
                     )
