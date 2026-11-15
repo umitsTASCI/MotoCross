@@ -863,7 +863,7 @@ object CustomGaugeCatalog {
      * LED geometrisi/sayısı/eşiği, vites podu, alt panel stili/kolonu, parlaklık,
      * yazı ölçeği, yay geometrisi, ibre kökü, birim yazımı, ölçek yönü, panel
      * kenarı, iskele ayırıcısı ve 32 bağımsız bileşenin açık/kapalı hâlleri
-     * çarpılır. Renkler (6 kanal × 24 hazır palet) bu sayıya dahil değildir.
+     * çarpılır. Renkler (6 kanal × 23 hazır palet) bu sayıya dahil değildir.
      */
     val variationSpaceApprox: Double = run {
         var v = CustomGaugeForm.entries.size.toDouble()
