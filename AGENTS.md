@@ -102,3 +102,21 @@ only mechanical source of truth, and the 307 catalog clusters are pure visual sk
 (and on `v*` tags), with the tag, APK filename and release body hardcoded. Bump all of
 them in the same commit as `versionCode`/`versionName` in `app/build.gradle.kts`, or a
 main push will publish the new APK under the previous tag.
+
+## Persistent data
+
+`ClusterPreferences` (`app/src/main/java/com/oemcluster/pro/data/AppPreferencesRepository.kt`)
+is stored as one JSON document under `cluster_document` and carries
+`PREFERENCES_SCHEMA_VERSION`. **Adding, renaming or removing a persisted field means bumping
+that constant in the same commit.** On startup the repository reads only `schemaVersion`
+first: a stored document *newer* than the APK blocks the whole app (`PreferencesLoadStatus`
+→ `UpdateRequiredScreen`, no writes at all), an older one is copied to
+`cluster_document_backup_v<n>` and then migrated with defaults, an unreadable one is kept
+under `cluster_document_unreadable`. That is what makes a downgrade or an in-place APK
+update unable to destroy the garage, odometers or ride records — do not "simplify" it into a
+plain `decode`/`encode`, and keep every write behind `write()`'s `writable` guard.
+
+The app has no `INTERNET` permission, so update guidance is a deep link to
+`https://github.com/umitsTASCI/MotoCross/releases/latest` (`runtime/AppUpdate.kt`), never a
+network self-updater.
+
