@@ -398,7 +398,8 @@ internal fun DrawScope.drawNeedle(
     length: Float,
     u: Float,
     color: Color = RL_RED,
-    hubColor: Color = Color(0xFF1E232B)
+    hubColor: Color = Color(0xFF1E232B),
+    widthScale: Float = 1f
 ) {
     val rad = Math.toRadians(angleDeg.toDouble())
     val cosA = cos(rad).toFloat()
@@ -408,8 +409,8 @@ internal fun DrawScope.drawNeedle(
 
     val tip = Offset(cx + length * cosA, cy + length * sinA)
     val tail = Offset(cx - length * 0.20f * cosA, cy - length * 0.20f * sinA)
-    val baseHalfW = u * 0.92f
-    val tipHalfW = u * 0.22f
+    val baseHalfW = u * 0.92f * widthScale
+    val tipHalfW = u * 0.22f * widthScale
 
     // 1. 3D Gölge Katmanı
     val shadowOff = Offset(u * 0.55f, u * 0.85f)
@@ -427,7 +428,7 @@ internal fun DrawScope.drawNeedle(
         color = color.copy(alpha = 0.24f),
         start = tail,
         end = tip,
-        strokeWidth = u * 2.2f,
+        strokeWidth = u * 2.2f * widthScale,
         cap = StrokeCap.Round
     )
 
@@ -446,7 +447,7 @@ internal fun DrawScope.drawNeedle(
         color = Color.White.copy(alpha = 0.72f),
         start = Offset(cx - length * 0.06f * cosA, cy - length * 0.06f * sinA),
         end = Offset(cx + length * 0.90f * cosA, cy + length * 0.90f * sinA),
-        strokeWidth = u * 0.28f,
+        strokeWidth = u * 0.28f * widthScale.coerceAtMost(1.6f),
         cap = StrokeCap.Round
     )
 

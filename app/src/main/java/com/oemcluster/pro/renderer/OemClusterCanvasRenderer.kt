@@ -19,6 +19,8 @@ import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.catalog.GaugeGeometryType
 import com.oemcluster.pro.domain.BikeMechanicalProfile
+import com.oemcluster.pro.domain.GpsSpeedSource
+import com.oemcluster.pro.domain.GpsSpeedUiState
 import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.RpmScalingMode
 import com.oemcluster.pro.domain.UnifiedTelemetryState
@@ -74,7 +76,9 @@ fun OemClusterCanvasRenderer(
     peakLeanLeftDeg: Double = 0.0,
     peakLeanRightDeg: Double = 0.0,
     avgSpeedKmh: Double = 0.0,
-    rideTimeSeconds: Double = 0.0
+    rideTimeSeconds: Double = 0.0,
+    gpsHudEnabled: Boolean = false,
+    gpsState: GpsSpeedUiState = GpsSpeedUiState()
 ) {
     val palette = rememberPalette(spec, telemetry)
     val subMode = if (spec.availableSubModes.isNotEmpty()) {
@@ -167,7 +171,9 @@ fun OemClusterCanvasRenderer(
                 rideTimeSeconds = rideTimeSeconds,
                 instantFuelL100Km = instantFuelL100Km,
                 avgFuelL100Km = avgFuelL100Km,
-                computedRangeKm = computedRangeKm
+                computedRangeKm = computedRangeKm,
+                gpsHudEnabled = gpsHudEnabled,
+                gpsState = gpsState
             )
 
             if (!chromaKeyGreenScreen) {
@@ -201,6 +207,10 @@ fun OemClusterCanvasRenderer(
 
             if (wheelieDisplayMode != WheelieGaugeDisplayMode.HIDDEN_OEM_PURE) {
                 drawWheelieOverlay(ctx)
+            }
+
+            if (gpsHudEnabled) {
+                drawGpsHud(ctx)
             }
         }
     }
@@ -278,7 +288,9 @@ internal data class GaugeContext(
     val rideTimeSeconds: Double = 0.0,
     val instantFuelL100Km: Double = 5.0,
     val avgFuelL100Km: Double = 5.0,
-    val computedRangeKm: Double = 220.0
+    val computedRangeKm: Double = 220.0,
+    val gpsHudEnabled: Boolean = false,
+    val gpsState: GpsSpeedUiState = GpsSpeedUiState()
 )
 
 private fun rememberPalette(spec: DeclarativeGaugeSpec, t: UnifiedTelemetryState): GaugePalette {
@@ -499,6 +511,7 @@ private fun DrawScope.drawWheelieOverlay(ctx: GaugeContext) {
     val t = ctx.telemetry
     val angle = t.wheelieAngleDeg.coerceIn(0.0, 65.0)
     val ratio = (angle / 50.0).toFloat().coerceIn(0f, 1f)
+    val active = t.isWheelieActive
     val color = when {
         angle >= 42.0 -> Color(0xFFFF1744)
         angle >= 26.0 -> Color(0xFFFFAB00)
@@ -507,44 +520,90 @@ private fun DrawScope.drawWheelieOverlay(ctx: GaugeContext) {
 
     val shouldShow = when (ctx.wheelieMode) {
         WheelieGaugeDisplayMode.HIDDEN_OEM_PURE -> false
-        WheelieGaugeDisplayMode.SMART_AUTO_POPUP -> angle >= 4.0
+        WheelieGaugeDisplayMode.SMART_AUTO_POPUP -> angle >= 4.0 || t.isWheelieSummaryVisible
         WheelieGaugeDisplayMode.ALWAYS_VISIBLE -> true
     }
     if (!shouldShow) return
 
-    val w = ctx.u * 26f
-    val h = ctx.u * 10.5f
+    val w = ctx.u * 31f
+    val h = ctx.u * 15.5f
     val x = ctx.w - w - ctx.u * 2.5f
     val y = ctx.u * 2.5f
     drawRoundRect(
-        color = p.bg.copy(alpha = 0.88f),
+        color = p.bg.copy(alpha = 0.90f),
         topLeft = Offset(x, y),
         size = Size(w, h),
         cornerRadius = CornerRadius(ctx.u * 1.5f, ctx.u * 1.5f)
     )
+    drawRoundRect(
+        color = color.copy(alpha = if (active) 0.85f else 0.35f),
+        topLeft = Offset(x, y),
+        size = Size(ctx.u * 0.55f, h),
+        cornerRadius = CornerRadius(ctx.u * 0.3f, ctx.u * 0.3f)
+    )
     gText(
         text = "PITCH / WHEELIE",
-        x = x + ctx.u * 1.6f,
-        y = y + ctx.u * 2.6f,
-        size = ctx.u * 1.4f,
+        x = x + ctx.u * 1.8f,
+        y = y + ctx.u * 2.7f,
+        size = ctx.u * 1.35f,
         color = p.muted,
         align = Paint.Align.LEFT,
         family = ctx.type.label,
         bold = true,
         spacing = 0.08f
     )
+    if (!active && t.isWheelieSummaryVisible) {
+        gText(
+            text = "SON",
+            x = x + w - ctx.u * 1.6f,
+            y = y + ctx.u * 2.7f,
+            size = ctx.u * 1.35f,
+            color = p.accent,
+            align = Paint.Align.RIGHT,
+            family = ctx.type.label,
+            bold = true,
+            spacing = 0.10f
+        )
+    }
     gText(
         text = "+${angle.roundToInt()}°",
-        x = x + ctx.u * 1.6f,
+        x = x + ctx.u * 1.8f,
         y = y + ctx.u * 7.4f,
-        size = ctx.u * 4.4f,
+        size = ctx.u * 4.5f,
         color = color,
         align = Paint.Align.LEFT,
         family = ctx.type.digits,
         bold = true
     )
-    val arcCenter = Offset(x + w - ctx.u * 5.2f, y + h * 0.58f)
-    val arcR = ctx.u * 3.4f
+    val runSec = t.currentWheelieDurationSec.coerceAtLeast(0.0)
+    val runM = t.currentWheelieDistanceMeters.coerceAtLeast(0.0)
+    gText(
+        text = "%.1f s   ·   %.0f m".format(runSec, runM),
+        x = x + ctx.u * 1.8f,
+        y = y + ctx.u * 10.4f,
+        size = ctx.u * 1.8f,
+        color = p.fg.copy(alpha = 0.86f),
+        align = Paint.Align.LEFT,
+        family = ctx.type.digits,
+        bold = true
+    )
+    gText(
+        text = "REKOR %.0f°  ·  %.1f s  ·  %.0f m".format(
+            t.maxWheelieAngleDeg,
+            t.longestWheelieDurationSec,
+            t.longestWheelieDistanceMeters
+        ),
+        x = x + ctx.u * 1.8f,
+        y = y + ctx.u * 13.2f,
+        size = ctx.u * 1.35f,
+        color = p.muted,
+        align = Paint.Align.LEFT,
+        family = ctx.type.label,
+        bold = true,
+        spacing = 0.04f
+    )
+    val arcCenter = Offset(x + w - ctx.u * 4.4f, y + h * 0.46f)
+    val arcR = ctx.u * 3.1f
     drawArc(
         color = p.track,
         startAngle = 180f,
@@ -562,5 +621,179 @@ private fun DrawScope.drawWheelieOverlay(ctx: GaugeContext) {
         topLeft = Offset(arcCenter.x - arcR, arcCenter.y - arcR),
         size = Size(arcR * 2, arcR * 2),
         style = Stroke(width = ctx.u * 0.9f, cap = StrokeCap.Round)
+    )
+}
+
+/**
+ * GPS HUD — SpeedView / X-TRACK tarzı konum paneli.
+ *
+ * Sol üstte hız, kaynak (DOPPLER / KONUM FARKI), pusula gülü, uydu sayısı,
+ * yatay doğruluk ve irtifa. Uydu sayısı 0 olsa da geçerli konum fix'i varsa
+ * hız gösterilir; yalnızca gerçekten fix yokken "aranıyor" moduna düşer.
+ */
+private fun DrawScope.drawGpsHud(ctx: GaugeContext) {
+    val p = ctx.palette
+    val g = ctx.gpsState
+    val u = ctx.u
+    val w = u * 37f
+    val h = u * 15.5f
+    val x = u * 2.5f
+    val y = u * 2.5f
+
+    drawRoundRect(
+        color = p.bg.copy(alpha = 0.90f),
+        topLeft = Offset(x, y),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(u * 1.5f, u * 1.5f)
+    )
+    val sourceColor = when (g.source) {
+        GpsSpeedSource.DOPPLER -> RL_GREEN
+        GpsSpeedSource.POSITION -> RL_CYAN
+        GpsSpeedSource.NONE -> RL_AMBER
+    }
+    drawRoundRect(
+        color = if (g.hasFix) sourceColor.copy(alpha = 0.85f) else p.muted.copy(alpha = 0.5f),
+        topLeft = Offset(x, y),
+        size = Size(u * 0.55f, h),
+        cornerRadius = CornerRadius(u * 0.3f, u * 0.3f)
+    )
+
+    gText(
+        text = "GPS HIZ",
+        x = x + u * 1.8f,
+        y = y + u * 2.7f,
+        size = u * 1.35f,
+        color = p.muted,
+        align = Paint.Align.LEFT,
+        family = ctx.type.label,
+        bold = true,
+        spacing = 0.10f
+    )
+    gText(
+        text = if (g.hasFix) g.sourceLabel else "FIX YOK",
+        x = x + w - u * 1.6f,
+        y = y + u * 2.7f,
+        size = u * 1.30f,
+        color = if (g.hasFix) sourceColor else p.muted,
+        align = Paint.Align.RIGHT,
+        family = ctx.type.label,
+        bold = true,
+        spacing = 0.08f
+    )
+
+    if (!g.hasFix) {
+        gText(
+            text = "KONUM BEKLENİYOR",
+            x = x + u * 1.8f,
+            y = y + u * 7.6f,
+            size = u * 2.5f,
+            color = p.fg.copy(alpha = 0.70f),
+            align = Paint.Align.LEFT,
+            family = ctx.type.digits,
+            bold = true,
+            spacing = 0.04f
+        )
+        gText(
+            text = "Konum izni + açık gökyüzü gerekir",
+            x = x + u * 1.8f,
+            y = y + u * 10.7f,
+            size = u * 1.35f,
+            color = p.muted,
+            align = Paint.Align.LEFT,
+            family = ctx.type.label,
+            bold = true
+        )
+        return
+    }
+
+    val shownSpeed = if (ctx.useMph) g.speedKmh * 0.621371 else g.speedKmh
+    gText(
+        text = "%.1f".format(shownSpeed.coerceAtLeast(0.0)),
+        x = x + u * 1.8f,
+        y = y + u * 8.4f,
+        size = u * 5.0f,
+        color = sourceColor,
+        align = Paint.Align.LEFT,
+        family = ctx.type.digits,
+        bold = true
+    )
+    gText(
+        text = if (ctx.useMph) "mph" else "km/h",
+        x = x + u * 1.8f,
+        y = y + u * 10.9f,
+        size = u * 1.5f,
+        color = p.muted,
+        align = Paint.Align.LEFT,
+        family = ctx.type.label,
+        bold = true,
+        spacing = 0.06f
+    )
+
+    // Pusula gülü: ekran yukarısı = aracın burnu; iğne manyetik yönü gösterir.
+    val ccx = x + w - u * 5.2f
+    val ccy = y + u * 6.6f
+    val cr = u * 3.1f
+    drawCircle(color = p.track, radius = cr, center = Offset(ccx, ccy), style = Stroke(u * 0.45f))
+    listOf(0.0, 90.0, 180.0, 270.0).forEachIndexed { idx, deg ->
+        val rad = Math.toRadians(deg)
+        val inner = if (idx == 0) cr * 0.62f else cr * 0.80f
+        drawLine(
+            color = if (idx == 0) p.accent else p.muted.copy(alpha = 0.75f),
+            start = Offset(ccx + sin(rad).toFloat() * inner, ccy - cos(rad).toFloat() * inner),
+            end = Offset(ccx + sin(rad).toFloat() * cr, ccy - cos(rad).toFloat() * cr),
+            strokeWidth = u * 0.38f,
+            cap = StrokeCap.Round
+        )
+    }
+    val headRad = Math.toRadians(g.bearingDeg)
+    val headDx = sin(headRad).toFloat()
+    val headDy = -cos(headRad).toFloat()
+    drawLine(
+        color = sourceColor,
+        start = Offset(ccx, ccy),
+        end = Offset(ccx + headDx * cr * 0.78f, ccy + headDy * cr * 0.78f),
+        strokeWidth = u * 0.75f,
+        cap = StrokeCap.Round
+    )
+    drawLine(
+        color = p.fg.copy(alpha = 0.55f),
+        start = Offset(ccx, ccy),
+        end = Offset(ccx - headDx * cr * 0.55f, ccy - headDy * cr * 0.55f),
+        strokeWidth = u * 0.55f,
+        cap = StrokeCap.Round
+    )
+    drawCircle(color = sourceColor, radius = u * 0.55f, center = Offset(ccx, ccy))
+
+    val heading = ((g.bearingDeg % 360.0) + 360.0) % 360.0
+    val cardinal = when (heading.toInt()) {
+        in 315..359, in 0..44 -> "N"
+        in 45..134 -> "E"
+        in 135..224 -> "S"
+        else -> "W"
+    }
+    gTextCenter(
+        text = "$cardinal ${heading.roundToInt()}°",
+        x = ccx,
+        y = ccy + cr + u * 1.6f,
+        size = u * 1.5f,
+        color = p.fg.copy(alpha = 0.88f),
+        family = ctx.type.digits
+    )
+
+    val sats = if (g.satelliteCount > 0) "${g.satelliteCount}" else "—"
+    val altText = if (g.hasAltitude) "  ·  %.0f m".format(g.altitudeM) else ""
+    gText(
+        text = "SAT $sats · ±%.1f m · hız ±%.2f m/s%s".format(
+            g.horizontalAccuracyM,
+            g.accuracyMs,
+            altText
+        ),
+        x = x + u * 1.8f,
+        y = y + u * 13.6f,
+        size = u * 1.35f,
+        color = p.muted,
+        align = Paint.Align.LEFT,
+        family = ctx.type.digits,
+        bold = true
     )
 }

@@ -5,14 +5,20 @@ import com.oemcluster.pro.catalog.CustomGaugeBackdrop
 import com.oemcluster.pro.catalog.CustomGaugeBezel
 import com.oemcluster.pro.catalog.CustomGaugeCatalog
 import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.CustomGaugeDialDirection
+import com.oemcluster.pro.catalog.CustomGaugeDockDivider
 import com.oemcluster.pro.catalog.CustomGaugeDockStyle
 import com.oemcluster.pro.catalog.CustomGaugeGearPod
+import com.oemcluster.pro.catalog.CustomGaugeNeedleCap
 import com.oemcluster.pro.catalog.CustomGaugeNeedleStyle
 import com.oemcluster.pro.catalog.CustomGaugeNumberStyle
+import com.oemcluster.pro.catalog.CustomGaugePanelEdge
 import com.oemcluster.pro.catalog.CustomGaugeRedlineStyle
 import com.oemcluster.pro.catalog.CustomGaugeShiftLedShape
 import com.oemcluster.pro.catalog.CustomGaugeTickStyle
 import com.oemcluster.pro.catalog.CustomGaugeTrackStyle
+import com.oemcluster.pro.catalog.CustomGaugeUnitStyle
+import com.oemcluster.pro.catalog.CustomGaugeWidget
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.domain.IgnitionBootPhase
@@ -344,8 +350,8 @@ class BikeAndGaugeAuditTest {
     @Test
     fun auditCustomGaugeCatalogIntegrity() {
         val builtIns = CustomGaugeCatalog.builtInGauges
-        assertEquals("Expected 5 built-in CUSTOM showcase gauges", 5, builtIns.size)
-        assertEquals("Built-in CUSTOM ids must be unique", 5, builtIns.map { it.id }.distinct().size)
+        assertEquals("Expected 8 built-in CUSTOM showcase gauges", 8, builtIns.size)
+        assertEquals("Built-in CUSTOM ids must be unique", 8, builtIns.map { it.id }.distinct().size)
         builtIns.forEach { config ->
             assertTrue("Built-in CUSTOM must be immutable flag: ${config.id}", config.isBuiltIn)
             assertTrue("Empty CUSTOM name: ${config.id}", config.name.isNotBlank())
@@ -357,7 +363,7 @@ class BikeAndGaugeAuditTest {
         }
 
         val builtInSpecs = CustomGaugeCatalog.builtInSpecs
-        assertEquals(5, builtInSpecs.size)
+        assertEquals(8, builtInSpecs.size)
         assertTrue(
             "Built-in CUSTOM specs must carry CUSTOM category and builtIn flag",
             builtInSpecs.all {
@@ -373,7 +379,7 @@ class BikeAndGaugeAuditTest {
 
         val userGauge = CustomGaugeConfig(id = "user_test", name = "TEST RIG", isBuiltIn = false)
         val catalog = OemGaugeCatalog.fullCatalog(listOf(userGauge))
-        assertEquals("307 OEM + 5 built-in CUSTOM + 1 user CUSTOM", 313, catalog.size)
+        assertEquals("307 OEM + 8 built-in CUSTOM + 1 user CUSTOM", 316, catalog.size)
         assertEquals("OEM block must stay first", 307, catalog.indexOfFirst { it.displayCategory == GaugeDisplayCategory.CUSTOM })
         assertTrue(
             "All catalog skin ids must be unique",
@@ -397,7 +403,7 @@ class BikeAndGaugeAuditTest {
 
     @Test
     fun auditCustomGaugeVariationSpace() {
-        assertEquals("16 hazır palet beklenir", 16, CustomGaugeCatalog.palettePresets.size)
+        assertEquals("23 hazır palet beklenir", 23, CustomGaugeCatalog.palettePresets.size)
         assertEquals(
             "Her palet üç aksan rengi taşımalı",
             CustomGaugeCatalog.palettePresets.size,
@@ -407,10 +413,15 @@ class BikeAndGaugeAuditTest {
         )
 
         val widgetCount = CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size
-        assertEquals("Toplam bileşen sayısı 22 olmalı", 22, widgetCount)
+        assertEquals("Toplam bileşen sayısı 32 olmalı", 32, widgetCount)
         assertEquals(
             "Çekirdek ve veri bileşenleri çakışmamalı",
             widgetCount,
+            (CustomGaugeConfig.CORE_WIDGETS + CustomGaugeConfig.DATA_WIDGETS).distinct().size
+        )
+        assertEquals(
+            "Her widget çekirdek veya veri listesinde olmalı",
+            CustomGaugeWidget.entries.size,
             (CustomGaugeConfig.CORE_WIDGETS + CustomGaugeConfig.DATA_WIDGETS).distinct().size
         )
 
@@ -433,9 +444,25 @@ class BikeAndGaugeAuditTest {
         assertEquals(100, defaults.fontScalePercent)
         assertTrue(defaults.showEmblem && defaults.showClock && defaults.showHeaderMeta)
         assertTrue(defaults.showSpeedUnit && defaults.showScaleNumbers && defaults.showPeakMarker)
+        assertEquals(0, defaults.dialSweepDeg)
+        assertEquals(0, defaults.dialRotationDeg)
+        assertEquals(CustomGaugeDialDirection.CLOCKWISE, defaults.dialDirection)
+        assertEquals(0, defaults.tickLabelStepRpm)
+        assertEquals(CustomGaugeNeedleCap.NONE, defaults.needleCap)
+        assertEquals(100, defaults.needleWidthPercent)
+        assertEquals(100, defaults.trackThicknessPercent)
+        assertEquals(0, defaults.accentTickEvery)
+        assertEquals(100, defaults.backdropOpacityPercent)
+        assertEquals(0, defaults.edgeGlowPercent)
+        assertEquals(CustomGaugePanelEdge.NONE, defaults.panelEdge)
+        assertEquals(CustomGaugeUnitStyle.LETTERS, defaults.unitStyle)
+        assertEquals(100, defaults.ledBrightnessPercent)
+        assertEquals(100, defaults.shiftLedSpacingPercent)
+        assertEquals(CustomGaugeDockDivider.NONE, defaults.dockDivider)
+        assertEquals(100, defaults.dockCornerPercent)
 
         val space = CustomGaugeCatalog.variationSpaceApprox
-        assertTrue("Varyasyon uzayı 10^22 mertebesinde olmalı: $space", space > 1e22)
+        assertTrue("Varyasyon uzayı 10^38 mertebesinde olmalı: $space", space > 1e38)
         assertTrue(
             "Varyasyon etiketi üs biçiminde olmalı: ${CustomGaugeCatalog.variationSpaceLabel()}",
             CustomGaugeCatalog.variationSpaceLabel().contains("10^")

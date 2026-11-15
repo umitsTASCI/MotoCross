@@ -168,11 +168,27 @@ class RideSessionState {
      * [bike] verilirse yakıt modeli motor hacmini ve (dolaylı olarak) gücü
      * kullanır; null iken 400 cc varsayılanıyla çalışır. Testler ve eski
      * çağrı yerleri iki argümanla çağırmaya devam edebilir.
+     *
+     * [simulated] true iken simülatörün ürettiği hız gerçek sürüş sayılmaz:
+     * odo/trip/session/ortalama/yakıt ve rekorlar kirlenmez. Yalnızca drag
+     * (0-100 / çeyrek mil) ölçümü çalışır; o da kullanıcının bilerek
+     * başlattığı bir testtir.
      */
-    fun update(dtSec: Double, t: UnifiedTelemetryState, bike: BikeMechanicalProfile? = null) {
+    fun update(
+        dtSec: Double,
+        t: UnifiedTelemetryState,
+        bike: BikeMechanicalProfile? = null,
+        simulated: Boolean = false
+    ) {
         val dt = dtSec.coerceIn(0.0, 0.1)
         val speedMs = t.trueSpeedMs.coerceAtLeast(0.0)
         val moved = speedMs > 0.6
+
+        if (simulated) {
+            lastSpeedMs = speedMs
+            updateDrag(dt, t)
+            return
+        }
 
         // Yamuk kuralı: (v_önce + v_şimdi) / 2 * dt. Duran araçta iki hız da
         // sıfıra yakın olduğu için GPS/IMU gürültüsü mesafeye dönüşmez.

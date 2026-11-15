@@ -2371,10 +2371,10 @@ object OemGaugeCatalog {
     val allBrands: List<String> = allModels.map { it.brand }.distinct()
 
     /**
-     * OEM 307 model + hazır gelen 5 CUSTOM örnek + kullanıcının kaydettiği CUSTOM'lar.
+     * OEM 307 model + hazır gelen 8 CUSTOM örnek + kullanıcının kaydettiği CUSTOM'lar.
      *
-     * Sıra sabittir: [allModels] (0..306), hazır custom'lar (307..311), kullanıcı
-     * custom'ları (312...). Böylece [selectedGaugeIndex] tek bir liste indeksidir ve
+     * Sıra sabittir: [allModels] (0..306), hazır custom'lar (307..314), kullanıcı
+     * custom'ları (315...). Böylece [selectedGaugeIndex] tek bir liste indeksidir ve
      * galeri ile tam ekran kadran aynı kaydı seçer.
      */
     fun fullCatalog(userCustoms: List<CustomGaugeConfig>): List<DeclarativeGaugeSpec> {
@@ -2401,7 +2401,7 @@ object OemGaugeCatalog {
     fun getBySkinId(skinId: String): DeclarativeGaugeSpec =
         allModels.firstOrNull { it.skinId == skinId } ?: allModels.first()
 
-    /** Kullanıcı custom'larının model numarası tabanı (hazır 308..312 ile çakışmaz). */
+    /** Kullanıcı custom'larının model numarası tabanı (hazır örnek numaralarıyla çakışmaz). */
     const val CUSTOM_USER_MODEL_NUMBER_BASE: Int = 1000
 }
 

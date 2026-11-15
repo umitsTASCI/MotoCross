@@ -103,6 +103,8 @@ data class ClusterPreferences(
     val maxAllowedGpsErrorMeters: Float = 35.0f,
     val shiftBeepVolume: Int = 80,
     val showStatusRail: Boolean = true,
+    /** Kadran sol üstünde konum tabanlı GPS HUD'ı (hız, pusula, irtifa, uydu). */
+    val gpsHudEnabled: Boolean = true,
     // 0: Otomatik (sensör), 1: Sabit yatay (varsayılan — motosiklet kadranı), 2: Sabit dikey
     val screenOrientationMode: Int = 1,
 

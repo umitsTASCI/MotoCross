@@ -48,16 +48,21 @@ import com.oemcluster.pro.catalog.CustomGaugeBackdrop
 import com.oemcluster.pro.catalog.CustomGaugeBezel
 import com.oemcluster.pro.catalog.CustomGaugeCatalog
 import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.CustomGaugeDialDirection
+import com.oemcluster.pro.catalog.CustomGaugeDockDivider
 import com.oemcluster.pro.catalog.CustomGaugeDockStyle
 import com.oemcluster.pro.catalog.CustomGaugeForm
 import com.oemcluster.pro.catalog.CustomGaugeGearPod
+import com.oemcluster.pro.catalog.CustomGaugeNeedleCap
 import com.oemcluster.pro.catalog.CustomGaugeNeedleStyle
 import com.oemcluster.pro.catalog.CustomGaugeNumberStyle
+import com.oemcluster.pro.catalog.CustomGaugePanelEdge
 import com.oemcluster.pro.catalog.CustomGaugeRedlineStyle
 import com.oemcluster.pro.catalog.CustomGaugeShiftLedShape
 import com.oemcluster.pro.catalog.CustomGaugeTickStyle
 import com.oemcluster.pro.catalog.CustomGaugeTrackStyle
 import com.oemcluster.pro.catalog.CustomGaugeTypography
+import com.oemcluster.pro.catalog.CustomGaugeUnitStyle
 import com.oemcluster.pro.catalog.CustomGaugeWidget
 import com.oemcluster.pro.catalog.DEFAULT_CUSTOM_WIDGETS
 import com.oemcluster.pro.catalog.label
@@ -72,7 +77,7 @@ import kotlin.random.Random
  * "KENDİ GÖSTERGENİ TASARLA" atölyesi.
  *
  * Solda/üstte canlı önizleme; altında yapı, tipografi, palet, devir ölçeği ve bileşen
- * seçimleri. Kaydedilen tanım yalnızca kullanıcı listesine girer; hazır gelen 5 CUSTOM
+ * seçimleri. Kaydedilen tanım yalnızca kullanıcı listesine girer; hazır gelen 8 CUSTOM
  * örnek ve 307 OEM kadran bu ekrandan hiçbir şekilde değiştirilemez veya silinemez.
  */
 @Composable
@@ -198,6 +203,54 @@ internal fun CustomGaugeBuilderDialog(
     var showPeakMarker by remember(initial) {
         mutableStateOf(initial?.showPeakMarker ?: true)
     }
+    var dialSweepDeg by remember(initial) {
+        mutableStateOf(initial?.dialSweepDeg ?: 0)
+    }
+    var dialRotationDeg by remember(initial) {
+        mutableStateOf(initial?.dialRotationDeg ?: 0)
+    }
+    var dialDirection by remember(initial) {
+        mutableStateOf(initial?.dialDirection ?: CustomGaugeDialDirection.CLOCKWISE)
+    }
+    var tickLabelStepRpm by remember(initial) {
+        mutableStateOf(initial?.tickLabelStepRpm ?: 0)
+    }
+    var needleCap by remember(initial) {
+        mutableStateOf(initial?.needleCap ?: CustomGaugeNeedleCap.NONE)
+    }
+    var needleWidthPercent by remember(initial) {
+        mutableStateOf(initial?.needleWidthPercent ?: 100)
+    }
+    var trackThicknessPercent by remember(initial) {
+        mutableStateOf(initial?.trackThicknessPercent ?: 100)
+    }
+    var accentTickEvery by remember(initial) {
+        mutableStateOf(initial?.accentTickEvery ?: 0)
+    }
+    var backdropOpacityPercent by remember(initial) {
+        mutableStateOf(initial?.backdropOpacityPercent ?: 100)
+    }
+    var edgeGlowPercent by remember(initial) {
+        mutableStateOf(initial?.edgeGlowPercent ?: 0)
+    }
+    var panelEdge by remember(initial) {
+        mutableStateOf(initial?.panelEdge ?: CustomGaugePanelEdge.NONE)
+    }
+    var unitStyle by remember(initial) {
+        mutableStateOf(initial?.unitStyle ?: CustomGaugeUnitStyle.LETTERS)
+    }
+    var ledBrightnessPercent by remember(initial) {
+        mutableStateOf(initial?.ledBrightnessPercent ?: 100)
+    }
+    var ledSpacingPercent by remember(initial) {
+        mutableStateOf(initial?.shiftLedSpacingPercent ?: 100)
+    }
+    var dockDivider by remember(initial) {
+        mutableStateOf(initial?.dockDivider ?: CustomGaugeDockDivider.NONE)
+    }
+    var dockCornerPercent by remember(initial) {
+        mutableStateOf(initial?.dockCornerPercent ?: 100)
+    }
 
     val draft = CustomGaugeConfig(
         id = sessionId,
@@ -235,6 +288,22 @@ internal fun CustomGaugeBuilderDialog(
         showSpeedUnit = showSpeedUnit,
         showScaleNumbers = showScaleNumbers,
         showPeakMarker = showPeakMarker,
+        dialSweepDeg = dialSweepDeg,
+        dialRotationDeg = dialRotationDeg,
+        dialDirection = dialDirection,
+        tickLabelStepRpm = tickLabelStepRpm,
+        needleCap = needleCap,
+        needleWidthPercent = needleWidthPercent,
+        trackThicknessPercent = trackThicknessPercent,
+        accentTickEvery = accentTickEvery,
+        backdropOpacityPercent = backdropOpacityPercent,
+        edgeGlowPercent = edgeGlowPercent,
+        panelEdge = panelEdge,
+        unitStyle = unitStyle,
+        ledBrightnessPercent = ledBrightnessPercent,
+        shiftLedSpacingPercent = ledSpacingPercent,
+        dockDivider = dockDivider,
+        dockCornerPercent = dockCornerPercent,
         isBuiltIn = false
     )
 
@@ -261,6 +330,22 @@ internal fun CustomGaugeBuilderDialog(
         dockColumns = listOf(0, 2, 3, 4, 5, 6).random()
         glowPercent = Random.nextInt(0, 101)
         fontScalePercent = Random.nextInt(12, 31) * 5
+        dialSweepDeg = listOf(0, 90, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 330).random()
+        dialRotationDeg = Random.nextInt(-10, 11) * 6
+        dialDirection = CustomGaugeDialDirection.entries.random()
+        tickLabelStepRpm = listOf(0, 500, 1000, 1500, 2000, 2500, 3000, 4000).random()
+        needleCap = CustomGaugeNeedleCap.entries.random()
+        needleWidthPercent = Random.nextInt(10, 51) * 5
+        trackThicknessPercent = Random.nextInt(10, 45) * 5
+        accentTickEvery = Random.nextInt(0, 9)
+        backdropOpacityPercent = Random.nextInt(0, 11) * 10
+        edgeGlowPercent = Random.nextInt(0, 11) * 10
+        panelEdge = CustomGaugePanelEdge.entries.random()
+        unitStyle = CustomGaugeUnitStyle.entries.random()
+        ledBrightnessPercent = Random.nextInt(10, 31) * 5
+        ledSpacingPercent = Random.nextInt(10, 31) * 5
+        dockDivider = CustomGaugeDockDivider.entries.random()
+        dockCornerPercent = Random.nextInt(0, 21) * 10
 
         val preset = presets.random()
         paletteName = preset.name
@@ -294,7 +379,12 @@ internal fun CustomGaugeBuilderDialog(
             coolantTempCelsius = 88.0,
             currentGear = 4,
             leanAngleDeg = 21.0,
-            peakHoldRpm = previewSpec.gaugeRedlineRpm * 0.90
+            peakHoldRpm = previewSpec.gaugeRedlineRpm * 0.90,
+            estimatedWheelHorsepower = 43.0,
+            estimatedWheelTorqueNm = 37.0,
+            longitudinalG = 0.42,
+            gpsSatelliteCount = 11,
+            gpsHorizontalAccuracyM = 3.5
         )
     }
 
@@ -326,7 +416,8 @@ internal fun CustomGaugeBuilderDialog(
                             letterSpacing = 1.2.sp
                         )
                         Text(
-                            text = "12 YAPI · 16 PALET · 22 BİLEŞEN · 9 EFEKT EKSENİ",
+                            text = "${CustomGaugeForm.entries.size} YAPI · ${presets.size} PALET · " +
+                                "${CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size} BİLEŞEN · 28 EFEKT EKSENİ",
                             color = CcColors.green.copy(alpha = 0.85f),
                             fontSize = 8.sp,
                             fontFamily = FontFamily.Monospace,
@@ -766,8 +857,168 @@ internal fun CustomGaugeBuilderDialog(
                         )
                     }
 
+                    BuilderSection("16", "ÖLÇEK GEOMETRİSİ · YÖN") {
+                        BuilderChoiceGroup(
+                            title = "YAY GENİŞLİĞİ",
+                            items = listOf(0, 90, 130, 170, 200, 236, 270, 300, 330).map {
+                                it to if (it == 0) "OTO" else "$it°"
+                            },
+                            isSelected = { it == dialSweepDeg },
+                            onSelect = { dialSweepDeg = it },
+                            accent = CcColors.orange,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        CcSliderRow(
+                            title = "ÖLÇEK DÖNÜŞÜ",
+                            valueLabel = if (dialRotationDeg == 0) "0°" else "${dialRotationDeg}°",
+                            value = dialRotationDeg.toFloat(),
+                            range = -60f..60f,
+                            onChange = { dialRotationDeg = it.roundToInt() }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderChoiceGroup(
+                            title = "DÖNÜŞ YÖNÜ",
+                            items = CustomGaugeDialDirection.entries.map { it to it.shortLabel },
+                            isSelected = { it == dialDirection },
+                            onSelect = { dialDirection = it },
+                            accent = CcColors.orange,
+                            perRow = 2
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderChoiceGroup(
+                            title = "RAKAM ETİKET ADIMI",
+                            items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000, 4000).map {
+                                it to when {
+                                    it == 0 -> "OTO"
+                                    it >= 1000 -> "${it / 1000}K"
+                                    else -> "$it"
+                                }
+                            },
+                            isSelected = { it == tickLabelStepRpm },
+                            onSelect = { tickLabelStepRpm = it },
+                            accent = CcColors.orange,
+                            perRow = 4
+                        )
+                    }
+
+                    BuilderSection("17", "İBRE FİZİĞİ · KÖK SÜSÜ") {
+                        BuilderChoiceGroup(
+                            title = "İBRE KÖKÜ",
+                            items = CustomGaugeNeedleCap.entries.map { it to it.shortLabel },
+                            isSelected = { it == needleCap },
+                            onSelect = { needleCap = it },
+                            accent = CcColors.red,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        CcSliderRow(
+                            title = "İBRE KALINLIĞI",
+                            valueLabel = "${needleWidthPercent}%",
+                            value = needleWidthPercent.toFloat(),
+                            range = 50f..250f,
+                            onChange = { needleWidthPercent = (it / 5f).roundToInt() * 5 }
+                        )
+                    }
+
+                    BuilderSection("18", "BAND KALINLIĞI · ÇENTİK VURGUSU") {
+                        CcSliderRow(
+                            title = "DEVİR BANDI KALINLIĞI",
+                            valueLabel = "${trackThicknessPercent}%",
+                            value = trackThicknessPercent.toFloat(),
+                            range = 50f..220f,
+                            onChange = { trackThicknessPercent = (it / 5f).roundToInt() * 5 }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderChoiceGroup(
+                            title = "VURGULU ÇENTİK",
+                            items = listOf(0, 2, 3, 4, 5, 6, 8, 12).map {
+                                it to if (it == 0) "KAPALI" else "1/$it"
+                            },
+                            isSelected = { it == accentTickEvery },
+                            onSelect = { accentTickEvery = it },
+                            accent = CcColors.orange,
+                            perRow = 4
+                        )
+                    }
+
+                    BuilderSection("19", "DERİNLİK · KENAR IŞIĞI") {
+                        CcSliderRow(
+                            title = "DOKU OPAKLIK",
+                            valueLabel = "${backdropOpacityPercent}%",
+                            value = backdropOpacityPercent.toFloat(),
+                            range = 0f..100f,
+                            onChange = { backdropOpacityPercent = it.roundToInt() }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        CcSliderRow(
+                            title = "KENAR IŞIĞI",
+                            valueLabel = "${edgeGlowPercent}%",
+                            value = edgeGlowPercent.toFloat(),
+                            range = 0f..100f,
+                            onChange = { edgeGlowPercent = it.roundToInt() }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderChoiceGroup(
+                            title = "PANEL KENAR ÇİZGİSİ",
+                            items = CustomGaugePanelEdge.entries.map { it to it.shortLabel },
+                            isSelected = { it == panelEdge },
+                            onSelect = { panelEdge = it },
+                            accent = CcColors.cyan,
+                            perRow = 4
+                        )
+                    }
+
+                    BuilderSection("20", "HIZ BİRİMİ TİPOGRAFİSİ") {
+                        BuilderChoiceGroup(
+                            title = "BİRİM YAZIMI",
+                            items = CustomGaugeUnitStyle.entries.map { it to it.shortLabel },
+                            isSelected = { it == unitStyle },
+                            onSelect = { unitStyle = it },
+                            accent = CcColors.gold,
+                            perRow = 5
+                        )
+                    }
+
+                    BuilderSection("21", "SHIFT LED PARLAKLIĞI · ARALIĞI") {
+                        CcSliderRow(
+                            title = "LED PARLAKLIĞI",
+                            valueLabel = "${ledBrightnessPercent}%",
+                            value = ledBrightnessPercent.toFloat(),
+                            range = 50f..150f,
+                            onChange = { ledBrightnessPercent = (it / 5f).roundToInt() * 5 }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        CcSliderRow(
+                            title = "LED ARALIĞI",
+                            valueLabel = "${ledSpacingPercent}%",
+                            value = ledSpacingPercent.toFloat(),
+                            range = 50f..150f,
+                            onChange = { ledSpacingPercent = (it / 5f).roundToInt() * 5 }
+                        )
+                    }
+
+                    BuilderSection("22", "VERİ KARTI KÖŞESİ · AYIRICI") {
+                        CcSliderRow(
+                            title = "KART KÖŞE YARIÇAPI",
+                            valueLabel = "${dockCornerPercent}%",
+                            value = dockCornerPercent.toFloat(),
+                            range = 0f..200f,
+                            onChange = { dockCornerPercent = (it / 10f).roundToInt() * 10 }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderChoiceGroup(
+                            title = "KART AYIRICI",
+                            items = CustomGaugeDockDivider.entries.map { it to it.shortLabel },
+                            isSelected = { it == dockDivider },
+                            onSelect = { dockDivider = it },
+                            accent = CcColors.cyan,
+                            perRow = 4
+                        )
+                    }
+
                     Text(
-                        text = "Hazır gelen 5 CUSTOM örnek ve 307 OEM kadran silinemez. Yalnızca kendi kaydettiğin tasarımlar galeriden silinebilir.",
+                        text = "Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez. Yalnızca kendi kaydettiğin tasarımlar galeriden silinebilir.",
                         color = CcColors.muted.copy(alpha = 0.75f),
                         fontSize = 9.sp,
                         lineHeight = 13.sp
@@ -815,6 +1066,13 @@ internal fun CustomGaugeBuilderDialog(
                                 peakLeanRightDeg = 46.0,
                                 avgSpeedKmh = 71.0,
                                 rideTimeSeconds = 3_320.0,
+                                gpsHudEnabled = true,
+                                gpsState = com.oemcluster.pro.domain.GpsSpeedUiState(
+                                    hasFix = true,
+                                    bearingDeg = 42.0,
+                                    satelliteCount = 11,
+                                    horizontalAccuracyM = 3.5
+                                ),
                                 modifier = Modifier.fillMaxSize()
                             )
                         }

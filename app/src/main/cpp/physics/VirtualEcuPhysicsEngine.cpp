@@ -156,13 +156,33 @@ void VirtualEcuPhysicsEngine::forceManualGearOrClutch(
 
 void VirtualEcuPhysicsEngine::registerGearChange(int newGear, int transmissionCode) noexcept {
     const int maxGears = std::clamp(bike_.gearCount, 1, 8);
+    const int previousGear = currentGear_;
     newGear = std::clamp(newGear, 0, maxGears);
-    if (newGear == currentGear_) return;
+    if (newGear == previousGear) return;
+
+    // -------------------------------------------------------------------------
+    // Bölüm 4.2: Sıralı vites değişimi değişmezi.
+    // Fizik modeli hız sıçramalarında (GPS kopması, ani gaz, akustik düzeltme)
+    // çoklu kademe hesaplasa bile gösterge 1 -> 3 gibi bir vitesi ASLA atlamaz:
+    // N'den yalnızca 1'e çıkılır, sonrasında her değişim ±1 kademedir ve her
+    // vites en az bir kare boyunca ekranda görünür.
+    // -------------------------------------------------------------------------
+    if (previousGear <= 0) {
+        newGear = std::min(newGear, 1);
+    } else {
+        const int step = (newGear > previousGear) ? 1 : -1;
+        newGear = std::clamp(previousGear + step, 0, maxGears);
+    }
+    if (newGear == previousGear) return;
 
     // Bölüm 4.6: Vites büyütmede son tepe devir çizgisi 1.8 saniye asılı kalır (Peak-Hold)
-    if (newGear > currentGear_) {
+    if (newGear > previousGear) {
         peakHoldRpm_ = std::max(peakHoldRpm_, currentDisplayedRpm_);
         peakHoldTimerSec_ = 1.8;
+    }
+    if (transmissionCode == 2 || transmissionCode == 3) {
+        // Kademe yönü, kırpılmış nihai vitese göre yeniden yazılır
+        transmissionCode = (newGear > previousGear) ? 2 : 3;
     }
     currentGear_ = newGear;
     transmissionStateCode_ = transmissionCode;
@@ -465,29 +485,11 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
         } else {
             isClutchPulled_ = false;
             if (resolvedGear <= 0) {
-                // Hareket halindeyken N'den/debriyajdan çıkılırsa hız + akustiğe en uygun vitesle başla
-                const double usableSpanInit = std::max(2000.0, bike_.redlineRpm - bike_.idleRpm);
-                const double prefRpm = acousticValid
-                    ? acousticRpm
-                    : (bike_.idleRpm + usableSpanInit * (0.28 + 0.18 * std::clamp((longitudinalAccelMs2 + 0.2) / 3.0, 0.0, 1.0)));
-                int bestInitGear = 1;
-                double bestInitCost = 1.0e12;
-                for (int g = 1; g <= maxGears; ++g) {
-                    const double kin = out.kinematicRpmPerGear[g - 1];
-                    double cost = std::abs(kin - prefRpm);
-                    if (kin < bike_.idleRpm * 1.02) {
-                        cost += (bike_.idleRpm * 1.02 - kin) * 3.0;
-                    }
-                    if (kin > bike_.redlineRpm * 0.88) {
-                        cost += (kin - bike_.redlineRpm * 0.88) * 4.0;
-                    }
-                    if (cost < bestInitCost) {
-                        bestInitCost = cost;
-                        bestInitGear = g;
-                    }
-                }
-                resolvedGear = bestInitGear;
-                registerGearChange(bestInitGear, 1);
+                // Kalkış da sıralıdır: N'den çıkınca vitesten başlanmaz, 1'e takılır.
+                // (Eski davranış hıza/akustiğe göre 3. veya 4. vitesi seçiyor,
+                // gösterge 1 -> 3 atlaması gibi görünüyordu.)
+                resolvedGear = 1;
+                registerGearChange(1, 1);
             }
             resolvedGear = std::clamp(resolvedGear, 1, maxGears);
 
@@ -558,38 +560,34 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
             int desiredGear = resolvedGear;
 
             if (curKin > bike_.revLimiterRpm * 0.96 && resolvedGear < maxGears) {
-                for (int g = resolvedGear + 1; g <= maxGears; ++g) {
-                    desiredGear = g;
-                    if (out.kinematicRpmPerGear[g - 1] <= shiftUpRpmFor(g) * 0.92) {
-                        break;
-                    }
-                }
-            } else if (acousticValid && shiftCooldownSec_ <= 0.0 && acousticGear != resolvedGear) {
+                // Aşırı devir koruması: sıralı şanzıman, yalnızca bir üst vites
+                desiredGear = resolvedGear + 1;
+            } else if (acousticValid && shiftCooldownSec_ <= 0.0) {
                 const double currentCost =
                     std::abs(curKin - acousticRpm) / std::max(1500.0, acousticRpm);
-                if (acousticBestCost + 0.06 < currentCost) {
-                    desiredGear = acousticGear;
+                // Akustik düzeltme de tek kademedir: duyulan devir 4. vitese işaret
+                // etse bile gösterge en fazla bir vites yukarı/aşağı gider.
+                const int step = (acousticGear > resolvedGear) ? 1
+                    : (acousticGear < resolvedGear ? -1 : 0);
+                const int candidateGear = std::clamp(resolvedGear + step, 1, maxGears);
+                if (candidateGear != resolvedGear) {
+                    const double candidateCost =
+                        std::abs(out.kinematicRpmPerGear[candidateGear - 1] - acousticRpm) /
+                        std::max(1500.0, acousticRpm);
+                    if (candidateCost + 0.06 < currentCost) {
+                        desiredGear = candidateGear;
+                    }
                 }
             }
 
             if (desiredGear == resolvedGear && shiftCooldownSec_ <= 0.0) {
                 const bool notHardBraking = longitudinalAccelMs2 > -0.65;
                 if (resolvedGear < maxGears && notHardBraking && curKin >= curUpRpm) {
-                    // Çoklu vites büyütme desteği: hız sıçramasında tek adımda kalmasın
-                    int g = resolvedGear + 1;
-                    while (g < maxGears && out.kinematicRpmPerGear[g - 1] >= shiftUpRpmFor(g)) {
-                        ++g;
-                    }
-                    desiredGear = g;
+                    // Sıralı büyütme: her teyitte tek kademe (1 -> 2 -> 3 ...)
+                    desiredGear = resolvedGear + 1;
                 } else if (resolvedGear > 1 && curKin <= downRpm) {
-                    // Çoklu vites küçültme desteği: sert frende alt vitesi kesiciye sokmadan in
-                    int g = resolvedGear - 1;
-                    while (g > 1 &&
-                           out.kinematicRpmPerGear[g - 1] <= shiftDownRpmFor(g) &&
-                           out.kinematicRpmPerGear[g - 2] <= bike_.redlineRpm * 0.88) {
-                        --g;
-                    }
-                    desiredGear = g;
+                    // Sıralı küçültme: her teyitte tek kademe (6 -> 5 -> 4 ...)
+                    desiredGear = resolvedGear - 1;
                 }
             }
 
@@ -834,6 +832,19 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
             currentWheelieDistanceMeters_ = trueSpeedMs * safeDt;
             currentWheeliePeakAngleDeg_ = cleanWheelieDeg;
             wheelieSummaryHoldSec_ = 3.2; // Teker bittikten sonra 3.2 sn özet kartı görünür kalır
+
+            // Rekorlar giriş anında güncellenir: kısa bir teker (tek karede
+            // inen) bile rekor defterine düşer; eskiden yalnızca sürdürme
+            // dalında güncellendiği için ilk karedeki teker kaçıyordu.
+            maxWheelieAngleDeg_ = std::max(maxWheelieAngleDeg_, cleanWheelieDeg);
+            longestWheelieDurationSec_ = std::max(
+                longestWheelieDurationSec_,
+                currentWheelieDurationSec_
+            );
+            longestWheelieDistanceMeters_ = std::max(
+                longestWheelieDistanceMeters_,
+                currentWheelieDistanceMeters_
+            );
         } else if (wheelieSummaryHoldSec_ > 0.0) {
             wheelieSummaryHoldSec_ = std::max(0.0, wheelieSummaryHoldSec_ - safeDt);
         }

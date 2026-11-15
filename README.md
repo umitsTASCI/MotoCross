@@ -17,11 +17,13 @@
 
 ---
 
-## 🎛️ v5.1.0 — Custom Gauge Studio
+## 🎛️ v5.4.0 — Studio 2, Sequential Gearbox & Single-Block Console
 
-- **CUSTOM category (312 gauges total):** the gallery keeps the 307 OEM dashes untouched and adds a studio where you combine 12 structural layouts, 8 palettes, 4 typographies and 16 components into your own cluster, with a live preview while editing.
-- **5 built-in showcase designs** — NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT. They ship with the app and are structurally undeletable, like the 307 OEM clusters; only designs you save can be edited or deleted.
-- **Separate composition engine:** custom gauges go through `CustomGaugeRenderer`/`ClusterComposition`, not through the OEM renderers, so no factory layout can regress. A JVM integrity test locks catalog order, ids, palettes and the no-delete invariant.
+- **Custom Gauge Studio 2:** 12 structural layouts, **23 palettes**, **32 components** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and card dividers. Every axis is applied by `CustomGaugeRenderer`, and the builder groups them into 22 numbered sections.
+- **8 built-in showcase designs** — NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT, SOLARIS HUD, ONYX RING and SAKURA PETAL. They ship with the app and are structurally undeletable, like the 307 OEM clusters; only designs you save can be edited or deleted.
+- **Sequential gearbox invariant:** the C++ ECU can only move N→1 or ±1 gear per shift, and `GearSequenceGuard` enforces the same rule at display level (N→1 only, ±1 per change, 90 ms hold), so the readout can never jump 1→3.
+- **One-block settings console:** Settings, Ride Data, Garage and Simulator render as a single inline console instead of stacked cards, and the simulator uses one narrow-layout scroll with a fixed preview plus a gear rocker.
+- **Separate composition engine:** custom gauges go through `CustomGaugeRenderer`/`ClusterComposition`, not through the OEM renderers, so no factory layout can regress. A JVM integrity test locks catalog order, ids, palettes, widget coverage and the no-delete invariant.
 
 ---
 

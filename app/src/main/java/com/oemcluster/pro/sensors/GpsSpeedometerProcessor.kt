@@ -1,26 +1,31 @@
 package com.oemcluster.pro.sensors
 
+import com.oemcluster.pro.domain.GpsSpeedSource
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Pure Kotlin location-only speedometer processor (no IMU accelerometer integration).
+ * Konum-tabanlı saf Kotlin hızölçer çekirdeği (IMU ivmeölçer entegrasyonu yok).
  *
- * Models real Android GPS speedometer apps:
- * - Uses hardware GNSS Doppler speed (`hasSpeed`) as primary velocity measurement.
- * - Falls back to Haversine displacement / dt only within the same provider when dt >= 0.35 s,
- *   preventing tiny-dt jitter spikes (e.g. 2 m / 0.02 s = 360 km/h).
- * - Filters stationary indoor/parked noise without locking out legitimate slow speeds (~4-6 km/h).
- * - Smoothly interpolates display speed toward live GPS speed at render cadence and decays toward
- *   0 km/h when GNSS updates go stale (> 2.5 s), starting strictly at 0 km/h with no fix.
+ * Gerçek Android navigasyon uygulamalarındaki hız boru hattını modeller:
+ * - Donanım GNSS Doppler hızı (`hasSpeed`) güvenilirse birincil kaynaktır.
+ * - Doppler yoksa, sıfırda donmuşsa ya da konumla açıkça çelişiyorsa, son
+ *   0.9-3.0 saniyelik konum penceresinin Haversine yer değiştirmesi / dt
+ *   kullanılır. Böylece hız yalnızca konumdan da bulunur; `hasSpeed=true,
+ *   speed=0` gelen sahte fix'lerde hız sıfırda kilitlenmez.
+ * - Küçük dt'lerde (ör. 2 m / 0.02 s = 360 km/h) konum gürültüsü hız üretmez;
+ *   pencere en az 0.9 s, en çok 3.0 s olur.
+ * - Duran araçtaki konum/Doppler gürültüsü, doğruluk yarıçapına göre süzülür.
+ *
+ * Gösterge hızı render kadansında hedefe yumuşakça yaklaşır ve GNSS akışı
+ * 2.5 s'den fazla durursa 0 km/h'ye söner.
  */
 data class LocationFixSample(
     val latitudeDeg: Double,
@@ -33,7 +38,11 @@ data class LocationFixSample(
     val hasBearing: Boolean,
     val bearingDeg: Double,
     val elapsedNanos: Long,
-    val provider: String = "gps"
+    val provider: String = "gps",
+    val hasAltitude: Boolean = false,
+    val altitudeM: Double = 0.0,
+    val verticalAccuracyM: Double = 0.0,
+    val satelliteCount: Int = 0
 )
 
 data class GpsSpeedometerSnapshot(
@@ -50,7 +59,17 @@ data class GpsSpeedometerSnapshot(
     val fixAgeSec: Double = Double.POSITIVE_INFINITY,
     val hasFix: Boolean = false,
     val isStationary: Boolean = true,
-    val gpsSpeedSourceBlend: Double = 0.0
+    val gpsSpeedSourceBlend: Double = 0.0,
+    /** Hızın geldiği gerçek kaynak: donanım Doppler veya konum farkı. */
+    val speedSource: GpsSpeedSource = GpsSpeedSource.NONE,
+    /** Konum penceresinden hesaplanan anlık hız (teşhis/HUD için). */
+    val positionSpeedMs: Double = 0.0,
+    /** Konum penceresinin uzunluğu (sn); 0 ise pencere henüz oluşmadı. */
+    val positionWindowSec: Double = 0.0,
+    val hasAltitude: Boolean = false,
+    val altitudeM: Double = 0.0,
+    val satelliteCount: Int = 0,
+    val acceptedFixCount: Long = 0
 )
 
 class GpsSpeedometerProcessor(
@@ -63,12 +82,17 @@ class GpsSpeedometerProcessor(
 
         const val MAX_FIX_STALENESS_SEC = 3.0
         const val GPS_PRIORITY_WINDOW_SEC = 2.5
-        const val MIN_HAVERSINE_DT_SEC = 0.35
-        const val ANCHOR_ROTATE_WITH_SPEED_DT_SEC = 0.50
-        const val MAX_HAVERSINE_DT_SEC = 5.0
+
+        /** Konum penceresi: kısa dt gürültüsünü ve uzun dt belirsizliğini dışlar. */
+        const val MIN_POSITION_WINDOW_SEC = 0.9
+        const val MAX_POSITION_WINDOW_SEC = 3.0
+        private const val MAX_WINDOW_AGE_SEC = 4.0
+        private const val MAX_WINDOW_SAMPLES = 64
+
         const val MAX_PLAUSIBLE_SPEED_MS = 105.0
         const val STALE_HOLD_SEC = 2.5
         const val STALE_DECAY_SPAN_SEC = 2.0
+        private const val MIN_FIX_SPACING_SEC = 0.35
         private const val EARTH_RADIUS_M = 6_371_000.0
     }
 
@@ -84,13 +108,16 @@ class GpsSpeedometerProcessor(
     private var lastProcessedFixNanos: Long = 0L
     private var lastFixArrivalNanos: Long = 0L
     private var lastLocationProvider: String? = null
-    private var anchorFix: LocationFixSample? = null
+
+    /** Son 4 saniyenin fix'leri; konum penceresi ve yön için tek kaynak. */
+    private val recentFixes = ArrayDeque<LocationFixSample>()
 
     private var hasValidFix: Boolean = false
     private var lastAcceptedSpeedMs: Double = -1.0
     private var lastAcceptedFixNanos: Long = 0L
     private var pendingOutlierSpeedMs: Double = -1.0
     private var pendingOutlierNanos: Long = 0L
+    private var acceptedFixCount: Long = 0L
 
     private var targetSpeedMs: Double = 0.0
     private var smoothedSpeedMs: Double = 0.0
@@ -99,6 +126,13 @@ class GpsSpeedometerProcessor(
     private var currentHorizontalAccM: Double = 99.0
     private var currentBearingDeg: Double = 0.0
     private var gpsAccelMs2: Double = 0.0
+
+    private var currentSpeedSource: GpsSpeedSource = GpsSpeedSource.NONE
+    private var currentPositionSpeedMs: Double = 0.0
+    private var currentPositionWindowSec: Double = 0.0
+    private var currentHasAltitude: Boolean = false
+    private var currentAltitudeM: Double = 0.0
+    private var currentSatelliteCount: Int = 0
 
     @Synchronized
     fun updateConfig(stationaryDeadbandKmh: Double, maxAccuracyMeters: Float) {
@@ -112,12 +146,13 @@ class GpsSpeedometerProcessor(
         lastProcessedFixNanos = 0L
         lastFixArrivalNanos = 0L
         lastLocationProvider = null
-        anchorFix = null
+        recentFixes.clear()
         hasValidFix = false
         lastAcceptedSpeedMs = -1.0
         lastAcceptedFixNanos = 0L
         pendingOutlierSpeedMs = -1.0
         pendingOutlierNanos = 0L
+        acceptedFixCount = 0L
         targetSpeedMs = 0.0
         smoothedSpeedMs = 0.0
         lastStepNanos = 0L
@@ -125,6 +160,12 @@ class GpsSpeedometerProcessor(
         currentHorizontalAccM = 99.0
         currentBearingDeg = 0.0
         gpsAccelMs2 = 0.0
+        currentSpeedSource = GpsSpeedSource.NONE
+        currentPositionSpeedMs = 0.0
+        currentPositionWindowSec = 0.0
+        currentHasAltitude = false
+        currentAltitudeM = 0.0
+        currentSatelliteCount = 0
     }
 
     @Synchronized
@@ -136,7 +177,8 @@ class GpsSpeedometerProcessor(
             return buildSnapshot(accepted = false, nowElapsedNanos = nowElapsedNanos)
         }
 
-        // Priority to hardware GPS_PROVIDER; ignore FUSED fixes while GPS is fresh.
+        // GPS_PROVIDER tazeyken FUSED fix'lerini yok say: aynı hareket iki kez
+        // sayılmasın ve iki sağlayıcının farklı hızları birbirini kirletmesin.
         if (fix.provider == PROVIDER_GPS) {
             lastGpsProviderNanos = nowElapsedNanos
         } else if (lastGpsProviderNanos > 0L &&
@@ -173,106 +215,153 @@ class GpsSpeedometerProcessor(
 
         val providerSwitched = lastLocationProvider != null && lastLocationProvider != fix.provider
         if (providerSwitched) {
-            anchorFix = null
+            recentFixes.clear()
+            currentSpeedSource = GpsSpeedSource.NONE
+            currentPositionSpeedMs = 0.0
+            currentPositionWindowSec = 0.0
         }
         lastLocationProvider = fix.provider
 
-        val prevAnchor = anchorFix
-        val anchorDtSec = if (prevAnchor != null) {
-            (fix.elapsedNanos - prevAnchor.elapsedNanos) / 1e9
-        } else {
-            0.0
+        // --- Konum penceresi: son 4 saniyenin fix'leri ---
+        recentFixes.addLast(fix)
+        while (recentFixes.size > MAX_WINDOW_SAMPLES) {
+            recentFixes.removeFirst()
         }
-        val canComputeHaversine = prevAnchor != null &&
-            anchorDtSec >= MIN_HAVERSINE_DT_SEC &&
-            anchorDtSec <= MAX_HAVERSINE_DT_SEC
-        val distanceM = if (prevAnchor != null) {
-            haversineMeters(
-                prevAnchor.latitudeDeg,
-                prevAnchor.longitudeDeg,
-                fix.latitudeDeg,
-                fix.longitudeDeg
-            )
-        } else {
-            0.0
+        val maxAgeNanos = (MAX_WINDOW_AGE_SEC * 1e9).toLong()
+        while (recentFixes.isNotEmpty() &&
+            fix.elapsedNanos - recentFixes.first().elapsedNanos > maxAgeNanos
+        ) {
+            recentFixes.removeFirst()
         }
-        val haversineSpeedMs = if (canComputeHaversine) distanceM / anchorDtSec else 0.0
+
+        val window = positionWindow(fix)
+        val windowDtSec = window?.let { (fix.elapsedNanos - it.elapsedNanos) / 1e9 } ?: 0.0
+        val windowDistanceM = window?.let {
+            haversineMeters(it.latitudeDeg, it.longitudeDeg, fix.latitudeDeg, fix.longitudeDeg)
+        } ?: 0.0
+        val windowSpeedMs = if (windowDtSec > 0.0) windowDistanceM / windowDtSec else 0.0
+        val windowAccuracyM = max(horizAccM, window?.accuracyM ?: horizAccM)
+        // Konum gürültüsü doğruluk yarıçapıyla ölçeklenir; 3 s'lik pencerede
+        // 1.2 m/s'lik yürüyüş hızı bile 5 m doğrulukla güvenle ayrılır.
+        val windowMoveThresholdM = max(2.0, 0.6 * windowAccuracyM)
+        val positionSpeedValid = window != null &&
+            windowDtSec >= MIN_POSITION_WINDOW_SEC &&
+            windowSpeedMs.isFinite() &&
+            windowSpeedMs in 0.0..MAX_PLAUSIBLE_SPEED_MS &&
+            windowDistanceM >= windowMoveThresholdM
+
+        currentPositionSpeedMs = if (window != null) windowSpeedMs else 0.0
+        currentPositionWindowSec = windowDtSec
+        if (fix.satelliteCount > 0) currentSatelliteCount = fix.satelliteCount
+        if (fix.hasAltitude && fix.altitudeM.isFinite()) {
+            currentHasAltitude = true
+            currentAltitudeM = fix.altitudeM
+        }
 
         val deadbandMs = stationaryDeadbandKmh / 3.6
-        val useDoppler = fix.hasSpeed && fix.speedMs.isFinite() && fix.speedMs >= 0.0
+        val dopplerPresent = fix.hasSpeed && fix.speedMs.isFinite() && fix.speedMs >= 0.0
+        // Hız doğruluğu yoksa (eski API / bazı sağlayıcılar) Doppler yine
+        // kullanılır; konum penceresi varsa aşağıda çapraz kontrol edilir.
+        val dopplerQualityOk = dopplerPresent &&
+            fix.speedMs <= MAX_PLAUSIBLE_SPEED_MS &&
+            (!speedAccValid || fix.speedAccuracyMs <= max(1.4, 0.55 * horizAccM))
 
         var speedAccMs = when {
             speedAccValid -> fix.speedAccuracyMs.coerceIn(0.05, 20.0)
-            useDoppler -> 0.40
-            canComputeHaversine -> max(0.75, 0.5 * horizAccM / anchorDtSec).coerceIn(0.75, 20.0)
+            dopplerPresent -> 0.40
+            positionSpeedValid -> max(0.75, 0.5 * windowAccuracyM / windowDtSec).coerceIn(0.75, 20.0)
             else -> 1.0
         }
 
         var candidateSpeedMs: Double
-        var nextAnchor: LocationFixSample? = null
-        if (useDoppler) {
+        var source = GpsSpeedSource.NONE
+        if (dopplerQualityOk) {
             candidateSpeedMs = fix.speedMs
+            source = GpsSpeedSource.DOPPLER
 
-            // Fallback to Haversine only if Doppler is frozen at 0 while the device clearly moved
-            // well outside both fixes' error circles.
-            if (candidateSpeedMs < deadbandMs &&
-                canComputeHaversine &&
-                anchorDtSec >= 0.8 &&
-                haversineSpeedMs >= deadbandMs &&
-                distanceM > max(6.0, 1.3 * max(horizAccM, prevAnchor!!.accuracyM))
-            ) {
-                candidateSpeedMs = haversineSpeedMs
-                speedAccMs = max(0.75, 0.5 * horizAccM / anchorDtSec).coerceIn(0.75, 20.0)
-            } else {
-                // Suppress noisy indoor Doppler jitter without starving valid low-speed motion.
-                if (candidateSpeedMs < deadbandMs) {
-                    candidateSpeedMs = 0.0
-                } else if (candidateSpeedMs < 1.5 &&
-                    speedAccValid &&
-                    speedAccMs >= 0.85 &&
-                    candidateSpeedMs < speedAccMs * 1.25 &&
-                    prevAnchor != null &&
-                    anchorDtSec >= 0.8 &&
-                    distanceM < max(2.5, horizAccM * 0.45)
-                ) {
-                    candidateSpeedMs = 0.0
+            if (positionSpeedValid) {
+                val pos = windowSpeedMs
+                val dopplerFrozenAtZero = candidateSpeedMs < deadbandMs &&
+                    pos >= deadbandMs &&
+                    windowDistanceM > windowMoveThresholdM * 1.10
+                val dopplerClearlyUnderreads = pos > candidateSpeedMs * 1.6 + 2.0 &&
+                    pos >= deadbandMs &&
+                    windowDistanceM > windowMoveThresholdM * 1.25
+                val dopplerSpike = candidateSpeedMs > pos * 2.6 + 7.0 &&
+                    pos >= deadbandMs
+                if (dopplerFrozenAtZero || dopplerClearlyUnderreads || dopplerSpike) {
+                    candidateSpeedMs = pos
+                    source = GpsSpeedSource.POSITION
+                    speedAccMs = max(0.75, 0.5 * windowAccuracyM / windowDtSec)
+                        .coerceIn(0.75, 20.0)
                 }
             }
-
-            if (prevAnchor == null || anchorDtSec >= ANCHOR_ROTATE_WITH_SPEED_DT_SEC || anchorDtSec > MAX_HAVERSINE_DT_SEC) {
-                nextAnchor = fix
-            }
+        } else if (positionSpeedValid) {
+            candidateSpeedMs = windowSpeedMs
+            source = GpsSpeedSource.POSITION
+            speedAccMs = max(0.75, 0.5 * windowAccuracyM / windowDtSec)
+                .coerceIn(0.75, 20.0)
+        } else if (dopplerPresent) {
+            // Doğruluğu zayıf Doppler: duruşta gürültüyü süz, hareket varsa kullan.
+            candidateSpeedMs = fix.speedMs
+            source = GpsSpeedSource.DOPPLER
         } else {
-            // Position-only fix (`!hasSpeed`): anchor first, never divide by tiny dt < 0.35 s.
+            // Ne Doppler ne güvenilir konum penceresi var (ilk fix, çok kısa dt
+            // veya sağlayıcı değişimi). Sağlayıcı değiştiyse konum sıçraması hız
+            // sayılmaz; aksi halde dürüst 0 kabul edilir.
             lastFixArrivalNanos = nowElapsedNanos
-            if (prevAnchor == null || anchorDtSec > MAX_HAVERSINE_DT_SEC) {
-                anchorFix = fix
-                if (!hasValidFix) {
-                    hasValidFix = true
-                    targetSpeedMs = 0.0
-                    lastAcceptedSpeedMs = 0.0
-                    lastAcceptedFixNanos = fix.elapsedNanos
-                }
+            if (providerSwitched) {
                 return buildSnapshot(accepted = false, nowElapsedNanos = nowElapsedNanos)
             }
-            if (anchorDtSec < MIN_HAVERSINE_DT_SEC) {
-                return buildSnapshot(accepted = false, nowElapsedNanos = nowElapsedNanos)
-            }
-
-            nextAnchor = fix
-            val minPositionMoveM = max(2.5, 0.55 * max(horizAccM, prevAnchor.accuracyM))
-            candidateSpeedMs = if (distanceM < minPositionMoveM || haversineSpeedMs < deadbandMs) {
-                0.0
+            val firstFixEver = !hasValidFix
+            hasValidFix = true
+            val dtSinceAccepted = if (lastAcceptedFixNanos > 0L) {
+                ((fix.elapsedNanos - lastAcceptedFixNanos) / 1e9).coerceAtLeast(0.0)
             } else {
-                haversineSpeedMs
+                Double.POSITIVE_INFINITY
             }
+            // 0.35 s'den kısa aralıkla gelen konum sıçramaları hız üretmez
+            // (2 m / 20 ms = 360 km/h sahte zirvesi). Pencere oluştuysa mesafe
+            // zaten gürültü eşiğinin altında kalmıştır: dürüst 0 kabul edilir.
+            val acceptAsZero = firstFixEver || window != null || dtSinceAccepted >= MIN_FIX_SPACING_SEC
+            if (!acceptAsZero) {
+                return buildSnapshot(accepted = false, nowElapsedNanos = nowElapsedNanos)
+            }
+            targetSpeedMs = 0.0
+            currentSpeedSource = GpsSpeedSource.NONE
+            lastAcceptedSpeedMs = 0.0
+            lastAcceptedFixNanos = fix.elapsedNanos
+            acceptedFixCount++
+            stepSmoothingTo(nowElapsedNanos)
+            return buildSnapshot(accepted = true, nowElapsedNanos = nowElapsedNanos)
         }
 
-        if (!candidateSpeedMs.isFinite() || candidateSpeedMs < 0.0 || candidateSpeedMs > MAX_PLAUSIBLE_SPEED_MS) {
+        if (source == GpsSpeedSource.DOPPLER) {
+            if (candidateSpeedMs < deadbandMs) {
+                candidateSpeedMs = 0.0
+            } else if (candidateSpeedMs < 1.5 &&
+                speedAccValid &&
+                fix.speedAccuracyMs >= 0.85 &&
+                candidateSpeedMs < fix.speedAccuracyMs * 1.25 &&
+                windowDistanceM < max(2.5, horizAccM * 0.45)
+            ) {
+                // İç mekân Doppler cızırtısı: konum neredeyse hiç değişmemiş.
+                candidateSpeedMs = 0.0
+            }
+        } else if (source == GpsSpeedSource.POSITION && candidateSpeedMs < deadbandMs) {
+            candidateSpeedMs = 0.0
+        }
+
+        if (!candidateSpeedMs.isFinite() ||
+            candidateSpeedMs < 0.0 ||
+            candidateSpeedMs > MAX_PLAUSIBLE_SPEED_MS
+        ) {
             return buildSnapshot(accepted = false, nowElapsedNanos = nowElapsedNanos)
         }
 
-        // Anti-teleport gate: require 2 mutually consistent fixes for physically improbable jumps.
+        // Anti-teleport: fiziksel olarak imkânsız sıçramalar için iki tutarlı
+        // fix iste. Konum penceresi zaten 0.9-3 s'lik bir tabana dayandığı için
+        // gerçek hızlanmalar bu kapıya takılmaz.
         if (lastAcceptedSpeedMs >= 0.0 && lastAcceptedFixNanos > 0L) {
             val deltaFixSec = ((fix.elapsedNanos - lastAcceptedFixNanos) / 1e9).coerceIn(0.05, 5.0)
             val maxJumpMs = 3.5 + 18.0 * deltaFixSec + min(6.0, 2.5 * speedAccMs)
@@ -280,7 +369,8 @@ class GpsSpeedometerProcessor(
                 val consistentWithPending = pendingOutlierSpeedMs >= 0.0 &&
                     ((fix.elapsedNanos - pendingOutlierNanos) / 1e9) <= 2.5 &&
                     abs(candidateSpeedMs - pendingOutlierSpeedMs) <=
-                    3.5 + 18.0 * ((fix.elapsedNanos - pendingOutlierNanos) / 1e9).coerceAtLeast(0.05)
+                    3.5 + 18.0 * ((fix.elapsedNanos - pendingOutlierNanos) / 1e9)
+                        .coerceAtLeast(0.05)
                 if (!consistentWithPending) {
                     pendingOutlierSpeedMs = candidateSpeedMs
                     pendingOutlierNanos = fix.elapsedNanos
@@ -289,15 +379,13 @@ class GpsSpeedometerProcessor(
             }
         }
         pendingOutlierSpeedMs = -1.0
-        if (nextAnchor != null) {
-            anchorFix = nextAnchor
-        }
 
-        // Estimate longitudinal acceleration solely from consecutive location speed samples.
+        // İvme yalnızca ardışık konum hızı örneklerinden türetilir.
         if (lastAcceptedSpeedMs >= 0.0 && lastAcceptedFixNanos > 0L) {
             val dtAcc = (fix.elapsedNanos - lastAcceptedFixNanos) / 1e9
             if (dtAcc in 0.04..2.5) {
-                val rawAccel = ((candidateSpeedMs - lastAcceptedSpeedMs) / dtAcc).coerceIn(-16.0, 14.0)
+                val rawAccel = ((candidateSpeedMs - lastAcceptedSpeedMs) / dtAcc)
+                    .coerceIn(-16.0, 14.0)
                 val accAlpha = 1.0 - exp(-dtAcc / 0.25)
                 gpsAccelMs2 += accAlpha * (rawAccel - gpsAccelMs2)
             } else if (candidateSpeedMs < 0.1) {
@@ -306,24 +394,24 @@ class GpsSpeedometerProcessor(
         }
 
         if (fix.hasBearing && fix.bearingDeg.isFinite() && candidateSpeedMs > 0.6) {
-            currentBearingDeg = ((fix.bearingDeg % 360.0) + 360.0) % 360.0
-        } else if (!fix.hasBearing && canComputeHaversine && candidateSpeedMs > 0.6) {
-            prevAnchor?.let { anchor ->
-                currentBearingDeg = initialBearingDeg(
-                    anchor.latitudeDeg,
-                    anchor.longitudeDeg,
-                    fix.latitudeDeg,
-                    fix.longitudeDeg
-                )
-            }
+            currentBearingDeg = normalizeBearing(fix.bearingDeg)
+        } else if (window != null && candidateSpeedMs > 0.6) {
+            currentBearingDeg = initialBearingDeg(
+                window.latitudeDeg,
+                window.longitudeDeg,
+                fix.latitudeDeg,
+                fix.longitudeDeg
+            )
         }
 
         hasValidFix = true
         targetSpeedMs = candidateSpeedMs
         currentSpeedAccMs = speedAccMs
+        currentSpeedSource = source
         lastAcceptedSpeedMs = candidateSpeedMs
         lastAcceptedFixNanos = fix.elapsedNanos
         lastFixArrivalNanos = nowElapsedNanos
+        acceptedFixCount++
 
         stepSmoothingTo(nowElapsedNanos)
         return buildSnapshot(accepted = true, nowElapsedNanos = nowElapsedNanos)
@@ -333,6 +421,18 @@ class GpsSpeedometerProcessor(
     fun stepDisplay(nowElapsedNanos: Long): GpsSpeedometerSnapshot {
         stepSmoothingTo(nowElapsedNanos)
         return buildSnapshot(accepted = hasValidFix, nowElapsedNanos = nowElapsedNanos)
+    }
+
+    private fun positionWindow(fix: LocationFixSample): LocationFixSample? {
+        var anchor: LocationFixSample? = null
+        for (sample in recentFixes) {
+            val dt = (fix.elapsedNanos - sample.elapsedNanos) / 1e9
+            if (dt > MAX_POSITION_WINDOW_SEC) continue
+            if (dt < MIN_POSITION_WINDOW_SEC) break
+            // Deque yaştan yeniye sıralıdır; son atanan en yeni geçerli penceredir.
+            anchor = sample
+        }
+        return anchor
     }
 
     private fun stepSmoothingTo(nowElapsedNanos: Long) {
@@ -376,7 +476,10 @@ class GpsSpeedometerProcessor(
         return targetSpeedMs * fade
     }
 
-    private fun buildSnapshot(accepted: Boolean, nowElapsedNanos: Long): GpsSpeedometerSnapshot {
+    private fun buildSnapshot(
+        accepted: Boolean,
+        nowElapsedNanos: Long
+    ): GpsSpeedometerSnapshot {
         val ageSec = if (hasValidFix && lastFixArrivalNanos > 0L) {
             ((nowElapsedNanos - lastFixArrivalNanos) / 1e9).coerceAtLeast(0.0)
         } else {
@@ -410,7 +513,14 @@ class GpsSpeedometerProcessor(
             fixAgeSec = ageSec,
             hasFix = hasValidFix,
             isStationary = stationary,
-            gpsSpeedSourceBlend = signalStrength
+            gpsSpeedSourceBlend = signalStrength,
+            speedSource = currentSpeedSource,
+            positionSpeedMs = currentPositionSpeedMs,
+            positionWindowSec = currentPositionWindowSec,
+            hasAltitude = currentHasAltitude,
+            altitudeM = currentAltitudeM,
+            satelliteCount = currentSatelliteCount,
+            acceptedFixCount = acceptedFixCount
         )
     }
 
@@ -442,7 +552,8 @@ class GpsSpeedometerProcessor(
         val dLon = (lon2Deg - lon1Deg) * PI / 180.0
         val y = sin(dLon) * cos(lat2)
         val x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon)
-        val rawDeg = atan2(y, x) * 180.0 / PI
-        return ((rawDeg % 360.0) + 360.0) % 360.0
+        return normalizeBearing(atan2(y, x) * 180.0 / PI)
     }
+
+    private fun normalizeBearing(deg: Double): Double = ((deg % 360.0) + 360.0) % 360.0
 }

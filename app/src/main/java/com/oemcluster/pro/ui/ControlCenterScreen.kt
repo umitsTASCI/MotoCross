@@ -1,5 +1,6 @@
 package com.oemcluster.pro.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,13 +45,16 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +85,8 @@ import com.oemcluster.pro.domain.AccelerationModel
 import com.oemcluster.pro.domain.EngineFiringConfig
 import com.oemcluster.pro.domain.FinalDriveType
 import com.oemcluster.pro.domain.GearPerformance
+import com.oemcluster.pro.domain.GpsSpeedSource
+import com.oemcluster.pro.domain.GpsSpeedUiState
 import com.oemcluster.pro.domain.MaintenanceCalculator
 import com.oemcluster.pro.domain.PerformanceCalculator
 import com.oemcluster.pro.domain.TransmissionType
@@ -97,6 +103,7 @@ import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.SimulationController
+import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -192,14 +199,16 @@ fun ControlCenterScreen(
                             )
                     ) {
                         when (tab) {
-                0 -> GarageTab(
-                    activeBike = activeBike,
-                    garageBikes = garageBikes,
-                    onSelectBike = onSelectBike,
-                    onSaveBike = onSaveBike,
-                    onDeleteBike = onDeleteBike,
-                    onRestoreBike = onRestoreBike
-                )
+                0 -> CcConsoleScaffold {
+                    GarageTab(
+                        activeBike = activeBike,
+                        garageBikes = garageBikes,
+                        onSelectBike = onSelectBike,
+                        onSaveBike = onSaveBike,
+                        onDeleteBike = onDeleteBike,
+                        onRestoreBike = onRestoreBike
+                    )
+                }
                 1 -> GalleryTab(
                     prefs = prefs,
                     catalog = gaugeCatalog,
@@ -217,47 +226,53 @@ fun ControlCenterScreen(
                         }
                     }
                 )
-                2 -> SettingsTab(
-                    prefs = prefs,
-                    session = session,
-                    useMph = prefs.useMph,
-                    onPrefsChange = onPrefsChange,
-                    telemetry = liveTelemetry,
-                    language = language,
-                    onZeroCalibrateNow = onZeroCalibrateNow,
-                    onResetGarage = onResetGarage,
-                    onReplayLaunch = onReplayLaunch,
-                    onResetOdometer = onResetOdometer
-                )
-                3 -> RideDataTab(
-                    session = session,
-                    telemetry = liveTelemetry,
-                    rideRevision = rideRevision,
-                    activeBike = activeBike,
-                    fuelLevelRatio = prefs.fuelLevelRatio,
-                    fuelUnitCode = prefs.fuelUnitCode,
-                    serviceIntervalKm = prefs.serviceIntervalKm,
-                    lastServiceOdometerKm = prefs.lastServiceOdometerKm,
-                    useMph = prefs.useMph,
-                    onResetTripA = session::resetTripA,
-                    onResetTripB = session::resetTripB,
-                    onResetPeaks = session::resetPeaks,
-                    onResetDrag = session::resetDragRecords,
-                    onMarkServiced = {
-                        onPrefsChange { it.copy(lastServiceOdometerKm = session.odometerKm) }
-                    },
-                    onServiceIntervalChange = { km ->
-                        onPrefsChange { it.copy(serviceIntervalKm = km) }
-                    }
-                )
-                else -> SimulatorTab(
-                    simulation = simulation,
-                    activeBike = activeBike,
-                    spec = currentSpec,
-                    prefs = prefs,
-                    session = session,
-                    language = language
-                )
+                2 -> CcConsoleScaffold {
+                    SettingsTab(
+                        prefs = prefs,
+                        session = session,
+                        useMph = prefs.useMph,
+                        onPrefsChange = onPrefsChange,
+                        telemetry = liveTelemetry,
+                        language = language,
+                        onZeroCalibrateNow = onZeroCalibrateNow,
+                        onResetGarage = onResetGarage,
+                        onReplayLaunch = onReplayLaunch,
+                        onResetOdometer = onResetOdometer
+                    )
+                }
+                3 -> CcConsoleScaffold {
+                    RideDataTab(
+                        session = session,
+                        telemetry = liveTelemetry,
+                        rideRevision = rideRevision,
+                        activeBike = activeBike,
+                        fuelLevelRatio = prefs.fuelLevelRatio,
+                        fuelUnitCode = prefs.fuelUnitCode,
+                        serviceIntervalKm = prefs.serviceIntervalKm,
+                        lastServiceOdometerKm = prefs.lastServiceOdometerKm,
+                        useMph = prefs.useMph,
+                        onResetTripA = session::resetTripA,
+                        onResetTripB = session::resetTripB,
+                        onResetPeaks = session::resetPeaks,
+                        onResetDrag = session::resetDragRecords,
+                        onMarkServiced = {
+                            onPrefsChange { it.copy(lastServiceOdometerKm = session.odometerKm) }
+                        },
+                        onServiceIntervalChange = { km ->
+                            onPrefsChange { it.copy(serviceIntervalKm = km) }
+                        }
+                    )
+                }
+                else -> CcConsoleScaffold {
+                    SimulatorTab(
+                        simulation = simulation,
+                        activeBike = activeBike,
+                        spec = currentSpec,
+                        prefs = prefs,
+                        session = session,
+                        language = language
+                    )
+                }
                         }
                     }
                 }
@@ -482,6 +497,9 @@ private fun ControlCenterNavRail(
                 .width(198.dp)
                 .fillMaxHeight()
                 .background(CcColors.bg.copy(alpha = 0.5f))
+                // Kısa/yatay ekranlarda (ör. 2400x1080) 5. sekme ("Simülatör")
+                // ekranın altında kalıyordu; kaydırma olmadan erişilemiyordu.
+                .verticalScroll(rememberScrollState())
                 .padding(start = 10.dp, end = 10.dp, top = 16.dp, bottom = 14.dp)
         ) {
             Text(
@@ -798,27 +816,18 @@ private fun GarageTab(
         }
     }
 
-    val bikeListPane: @Composable (Modifier) -> Unit = { paneModifier ->
-        Column(
-            modifier = paneModifier
-        ) {
-            CcTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Garajda ara: marka, model, profil kimliği",
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(7.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${filtered.size} motor  ·  ${garageBikes.count { !BikeDatabaseRepository.isFactoryPreset(it.profileId) }} özel profil",
-                    color = CcColors.muted,
-                    fontSize = 10.sp
+    // Kompakt motor seçici: eskiden 230 dp'lik sabit liste sütunu editörü
+    // sıkıştırıyordu. Artık arama + tek satır yatay şerit, editöre tam genişlik.
+    val bikeSelector: @Composable (Modifier) -> Unit = { selectorModifier ->
+        Column(modifier = selectorModifier) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CcTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Garajda ara: marka, model, profil kimliği",
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(Modifier.width(8.dp))
                 CcSmallButton(
                     text = "+ YENİ PROFİL",
                     onClick = {
@@ -837,66 +846,72 @@ private fun GarageTab(
                 )
             }
             Spacer(Modifier.height(7.dp))
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                lazyItems(filtered, key = { it.profileId }) { bike ->
-                    val selectedForEdit = bike.profileId == editing.profileId
-                    val isActive = bike.profileId == activeBike.profileId
-                    Surface(
-                        color = when {
-                            selectedForEdit -> Color(0xFF241708)
-                            isActive -> Color(0xFF12211A)
-                            else -> CcColors.panel
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(
-                            if (selectedForEdit) 2.dp else 1.dp,
-                            when {
-                                selectedForEdit -> CcColors.orange
-                                isActive -> CcColors.green.copy(alpha = 0.65f)
-                                else -> CcColors.border
-                            }
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { editingId = bike.profileId }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = "${filtered.size} motor · ${garageBikes.count { !BikeDatabaseRepository.isFactoryPreset(it.profileId) }} özel",
+                    color = CcColors.muted,
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
+                Spacer(Modifier.width(8.dp))
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding = PaddingValues(end = 4.dp)
+                ) {
+                    lazyItems(filtered, key = { it.profileId }) { bike ->
+                        val selectedForEdit = bike.profileId == editing.profileId
+                        val isActive = bike.profileId == activeBike.profileId
+                        Surface(
+                            color = when {
+                                selectedForEdit -> Color(0xFF241708)
+                                isActive -> Color(0xFF12211A)
+                                else -> CcColors.panel2
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(
+                                if (selectedForEdit) 1.5.dp else 1.dp,
+                                when {
+                                    selectedForEdit -> CcColors.orange
+                                    isActive -> CcColors.green.copy(alpha = 0.65f)
+                                    else -> CcColors.border
+                                }
+                            ),
+                            modifier = Modifier
+                                .widthIn(max = 196.dp)
+                                .clickable { editingId = bike.profileId }
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${bike.brand} ${bike.modelName}",
-                                    color = CcColors.text,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${bike.modelYear}  ·  ${bike.engineConfig.cylinderCount} sil.  ·  " +
-                                        "${bike.frontSprocketTeeth}/${bike.rearSprocketTeeth}  ·  ${bike.gearRatios.size} vites",
-                                    color = CcColors.muted,
-                                    fontSize = 9.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (isActive) {
-                                Text(
-                                    text = "AKTİF",
-                                    color = Color.Black,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Black,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(CcColors.green)
-                                        .padding(horizontal = 5.dp, vertical = 2.dp)
-                                )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (isActive) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .background(CcColors.green, RoundedCornerShape(50))
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                }
+                                Column {
+                                    Text(
+                                        text = "${bike.brand} ${bike.modelName}",
+                                        color = CcColors.text,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${bike.modelYear} · ${bike.frontSprocketTeeth}/${bike.rearSprocketTeeth} · ${bike.gearRatios.size}V",
+                                        color = CcColors.muted,
+                                        fontSize = 8.sp,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -1236,24 +1251,10 @@ private fun GarageTab(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth < 680.dp) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                bikeListPane(Modifier.fillMaxWidth().height(230.dp))
-                bikeEditorPane(Modifier.fillMaxWidth().weight(1f))
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                bikeListPane(Modifier.weight(0.38f).fillMaxHeight())
-                bikeEditorPane(Modifier.weight(0.62f).fillMaxHeight())
-            }
-        }
+    Column(modifier = Modifier.fillMaxSize()) {
+        bikeSelector(Modifier.fillMaxWidth())
+        Spacer(Modifier.height(9.dp))
+        bikeEditorPane(Modifier.fillMaxWidth().weight(1f))
     }
 }
 
@@ -1493,7 +1494,7 @@ private fun GalleryTab(
             },
             text = {
                 Text(
-                    text = "\"${target.modelName}\" kalıcı olarak silinsin mi? Hazır gelen 5 CUSTOM örnek ve 307 OEM kadran silinemez.",
+                    text = "\"${target.modelName}\" kalıcı olarak silinsin mi? Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez.",
                     color = CcColors.muted,
                     fontSize = 12.sp
                 )
@@ -1796,8 +1797,8 @@ private fun SettingsTab(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        verticalArrangement = Arrangement.spacedBy(13.dp),
+        contentPadding = PaddingValues(bottom = 20.dp)
     ) {
         // --- Özet şeridi: aktif motor, GNSS, shift eşikleri, tema ---
         settingsItem(visible = matchesQuery(query, "canli durum live hiz hiz kilometre devir rpm vites gear gnss uydu telemetry")) {
@@ -2055,6 +2056,12 @@ private fun SettingsTab(
                         checked = prefs.showStatusRail,
                         onChange = { v -> onPrefsChange { it.copy(showStatusRail = v) } }
                     )
+                    CcSwitchRow(
+                        title = "GPS HUD (hız + pusula + irtifa)",
+                        description = "Sol üstte konumdan hesaplanan hızı, yönü, uydu sayısını ve irtifayı gösterir; saf OEM görünüm için kapatın",
+                        checked = prefs.gpsHudEnabled,
+                        onChange = { v -> onPrefsChange { it.copy(gpsHudEnabled = v) } }
+                    )
                     CcChoiceRow(
                         title = "Ekran yönü",
                         options = listOf("Otomatik", "Yatay", "Dikey"),
@@ -2242,7 +2249,7 @@ private fun SettingsTab(
         }
 
         settingsItem(visible = matchesQuery(query, "gnss uydu satellite sensor imu kalibrasyon sifirla zero fix constellation")) {
-            GnssStatusPanel(telemetry)
+            GnssStatusPanel(telemetry, prefs.maxAllowedGpsErrorMeters, prefs.useMph)
         }
 
         if (listOf(
@@ -2577,47 +2584,158 @@ private fun SettingsTab(
 }
 
 @Composable
-private fun GnssStatusPanel(telemetry: UnifiedTelemetryState) {
-    val hasFix = telemetry.gpsSatelliteCount > 0 && telemetry.gpsSpeedAgeSec < 5.0
-    val accuracy = telemetry.gpsHorizontalAccuracyM
+private fun GnssStatusPanel(
+    telemetry: UnifiedTelemetryState,
+    maxAllowedErrorM: Float,
+    useMph: Boolean
+) {
+    // GNSS paneli uydu sayısına bağlı değildir: geçerli bir konum fix'i hız
+    // üretmek için yeterlidir. Emülatörde ve kapalı alanda uydu sayısı 0
+    // gelirken hızın "0'a sabit" görünmesinin nedeni buydu.
+    val gps by GpsSpeedMonitor.state.collectAsState()
+    val ageSec = gps.fixAgeSec(SystemClock.elapsedRealtimeNanos())
+    val fixAlive = gps.hasFix && ageSec < 5.0
+    val accuracy = gps.horizontalAccuracyM
     val accColor = when {
-        !hasFix -> CcColors.red
+        !fixAlive -> CcColors.red
         accuracy <= 5.0 -> CcColors.green
         accuracy <= 15.0 -> CcColors.gold
         else -> CcColors.orange
     }
+    val sourceColor = when (gps.source) {
+        GpsSpeedSource.DOPPLER -> CcColors.green
+        GpsSpeedSource.POSITION -> CcColors.cyan
+        GpsSpeedSource.NONE -> CcColors.gold
+    }
+    val shownSpeed = if (useMph) gps.speedKmh * 0.621371 else gps.speedKmh
+    val speedUnit = if (useMph) "mph" else "km/h"
+
     CcPanel(
-        title = "🛰  GNSS / SENSÖR DURUMU",
-        subtitle = if (hasFix) "Doppler hızı canlı" else "Uydu bekleniyor — hız 0 km/h'ye sabit"
+        title = "🛰  GNSS / KONUM HIZI",
+        subtitle = if (fixAlive) {
+            "Konumdan hız canlı — kaynak: ${gps.sourceLabel}"
+        } else {
+            "Fix bekleniyor — uydu sayısı 0 olsa da konum fix'i yeterli"
+        }
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CcColors.panel2)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "KONUM HIZI",
+                        color = CcColors.muted,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 0.8.sp
+                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = String.format(Locale.US, "%d", shownSpeed.roundToInt()),
+                            color = if (fixAlive) sourceColor else CcColors.muted,
+                            fontSize = 40.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = FontFamily.Monospace,
+                            lineHeight = 40.sp
+                        )
+                        Text(
+                            text = "  $speedUnit",
+                            color = CcColors.muted,
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(bottom = 5.dp)
+                        )
+                    }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = if (fixAlive) gps.sourceLabel else "FIX YOK",
+                        color = if (fixAlive) sourceColor else CcColors.red,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 0.6.sp
+                    )
+                    Text(
+                        text = String.format(Locale.US, "hedef %.1f m/s", gps.targetSpeedMs),
+                        color = CcColors.muted,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CcStatTile(
                     "UYDU",
-                    if (hasFix) "${telemetry.gpsSatelliteCount}" else "—",
+                    if (gps.satelliteCount > 0) "${gps.satelliteCount}" else "—",
                     "adet",
-                    if (hasFix) CcColors.green else CcColors.red,
+                    if (gps.satelliteCount > 0) CcColors.green else CcColors.muted,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
                     "YATAY HATA",
-                    if (hasFix) String.format(Locale.US, "%.1f", accuracy) else "—",
+                    if (gps.hasFix) String.format(Locale.US, "%.1f", accuracy) else "—",
                     "m",
                     accColor,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
                     "FIX YAŞI",
-                    if (telemetry.gpsSpeedAgeSec > 1000) "—" else String.format(Locale.US, "%.1f", telemetry.gpsSpeedAgeSec),
+                    if (gps.hasFix) String.format(Locale.US, "%.1f", ageSec) else "—",
                     "s",
-                    if (hasFix) CcColors.cyan else CcColors.red,
+                    if (fixAlive) CcColors.cyan else CcColors.red,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
-                    "GNSS PAYI",
-                    "${(telemetry.gpsSpeedSourceBlend * 100).roundToInt()}",
-                    "%",
+                    "HIZ DOĞR.",
+                    if (gps.hasFix) String.format(Locale.US, "%.2f", gps.accuracyMs) else "—",
+                    "m/s",
                     CcColors.cyan,
+                    Modifier.weight(1f)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CcStatTile(
+                    "KONUM FARKI",
+                    if (gps.positionWindowSec > 0.0) {
+                        String.format(Locale.US, "%.1f", gps.positionSpeedKmh)
+                    } else {
+                        "—"
+                    },
+                    speedUnit,
+                    CcColors.cyan,
+                    Modifier.weight(1f)
+                )
+                CcStatTile(
+                    "PENCERE",
+                    if (gps.positionWindowSec > 0.0) {
+                        String.format(Locale.US, "%.1f", gps.positionWindowSec)
+                    } else {
+                        "—"
+                    },
+                    "s",
+                    CcColors.muted,
+                    Modifier.weight(1f)
+                )
+                CcStatTile(
+                    "İRTİFA",
+                    if (gps.hasAltitude) String.format(Locale.US, "%.0f", gps.altitudeM) else "—",
+                    "m",
+                    CcColors.muted,
+                    Modifier.weight(1f)
+                )
+                CcStatTile(
+                    "FIX",
+                    "${gps.acceptedFixCount}",
+                    "adet",
+                    CcColors.muted,
                     Modifier.weight(1f)
                 )
             }
@@ -2631,20 +2749,31 @@ private fun GnssStatusPanel(telemetry: UnifiedTelemetryState) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (telemetry.isStationary) "● DURUŞ TESPİTİ: AKTİF (ZUPT)" else "● HAREKET: GPS + IMU FÜZYONU",
-                    color = if (telemetry.isStationary) CcColors.cyan else CcColors.green,
+                    text = when {
+                        !gps.hasFix -> "● KONUM FIX'İ BEKLENİYOR"
+                        gps.speedKmh < 0.5 -> "● DURUŞ: KONUM HIZI 0"
+                        else -> "● HAREKET: KONUM TABANLI HIZ"
+                    },
+                    color = when {
+                        !gps.hasFix -> CcColors.gold
+                        gps.speedKmh < 0.5 -> CcColors.cyan
+                        else -> CcColors.green
+                    },
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "HIZ DOĞRULUĞU ${String.format(Locale.US, "%.2f", telemetry.gpsSpeedAccuracyMs)} m/s",
+                    text = "YÖN ${gps.bearingDeg.roundToInt()}°",
                     color = CcColors.muted,
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace
                 )
             }
             Text(
-                text = "Duruşta sıfır hız kilidi (ZUPT), 3 s'den eski fix reddi, 60 m üzeri doğruluk reddi ve 4 ardışık aykırı değer kapısı aktiftir.",
+                text = "Doppler yoksa, sıfırda donmuşsa veya konumla çelişiyorsa " +
+                    "0.9–3.0 s'lik konum penceresinin Haversine hızı kullanılır. " +
+                    "${maxAllowedErrorM.roundToInt()} m üzeri yatay hata reddedilir; " +
+                    "2.5 s'den eski fix hızı söndürür. Uydu sayısı hız için şart değildir.",
                 color = CcColors.muted,
                 fontSize = 10.sp
             )
@@ -2682,8 +2811,8 @@ private fun RideDataTab(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        verticalArrangement = Arrangement.spacedBy(13.dp),
+        contentPadding = PaddingValues(bottom = 20.dp)
     ) {
         item {
             CcPanel(
@@ -3206,8 +3335,8 @@ private fun SimulatorTab(
 
     val controlsColumn: @Composable (Modifier) -> Unit = { colMod ->
         Column(
-            modifier = colMod.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            modifier = colMod,
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             CcPanel(
                 title = "🎛  CANLI TEST SÜRÜŞÜ",
@@ -3229,16 +3358,28 @@ private fun SimulatorTab(
                         onChange = { simulation.setSpeed(it) }
                     )
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        for (g in 0..8) {
-                            CcGearButton(
-                                label = if (g == 0) "N" else "$g",
-                                selected = simulation.gear == g,
-                                onClick = { simulation.selectGear(g) }
-                            )
+                        // Sıralı vites: tek kademe küçült / büyült. Numaralı
+                        // şerit hedef vitesi seçer, gösterge yine sırayla yürür.
+                        CcSmallButton(text = "▼", onClick = { simulation.shiftDown() })
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            for (g in 0..activeBike.effectiveGearCount) {
+                                CcGearButton(
+                                    label = if (g == 0) "N" else "$g",
+                                    selected = simulation.gear == g,
+                                    onClick = { simulation.selectGear(g) }
+                                )
+                            }
                         }
+                        CcSmallButton(text = "▲", onClick = { simulation.shiftUp() })
                     }
                     CcSwitchRow(
                         title = "Debriyaj çekili",
@@ -3287,7 +3428,7 @@ private fun SimulatorTab(
         }
     }
 
-    val previewColumn: @Composable (Modifier) -> Unit = { colMod ->
+    val previewColumn: @Composable (Modifier, Modifier) -> Unit = { colMod, canvasMod ->
         Column(
             modifier = colMod,
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -3299,9 +3440,7 @@ private fun SimulatorTab(
                 letterSpacing = 0.6.sp
             )
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                modifier = canvasMod
                     .clip(RoundedCornerShape(10.dp))
                     .border(1.dp, CcColors.border, RoundedCornerShape(10.dp))
                     .background(Color.Black)
@@ -3311,6 +3450,22 @@ private fun SimulatorTab(
                     subModeIndex = prefs.selectedSubModeIndex,
                     telemetry = preview.copy(fuelLevelRatio = prefs.fuelLevelRatio),
                     rpmScalingMode = prefs.rpmScalingMode,
+                    gpsHudEnabled = prefs.gpsHudEnabled,
+                    // Önizleme örnek değerleri: HUD yerleşimini simülasyon
+                    // hızıyla gösterir. Canlı kadran gerçek GpsSpeedMonitor akışını kullanır.
+                    gpsState = GpsSpeedUiState(
+                        hasFix = true,
+                        speedKmh = preview.trueSpeedKmh,
+                        targetSpeedMs = preview.trueSpeedMs,
+                        accuracyMs = 0.3,
+                        horizontalAccuracyM = 4.0,
+                        satelliteCount = 12,
+                        source = GpsSpeedSource.DOPPLER,
+                        bearingDeg = 42.0,
+                        hasAltitude = true,
+                        altitudeM = 128.0,
+                        acceptedFixCount = 1
+                    ),
                     wheelieDisplayMode = prefs.wheelieDisplayMode,
                     useMph = prefs.useMph,
                     useFahrenheit = prefs.useFahrenheit,
@@ -3352,20 +3507,37 @@ private fun SimulatorTab(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth < 680.dp) {
+            // Tek kaydırma: önizleme ve kontroller aynı akışta. Ağırlıklı iki
+            // panel yerine tek blok; kontrol paneli asla ekranın altında kırpılmaz.
             Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                previewColumn(Modifier.fillMaxWidth().height(255.dp))
-                controlsColumn(Modifier.fillMaxWidth().weight(1f))
+                previewColumn(
+                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().height(232.dp)
+                )
+                controlsColumn(Modifier.fillMaxWidth())
             }
         } else {
             Row(
                 modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                controlsColumn(Modifier.weight(1.05f).fillMaxHeight())
-                previewColumn(Modifier.weight(0.95f).fillMaxHeight())
+                Column(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    controlsColumn(Modifier.fillMaxWidth())
+                }
+                previewColumn(
+                    Modifier.weight(0.95f).fillMaxHeight(),
+                    Modifier.fillMaxWidth().weight(1f)
+                )
             }
         }
     }
@@ -3449,6 +3621,103 @@ private fun CcSectionLabel(index: String, title: String, detail: String) {
     }
 }
 
+// ---------------------------------------------------------------------
+// KONSOL YÜZEYİ — tek blok ayar ekranı
+// ---------------------------------------------------------------------
+
+/**
+ * Ayarlar / garaj / telemetri / simülatör sekmelerinde bütün bölümleri tek bir
+ * yüzeyde toplar. [LocalCcConsoleMode] true iken [CcPanel] kart, gölge ve kendi
+ * başlık şeridini çizmez; satır içi bölüm başlığına dönüşür. Böylece ekran
+ * "üstte/ortada/altta duran ayrı bloklar" yerine tek bir konsol olur, başlık
+ * şeritleri menüyü sıkıştırmaz.
+ */
+private val LocalCcConsoleMode = staticCompositionLocalOf { false }
+
+@Composable
+private fun CcConsoleScaffold(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = CcColors.panel,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, CcColors.border)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                CcColors.orange.copy(alpha = 0.9f),
+                                CcColors.cyan.copy(alpha = 0.35f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+            CompositionLocalProvider(LocalCcConsoleMode provides true) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CcConsoleSectionHeader(title: String, subtitle: String?) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(CcColors.border.copy(alpha = 0.55f))
+        )
+        Spacer(Modifier.height(9.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(13.dp)
+                    .background(CcColors.orange, RoundedCornerShape(2.dp))
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = title,
+                color = CcColors.text,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                color = CcColors.muted.copy(alpha = 0.85f),
+                fontSize = 9.sp,
+                lineHeight = 11.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 11.dp)
+            )
+        }
+    }
+}
+
 @Composable
 fun CcPanel(
     title: String,
@@ -3456,6 +3725,15 @@ fun CcPanel(
     content: @Composable () -> Unit
 ) {
     val cleanTitle = title.dropWhile { !it.isLetterOrDigit() }.ifBlank { title }
+    if (LocalCcConsoleMode.current) {
+        // Tek konsol içinde: kart, gölge ve ayrı başlık şeridi çizilmez.
+        Column(modifier = Modifier.fillMaxWidth()) {
+            CcConsoleSectionHeader(cleanTitle, subtitle)
+            Spacer(Modifier.height(9.dp))
+            content()
+        }
+        return
+    }
     Surface(
         color = CcColors.panel,
         shape = RoundedCornerShape(14.dp),

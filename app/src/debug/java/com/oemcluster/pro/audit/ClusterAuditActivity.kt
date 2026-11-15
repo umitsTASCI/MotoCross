@@ -55,7 +55,7 @@ class ClusterAuditActivity : ComponentActivity() {
         outDir.listFiles()?.forEach { it.delete() }
 
         val requestedIndex = intent.getIntExtra("index", -1)
-        // Debug doğrulaması: hazır 5 örneğin kullanmadığı 7 yapıyı da geçici kullanıcı
+        // Debug doğrulaması: hazır 8 örneğin kullanmadığı 4 yapıyı da geçici kullanıcı
         // tanımları olarak kataloğa ekler; üretim kataloğu bundan etkilenmez.
         val allSpecs = OemGaugeCatalog.fullCatalog(auditExtraCustoms())
         val models: List<DeclarativeGaugeSpec> =
@@ -145,12 +145,9 @@ class ClusterAuditActivity : ComponentActivity() {
     private fun auditExtraCustoms(): List<com.oemcluster.pro.catalog.CustomGaugeConfig> {
         val palette = com.oemcluster.pro.catalog.CustomGaugeCatalog.palettePresets
         val forms = listOf(
-            com.oemcluster.pro.catalog.CustomGaugeForm.ARC_LEFT,
             com.oemcluster.pro.catalog.CustomGaugeForm.BAR_TOP,
             com.oemcluster.pro.catalog.CustomGaugeForm.VERTICAL_LEFT,
             com.oemcluster.pro.catalog.CustomGaugeForm.DUAL_VERTICAL,
-            com.oemcluster.pro.catalog.CustomGaugeForm.RING_RIGHT,
-            com.oemcluster.pro.catalog.CustomGaugeForm.STAIRCASE,
             com.oemcluster.pro.catalog.CustomGaugeForm.SPLIT_COLUMNS
         )
         return forms.mapIndexed { index, form ->

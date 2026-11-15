@@ -55,6 +55,7 @@ class SimulationController {
         rpmVelocity = 0.0
         peakHoldRpm = 0.0
         peakHoldTimerSec = 0.0
+        gearSequenceGuard.reset(0)
     }
 
     fun setSpeed(value: Float) {
@@ -70,6 +71,26 @@ class SimulationController {
         if (gear == 0) clutchIn = true
         if (speedKmh < 8f && gear > 0) speedKmh = 18f + gear * 8f
     }
+
+    /** Sıralı vites büyütme (rocker düğmesi). */
+    fun shiftUp() {
+        active = true
+        selectGear((gear + 1).coerceAtMost(8))
+    }
+
+    /** Sıralı vites küçültme (rocker düğmesi). */
+    fun shiftDown() {
+        active = true
+        selectGear((gear - 1).coerceAtLeast(0))
+    }
+
+    // Simülatörde de sıralı gösterge: hedef vites uzak olsa bile panel
+    // 1 -> 2 -> 3 ... şeklinde yürür, asla 1 -> 3 atlamaz.
+    private val gearSequenceGuard = GearSequenceGuard()
+
+    /** Gösterge paneline giden sıralı vites (her karede en fazla ±1 kademe). */
+    fun sequentialGear(timestampNanos: Long, gearCount: Int): Int =
+        gearSequenceGuard.filter(gear, gearCount, timestampNanos)
 
     fun setLean(value: Float) {
         active = true

@@ -49,7 +49,17 @@ enum class CustomGaugeWidget {
     TRIP_B,
     SESSION,
     PEAK_SPEED,
-    PEAK_LEAN
+    PEAK_LEAN,
+    POWER_HP,
+    TORQUE_NM,
+    ACCEL_G,
+    SHIFT_HINT,
+    WHEELIE_TIME,
+    WHEELIE_MAX,
+    FUEL_BAR,
+    GPS_ACCURACY,
+    SATELLITES,
+    HEADING
 }
 
 /** Rakam ve etiket tipografisi. */
@@ -168,6 +178,54 @@ enum class CustomGaugeDockStyle {
     GHOST
 }
 
+/** İbre kökü / döner merkez başlığı. */
+@Serializable
+enum class CustomGaugeNeedleCap {
+    NONE,
+    DOT,
+    RING,
+    CROSS,
+    HEX
+}
+
+/** Hız biriminin yazım biçimi. */
+@Serializable
+enum class CustomGaugeUnitStyle {
+    LETTERS,
+    SLASH,
+    PAREN,
+    VERTICAL,
+    HIDDEN
+}
+
+/** Ölçeğin dönüş yönü. */
+@Serializable
+enum class CustomGaugeDialDirection {
+    CLOCKWISE,
+    COUNTER_CLOCKWISE
+}
+
+/** Panel kenarındaki aksan çizgisi. */
+@Serializable
+enum class CustomGaugePanelEdge {
+    NONE,
+    TOP,
+    BOTTOM,
+    LEFT,
+    RIGHT,
+    ALL,
+    CORNERS
+}
+
+/** Veri iskelesi kartları arasındaki ayırıcı. */
+@Serializable
+enum class CustomGaugeDockDivider {
+    NONE,
+    LINE,
+    DOT,
+    GRADIENT
+}
+
 /** Hazır renk paleti — kullanıcı isterse tek dokunuşla tamamını değiştirir. */
 @Serializable
 data class CustomGaugePalette(
@@ -226,6 +284,30 @@ data class CustomGaugeConfig(
     val glowPercent: Int = 40,
     val fontScalePercent: Int = 100,
 
+    // --- Geometri ve ölçek eksenleri ---------------------------------------------
+    /** 0 = forma göre otomatik; 90..330 arası yay genişliği (derece). */
+    val dialSweepDeg: Int = 0,
+    /** Ölçeğin tamamını döndürür (-60..60 derece). */
+    val dialRotationDeg: Int = 0,
+    val dialDirection: CustomGaugeDialDirection = CustomGaugeDialDirection.CLOCKWISE,
+    /** 0 = otomatik (2000 RPM); 500..4000 arası rakam etiketi adımı. */
+    val tickLabelStepRpm: Int = 0,
+    val needleCap: CustomGaugeNeedleCap = CustomGaugeNeedleCap.NONE,
+    /** İbre/pointer kalınlığı yüzdesi (50..250). */
+    val needleWidthPercent: Int = 100,
+    /** Devir bandının kalınlığı yüzdesi (50..220). */
+    val trackThicknessPercent: Int = 100,
+    /** 0 = kapalı; her N. büyük çentik ikincil renkle vurgulanır. */
+    val accentTickEvery: Int = 0,
+    val backdropOpacityPercent: Int = 100,
+    val edgeGlowPercent: Int = 0,
+    val panelEdge: CustomGaugePanelEdge = CustomGaugePanelEdge.NONE,
+    val unitStyle: CustomGaugeUnitStyle = CustomGaugeUnitStyle.LETTERS,
+    val ledBrightnessPercent: Int = 100,
+    val shiftLedSpacingPercent: Int = 100,
+    val dockDivider: CustomGaugeDockDivider = CustomGaugeDockDivider.NONE,
+    val dockCornerPercent: Int = 100,
+
     // --- Görünüm anahtarları -----------------------------------------------------
     val showEmblem: Boolean = true,
     val showClock: Boolean = true,
@@ -265,7 +347,17 @@ data class CustomGaugeConfig(
             CustomGaugeWidget.TRIP_B,
             CustomGaugeWidget.SESSION,
             CustomGaugeWidget.PEAK_SPEED,
-            CustomGaugeWidget.PEAK_LEAN
+            CustomGaugeWidget.PEAK_LEAN,
+            CustomGaugeWidget.POWER_HP,
+            CustomGaugeWidget.TORQUE_NM,
+            CustomGaugeWidget.ACCEL_G,
+            CustomGaugeWidget.SHIFT_HINT,
+            CustomGaugeWidget.WHEELIE_TIME,
+            CustomGaugeWidget.WHEELIE_MAX,
+            CustomGaugeWidget.FUEL_BAR,
+            CustomGaugeWidget.GPS_ACCURACY,
+            CustomGaugeWidget.SATELLITES,
+            CustomGaugeWidget.HEADING
         )
     }
 }
@@ -284,7 +376,7 @@ val DEFAULT_CUSTOM_WIDGETS: List<CustomGaugeWidget> = listOf(
 )
 
 /**
- * CUSTOM kategorisinin hazır gelen 5 örneği.
+ * CUSTOM kategorisinin hazır gelen 8 örneği.
  *
  * Bu kayıtlar `isBuiltIn = true` olduğundan galeride silme düğmesi hiç çizilmez ve
  * tercih listesinde yer almadıkları için silinemezler.
@@ -339,6 +431,27 @@ object CustomGaugeCatalog {
         ),
         CustomGaugePalette(
             "Arctic Pearl", 0xFF0B1418, 0xFFF0FBFF, 0xFF040A0D, 0xFFDDF4FF, 0xFFE0F7FA, 0xFF4DD0E1, 0xFFB0BEC5
+        ),
+        CustomGaugePalette(
+            "Solar Flare", 0xFF120A03, 0xFFFFF4E3, 0xFF090501, 0xFFFFE7C7, 0xFFFF8A00, 0xFFFFD54F, 0xFFFF3D00
+        ),
+        CustomGaugePalette(
+            "Cyber Lime", 0xFF050E06, 0xFFE9FFE7, 0xFF020703, 0xFFD2FFCE, 0xFFB2FF59, 0xFF00E5FF, 0xFF00FF87
+        ),
+        CustomGaugePalette(
+            "Royal Indigo", 0xFF0A0820, 0xFFEDEAFF, 0xFF040312, 0xFFDCD6FF, 0xFFFFC857, 0xFFFF4FA3, 0xFF6C63FF
+        ),
+        CustomGaugePalette(
+            "Desert Sand", 0xFFF1E4CF, 0xFF241B10, 0xFFDDCDB2, 0xFF150F08, 0xFFC2703B, 0xFF7A4A22, 0xFF3E6B5A
+        ),
+        CustomGaugePalette(
+            "Toxic Purple", 0xFF10041A, 0xFFF7E9FF, 0xFF080110, 0xFFEBD4FF, 0xFFC64BFF, 0xFF9BFF3D, 0xFF00E5FF
+        ),
+        CustomGaugePalette(
+            "Glacier Mint", 0xFF04140F, 0xFFE5FFF7, 0xFF020A08, 0xFFCDFFEE, 0xFF3DFFB8, 0xFF7FE7FF, 0xFFB9F6CA
+        ),
+        CustomGaugePalette(
+            "Steel Graphite", 0xFF14171A, 0xFFF2F5F8, 0xFF090B0D, 0xFFE1E7EC, 0xFFB0BEC5, 0xFFFF6E40, 0xFF64B5F6
         )
     )
 
@@ -564,6 +677,175 @@ object CustomGaugeCatalog {
             glowPercent = 85,
             fontScalePercent = 100,
             isBuiltIn = true
+        ),
+        CustomGaugeConfig(
+            id = "builtin_solaris_hud",
+            name = "SOLARIS HUD",
+            form = CustomGaugeForm.ARC_LEFT,
+            typography = CustomGaugeTypography.RACING,
+            dayBgColorHex = 0xFF120A03,
+            dayPrimaryColorHex = 0xFFFFF4E3,
+            nightBgColorHex = 0xFF090501,
+            nightPrimaryColorHex = 0xFFFFE7C7,
+            accentColorHex = 0xFFFF8A00,
+            secondaryColorHex = 0xFFFFD54F,
+            tertiaryColorHex = 0xFFFF3D00,
+            gaugeMaxRpm = 14500.0,
+            gaugeRedlineRpm = 12500.0,
+            widgets = listOf(
+                CustomGaugeWidget.SPEED,
+                CustomGaugeWidget.GEAR,
+                CustomGaugeWidget.RPM_DIGITAL,
+                CustomGaugeWidget.SHIFT_LEDS,
+                CustomGaugeWidget.POWER_HP,
+                CustomGaugeWidget.TORQUE_NM,
+                CustomGaugeWidget.ACCEL_G,
+                CustomGaugeWidget.FUEL,
+                CustomGaugeWidget.TEMP,
+                CustomGaugeWidget.ODO,
+                CustomGaugeWidget.CLOCK,
+                CustomGaugeWidget.PEAK_SPEED
+            ),
+            backdrop = CustomGaugeBackdrop.DIAGONAL_STRIPES,
+            bezel = CustomGaugeBezel.CHROME,
+            tickStyle = CustomGaugeTickStyle.MAJOR_MINOR,
+            trackStyle = CustomGaugeTrackStyle.HATCHED,
+            needleStyle = CustomGaugeNeedleStyle.TAPERED,
+            redlineStyle = CustomGaugeRedlineStyle.ZEBRA,
+            numberStyle = CustomGaugeNumberStyle.GLOW,
+            shiftLedShape = CustomGaugeShiftLedShape.CHEVRON,
+            shiftLedCount = 15,
+            shiftLedStartPercent = 58,
+            gearPod = CustomGaugeGearPod.SHIELD,
+            dockStyle = CustomGaugeDockStyle.PILL,
+            glowPercent = 72,
+            fontScalePercent = 105,
+            dialSweepDeg = 236,
+            dialRotationDeg = -8,
+            tickLabelStepRpm = 2000,
+            needleCap = CustomGaugeNeedleCap.DOT,
+            needleWidthPercent = 135,
+            trackThicknessPercent = 145,
+            accentTickEvery = 2,
+            edgeGlowPercent = 45,
+            panelEdge = CustomGaugePanelEdge.TOP,
+            unitStyle = CustomGaugeUnitStyle.SLASH,
+            ledBrightnessPercent = 120,
+            dockDivider = CustomGaugeDockDivider.GRADIENT,
+            dockCornerPercent = 160,
+            isBuiltIn = true
+        ),
+        CustomGaugeConfig(
+            id = "builtin_onyx_ring",
+            name = "ONYX RING",
+            form = CustomGaugeForm.RING_RIGHT,
+            typography = CustomGaugeTypography.TECH,
+            dayBgColorHex = 0xFF14171A,
+            dayPrimaryColorHex = 0xFFF2F5F8,
+            nightBgColorHex = 0xFF090B0D,
+            nightPrimaryColorHex = 0xFFE1E7EC,
+            accentColorHex = 0xFFB0BEC5,
+            secondaryColorHex = 0xFFFF6E40,
+            tertiaryColorHex = 0xFF64B5F6,
+            gaugeMaxRpm = 13000.0,
+            gaugeRedlineRpm = 11000.0,
+            widgets = listOf(
+                CustomGaugeWidget.SPEED,
+                CustomGaugeWidget.GEAR,
+                CustomGaugeWidget.RPM_DIGITAL,
+                CustomGaugeWidget.SHIFT_LEDS,
+                CustomGaugeWidget.SHIFT_HINT,
+                CustomGaugeWidget.FUEL,
+                CustomGaugeWidget.RANGE,
+                CustomGaugeWidget.TEMP,
+                CustomGaugeWidget.GPS_ACCURACY,
+                CustomGaugeWidget.SATELLITES,
+                CustomGaugeWidget.HEADING,
+                CustomGaugeWidget.ODO,
+                CustomGaugeWidget.RIDE_TIME
+            ),
+            backdrop = CustomGaugeBackdrop.BRUSHED_METAL,
+            bezel = CustomGaugeBezel.DOUBLE_LINE,
+            tickStyle = CustomGaugeTickStyle.MAJOR_MINOR,
+            trackStyle = CustomGaugeTrackStyle.SOLID,
+            needleStyle = CustomGaugeNeedleStyle.THIN,
+            redlineStyle = CustomGaugeRedlineStyle.GLOW,
+            numberStyle = CustomGaugeNumberStyle.OUTLINE,
+            shiftLedShape = CustomGaugeShiftLedShape.DIAMOND,
+            shiftLedCount = 11,
+            shiftLedStartPercent = 64,
+            gearPod = CustomGaugeGearPod.ROUND,
+            dockStyle = CustomGaugeDockStyle.FLAT,
+            glowPercent = 28,
+            fontScalePercent = 96,
+            dialDirection = CustomGaugeDialDirection.COUNTER_CLOCKWISE,
+            tickLabelStepRpm = 1000,
+            needleCap = CustomGaugeNeedleCap.RING,
+            needleWidthPercent = 80,
+            trackThicknessPercent = 85,
+            edgeGlowPercent = 22,
+            panelEdge = CustomGaugePanelEdge.CORNERS,
+            unitStyle = CustomGaugeUnitStyle.PAREN,
+            ledBrightnessPercent = 130,
+            shiftLedSpacingPercent = 78,
+            dockDivider = CustomGaugeDockDivider.LINE,
+            isBuiltIn = true
+        ),
+        CustomGaugeConfig(
+            id = "builtin_sakura_petal",
+            name = "SAKURA PETAL",
+            form = CustomGaugeForm.STAIRCASE,
+            typography = CustomGaugeTypography.CLASSIC,
+            dayBgColorHex = 0xFF120711,
+            dayPrimaryColorHex = 0xFFFFF3F8,
+            nightBgColorHex = 0xFF0A0308,
+            nightPrimaryColorHex = 0xFFFFE4EF,
+            accentColorHex = 0xFFFF4D8D,
+            secondaryColorHex = 0xFFFFD166,
+            tertiaryColorHex = 0xFFB388FF,
+            gaugeMaxRpm = 11000.0,
+            gaugeRedlineRpm = 9500.0,
+            widgets = listOf(
+                CustomGaugeWidget.SPEED,
+                CustomGaugeWidget.GEAR,
+                CustomGaugeWidget.RPM_DIGITAL,
+                CustomGaugeWidget.SHIFT_LEDS,
+                CustomGaugeWidget.FUEL_BAR,
+                CustomGaugeWidget.WHEELIE_TIME,
+                CustomGaugeWidget.WHEELIE_MAX,
+                CustomGaugeWidget.LEAN,
+                CustomGaugeWidget.AVG_SPEED,
+                CustomGaugeWidget.BEST_0_100,
+                CustomGaugeWidget.CLOCK,
+                CustomGaugeWidget.TRIP
+            ),
+            backdrop = CustomGaugeBackdrop.VIGNETTE,
+            bezel = CustomGaugeBezel.THIN_LINE,
+            tickStyle = CustomGaugeTickStyle.DOTTED,
+            trackStyle = CustomGaugeTrackStyle.SEGMENTED,
+            needleStyle = CustomGaugeNeedleStyle.GLOW_DOT,
+            redlineStyle = CustomGaugeRedlineStyle.DASHED,
+            numberStyle = CustomGaugeNumberStyle.DUAL_SHADOW,
+            shiftLedShape = CustomGaugeShiftLedShape.ROUND,
+            shiftLedCount = 9,
+            shiftLedStartPercent = 68,
+            gearPod = CustomGaugeGearPod.ROUND,
+            dockStyle = CustomGaugeDockStyle.PILL,
+            glowPercent = 66,
+            fontScalePercent = 98,
+            dialSweepDeg = 200,
+            dialRotationDeg = 6,
+            needleCap = CustomGaugeNeedleCap.HEX,
+            needleWidthPercent = 115,
+            backdropOpacityPercent = 80,
+            edgeGlowPercent = 60,
+            panelEdge = CustomGaugePanelEdge.CORNERS,
+            unitStyle = CustomGaugeUnitStyle.VERTICAL,
+            ledBrightnessPercent = 90,
+            shiftLedSpacingPercent = 130,
+            dockDivider = CustomGaugeDockDivider.DOT,
+            dockCornerPercent = 200,
+            isBuiltIn = true
         )
     )
 
@@ -579,8 +861,9 @@ object CustomGaugeCatalog {
      *
      * Form, tipografi, doku, çerçeve, çentik, dolgu, ibre, redline, rakam stili,
      * LED geometrisi/sayısı/eşiği, vites podu, alt panel stili/kolonu, parlaklık,
-     * yazı ölçeği ve 22 bağımsız bileşenin açık/kapalı hâlleri çarpılır. Renkler
-     * (6 kanal × 16 hazır palet) bu sayıya dahil değildir; gerçek uzay daha büyüktür.
+     * yazı ölçeği, yay geometrisi, ibre kökü, birim yazımı, ölçek yönü, panel
+     * kenarı, iskele ayırıcısı ve 32 bağımsız bileşenin açık/kapalı hâlleri
+     * çarpılır. Renkler (6 kanal × 24 hazır palet) bu sayıya dahil değildir.
      */
     val variationSpaceApprox: Double = run {
         var v = CustomGaugeForm.entries.size.toDouble()
@@ -600,6 +883,22 @@ object CustomGaugeCatalog {
         v *= 7.0    // dockColumns 0..6 (0 = otomatik)
         v *= 19.0   // fontScalePercent 60..150, 5'er adım
         v *= 101.0  // glowPercent 0..100
+        v *= CustomGaugeNeedleCap.entries.size
+        v *= CustomGaugeUnitStyle.entries.size
+        v *= CustomGaugeDialDirection.entries.size
+        v *= CustomGaugePanelEdge.entries.size
+        v *= CustomGaugeDockDivider.entries.size
+        v *= 7.0    // dialSweepDeg: otomatik + 6 yay genişliği
+        v *= 13.0   // dialRotationDeg -60..60, 10'ar adım
+        v *= 8.0    // tickLabelStepRpm: otomatik + 7 adım
+        v *= 21.0   // needleWidthPercent 50..250
+        v *= 18.0   // trackThicknessPercent 50..220
+        v *= 13.0   // accentTickEvery 0..12
+        v *= 11.0   // backdropOpacityPercent 0..100
+        v *= 11.0   // edgeGlowPercent 0..100
+        v *= 11.0   // ledBrightnessPercent 50..150
+        v *= 11.0   // shiftLedSpacingPercent 50..150
+        v *= 21.0   // dockCornerPercent 0..200
         val widgetCount = CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size
         var widgetCombos = 1.0
         repeat(widgetCount) { widgetCombos *= 2.0 }
@@ -704,6 +1003,16 @@ val CustomGaugeWidget.label: String
         CustomGaugeWidget.SESSION -> "SEANS KM"
         CustomGaugeWidget.PEAK_SPEED -> "PEAK HIZ"
         CustomGaugeWidget.PEAK_LEAN -> "PEAK YATIŞ"
+        CustomGaugeWidget.POWER_HP -> "GÜÇ"
+        CustomGaugeWidget.TORQUE_NM -> "TORK"
+        CustomGaugeWidget.ACCEL_G -> "İVME"
+        CustomGaugeWidget.SHIFT_HINT -> "VİTES DEVRİ"
+        CustomGaugeWidget.WHEELIE_TIME -> "TEKER SÜRE"
+        CustomGaugeWidget.WHEELIE_MAX -> "TEKER AÇI"
+        CustomGaugeWidget.FUEL_BAR -> "YAKIT ÇUBUĞU"
+        CustomGaugeWidget.GPS_ACCURACY -> "GPS HATA"
+        CustomGaugeWidget.SATELLITES -> "UYDU"
+        CustomGaugeWidget.HEADING -> "YÖN"
     }
 
 val CustomGaugeBackdrop.shortLabel: String
@@ -801,4 +1110,47 @@ val CustomGaugeDockStyle.shortLabel: String
         CustomGaugeDockStyle.CHAMFER -> "KIRIK"
         CustomGaugeDockStyle.UNDERLINE -> "ALT ÇİZGİ"
         CustomGaugeDockStyle.GHOST -> "HAYALET"
+    }
+
+val CustomGaugeNeedleCap.shortLabel: String
+    get() = when (this) {
+        CustomGaugeNeedleCap.NONE -> "YOK"
+        CustomGaugeNeedleCap.DOT -> "NOKTA"
+        CustomGaugeNeedleCap.RING -> "HALKA"
+        CustomGaugeNeedleCap.CROSS -> "ARTI"
+        CustomGaugeNeedleCap.HEX -> "ALTIGEN"
+    }
+
+val CustomGaugeUnitStyle.shortLabel: String
+    get() = when (this) {
+        CustomGaugeUnitStyle.LETTERS -> "DÜZ"
+        CustomGaugeUnitStyle.SLASH -> "BÖLÜ"
+        CustomGaugeUnitStyle.PAREN -> "PARANTEZ"
+        CustomGaugeUnitStyle.VERTICAL -> "DİKEY"
+        CustomGaugeUnitStyle.HIDDEN -> "GİZLİ"
+    }
+
+val CustomGaugeDialDirection.shortLabel: String
+    get() = when (this) {
+        CustomGaugeDialDirection.CLOCKWISE -> "SAAT YÖNÜ"
+        CustomGaugeDialDirection.COUNTER_CLOCKWISE -> "TERS"
+    }
+
+val CustomGaugePanelEdge.shortLabel: String
+    get() = when (this) {
+        CustomGaugePanelEdge.NONE -> "YOK"
+        CustomGaugePanelEdge.TOP -> "ÜST"
+        CustomGaugePanelEdge.BOTTOM -> "ALT"
+        CustomGaugePanelEdge.LEFT -> "SOL"
+        CustomGaugePanelEdge.RIGHT -> "SAĞ"
+        CustomGaugePanelEdge.ALL -> "TAM ÇERÇEVE"
+        CustomGaugePanelEdge.CORNERS -> "KÖŞELER"
+    }
+
+val CustomGaugeDockDivider.shortLabel: String
+    get() = when (this) {
+        CustomGaugeDockDivider.NONE -> "YOK"
+        CustomGaugeDockDivider.LINE -> "ÇİZGİ"
+        CustomGaugeDockDivider.DOT -> "NOKTA"
+        CustomGaugeDockDivider.GRADIENT -> "GRADYAN"
     }

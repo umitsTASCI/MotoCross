@@ -1,5 +1,6 @@
 package com.oemcluster.pro
 
+import com.oemcluster.pro.domain.GpsSpeedSource
 import com.oemcluster.pro.sensors.GpsSpeedometerProcessor
 import com.oemcluster.pro.sensors.LocationFixSample
 import org.junit.Assert.assertEquals
@@ -27,7 +28,10 @@ class GpsSpeedometerProcessorTest {
         speedAccuracyMs: Double = 0.3,
         hasBearing: Boolean = true,
         bearingDeg: Double = 0.0,
-        provider: String = GpsSpeedometerProcessor.PROVIDER_GPS
+        provider: String = GpsSpeedometerProcessor.PROVIDER_GPS,
+        altitudeM: Double = 0.0,
+        hasAltitude: Boolean = false,
+        satelliteCount: Int = 0
     ) = LocationFixSample(
         latitudeDeg = latAfterNorthMeters(northMeters),
         longitudeDeg = baseLon,
@@ -39,7 +43,10 @@ class GpsSpeedometerProcessorTest {
         hasBearing = hasBearing,
         bearingDeg = bearingDeg,
         elapsedNanos = (timeSec * 1_000_000_000.0).toLong(),
-        provider = provider
+        provider = provider,
+        hasAltitude = hasAltitude,
+        altitudeM = altitudeM,
+        satelliteCount = satelliteCount
     )
 
     @Test
@@ -221,5 +228,76 @@ class GpsSpeedometerProcessorTest {
         val realSnap = processor.onLocationFix(fix(timeSec = 11.0, speedMs = 5.0, speedAccuracyMs = 0.3))
         assertTrue(realSnap.accepted)
         assertEquals(5.0, realSnap.targetSpeedMs, 1e-9)
+    }
+
+    @Test
+    fun positionOnlyMotionProducesSpeedFromHaversineWindow() {
+        val processor = GpsSpeedometerProcessor()
+        // 1 Hz, motorlu araç hızı (10 m/s = 36 km/h), sağlayıcı hız vermiyor.
+        processor.onLocationFix(fix(timeSec = 10.0, northMeters = 0.0, accuracyM = 5.0, hasSpeed = false))
+        var snap = processor.onLocationFix(
+            fix(timeSec = 11.0, northMeters = 10.0, accuracyM = 5.0, hasSpeed = false)
+        )
+        assertTrue("Konum penceresi hızı kabul edilmeliydi", snap.accepted)
+        assertEquals(GpsSpeedSource.POSITION, snap.speedSource)
+        assertEquals(10.0, snap.targetSpeedMs, 1e-3)
+        assertEquals(1.0, snap.positionWindowSec, 1e-6)
+
+        // Sonraki fix'lerde de pencere güncel kalır (kayan pencere).
+        snap = processor.onLocationFix(
+            fix(timeSec = 12.0, northMeters = 20.0, accuracyM = 5.0, hasSpeed = false)
+        )
+        assertEquals(GpsSpeedSource.POSITION, snap.speedSource)
+        assertEquals(10.0, snap.targetSpeedMs, 1e-3)
+
+        // 120 Hz gösterge adımları hedefe yaklaşır: 10 m/s = 36 km/h.
+        var tNs = 12_000_000_000L
+        repeat(120) {
+            tNs += 8_333_333L
+            snap = processor.stepDisplay(tNs)
+        }
+        assertEquals(36.0, snap.displayedSpeedKmh, 0.6)
+        assertFalse(snap.isStationary)
+    }
+
+    @Test
+    fun frozenDopplerAtZeroFallsBackToPositionWindow() {
+        val processor = GpsSpeedometerProcessor()
+        // Araç 8 m/s (28.8 km/h) gidiyor ama alıcı hasSpeed=true & speed=0
+        // gönderiyor: üst üste iki fix aynı sahte sıfırı verir.
+        processor.onLocationFix(
+            fix(timeSec = 10.0, northMeters = 0.0, accuracyM = 5.0, speedMs = 0.0, speedAccuracyMs = 0.2)
+        )
+        val snap = processor.onLocationFix(
+            fix(timeSec = 11.0, northMeters = 8.0, accuracyM = 5.0, speedMs = 0.0, speedAccuracyMs = 0.2)
+        )
+        assertTrue(snap.accepted)
+        assertEquals(
+            "Donmuş Doppler yerine konum penceresi kullanılmalı",
+            GpsSpeedSource.POSITION,
+            snap.speedSource
+        )
+        assertEquals(8.0, snap.targetSpeedMs, 1e-3)
+    }
+
+    @Test
+    fun altitudeAndSatelliteCountReachSnapshot() {
+        val processor = GpsSpeedometerProcessor()
+        val snap = processor.onLocationFix(
+            fix(
+                timeSec = 10.0,
+                northMeters = 0.0,
+                accuracyM = 4.0,
+                speedMs = 12.0,
+                speedAccuracyMs = 0.2,
+                altitudeM = 128.5,
+                hasAltitude = true,
+                satelliteCount = 9
+            )
+        )
+        assertTrue(snap.accepted)
+        assertTrue("İrtifa snapshot'a taşınmadı", snap.hasAltitude)
+        assertEquals(128.5, snap.altitudeM, 1e-9)
+        assertEquals(9, snap.satelliteCount)
     }
 }

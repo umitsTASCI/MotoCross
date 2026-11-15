@@ -6,6 +6,7 @@ import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.ShiftLightState
 import com.oemcluster.pro.domain.TransmissionEngagementState
 import com.oemcluster.pro.domain.UnifiedTelemetryState
+import com.oemcluster.pro.runtime.GearSequenceGuard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +34,9 @@ object NativeTelemetryEngineBridge {
     // Sıfır GC (Zero-Allocation) için önceden ayrılmış 46-elemanlı JNI okuma tamponu.
     // Boyut, C++ tarafındaki TELEMETRY_PACK_SIZE ile aynı olmalı.
     private val nativeReadBuffer = DoubleArray(46)
+
+    // Sıralı vites değişimi değişmezi: 1 -> 3 sıçraması göstergeye asla ulaşmaz.
+    private val gearSequenceGuard = GearSequenceGuard()
 
     // Harici C++ JNI Fonksiyon Bildirimleri
     external fun nativeResetEngine()
@@ -162,6 +166,14 @@ object NativeTelemetryEngineBridge {
     }
 
     /**
+     * Profil değişiminde gösterge vites sırasını N'e döndürür. Shift-light gibi
+     * ayar değişikliklerinde çağrılmaz; yalnızca motosiklet değişince çalışır.
+     */
+    fun resetGearSequence() {
+        gearSequenceGuard.reset(0)
+    }
+
+    /**
      * 120 FPS Render döngüsünde C++ NDK motorundan son telemetri durumunu çeker ve
      * UnifiedTelemetryState olarak yayınlar.
      */
@@ -170,6 +182,12 @@ object NativeTelemetryEngineBridge {
         if (nativeLibraryLoaded) {
             nativeStepAndReadTelemetry120Hz(timestampNanos, nativeReadBuffer)
             val b = nativeReadBuffer
+            // C++ motoru ±1 kademe gönderir; bu filtre göstergede de sırayı garanti eder.
+            val displayGear = gearSequenceGuard.filter(
+                rawGear = b[13].toInt(),
+                gearCount = activeBike.effectiveGearCount,
+                timestampNanos = timestampNanos
+            )
             _telemetryState.value = UnifiedTelemetryState(
                 timestampNanos = timestampNanos,
                 activeBikeProfileId = activeBike.profileId,
@@ -190,8 +208,8 @@ object NativeTelemetryEngineBridge {
                 shiftLightState = ShiftLightState.fromNativeCode(b[10].toInt()),
                 shiftFlashPhaseOn = b[11] > 0.5,
                 fullColorInversionActive = b[12] > 0.5,
-                currentGear = b[13].toInt(),
-                isNeutral = b[14] > 0.5,
+                currentGear = displayGear,
+                isNeutral = displayGear == 0,
                 isClutchPulled = b[15] > 0.5,
                 transmissionState = TransmissionEngagementState.fromNativeCode(b[16].toInt()),
                 gearShiftAnimationProgress = b[17].toFloat(),

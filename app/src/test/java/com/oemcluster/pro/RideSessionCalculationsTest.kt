@@ -235,4 +235,39 @@ class RideSessionCalculationsTest {
         cruise.resetTripA()
         assertEquals(0.0, cruise.fuelUsedLiters, 1e-12)
     }
+
+    @Test
+    fun simulatedRideNeverPollutesOdometerOrTripCounters() {
+        val session = RideSessionState()
+        val bike = BikePresetCatalog.all.first { it.displacementCc in 350..450 }
+        val dt = 1.0 / 120.0
+        var tNs = 0L
+
+        // 8 saniye boyunca simülatör 160 km/h gösteriyor (gerçek GPS/IMU
+        // sensörleri devre dışı). Odo/trip/ortalama/yakıt/rekorlar kirlenmemeli.
+        repeat((8.0 / dt).toInt()) {
+            tNs += 8_333_333L
+            session.update(
+                dt,
+                frame(160.0, timestampNanos = tNs).copy(
+                    actualEngineRpm = 9_000.0,
+                    estimatedWheelHorsepower = 45.0
+                ),
+                bike,
+                simulated = true
+            )
+        }
+
+        assertEquals("Simülasyon odo'yu artırmamalı", 0.0, session.odometerKm, 1e-12)
+        assertEquals("Simülasyon trip A'yı artırmamalı", 0.0, session.tripAKm, 1e-12)
+        assertEquals("Simülasyon trip B'yi artırmamalı", 0.0, session.tripBKm, 1e-12)
+        assertEquals("Simülasyon seans mesafesini artırmamalı", 0.0, session.sessionKm, 1e-12)
+        assertEquals("Simülasyon ortalama hızı bozmamalı", 0.0, session.avgSpeedKmh, 1e-12)
+        assertEquals("Simülasyon sürüş süresini artırmamalı", 0.0, session.rideTimeSeconds, 1e-12)
+        assertEquals("Simülasyon yakıt yakmamalı", 0.0, session.fuelUsedLiters, 1e-12)
+        assertEquals("Simülasyon zirve hız rekorunu bozmamalı", 0.0, session.peakSpeedKmh, 1e-12)
+
+        // Drag ölçümü çalışmaya devam eder: kullanıcının bilerek başlattığı test.
+        assertTrue("Simülasyonda drag hızı izlenmeli", session.dragSpeedKmh > 100.0)
+    }
 }

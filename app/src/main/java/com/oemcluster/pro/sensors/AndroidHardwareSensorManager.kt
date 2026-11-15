@@ -100,6 +100,7 @@ class AndroidHardwareSensorManager(
             // tekrar çağrıldığında çalışan bir akışı baştan başlatmayız.
             if (!gnssStarted) {
                 speedProcessor.reset()
+                GpsSpeedMonitor.clear()
             }
 
             val gpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
@@ -371,10 +372,21 @@ class AndroidHardwareSensorManager(
             hasBearing = location.hasBearing(),
             bearingDeg = if (location.hasBearing()) location.bearing.toDouble() else 0.0,
             elapsedNanos = locNanos,
-            provider = location.provider ?: ""
+            provider = location.provider ?: "",
+            hasAltitude = location.hasAltitude(),
+            altitudeM = if (location.hasAltitude()) location.altitude else 0.0,
+            verticalAccuracyM = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                location.hasVerticalAccuracy()
+            ) {
+                location.verticalAccuracyMeters.toDouble()
+            } else {
+                0.0
+            },
+            satelliteCount = usedSatellites
         )
 
         val snapshot = speedProcessor.onLocationFix(sample, nowElapsedNanos = nowNs)
+        GpsSpeedMonitor.publish(snapshot, nowElapsedNanos = nowNs)
         if (snapshot.accepted) {
             NativeTelemetryEngineBridge.nativeIngestGnssDoppler(
                 timestampNanos = locNanos,
@@ -386,6 +398,17 @@ class AndroidHardwareSensorManager(
             )
         }
         NativeTelemetryEngineBridge.nativeUpdateGnssStatus(usedSatellites, horizAcc)
+    }
+
+    /**
+     * 120 Hz çerçeve döngüsünden çağrılır: gösterge hızını yumuşatır ve
+     * HUD/panel için güncel değeri yayınlar. Konum fix'i beklenmez; böylece
+     * 1 Hz GNSS akışında bile ibre/HUD akıcı kalır.
+     */
+    fun stepGpsDisplay(nowElapsedNanos: Long): GpsSpeedometerSnapshot {
+        val snapshot = speedProcessor.stepDisplay(nowElapsedNanos)
+        GpsSpeedMonitor.publish(snapshot, nowElapsedNanos)
+        return snapshot
     }
 
     @Deprecated("Deprecated in Java")

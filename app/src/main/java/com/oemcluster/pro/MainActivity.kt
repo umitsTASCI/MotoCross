@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -82,6 +83,7 @@ import com.oemcluster.pro.runtime.RideSessionStateHolder
 import com.oemcluster.pro.runtime.ShiftBeeper
 import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.AndroidHardwareSensorManager
+import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import com.oemcluster.pro.ui.ControlCenterScreen
 import com.oemcluster.pro.ui.LaunchSequenceOverlay
@@ -181,6 +183,9 @@ class MainActivity : ComponentActivity() {
                                 stationaryDeadbandKmh = deadband.toDouble(),
                                 maxAccuracyMeters = maxErr
                             )
+                        },
+                        onStepGpsDisplay = { nowNs ->
+                            hardwareSensorManager.stepGpsDisplay(nowNs)
                         }
                     )
                 }
@@ -291,7 +296,8 @@ fun MotoCrossClusterApp(
     onZeroCalibrateNow: () -> Unit,
     onToggleAcousticMic: (Boolean) -> Unit,
     onThemeModeChanged: (Int) -> Unit,
-    onUpdateGpsFilter: (Float, Float) -> Unit
+    onUpdateGpsFilter: (Float, Float) -> Unit,
+    onStepGpsDisplay: (Long) -> Unit
 ) {
     val prefs by AppPreferencesRepository.state.collectAsState()
     val activeBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
@@ -409,6 +415,9 @@ fun MotoCrossClusterApp(
     }
 
     // Aktif motor ve shift-light eşikleri değiştiğinde C++ motorunu yeniden yapılandır.
+    LaunchedEffect(activeBike.profileId) {
+        NativeTelemetryEngineBridge.resetGearSequence()
+    }
     LaunchedEffect(
         activeBike,
         prefs.useOemSpeedBias,
@@ -468,12 +477,16 @@ fun MotoCrossClusterApp(
                         )
                     } else {
                         NativeTelemetryEngineBridge.tick120HzFrame(frameNanos)
+                        // Konum hızını çerçeve kadansında yumuşat; 1 Hz GNSS
+                        // akışında bile HUD ve panel akıcı kalır.
+                        onStepGpsDisplay(SystemClock.elapsedRealtimeNanos())
                     }
 
                     session.update(
                         tickDt,
                         NativeTelemetryEngineBridge.telemetryState.value,
-                        BikeDatabaseRepository.activeBikeProfile.value
+                        BikeDatabaseRepository.activeBikeProfile.value,
+                        simulated = simulation.active
                     )
 
                     // Shift Stage 2 / kesici için kask interkomu bip'i (ayarlardan)
@@ -577,6 +590,7 @@ fun MotoCrossClusterApp(
                 activeBike = activeBike,
                 session = session,
                 language = language,
+                simulationActive = simulation.active,
                 onSwipeLeft = { selectGauge(gaugeIndex + 1) },
                 onSwipeRight = { selectGauge(gaugeIndex - 1) },
                 onDoubleTap = { cycleSubMode() },
@@ -617,12 +631,14 @@ private fun LiveClusterHost(
     activeBike: BikeMechanicalProfile,
     session: RideSessionState,
     language: AppLanguage,
+    simulationActive: Boolean,
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit,
     onDoubleTap: () -> Unit,
     onOpenControlCenter: () -> Unit
 ) {
     val telemetry by NativeTelemetryEngineBridge.telemetryState.collectAsState()
+    val gpsState by GpsSpeedMonitor.state.collectAsState()
     val currentSwipeLeft by rememberUpdatedState(onSwipeLeft)
     val currentSwipeRight by rememberUpdatedState(onSwipeRight)
     val currentDoubleTap by rememberUpdatedState(onDoubleTap)
@@ -684,7 +700,9 @@ private fun LiveClusterHost(
             peakLeanLeftDeg = session.peakLeanLeftDeg,
             peakLeanRightDeg = session.peakLeanRightDeg,
             avgSpeedKmh = session.avgSpeedKmh,
-            rideTimeSeconds = session.rideTimeSeconds
+            rideTimeSeconds = session.rideTimeSeconds,
+            gpsHudEnabled = prefs.gpsHudEnabled && !simulationActive,
+            gpsState = gpsState
         )
     }
 }
@@ -853,7 +871,7 @@ private fun publishSimulationTelemetry(
 ) {
     val speedKmh = sim.speedKmh.toDouble()
     val trueSpdMs = speedKmh / 3.6
-    val gear = sim.gear.coerceIn(0, 8)
+    val gear = sim.sequentialGear(timestampNanos, profile.effectiveGearCount)
     val clutch = sim.clutchIn
     val isNeutral = gear == 0
     val isMoving = speedKmh > 1.0
