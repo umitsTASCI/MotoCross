@@ -119,6 +119,91 @@ void VirtualEcuPhysicsEngine::setShiftLightSettings(
     stage1WarnDeltaRpm_ = std::clamp(stage1WarnDeltaRpm, 300.0, 3000.0);
 }
 
+void VirtualEcuPhysicsEngine::setDriveModeSettings(
+    int ceilingMode,
+    double upshiftLightFraction,
+    double upshiftFullFraction,
+    double downshiftFraction,
+    double aggression
+) noexcept {
+    const auto finiteOr = [](double value, double fallback) {
+        return std::isfinite(value) ? value : fallback;
+    };
+
+    // -------------------------------------------------------------------------
+    // Girdi hijyeni: dört oran da kaydırıcıdan gelir. Bozuk bir değer vites
+    // avlanmasına (shift hunting) veya redline üstü küçültmeye yol açmasın.
+    // -------------------------------------------------------------------------
+    driveShiftCeilingMode_ = std::clamp(ceilingMode, 0, 3);
+    driveUpshiftLightFraction_ = std::clamp(finiteOr(upshiftLightFraction, 0.45), 0.14, 0.90);
+    driveUpshiftFullFraction_ = std::clamp(
+        finiteOr(upshiftFullFraction, 0.90),
+        driveUpshiftLightFraction_ + 0.05,
+        1.0
+    );
+    const double maxDownFraction = std::max(
+        0.08,
+        std::min(0.70, driveUpshiftLightFraction_ - 0.06)
+    );
+    driveDownshiftFraction_ = std::clamp(finiteOr(downshiftFraction, 0.30), 0.08, maxDownFraction);
+    driveAggression_ = std::clamp(finiteOr(aggression, 0.60), 0.0, 1.0);
+
+    // Eski eşikle verilmiş bekleyen vites kararı yeni modda yanlış vitese
+    // geçmesin: teyit sayacını sıfırla.
+    pendingGear_ = 0;
+    shiftConfirmSec_ = 0.0;
+}
+
+double VirtualEcuPhysicsEngine::driveModeUpshiftTargetRpm(
+    int gear,
+    double throttleEffort
+) const noexcept {
+    const int maxGears = std::clamp(bike_.gearCount, 1, 8);
+    const int g = std::clamp(gear, 1, maxGears);
+    const double span = std::max(2000.0, bike_.redlineRpm - bike_.idleRpm);
+    const double lightRpm = bike_.idleRpm + span * driveUpshiftLightFraction_;
+    const double fullRpm = bike_.idleRpm + span * driveUpshiftFullFraction_;
+    const double mechanicalOptimal = autoOptimalShiftMode_
+        ? bike_.optimalShiftRpmPerGear[g - 1]
+        : manualStage2Rpm_;
+
+    double ceilingRpm = fullRpm;
+    switch (driveShiftCeilingMode_) {
+        case 0:
+            // ECO: tam gazda bile tork tepesinin çevresinde kal (en verimli bant).
+            ceilingRpm = std::min(fullRpm, bike_.maxTorqueRpm + span * 0.06);
+            break;
+        case 1:
+            // URBAN: tork eğrisinin gerçek kesişimi (fabrika davranışı).
+            ceilingRpm = mechanicalOptimal;
+            break;
+        case 2:
+            // SPORT: redline'a kadar, kesici korumasıyla.
+            ceilingRpm = std::min({fullRpm, bike_.redlineRpm, bike_.revLimiterRpm * 0.97});
+            break;
+        default:
+            // CUSTOM: kullanıcının tam gaz sınırı.
+            ceilingRpm = fullRpm;
+            break;
+    }
+
+    // Elle shift-light modunda kullanıcının Stage 2 devri mutlak üst sınırdır.
+    if (!autoOptimalShiftMode_) {
+        ceilingRpm = std::min(ceilingRpm, manualStage2Rpm_);
+    }
+    // Hedef, ışık ile şanzımanın aynı devirde kilitlenmemesi için ışığın en az
+    // %4 üstünde olmalı; ayrıca redline'ı aşmamalı.
+    ceilingRpm = std::max(ceilingRpm, lightRpm + span * 0.04);
+    ceilingRpm = std::min(ceilingRpm, bike_.redlineRpm);
+
+    // Agresiflik 0 → gaz çok yavaş yükseltir (üs 1.35), 1 → neredeyse doğrusal
+    // (üs 0.45). Gaz açıldıkça hedef üst sınıra yaklaşır.
+    const double exponent = 1.35 - 0.9 * driveAggression_;
+    const double effort = std::clamp(throttleEffort, 0.0, 1.0);
+    const double target = lightRpm + (ceilingRpm - lightRpm) * std::pow(effort, exponent);
+    return std::clamp(target, bike_.idleRpm + 900.0, bike_.redlineRpm);
+}
+
 void VirtualEcuPhysicsEngine::triggerIgnitionNeedleSweep(int64_t currentTimestampNanos) noexcept {
     ignitionBootPhaseCode_ = 1; // OEM_SPLASH_LOGO
     ignitionStartNanos_ = currentTimestampNanos;
@@ -504,17 +589,18 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
             const double throttleEffort = std::clamp((longitudinalAccelMs2 - 0.15) / 3.10, 0.0, 1.0);
             const double brakingEffort = std::clamp((-longitudinalAccelMs2 - 0.80) / 3.50, 0.0, 1.0);
 
+            // Sürüş modu penceresi (ECO/URBAN/SPORT/CUSTOM): büyütme devri
+            // modun hafif gaz hedefinden başlar, gaz açıldıkça modun tam gaz
+            // tavanına yaklaşır. Shift-light bölümü de aynı fonksiyonu
+            // kullandığı için gösterge ile şanzıman asla çelişmez.
             const auto shiftUpRpmFor = [&](int g) -> double {
                 if (g < 1 || g >= maxGears) return bike_.redlineRpm;
-                const double peakShiftRpm = autoOptimalShiftMode_
-                    ? bike_.optimalShiftRpmPerGear[g - 1]
-                    : manualStage2Rpm_;
-                const double streetShiftRpm = bike_.idleRpm + usableRpmSpan * 0.43;
                 const double cruiseAdjust = (cruiseTimerSec_ > 1.6) ? (-usableRpmSpan * 0.05) : 0.0;
-                const double adaptiveUp = streetShiftRpm +
-                    (peakShiftRpm - streetShiftRpm) * std::pow(throttleEffort, 0.78) +
-                    cruiseAdjust;
-                return std::clamp(adaptiveUp, bike_.idleRpm + 1400.0, peakShiftRpm);
+                return std::clamp(
+                    driveModeUpshiftTargetRpm(g, throttleEffort) + cruiseAdjust,
+                    bike_.idleRpm + 1200.0,
+                    std::min(bike_.redlineRpm, bike_.revLimiterRpm * 0.985)
+                );
             };
 
             const auto shiftDownRpmFor = [&](int g) -> double {
@@ -522,14 +608,23 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
                 const double iPrev = std::max(0.1, bike_.gearRatios[g - 2]);
                 const double iCurr = std::max(0.1, bike_.gearRatios[g - 1]);
                 const double stepRatio = iCurr / iPrev;
-                const double peakPrevUp = autoOptimalShiftMode_
-                    ? bike_.optimalShiftRpmPerGear[g - 2]
-                    : manualStage2Rpm_;
+                // Anti-hunt tavanı: alt vitese geçince devir, o vitesin büyütme
+                // hedefini aşmamalı. Fren sırasında hedef tam gaz penceresine
+                // kadar açılır; böylece sert frende küçültme engellenmez ama
+                // redline üstüne de çıkılmaz.
+                const double peakPrevUp = driveModeUpshiftTargetRpm(g - 1, 1.0);
                 const double prevUp = shiftUpRpmFor(g - 1);
                 const double upRef = prevUp + (peakPrevUp - prevUp) * brakingEffort;
                 const double hysteresisCeiling = upRef * stepRatio * 0.85;
-                const double baseDown = bike_.idleRpm +
-                    usableRpmSpan * (0.15 + 0.09 * throttleEffort + 0.20 * brakingEffort);
+                // Mod tabanı + gaz direnci + fren ve motor freni desteği.
+                // Coast terimi, gaz kapalıyken yüksek viteste asılı kalmayı
+                // önler: yavaşlayan motosiklet zamanında küçültür.
+                const double coastEffort = std::clamp(-longitudinalAccelMs2 / 3.0, 0.0, 1.0);
+                const double baseDown = bike_.idleRpm + usableRpmSpan *
+                    (driveDownshiftFraction_
+                     + 0.05 * throttleEffort
+                     + 0.22 * brakingEffort
+                     + 0.10 * coastEffort);
                 return std::clamp(
                     std::min(hysteresisCeiling, baseDown),
                     bike_.idleRpm * 1.12,
@@ -716,11 +811,32 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
     // İnsan Reaksiyon Süresi Kompanzasyonu (tau_human ≈ 0.18 s):
     //   RPM_stage2[n] = RPM_opt[n] - (d(RPM)/dt * tau_human)
     //   RPM_stage1[n] = RPM_stage2[n] - Delta_RPM_warn (Varsayılan: 1000 RPM önce)
+    //
+    // RPM_opt artık sürüş modu penceresinden gelir (ECO erken, SPORT geç);
+    // böylece shift-light tam olarak şanzımanın vites atacağı devri gösterir.
+    // Elle shift-light modunda kullanıcının Stage 2 değeri korunur.
     // -------------------------------------------------------------------------
-    const int activeGearIdx = std::clamp(currentGear_ - 1, 0, maxGears - 1);
-    const double baseOptRpm = autoOptimalShiftMode_
-        ? bike_.optimalShiftRpmPerGear[activeGearIdx]
-        : manualStage2Rpm_;
+    const double throttleEstimateForLight = std::clamp(
+        (longitudinalAccelMs2 - 0.15) / 3.10,
+        0.0,
+        1.0
+    );
+    // Sabit hızda (cruise) şanzıman bir tık erken büyütür; ışık aynı noktayı
+    // göstersin diye aynı düzeltme burada da uygulanır.
+    const double usableSpanForLight = std::max(2000.0, bike_.redlineRpm - bike_.idleRpm);
+    const double cruiseLightAdjust =
+        (cruiseTimerSec_ > 1.6) ? (-usableSpanForLight * 0.05) : 0.0;
+    // Son viteste büyütme yoktur: ışık, mod hedefi yerine redline'ı gösterir;
+    // aksi hâlde ECO'da 6. viteste "vites artır" uyarısı yanıp sönerdi.
+    const double baseOptRpm = !autoOptimalShiftMode_
+        ? manualStage2Rpm_
+        : (currentGear_ >= maxGears)
+            ? bike_.redlineRpm
+            : std::clamp(
+                driveModeUpshiftTargetRpm(currentGear_, throttleEstimateForLight) + cruiseLightAdjust,
+                bike_.idleRpm + 1200.0,
+                bike_.revLimiterRpm * 0.985
+            );
 
     const double positiveRpmRate = std::max(0.0, filteredRpmDerivative_);
     const double reactionLeadRpm = std::min(1400.0, positiveRpmRate * humanReactionTimeSec_);

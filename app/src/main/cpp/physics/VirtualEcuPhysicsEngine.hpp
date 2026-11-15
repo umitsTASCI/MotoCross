@@ -100,6 +100,24 @@ public:
     ) noexcept;
 
     /**
+     * Otomatik vites sürüş modu (ECO / URBAN / SPORT / CUSTOM) penceresi.
+     *
+     * @param ceilingMode Tam gaz büyütme tavanı: 0 ekonomi (tork tepesi),
+     *                    1 mekanik optimum, 2 redline, 3 kullanıcı.
+     * @param upshiftLightFraction Kapalı gazda büyütme oranı (idle→redline).
+     * @param upshiftFullFraction  Tam gaz üst sınırı (idle→redline).
+     * @param downshiftFraction    Vites küçültme eşiği (idle→redline).
+     * @param aggression           Gazın hedefi üst sınıra taşıma hızı (0..1).
+     */
+    void setDriveModeSettings(
+        int ceilingMode,
+        double upshiftLightFraction,
+        double upshiftFullFraction,
+        double downshiftFraction,
+        double aggression
+    ) noexcept;
+
+    /**
      * Bölüm 4.1: Kontak Açılış Selamlaması (Ignition Boot & Needle Sweep) başlatır.
      */
     void triggerIgnitionNeedleSweep(int64_t currentTimestampNanos) noexcept;
@@ -134,6 +152,11 @@ private:
     double interpolateEngineTorque(double rpm) const noexcept;
     void recomputeOptimalShiftRpms() noexcept;
     void registerGearChange(int newGear, int transmissionCode) noexcept;
+    /**
+     * Sürüş modu penceresine göre o vites için vites büyütme hedefi.
+     * Hem şanzıman kararı hem shift-light eşiği bu tek fonksiyonu kullanır.
+     */
+    double driveModeUpshiftTargetRpm(int gear, double throttleEffort) const noexcept;
 
     NativeBikeMechanicalConfig bike_{};
 
@@ -143,6 +166,13 @@ private:
     double manualStage2Rpm_{9800.0};
     double humanReactionTimeSec_{0.18}; // Varsayılan: 180 ms
     double stage1WarnDeltaRpm_{1000.0};
+
+    // Otomatik vites sürüş modu penceresi (Bölüm 3.3)
+    int driveShiftCeilingMode_{1};              // 1 = mekanik optimum (URBAN)
+    double driveUpshiftLightFraction_{0.45};
+    double driveUpshiftFullFraction_{0.90};
+    double driveDownshiftFraction_{0.30};
+    double driveAggression_{0.60};
 
     // Şanzıman ve İbre Fizik Durumu
     int currentGear_{0};

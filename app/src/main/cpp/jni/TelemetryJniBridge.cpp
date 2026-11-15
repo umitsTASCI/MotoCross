@@ -172,6 +172,26 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeConfigureCalib
 }
 
 JNIEXPORT void JNICALL
+Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeConfigureDriveMode(
+    JNIEnv* /*env*/,
+    jobject /*thiz*/,
+    jint ceilingMode,
+    jdouble upshiftLightFraction,
+    jdouble upshiftFullFraction,
+    jdouble downshiftFraction,
+    jdouble aggression
+) {
+    std::scoped_lock lock(g_engine.mutex);
+    g_engine.virtualEcu.setDriveModeSettings(
+        static_cast<int>(ceilingMode),
+        upshiftLightFraction,
+        upshiftFullFraction,
+        downshiftFraction,
+        aggression
+    );
+}
+
+JNIEXPORT void JNICALL
 Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeTriggerZeroLeanCalibrationNow(
     JNIEnv* /*env*/,
     jobject /*thiz*/

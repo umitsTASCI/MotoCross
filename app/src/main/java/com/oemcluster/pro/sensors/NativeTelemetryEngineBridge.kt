@@ -2,6 +2,7 @@ package com.oemcluster.pro.sensors
 
 import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.domain.BikeMechanicalProfile
+import com.oemcluster.pro.domain.DriveShiftWindow
 import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.ShiftLightState
 import com.oemcluster.pro.domain.TransmissionEngagementState
@@ -75,6 +76,19 @@ object NativeTelemetryEngineBridge {
         manualStage1Rpm: Double,
         manualStage2Rpm: Double,
         humanReactionTimeSec: Double
+    )
+
+    /**
+     * Otomatik vites sürüş modu (ECO / URBAN / SPORT / CUSTOM) penceresini
+     * C++ Sanal ECU vites durum makinesine yükler. Shift-light ve şanzıman
+     * kararı böylece aynı devir hedefini kullanır.
+     */
+    external fun nativeConfigureDriveMode(
+        ceilingMode: Int,
+        upshiftLightFraction: Double,
+        upshiftFullFraction: Double,
+        downshiftFraction: Double,
+        aggression: Double
     )
 
     external fun nativeTriggerZeroLeanCalibrationNow()
@@ -171,6 +185,23 @@ object NativeTelemetryEngineBridge {
      */
     fun resetGearSequence() {
         gearSequenceGuard.reset(0)
+    }
+
+    /**
+     * Sürüş modu penceresini C++ motoruna uygular. Pencere Kotlin tarafında
+     * doğrulanır ([DriveShiftWindow.sanitized]); motor tarafı da aynı sınırları
+     * ayrıca uygular, böylece bozuk bir ayar şanzımanı avlanmaya sokamaz.
+     */
+    fun applyDriveMode(window: DriveShiftWindow) {
+        if (!nativeLibraryLoaded) return
+        val safe = window.sanitized()
+        nativeConfigureDriveMode(
+            ceilingMode = safe.ceiling.nativeCode,
+            upshiftLightFraction = safe.upshiftLightFraction.toDouble(),
+            upshiftFullFraction = safe.upshiftFullFraction.toDouble(),
+            downshiftFraction = safe.downshiftFraction.toDouble(),
+            aggression = safe.aggression.toDouble()
+        )
     }
 
     /**

@@ -82,6 +82,8 @@ import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.data.ClusterPreferences
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.domain.AccelerationModel
+import com.oemcluster.pro.domain.DriveMode
+import com.oemcluster.pro.domain.DriveShiftWindow
 import com.oemcluster.pro.domain.EngineFiringConfig
 import com.oemcluster.pro.domain.FinalDriveType
 import com.oemcluster.pro.domain.GearPerformance
@@ -234,6 +236,7 @@ fun ControlCenterScreen(
                         onPrefsChange = onPrefsChange,
                         telemetry = liveTelemetry,
                         language = language,
+                        activeBike = activeBike,
                         onZeroCalibrateNow = onZeroCalibrateNow,
                         onResetGarage = onResetGarage,
                         onReplayLaunch = onReplayLaunch,
@@ -1781,6 +1784,7 @@ private fun SettingsTab(
     onPrefsChange: (transform: (ClusterPreferences) -> ClusterPreferences) -> Unit,
     telemetry: UnifiedTelemetryState,
     language: AppLanguage,
+    activeBike: BikeMechanicalProfile,
     onZeroCalibrateNow: () -> Unit,
     onResetGarage: () -> Unit,
     onReplayLaunch: () -> Unit,
@@ -1790,10 +1794,25 @@ private fun SettingsTab(
     var confirmOdometerReset by remember { mutableStateOf(false) }
     var confirmTripsReset by remember { mutableStateOf(false) }
     var confirmDragPeaksReset by remember { mutableStateOf(false) }
+    var pendingDriveMode by remember { mutableStateOf<DriveMode?>(null) }
     var odoInputText by remember(session.odometerKm, useMph) {
         mutableStateOf(DistanceFormatter.numeric(session.odometerKm, useMph, 1))
     }
     var query by remember { mutableStateOf("") }
+
+    // Hazır modlar yasal uyarı bir kez kabul edilene kadar seçilemez;
+    // URBAN (varsayılan davranış) uyarısız çalışır.
+    val requestDriveMode: (DriveMode) -> Unit = { mode ->
+        if (mode == DriveMode.URBAN || prefs.driveModeLegalAccepted) {
+            onPrefsChange { it.copy(driveMode = mode.name) }
+        } else {
+            pendingDriveMode = mode
+        }
+    }
+    val driveMode = DriveMode.fromName(prefs.driveMode)
+    // Kaydırıcı etiketleri için motorun gerçek devir aralığı.
+    fun rpmAt(fraction: Float): Int =
+        (activeBike.idleRpm + (activeBike.redlineRpm - activeBike.idleRpm) * fraction).roundToInt()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -2074,13 +2093,205 @@ private fun SettingsTab(
 
         if (listOf(
             "shift light gear vites stage stage1 stage2 evre optimal ecu beep bip ses kask interkom reaksiyon otomatik manual",
+            "surus modu drive mode eco urban sport custom ekonomik tasarruf yakit verimlilik guc tork devir vites otomatik yasal uyari sorumluluk",
             "hiz speed kalibrasyon calibration ece r39 oem 299 japan",
             "yakit fuel tank seviye level menzil range gps gnss deadband durma hata accuracy filter filtre",
             "sifirla zero yatis kalibrasyon calibration imu",
             "gnss uydu satellite sensor imu kalibrasyon sifirla"
         ).any { matchesQuery(query, it) }
         ) {
-            item { CcSectionLabel("02", "SÜRÜŞ VE PERFORMANS", "SHIFT · CALIBRATION · SENSORS") }
+            item { CcSectionLabel("02", "SÜRÜŞ VE PERFORMANS", "DRIVE MODE · SHIFT · CALIBRATION · SENSORS") }
+        }
+
+        settingsItem(
+            visible = matchesQuery(
+                query,
+                "surus modu drive mode eco urban sport custom ekonomik tasarruf yakit verimlilik guc tork devir vites otomatik yasal uyari sorumluluk downshift upshift"
+            )
+        ) {
+            CcPanel(
+                title = "🛣  SÜRÜŞ MODLARI (ECO · URBAN · SPORT · CUSTOM)",
+                subtitle = "Otomatik vites penceresi · shift-light ile aynı hedef"
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val modeAccent = when (driveMode) {
+                        DriveMode.ECO -> CcColors.green
+                        DriveMode.URBAN -> CcColors.cyan
+                        DriveMode.SPORT -> CcColors.red
+                        DriveMode.CUSTOM -> CcColors.gold
+                    }
+                    CcChoiceRow(
+                        title = "OTOMATİK VİTES STRATEJİSİ",
+                        options = DriveMode.entries.map { it.title },
+                        selectedIndex = driveMode.ordinal,
+                        onSelect = { index -> requestDriveMode(DriveMode.entries[index]) }
+                    )
+                    Surface(
+                        color = CcColors.panel2,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, modeAccent.copy(alpha = 0.40f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = driveMode.title,
+                                    color = modeAccent,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.8.sp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = driveMode.summary,
+                                    color = CcColors.text,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = driveMode.detail,
+                                color = CcColors.muted,
+                                fontSize = 9.5.sp,
+                                lineHeight = 13.sp
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CcStatTile(
+                            "CANLI BÜYÜTME",
+                            "${telemetry.stage2ShiftRpm.roundToInt()}",
+                            "RPM",
+                            modeAccent,
+                            Modifier.weight(1f)
+                        )
+                        CcStatTile(
+                            "ÖN UYARI",
+                            "${telemetry.stage1ShiftRpm.roundToInt()}",
+                            "RPM",
+                            CcColors.gold,
+                            Modifier.weight(1f)
+                        )
+                        CcStatTile(
+                            "VİTES",
+                            telemetry.gearDisplayString,
+                            if (telemetry.isClutchPulled) "DEBRİYAJ" else "",
+                            CcColors.cyan,
+                            Modifier.weight(1f)
+                        )
+                    }
+                    if (driveMode == DriveMode.CUSTOM) {
+                        val lightValue = prefs.driveCustomUpshiftLightFraction.coerceIn(
+                            DriveShiftWindow.MIN_LIGHT_FRACTION,
+                            DriveShiftWindow.MAX_LIGHT_FRACTION
+                        )
+                        val maxDown = (lightValue - DriveShiftWindow.MIN_DOWN_GAP).coerceIn(
+                            DriveShiftWindow.MIN_DOWN_FRACTION,
+                            DriveShiftWindow.MAX_DOWN_FRACTION
+                        )
+                        val fullValue = prefs.driveCustomUpshiftFullFraction.coerceIn(
+                            lightValue + DriveShiftWindow.MIN_FULL_GAP,
+                            1.0f
+                        )
+                        val downValue = prefs.driveCustomDownshiftFraction.coerceIn(
+                            DriveShiftWindow.MIN_DOWN_FRACTION,
+                            maxDown
+                        )
+                        CcSliderRow(
+                            title = "Hafif gazda büyütme",
+                            valueLabel = "${rpmAt(lightValue)} RPM",
+                            value = lightValue,
+                            range = DriveShiftWindow.MIN_LIGHT_FRACTION..DriveShiftWindow.MAX_LIGHT_FRACTION,
+                            onChange = { v ->
+                                onPrefsChange { p ->
+                                    val light = v.coerceIn(
+                                        DriveShiftWindow.MIN_LIGHT_FRACTION,
+                                        DriveShiftWindow.MAX_LIGHT_FRACTION
+                                    )
+                                    val downCeiling = (light - DriveShiftWindow.MIN_DOWN_GAP).coerceIn(
+                                        DriveShiftWindow.MIN_DOWN_FRACTION,
+                                        DriveShiftWindow.MAX_DOWN_FRACTION
+                                    )
+                                    p.copy(
+                                        driveCustomUpshiftLightFraction = light,
+                                        driveCustomUpshiftFullFraction = p.driveCustomUpshiftFullFraction
+                                            .coerceAtLeast(light + DriveShiftWindow.MIN_FULL_GAP),
+                                        driveCustomDownshiftFraction = p.driveCustomDownshiftFraction
+                                            .coerceAtMost(downCeiling)
+                                    )
+                                }
+                            },
+                            help = "Gaz kapalıyken veya hafif açıkken vites büyütme noktası"
+                        )
+                        CcSliderRow(
+                            title = "Tam gazda üst sınır",
+                            valueLabel = "${rpmAt(fullValue)} RPM",
+                            value = fullValue,
+                            range = (lightValue + DriveShiftWindow.MIN_FULL_GAP)..1.0f,
+                            onChange = { v ->
+                                onPrefsChange { p ->
+                                    p.copy(
+                                        driveCustomUpshiftFullFraction = v.coerceIn(
+                                            p.driveCustomUpshiftLightFraction + DriveShiftWindow.MIN_FULL_GAP,
+                                            1.0f
+                                        )
+                                    )
+                                }
+                            },
+                            help = "Gaz tam açıldığında izin verilen en yüksek büyütme devri"
+                        )
+                        CcSliderRow(
+                            title = "Vites küçültme eşiği",
+                            valueLabel = "${rpmAt(downValue)} RPM",
+                            value = downValue,
+                            range = DriveShiftWindow.MIN_DOWN_FRACTION..maxDown,
+                            onChange = { v ->
+                                onPrefsChange { p ->
+                                    val light = p.driveCustomUpshiftLightFraction.coerceIn(
+                                        DriveShiftWindow.MIN_LIGHT_FRACTION,
+                                        DriveShiftWindow.MAX_LIGHT_FRACTION
+                                    )
+                                    val ceiling = (light - DriveShiftWindow.MIN_DOWN_GAP).coerceIn(
+                                        DriveShiftWindow.MIN_DOWN_FRACTION,
+                                        DriveShiftWindow.MAX_DOWN_FRACTION
+                                    )
+                                    p.copy(
+                                        driveCustomDownshiftFraction = v.coerceIn(
+                                            DriveShiftWindow.MIN_DOWN_FRACTION,
+                                            ceiling
+                                        )
+                                    )
+                                }
+                            },
+                            help = "Devir bu eşiğin altına düşünce bir alt vitese geçilir"
+                        )
+                        CcSliderRow(
+                            title = "Gaz agresifliği",
+                            valueLabel = "%${(prefs.driveCustomAggression * 100).roundToInt()}",
+                            value = prefs.driveCustomAggression.coerceIn(0.0f, 1.0f),
+                            range = 0.0f..1.0f,
+                            onChange = { v ->
+                                onPrefsChange { it.copy(driveCustomAggression = v.coerceIn(0.0f, 1.0f)) }
+                            },
+                            help = "Gaz açıldıkça büyütme devrinin üst sınıra ne kadar hızlı tırmanacağı"
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CcSmallButton("CUSTOM varsayılanı", onClick = {
+                                onPrefsChange {
+                                    it.copy(
+                                        driveCustomUpshiftLightFraction = DriveShiftWindow.CUSTOM_DEFAULT.upshiftLightFraction,
+                                        driveCustomUpshiftFullFraction = DriveShiftWindow.CUSTOM_DEFAULT.upshiftFullFraction,
+                                        driveCustomDownshiftFraction = DriveShiftWindow.CUSTOM_DEFAULT.downshiftFraction,
+                                        driveCustomAggression = DriveShiftWindow.CUSTOM_DEFAULT.aggression
+                                    )
+                                }
+                            })
+                        }
+                    }
+                    CcLegalNotice()
+                }
+            }
         }
 
         settingsItem(visible = matchesQuery(query, "shift light gear vites stage stage1 stage2 evre optimal ecu beep bip ses kask interkom reaksiyon otomatik manual")) {
@@ -2580,6 +2791,77 @@ private fun SettingsTab(
                 }
             }
         }
+    }
+
+    // Hazır modlardan biri ilk kez seçilirken tek seferlik yasal onay.
+    // URBAN varsayılan davranış olduğu için uyarı istemez.
+    pendingDriveMode?.let { mode ->
+        AlertDialog(
+            onDismissRequest = { pendingDriveMode = null },
+            containerColor = CcColors.panel,
+            titleContentColor = CcColors.text,
+            textContentColor = CcColors.text,
+            title = {
+                Text(
+                    text = "⚠  YASAL UYARI · ${mode.title} MODU",
+                    color = CcColors.gold,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "${mode.title} · ${mode.summary}",
+                        color = CcColors.text,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = DRIVE_MODE_LEGAL_HEADLINE,
+                        color = CcColors.text,
+                        fontSize = 10.5.sp,
+                        lineHeight = 14.sp
+                    )
+                    DRIVE_MODE_LEGAL_BULLETS.forEach { bullet ->
+                        Text(
+                            text = "•  $bullet",
+                            color = CcColors.muted,
+                            fontSize = 9.5.sp,
+                            lineHeight = 13.sp
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onPrefsChange {
+                            it.copy(driveMode = mode.name, driveModeLegalAccepted = true)
+                        }
+                        pendingDriveMode = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CcColors.gold),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        "OKUDUM, KABUL EDİYORUM",
+                        color = Color(0xFF131313),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                Button(
+                    onClick = { pendingDriveMode = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text("VAZGEÇ", color = CcColors.muted, fontSize = 10.sp)
+                }
+            }
+        )
     }
 }
 
@@ -3800,6 +4082,78 @@ fun CcPanel(
                 Spacer(Modifier.height(11.dp))
                 content()
             }
+        }
+    }
+}
+
+// =====================================================================
+// SÜRÜŞ MODU YASAL UYARISI
+// =====================================================================
+
+/**
+ * ECO / SPORT / CUSTOM modlarının sorumluluk metni.
+ *
+ * Tek kaynak: hem ayarlar panelindeki kalıcı not ([CcLegalNotice]) hem de bir
+ * mod ilk kez seçilirken açılan onay diyaloğu bu listeyi okur. Metin
+ * güncellendiğinde iki yerde tutarsızlık oluşamaz.
+ *
+ * Not: Uygulama motosikletin gaz/ateşleme/şanzıman kontrolüne müdahale etmez;
+ * mod, yalnızca Sanal ECU'nun gösterge üzerindeki vites ve shift-light
+ * hesabını değiştirir. Uyarı bu sınırı açıkça söyler.
+ */
+private const val DRIVE_MODE_LEGAL_HEADLINE =
+    "Bu modlar bir sürüş yardımcısı değil, gösterge simülasyonudur."
+
+private val DRIVE_MODE_LEGAL_BULLETS: List<String> = listOf(
+    "Uygulama bir ECU değildir: gaz, ateşleme, fren veya şanzımana müdahale etmez. " +
+        "Gerçek vitesi her zaman siz atarsınız; mod yalnızca göstergedeki vites ve " +
+        "shift-light devrini hesaplar.",
+    "ECO, SPORT ve CUSTOM yalnızca kapalı devre / pist kullanımı ve gösterge " +
+        "denemesi için öngörülmüştür. Trafikte geçerli trafik kuralları ve üreticinin " +
+        "önerdiği devir aralıkları esastır.",
+    "SPORT modu motoru sürekli yüksek devir bandında tutar: yakıt tüketimi, gürültü, " +
+        "ısı ve mekanik aşınma artar; egzoz/emisyon mevzuatına aykırı kullanım sizi " +
+        "bağlar ve garantiyi etkileyebilir.",
+    "Devir, hız ve vites seçimi tamamen sürücünün sorumluluğundadır. Bu modların " +
+        "kullanımından doğabilecek hasar, ceza veya kaza sonuçlarından geliştirici " +
+        "sorumlu tutulamaz.",
+    "Motor soğukken, yolcu taşırken, ıslak/engebeli zeminde veya ilk kez " +
+        "alışmadığınız bir motosiklette yüksek devir modlarını kullanmayın."
+)
+
+/** Ayarlar panelinde sürekli görünen yasal uyarı bloğu. */
+@Composable
+private fun CcLegalNotice() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(9.dp))
+            .background(Color(0xFF1B1408))
+            .border(1.dp, CcColors.gold.copy(alpha = 0.32f), RoundedCornerShape(9.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "⚠  YASAL UYARI",
+            color = CcColors.gold,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.2.sp
+        )
+        Text(
+            text = DRIVE_MODE_LEGAL_HEADLINE,
+            color = CcColors.text,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = 14.sp
+        )
+        DRIVE_MODE_LEGAL_BULLETS.forEach { bullet ->
+            Text(
+                text = "•  $bullet",
+                color = CcColors.muted,
+                fontSize = 9.5.sp,
+                lineHeight = 13.sp
+            )
         }
     }
 }

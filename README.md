@@ -17,6 +17,15 @@
 
 ---
 
+## 🛣️ v5.6.0 — Drive Modes, Working Downshifts & Legal Notice
+
+- **Four automatic shift strategies in Advanced Settings:** `ECO` upshifts around the torque peak and clamps full throttle to the economy band; `URBAN` (default) uses the mechanical wheel-torque crossover as its ceiling; `SPORT` holds the power band with late upshifts, early downshifts and a redline ceiling; `CUSTOM` exposes the light-throttle upshift, full-throttle ceiling, downshift threshold and throttle aggression as sliders. Live tiles show the resulting upshift RPM, Stage 1 warning and current gear for the active garage profile.
+- **Downshifts fixed:** the old threshold was a fixed 15 % of the usable RPM span behind an over-tight anti-hunt ceiling, so in practice the box only dropped a gear near walking pace. Each mode now sets its own base threshold plus throttle, braking and a new coast/engine-brake term; the anti-hunt ceiling is derived from that mode's own full-throttle target, so a fresh downshift can never immediately upshift back.
+- **One shift window for gearbox and light:** both read `driveModeUpshiftTargetRpm(gear, throttle)` in C++, so the displayed shift point and the actual upshift cannot disagree; in the last gear the light tracks the redline instead of a mode target, and manual shift-light mode keeps your Stage 1/2 values as a hard cap.
+- **Legal notice:** a permanent notice sits in the drive-mode panel and any non-`URBAN` mode asks for a one-time confirmation. The modes only change the virtual gear and shift-light computation — the app never commands the motorcycle's throttle, ignition or gearbox.
+
+---
+
 ## 🎛️ v5.5.0 — Freeform Gauge Studio, Manual Geometry & Inline Help
 
 - **Freeform layout:** switch on **SERBEST YERLEŞİM** and every component leaves its fixed slot. Drag it directly on the live preview or place it with X/Y sliders; each component also gets its own **scale (40–260 %)**, **rotation (−180…180°)**, **horizontal skew (−45…45°)** and **opacity (15–100 %)**. Missing placements fall back to a form-aware automatic grid, so old designs never open empty.
@@ -183,6 +192,7 @@ Every cold start is signed by **USTlabs**. The native splash (Android 12+ `windo
   * **Layer 1 (Acoustic Divergence):** Detects clutch disengagement when acoustic RPM drops toward `idle_rpm` while wheel speed remains high.
   * **Layer 2 (400 Hz Longitudinal Jerk):** Detects 40–350 ms torque interruption valleys ($\Delta a_x < -1.8\text{ m/s}^2$) during upshifts and engine-braking spikes during downshifts.
   * **Layer 3 (Torque-Curve Feasibility):** Validates candidate gears against the active bike profile's aerodynamic drag and wheel torque curve.
+* **Drive modes (`ECO` / `URBAN` / `SPORT` / `CUSTOM`):** the automatic gearbox and the shift-light share one normalised shift window (`DriveMode` / `DriveShiftWindow`, resolved in Kotlin and pushed down through `nativeConfigureDriveMode`). `ECO` upshifts around the torque peak and clamps full throttle to the economy band, `URBAN` uses the mechanical wheel-torque crossover, `SPORT` holds the power band (late upshift, early downshift, redline ceiling), and `CUSTOM` exposes the light-throttle/full-throttle/downshift fractions and throttle aggression as sliders. Downshift is no longer a fixed 15 % of the usable span: each mode sets its own base threshold plus throttle, braking and coast terms, and an anti-hunt ceiling derived from that mode's full-throttle target stops a fresh downshift from immediately upshifting again. Manual shift-light mode (`autoOptimalShift` off) keeps the rider's Stage 1/2 values, and in the last gear the light tracks the redline instead of the mode target. The modes only change the virtual gear and shift-light computation — the app never commands the motorcycle — so Advanced Settings shows a permanent legal notice and asks for a one-time confirmation before selecting any non-`URBAN` mode.
 
 ### 4. All 7 Authentic Physical Gauge Reactions Across 307 Clusters
 1. **Ignition Boot & Needle Sweep:** Brand-authentic splash logos (*"READY TO RACE"*, *"M-Power"*, *"R-Spirit"*), full warning lamp self-check, and 0 → Redline → Idle sweep (`888` / `299` speed test).

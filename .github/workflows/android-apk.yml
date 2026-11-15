@@ -36,42 +36,50 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Build Debug APK (307 Clusters + Freeform Studio + C++20 400Hz EKF Engine)
+      - name: Build Debug APK (307 Clusters + Drive Modes + C++20 400Hz EKF Engine)
         run: gradle assembleDebug --stacktrace --no-daemon
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.5.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.6.0.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.5.0.apk
+          path: MotoCross-v5.6.0.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.5.0
-          name: "🏍️ MotoCross v5.5.0 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.6.0
+          name: "🏍️ MotoCross v5.6.0 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.5.0 — Ready-to-Install Android APK
-            **Freeform Gauge Studio • Manual Arc/Ring Geometry • Inline Help for Every Setting • Studio 2: 32 Components, 23 Palettes • 307 Instrument Clusters • One-Block Settings Console • Location-Only GPS Speedometer • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.6.0 — Ready-to-Install Android APK
+            **Drive Modes (ECO · URBAN · SPORT · CUSTOM) • Working Downshifts • One Shift Window for Gearbox + Shift-Light • Legal Notice • 307 Instrument Clusters • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
 
             ---
 
-            ### 🆓 New in v5.5.0 — Freeform Gauge Studio
-            - Turn on **SERBEST YERLEŞİM** to place every component anywhere: drag it on the live preview or set X/Y, then tune **scale (40–260 %)**, **rotation (−180…180°)**, **horizontal skew (−45…45°)** and **opacity (15–100 %)** per component.
-            - Missing placements fall back to a form-aware automatic grid, so existing designs keep rendering even with freeform enabled.
-            - **GÖVDEYİ ÇİZ** hides the arc, ticks, needle and band for a pure widget dashboard.
+            ### 🛣️ New in v5.6.0 — Drive Modes in Advanced Settings
+            - **ECO** upshifts around the torque peak and clamps full throttle to the economy band, so the engine never bogs but stays in its most fuel-efficient range.
+            - **URBAN** (default) uses the mechanical wheel-torque crossover as its ceiling: fuel-efficient at light throttle, still delivers power when you open it.
+            - **SPORT** holds the strongest part of the power band — late upshifts, early downshifts, redline ceiling — so the engine is worked harder, with more fuel, noise and wear.
+            - **CUSTOM** exposes the light-throttle upshift, full-throttle ceiling, downshift threshold and throttle aggression as sliders, with a one-tap reset to the balanced default.
+            - Live tiles show the resulting upshift RPM, Stage 1 warning and current gear for the active mode and the active garage profile.
 
-            ### 📐 New in v5.5.0 — Manual Dial Geometry
-            - Arc and ring forms now take a **radius (50–150 %)**, **start angle (0–359° or auto)**, whole-body **center offset X/Y (−30…30 %)** plus the existing sweep, rotation and direction axes.
+            ### 🔧 Fixed in v5.6.0 — Downshifts
+            - Downshift is no longer a fixed 15 % of the usable RPM span behind an over-tight anti-hunt ceiling. Each mode now sets its own base threshold plus throttle, braking and a new coast/engine-brake term, and the anti-hunt ceiling is derived from that mode's own full-throttle target.
+            - The gearbox and the shift-light read the same `driveModeUpshiftTargetRpm(gear, throttle)` value, so the displayed shift point and the actual upshift can no longer disagree; in the last gear the light tracks the redline instead of a mode target.
+            - Manual shift-light mode (`autoOptimalShift` off) still keeps your Stage 1/2 values, and the mode ceiling never exceeds them.
 
-            ### 💬 New in v5.5.0 — Inline Help Everywhere
-            - All 24 numbered builder sections, every choice group, slider and colour channel now show a one-line explanation, so each axis is documented where it is changed.
+            ### ⚖️ Legal Notice
+            - Advanced Settings shows a permanent legal notice, and selecting any non-URBAN mode for the first time asks for an explicit confirmation. The modes only change the virtual gear and shift-light computation; the app never commands the motorcycle's throttle, ignition or gearbox.
+
+            ### 🎛️ Freeform Gauge Studio (v5.5.0)
+            - **SERBEST YERLEŞİM** places every component anywhere (drag or X/Y), with per-component **scale (40–260 %)**, **rotation (−180…180°)**, **horizontal skew (−45…45°)** and **opacity (15–100 %)**; missing placements fall back to a form-aware grid. **GÖVDEYİ ÇİZ** hides the arc, ticks, needle and band for a pure widget dashboard.
+            - Arc and ring forms take a **radius (50–150 %)**, **start angle**, whole-body **center offset X/Y** plus the existing sweep/rotation/direction axes, and every builder section now carries inline help.
 
             ### ⚙️ Sequential Gearbox (v5.4.0)
             - The C++ ECU moves **N → 1 and ±1 gear per shift only**; `GearSequenceGuard` enforces the same rule at display level (N→1, ±1, 90 ms hold), so the readout can never jump 1 → 3.
@@ -86,10 +94,10 @@ jobs:
             - Hardware GNSS Doppler as the primary speed source, Haversine position delta as fallback, variance fusion with physical gating, teleport/outlier rejection, standstill anchor without locking out creep speeds, and a clean zero when the fix goes stale.
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.5.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            1. Download **`MotoCross-v5.6.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
             2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
-          files: MotoCross-v5.5.0.apk
+          files: MotoCross-v5.6.0.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

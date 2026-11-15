@@ -69,7 +69,9 @@ import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
 import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.data.ClusterPreferences
+import com.oemcluster.pro.data.driveShiftWindow
 import com.oemcluster.pro.domain.BikeMechanicalProfile
+import com.oemcluster.pro.domain.DriveMode
 import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.ShiftLightState
 import com.oemcluster.pro.domain.TransmissionEngagementState
@@ -149,6 +151,9 @@ class MainActivity : ComponentActivity() {
             manualStage1Rpm = startupPrefs.manualStage1Rpm.toDouble(),
             manualStage2Rpm = startupPrefs.manualStage2Rpm.toDouble(),
             humanReactionTimeSec = (startupPrefs.reactionTimeMs / 1000f).toDouble()
+        )
+        NativeTelemetryEngineBridge.applyDriveMode(
+            DriveMode.fromName(startupPrefs.driveMode).resolve(startupPrefs.driveShiftWindow)
         )
         if (startupPrefs.ignitionSweepEnabled) {
             NativeTelemetryEngineBridge.nativeTriggerIgnitionSweep(System.nanoTime())
@@ -437,6 +442,21 @@ fun MotoCrossClusterApp(
             manualStage1Rpm = prefs.manualStage1Rpm.toDouble(),
             manualStage2Rpm = prefs.manualStage2Rpm.toDouble(),
             humanReactionTimeSec = (prefs.reactionTimeMs / 1000f).toDouble()
+        )
+    }
+
+    // Sürüş modu (ECO / URBAN / SPORT / CUSTOM) değiştiğinde C++ vites
+    // durum makinesinin penceresini anında güncelle; sürüş ortasında mod
+    // değiştirmek yeniden başlatma gerektirmez.
+    LaunchedEffect(
+        prefs.driveMode,
+        prefs.driveCustomUpshiftLightFraction,
+        prefs.driveCustomUpshiftFullFraction,
+        prefs.driveCustomDownshiftFraction,
+        prefs.driveCustomAggression
+    ) {
+        NativeTelemetryEngineBridge.applyDriveMode(
+            DriveMode.fromName(prefs.driveMode).resolve(prefs.driveShiftWindow)
         )
     }
 

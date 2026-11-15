@@ -3,7 +3,9 @@ package com.oemcluster.pro.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.domain.DriveShiftWindow
 import com.oemcluster.pro.domain.RpmScalingMode
+import com.oemcluster.pro.domain.ShiftCeiling
 import com.oemcluster.pro.domain.WheelieGaugeDisplayMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +70,16 @@ data class ClusterPreferences(
     val reactionTimeMs: Float = 180f,
     val acousticMicEnabled: Boolean = false,
 
+    // Otomatik vites sürüş modu (ECO / URBAN / SPORT / CUSTOM).
+    // Enum adı metin olarak saklanır: enum sırası değişse bile kayıt bozulmaz.
+    val driveMode: String = "URBAN",
+    /** Yasal uyarı bir kez okunduysa CUSTOM/ECO/SPORT seçimi tekrar sorulmaz. */
+    val driveModeLegalAccepted: Boolean = false,
+    val driveCustomUpshiftLightFraction: Float = 0.45f,
+    val driveCustomUpshiftFullFraction: Float = 0.90f,
+    val driveCustomDownshiftFraction: Float = 0.30f,
+    val driveCustomAggression: Float = 0.60f,
+
     // Dil
     val languageCode: String = "tr",
 
@@ -111,6 +123,19 @@ data class ClusterPreferences(
     // İlk açılış ipucu
     val onboardingSeen: Boolean = false
 )
+
+/**
+ * CUSTOM sürüş modunun kayıtlı slayt değerlerini güvenli bir pencereye çevirir.
+ * Hazır modlar kendi sabit pencerelerini kullanır; bu yalnızca CUSTOM içindir.
+ */
+val ClusterPreferences.driveShiftWindow: DriveShiftWindow
+    get() = DriveShiftWindow(
+        upshiftLightFraction = driveCustomUpshiftLightFraction,
+        upshiftFullFraction = driveCustomUpshiftFullFraction,
+        downshiftFraction = driveCustomDownshiftFraction,
+        aggression = driveCustomAggression,
+        ceiling = ShiftCeiling.USER
+    ).sanitized()
 
 /**
  * SharedPreferences + kotlinx.serialization tabanlı kalıcı depo.
