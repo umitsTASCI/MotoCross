@@ -13,13 +13,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import com.oemcluster.pro.catalog.CustomGaugeBackdrop
 import com.oemcluster.pro.catalog.CustomGaugeBezel
 import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.CustomGaugeDetail
 import com.oemcluster.pro.catalog.CustomGaugeDockStyle
 import com.oemcluster.pro.catalog.CustomGaugeDockDivider
 import com.oemcluster.pro.catalog.CustomGaugeDialDirection
+import com.oemcluster.pro.catalog.CustomGaugeFontFamily
 import com.oemcluster.pro.catalog.CustomGaugeForm
+import com.oemcluster.pro.catalog.CustomGaugeLedOrder
 import com.oemcluster.pro.catalog.CustomGaugeGearPod
 import com.oemcluster.pro.catalog.CustomGaugeNeedleCap
 import com.oemcluster.pro.catalog.CustomGaugeNeedleStyle
@@ -55,22 +59,37 @@ import kotlin.math.tan
  *   0.112h başlık çizgisi · 0.148h shift şeridi · 0.192h..0.700h kadran gövdesi
  *   0.728h.. veri iskelesi · en altta durum şeridi.
  */
-internal fun DrawScope.drawCustomGauge(ctx: GaugeContext) {
-    val cfg = ctx.spec.customConfig ?: return
+internal fun DrawScope.drawCustomGauge(ctxIn: GaugeContext) {
+    val cfg = ctxIn.spec.customConfig ?: return
+    val detail = cfg.detail
+    // Kanal mürekkebi: parlak rakamlar `p.fg`, soluk etiketler `p.muted` üzerinden
+    // çizildiği için iki rol tek noktada ezilir. Kopya yalnızca bu renkleri taşır;
+    // aşağıdaki gövde kodu hiç değişmeden aynı `ctx` ile çalışır.
+    val ctx = ctxIn.copy(
+        palette = ctxIn.palette.copy(
+            fg = detail.ink(detail.valueColorHex, ctxIn.palette.fg),
+            muted = detail.ink(detail.labelColorHex, ctxIn.palette.muted)
+        )
+    )
     val h = ctx.h
     val w = ctx.w
-    val accent = Color(cfg.accentColorHex)
-    val secondary = Color(cfg.secondaryColorHex)
-    val tertiary = Color(cfg.tertiaryColorHex)
-    val digits = cfg.typography.digitFamily()
-    val labels = cfg.typography.labelFamily()
+    // Renk motoru yalnızca üç aksan rengine uygulanır; kimlik ayarında renk aynen döner.
+    val accent = detail.engine(Color(cfg.accentColorHex))
+    val secondary = detail.engine(Color(cfg.secondaryColorHex))
+    val tertiary = detail.engine(Color(cfg.tertiaryColorHex))
+    val digits = detail.valueFont.resolve(cfg.typography.digitFamily())
+    val labels = detail.labelFont.resolve(cfg.typography.labelFamily())
     val italic = cfg.typography == CustomGaugeTypography.RACING
 
     val railH = if (ctx.showStatusRail) h * 0.082f else 0f
     val mainTop = h * 0.192f
     val mainBottom = h * 0.700f
-    val dockTop = h * 0.728f
+    // Alt panel yüksekliği: taban 0.728h bandı ölçeklenir, üst kenar gövdenin altına
+    // (mainBottom) kadar büyüyebilir. 100% çarpanı bugünkü çizgiyi birebir verir.
     val dockBottom = h - railH - ctx.u * 2.0f
+    val dockBaseHeight = dockBottom - h * 0.728f
+    val dockTop = (h * 0.728f - dockBaseHeight * (detail.dockHeightFactor - 1f))
+        .coerceAtLeast(mainBottom)
 
     // Elle geometri: tüm gövdeyi (çentik, ibre, bant, rakamlar) birlikte kaydırır.
     // Böylece kullanıcı yayı sağa/sola veya yukarı/aşağı taşıyabilir; serbest
@@ -79,9 +98,10 @@ internal fun DrawScope.drawCustomGauge(ctx: GaugeContext) {
     val bodyShiftY = (mainBottom - mainTop) * cfg.dialCenterYPercent.coerceIn(-30, 30) / 100f
 
     // Katman sırası: doku → çerçeve → başlık → shift → gövde → veri iskelesi → rail.
-    drawCustomBackdrop(ctx, cfg, accent, secondary, tertiary)
+    // Doku, ışıma ve amblem kendi renk kanallarını aksandan çözer (null = aksan).
+    drawCustomBackdrop(ctx, cfg, detail.ink(detail.backdropTintColorHex, accent), secondary, tertiary)
     drawCustomBezel(ctx, cfg, accent, secondary, tertiary)
-    drawCustomEdgeGlow(ctx, cfg, accent)
+    drawCustomEdgeGlow(ctx, cfg, detail.ink(detail.glowColorHex, accent))
     drawCustomHeader(ctx, cfg, accent, secondary)
 
     if (cfg.showGaugeBody) {
@@ -307,11 +327,15 @@ private fun DrawScope.drawCustomBackdrop(
 private fun DrawScope.drawCustomBezel(
     ctx: GaugeContext,
     cfg: CustomGaugeConfig,
-    accent: Color,
+    accentIn: Color,
     secondary: Color,
     tertiary: Color
 ) {
     if (cfg.bezel == CustomGaugeBezel.NONE) return
+    val detail = cfg.detail
+    // Çerçeve mürekkebi aksandan türetilir (null = aksan); çizgi kalınlığı yüzdeyle ölçeklenir.
+    val accent = detail.ink(detail.bezelColorHex, accentIn)
+    val lineScale = detail.bezelWidthFactor
     val w = ctx.w
     val h = ctx.h
     val u = ctx.u
@@ -320,7 +344,7 @@ private fun DrawScope.drawCustomBezel(
     val top = h * 0.010f
     val right = w * 0.986f
     val bottom = h - railH - h * 0.010f
-    val stroke = max(1.2f, u * 0.22f)
+    val stroke = max(1.2f, u * 0.22f) * lineScale
     val corner = u * 1.2f
 
     when (cfg.bezel) {
@@ -364,21 +388,21 @@ private fun DrawScope.drawCustomBezel(
             val tick = u * 1.0f
             var x = left + step
             while (x < right - step * 0.5f) {
-                drawLine(accent.copy(alpha = 0.45f), Offset(x, top), Offset(x, top + tick), strokeWidth = max(1f, u * 0.14f))
-                drawLine(accent.copy(alpha = 0.45f), Offset(x, bottom), Offset(x, bottom - tick), strokeWidth = max(1f, u * 0.14f))
+                drawLine(accent.copy(alpha = 0.45f), Offset(x, top), Offset(x, top + tick), strokeWidth = max(1f, u * 0.14f * lineScale))
+                drawLine(accent.copy(alpha = 0.45f), Offset(x, bottom), Offset(x, bottom - tick), strokeWidth = max(1f, u * 0.14f * lineScale))
                 x += step
             }
             var y = top + step
             while (y < bottom - step * 0.5f) {
-                drawLine(accent.copy(alpha = 0.45f), Offset(left, y), Offset(left + tick, y), strokeWidth = max(1f, u * 0.14f))
-                drawLine(accent.copy(alpha = 0.45f), Offset(right, y), Offset(right - tick, y), strokeWidth = max(1f, u * 0.14f))
+                drawLine(accent.copy(alpha = 0.45f), Offset(left, y), Offset(left + tick, y), strokeWidth = max(1f, u * 0.14f * lineScale))
+                drawLine(accent.copy(alpha = 0.45f), Offset(right, y), Offset(right - tick, y), strokeWidth = max(1f, u * 0.14f * lineScale))
                 y += step
             }
         }
 
         CustomGaugeBezel.CORNER_BRACKETS -> {
             val len = min(w, h) * 0.075f
-            val st = max(1.6f, u * 0.30f)
+            val st = max(1.6f, u * 0.30f) * lineScale
             fun bracket(x: Float, y: Float, dx: Float, dy: Float) {
                 drawLine(accent, Offset(x, y), Offset(x + dx * len, y), strokeWidth = st)
                 drawLine(accent, Offset(x, y), Offset(x, y + dy * len), strokeWidth = st)
@@ -424,7 +448,7 @@ private fun DrawScope.drawCustomBezel(
                 topLeft = Offset(left, top),
                 size = Size(right - left, bottom - top),
                 cornerRadius = CornerRadius(corner, corner),
-                style = Stroke(max(1.6f, u * 0.42f))
+                style = Stroke(max(1.6f, u * 0.42f) * lineScale)
             )
             drawRoundRect(
                 color = Color.Black.copy(alpha = 0.35f),
@@ -438,7 +462,7 @@ private fun DrawScope.drawCustomBezel(
         CustomGaugeBezel.PIXEL_BORDER -> {
             val block = u * 1.7f
             val gap = u * 0.7f
-            val segW = max(1.2f, u * 0.16f)
+            val segW = max(1.2f, u * 0.16f) * lineScale
             var x = left
             var i = 0
             while (x < right) {
@@ -541,17 +565,22 @@ private fun DrawScope.drawCustomHeader(
     val u = ctx.u
     val w = ctx.w
     val h = ctx.h
-    val labels = cfg.typography.labelFamily()
-    val digits = cfg.typography.digitFamily()
+    val detail = cfg.detail
+    // Başlık bloğu ölçeği (70..140): ad, meta, saat ve redline satırı birlikte büyür.
+    val hs = detail.headerScaleFactor
+    val labels = detail.labelFont.resolve(cfg.typography.labelFamily())
+    val digits = detail.valueFont.resolve(cfg.typography.digitFamily())
 
     if (cfg.showEmblem) {
         drawCustomEmblem(
             cx = w * 0.058f,
             cy = h * 0.058f,
-            radius = u * 3.8f,
-            accent = accent,
+            radius = u * 3.8f * hs,
+            accent = detail.ink(detail.emblemColorHex, accent),
             secondary = secondary,
-            name = cfg.name
+            name = cfg.name,
+            // Amblem baş harfleri bugüne dek "sans-serif-condensed" kullanıyordu; AUTO bunu korur.
+            family = detail.labelFont.resolve("sans-serif-condensed")
         )
     }
 
@@ -560,7 +589,7 @@ private fun DrawScope.drawCustomHeader(
         text = cfg.name.uppercase(Locale.US).take(28),
         x = nameX,
         y = h * 0.052f,
-        size = u * 1.90f,
+        size = u * 1.90f * hs,
         color = p.fg,
         align = Paint.Align.LEFT,
         family = labels,
@@ -574,7 +603,7 @@ private fun DrawScope.drawCustomHeader(
             text = if (cfg.isBuiltIn) "MOTOCROSS  //  HAZIR TASARIM" else "MOTOCROSS  //  KENDI TASARIM",
             x = nameX,
             y = metaY,
-            size = u * 1.10f,
+            size = u * 1.10f * hs,
             color = accent.copy(alpha = 0.92f),
             align = Paint.Align.LEFT,
             family = labels,
@@ -585,7 +614,7 @@ private fun DrawScope.drawCustomHeader(
             text = "${cfg.typography.shortTag()}  ·  ${cfg.form.shortCode()}  ·  ${cfg.backdrop.shortTag()}",
             x = nameX,
             y = h * 0.100f,
-            size = u * 0.95f,
+            size = u * 0.95f * hs,
             color = p.muted,
             align = Paint.Align.LEFT,
             family = labels,
@@ -601,7 +630,7 @@ private fun DrawScope.drawCustomHeader(
             text = clusterClockText(ctx.clock24h),
             x = w * 0.960f,
             y = rightY,
-            size = u * 2.05f,
+            size = u * 2.05f * hs,
             color = p.fg,
             align = Paint.Align.RIGHT,
             family = digits,
@@ -613,7 +642,7 @@ private fun DrawScope.drawCustomHeader(
         text = "REDLINE ${ctx.redlineRpm.roundToInt()}  ·  MAX ${ctx.maxRpm.roundToInt()}",
         x = w * 0.960f,
         y = rightY,
-        size = u * 1.05f,
+        size = u * 1.05f * hs,
         color = p.muted,
         align = Paint.Align.RIGHT,
         family = digits,
@@ -625,7 +654,7 @@ private fun DrawScope.drawCustomHeader(
             text = "${cfg.typography.shortTag()}  ·  ${cfg.form.shortCode()}",
             x = w * 0.960f,
             y = metaY + h * 0.020f,
-            size = u * 0.92f,
+            size = u * 0.92f * hs,
             color = p.muted.copy(alpha = 0.8f),
             align = Paint.Align.RIGHT,
             family = labels,
@@ -654,7 +683,8 @@ private fun DrawScope.drawCustomEmblem(
     radius: Float,
     accent: Color,
     secondary: Color,
-    name: String
+    name: String,
+    family: String = "sans-serif-condensed"
 ) {
     val points = 6
     val path = Path()
@@ -672,7 +702,7 @@ private fun DrawScope.drawCustomEmblem(
         .take(2)
         .joinToString("") { it.take(1).uppercase(Locale.US) }
         .ifBlank { "MX" }
-    gTextCenter(initials, cx, cy, radius * 0.78f, accent, family = "sans-serif-condensed", bold = true)
+    gTextCenter(initials, cx, cy, radius * 0.78f, accent, family = family, bold = true)
     drawCircle(secondary, radius * 0.13f, Offset(cx + radius * 0.92f, cy - radius * 0.78f))
 }
 
@@ -687,6 +717,7 @@ private fun DrawScope.drawCustomShiftBar(
 ) {
     if (!cfg.shows(CustomGaugeWidget.SHIFT_LEDS)) return
     val u = ctx.u
+    val detail = cfg.detail
     val count = cfg.shiftLedCount.coerceIn(5, 21)
     val start = cfg.shiftLedStartPercent.coerceIn(40, 85) / 100f
     val y = centerY
@@ -694,24 +725,40 @@ private fun DrawScope.drawCustomShiftBar(
     val x0 = centerX - span * 0.5f
     val brightness = cfg.ledBrightnessFraction
     val ledW = min(step * 0.62f * cfg.ledSpacingFraction, u * 4.6f * cfg.ledSpacingFraction)
-    val ledH = u * 1.50f * (0.90f + 0.10f * brightness)
+    // LED yüksekliği (50..200) ve sönük opaklık (5..60) kanalları.
+    val ledH = u * 1.50f * (0.90f + 0.10f * brightness) * detail.ledHeightFactor
+    val unlitAlpha = if (detail.ledUnlitOpacityPercent == 15) {
+        // Varsayılan 15: bugüne kadarki parlaklığa bağlı sönük opaklık formülü aynen korunur.
+        0.10f + 0.05f * brightness
+    } else {
+        detail.ledUnlitOpacityPercent.coerceIn(5, 60) / 100f
+    }
     val ratio = ctx.rpmRatio
     val flashing = ctx.telemetry.fullColorInversionActive && ctx.telemetry.shiftFlashPhaseOn
+    // Kırmızı bölgede tüm şerit yanıp söner: faz açıkken hepsi yanar, kapalıyken hepsi söner.
+    val limitBlink = detail.ledBlinkAtLimit && ratio >= ctx.redlineRatio
     val glow = cfg.glowFraction * brightness
+    // Fiziksel LED sırası → dolum sırası (LEFT_TO_RIGHT bugünkü sırayı birebir verir).
+    val ranks = detail.ledRanks(count)
 
     for (i in 0 until count) {
-        val frac = i / (count - 1f)
+        val frac = ranks[i] / (count - 1f)
         val threshold = start + frac * (1f - start)
         val lit = ratio >= threshold
+        // Bant rengi dolum sırasına göre seçilir: alt/orta/kırmızı LED kanalları ezilebilir.
         val base = when {
-            frac >= 0.82f -> RL_RED
-            frac >= 0.55f -> secondary
-            else -> accent
+            frac >= 0.82f -> detail.ink(detail.ledHighColorHex, RL_RED)
+            frac >= 0.55f -> detail.ink(detail.ledMidColorHex, secondary)
+            else -> detail.ink(detail.ledLowColorHex, accent)
         }
+        // Sönük LED kendi kanalını kullanır (null = bulunduğu bandın rengi).
+        val idleInk = detail.ink(detail.ledIdleColorHex, base)
         val col = when {
+            limitBlink && ctx.telemetry.shiftFlashPhaseOn -> Color.White
+            limitBlink -> idleInk.copy(alpha = unlitAlpha)
             flashing && lit -> Color.White
             lit -> base.copy(alpha = brightness.coerceIn(0.5f, 1f))
-            else -> base.copy(alpha = 0.10f + 0.05f * brightness)
+            else -> idleInk.copy(alpha = unlitAlpha)
         }
         val cx = x0 + i * step
         if (lit && glow > 0.01f) {
@@ -851,15 +898,18 @@ private fun DrawScope.drawCustomArc(
     drawCustomArcTicks(ctx, cfg, cxArc, cyArc, radius, startAngle, sweepSigned, u, accent, labels)
 
     if (cfg.showScaleNumbers) {
-        val labelRadius = radius - u * (if (cfg.tickStyle.usesTicks()) 6.6f else 4.8f)
-        val labelStep = cfg.tickLabelStep
+        // Ölçek rakamlarının merkezden uzaklığı (70..130) yüzdeyle ölçeklenir.
+        val labelRadius = (radius - u * (if (cfg.tickStyle.usesTicks()) 6.6f else 4.8f)) *
+            cfg.detail.scaleRadiusFactor
+        val labelStep = cfg.scaleLabelStep
+        val redInk = cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED)
         var rpm = 0
         while (rpm <= ctx.maxRpm.roundToInt()) {
             val frac = rpm / ctx.maxRpm.toFloat()
             val pt = polar(cxArc, cyArc, labelRadius, startAngle + sweepSigned * frac)
             gTextCenter(
                 (rpm / 1000).toString(), pt.x, pt.y, cfg.scaled(u * 1.55f),
-                if (frac >= ctx.redlineRatio) RL_RED else p.muted, labels
+                if (frac >= ctx.redlineRatio) redInk else p.muted, labels
             )
             rpm += labelStep
         }
@@ -899,7 +949,9 @@ private fun DrawScope.drawCustomBar(
     val right = w * 0.95f
     val barH = u * 4.0f * cfg.trackThicknessFraction
     val barY = if (barBottom) mainBottom - barH - u * 1.2f else mainTop
-    val labelsY = if (barBottom) barY - u * 2.4f else barY + barH + u * 3.2f
+    // Ölçek rakamlarının banttan uzaklığı (70..130) yüzdeyle ölçeklenir.
+    val labelGap = cfg.detail.scaleRadiusFactor
+    val labelsY = if (barBottom) barY - u * 2.4f * labelGap else barY + barH + u * 3.2f * labelGap
 
     drawCustomLinearBand(ctx, cfg, left, barY, right - left, barH, vertical = false, accent = accent)
 
@@ -907,6 +959,7 @@ private fun DrawScope.drawCustomBar(
     drawCustomLinearTicks(ctx, cfg, left, right, tickY, u, accent, labels)
 
     if (cfg.showScaleNumbers) {
+        val redInk = cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED)
         var rpm = 0
         while (rpm <= ctx.maxRpm.roundToInt()) {
             val frac = rpm / ctx.maxRpm.toFloat()
@@ -915,12 +968,12 @@ private fun DrawScope.drawCustomBar(
                 left + (right - left) * frac,
                 labelsY,
                 cfg.scaled(u * 1.60f),
-                if (frac >= ctx.redlineRatio) RL_RED else p.muted,
+                if (frac >= ctx.redlineRatio) redInk else p.muted,
                 Paint.Align.CENTER,
                 labels,
                 true
             )
-            rpm += cfg.tickLabelStep
+            rpm += cfg.scaleLabelStep
         }
     }
     gText(
@@ -969,9 +1022,10 @@ private fun DrawScope.drawCustomVertical(
     drawCustomLinearBand(ctx, cfg, barX, barTop, barW, barH, vertical = true, accent = accent)
 
     // Kırmızı çizgi işareti: dolu bölge kırmızıya dönmeden önce eşiği gösterir.
+    val redInk = cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED)
     val redY = barTop + barH * (1f - ctx.redlineRatio)
     drawLine(
-        RL_RED.copy(alpha = 0.9f),
+        redInk.copy(alpha = 0.9f),
         Offset(barX - u * 0.5f, redY),
         Offset(barX + barW + u * 0.5f, redY),
         strokeWidth = u * 0.30f
@@ -979,6 +1033,9 @@ private fun DrawScope.drawCustomVertical(
 
     // Ölçek çentikleri barın dış kenarında; rakamlar iç kenarda kalır.
     val sideAccentEvery = cfg.accentTickEvery.coerceIn(0, 12)
+    // Çentik mürekkebi: `tickColorHex` verilmişse aksan yerine o kullanılır.
+    val tickInk = cfg.detail.ink(cfg.detail.tickColorHex, accent)
+    val tickScale = cfg.detail.tickScaleFactor
     for (i in 0..10) {
         val frac = i / 10f
         val ty = barTop + barH * (1f - frac)
@@ -986,11 +1043,13 @@ private fun DrawScope.drawCustomVertical(
         val dir = if (rightSide) 1f else -1f
         val major = i % 2 == 0
         val emphasized = major && sideAccentEvery > 0 && (i / 2) % sideAccentEvery == 0
-        drawCustomSideTick(cfg.tickStyle, tx, ty, dir, u, accent, major, emphasized)
+        drawCustomSideTick(cfg.tickStyle, tx, ty, dir, u, tickInk, major, emphasized, tickScale)
     }
 
     if (cfg.showScaleNumbers) {
-        val labelX = if (rightSide) barX - u * 2.2f else barX + barW + u * 2.2f
+        // Rakamların bardan uzaklığı (70..130) yüzdeyle ölçeklenir.
+        val gap = cfg.detail.scaleRadiusFactor
+        val labelX = if (rightSide) barX - u * 2.2f * gap else barX + barW + u * 2.2f * gap
         val labelAlign = if (rightSide) Paint.Align.RIGHT else Paint.Align.LEFT
         for (i in 0..4) {
             val frac = i / 4f
@@ -1105,7 +1164,7 @@ private fun DrawScope.drawCustomDualVertical(
     drawCustomLinearBand(ctx, cfg, w * 0.090f, barTop, barW, barH, vertical = true, accent = accent)
     val dualRedY = barTop + barH * (1f - ctx.redlineRatio)
     drawLine(
-        RL_RED.copy(alpha = 0.9f),
+        cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED).copy(alpha = 0.9f),
         Offset(w * 0.090f - u * 0.5f, dualRedY),
         Offset(w * 0.090f + barW + u * 0.5f, dualRedY),
         strokeWidth = u * 0.30f
@@ -1119,11 +1178,12 @@ private fun DrawScope.drawCustomDualVertical(
     )
 
     if (cfg.showScaleNumbers) {
+        val gap = cfg.detail.scaleRadiusFactor
         for (i in 0..4) {
             val frac = i / 4f
             gText(
                 ((ctx.maxRpm * (1f - frac)) / 1000.0).roundToInt().toString(),
-                w * 0.090f - u * 1.8f,
+                w * 0.090f - u * 1.8f * gap,
                 barTop + barH * frac + u * 0.6f,
                 cfg.scaled(u * 1.35f),
                 p.muted,
@@ -1186,13 +1246,15 @@ private fun DrawScope.drawCustomRing(
     drawCircle(p.bg.copy(alpha = 0.84f), r - u * 3.9f, Offset(cx, cy))
 
     if (cfg.showScaleNumbers) {
-        val labelRadius = r - u * (if (cfg.tickStyle.usesTicks()) 6.4f else 5.6f)
+        val labelRadius = (r - u * (if (cfg.tickStyle.usesTicks()) 6.4f else 5.6f)) *
+            cfg.detail.scaleRadiusFactor
+        val redInk = cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED)
         var rpm = 0
         while (rpm <= ctx.maxRpm.roundToInt()) {
             val frac = rpm / ctx.maxRpm.toFloat()
             val pt = polar(cx, cy, labelRadius, start + sweepSigned * frac)
-            gTextCenter((rpm / 1000).toString(), pt.x, pt.y, cfg.scaled(u * 1.55f), if (frac >= ctx.redlineRatio) RL_RED else p.muted, labels)
-            rpm += cfg.tickLabelStep
+            gTextCenter((rpm / 1000).toString(), pt.x, pt.y, cfg.scaled(u * 1.55f), if (frac >= ctx.redlineRatio) redInk else p.muted, labels)
+            rpm += cfg.scaleLabelStep
         }
     }
 
@@ -1245,20 +1307,23 @@ private fun DrawScope.drawCustomStaircase(
     val segW = (right - left) / segments
     val filled = (ctx.rpmRatio * segments).roundToInt()
     val maxH = h * 0.085f
+    // Basamak formu da aynı bant kanallarını kullanır: boş iz ve dolan kısım rengi.
+    val trackInk = cfg.detail.ink(cfg.detail.trackEmptyColorHex, p.track)
+    val fill = cfg.detail.ink(cfg.detail.trackColorHex, accent)
     for (i in 0 until segments) {
         val inRed = i.toFloat() / segments >= ctx.redlineRatio
         val hh = u * 1.4f + maxH * i / (segments - 1f)
         val col = when {
             i < filled && inRed -> cfg.redFillColor(i)
-            i < filled -> accent
+            i < filled -> fill
             inRed -> cfg.redZoneIdleColor(i)
-            else -> p.track
+            else -> trackInk
         }
         if (col.alpha <= 0f) continue
         val x = left + i * segW
         if (i < filled && glow > 0.01f) {
             drawRoundRect(
-                accent.copy(alpha = 0.16f * glow),
+                fill.copy(alpha = 0.16f * glow),
                 Offset(x - u * 0.25f, baseline - hh - u * 0.25f),
                 Size(segW * 0.68f + u * 0.5f, hh + u * 0.5f),
                 CornerRadius(u * 0.3f, u * 0.3f)
@@ -1273,7 +1338,7 @@ private fun DrawScope.drawCustomStaircase(
     }
     if (cfg.showScaleNumbers) {
         gText("0", left, baseline + u * 2.7f, cfg.scaled(u * 1.45f), p.muted, Paint.Align.LEFT, labels, true)
-        gText((ctx.maxRpm / 1000).roundToInt().toString(), right, baseline + u * 2.7f, cfg.scaled(u * 1.45f), RL_RED, Paint.Align.RIGHT, labels, true)
+        gText((ctx.maxRpm / 1000).roundToInt().toString(), right, baseline + u * 2.7f, cfg.scaled(u * 1.45f), cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED), Paint.Align.RIGHT, labels, true)
         gText("x1000 r/min", w * 0.5f, baseline + u * 2.7f, u * 1.15f, p.muted, Paint.Align.CENTER, labels, true, spacing = 0.07f)
     }
 }
@@ -1299,7 +1364,7 @@ private fun DrawScope.drawCustomSplitColumns(
     drawCustomLinearBand(ctx, cfg, w * 0.055f, colTop, u * 2.7f * cfg.trackThicknessFraction, colBottom - colTop, vertical = true, accent = accent)
     val splitRedY = colTop + (colBottom - colTop) * (1f - ctx.redlineRatio)
     drawLine(
-        RL_RED.copy(alpha = 0.9f),
+        cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED).copy(alpha = 0.9f),
         Offset(w * 0.055f - u * 0.5f, splitRedY),
         Offset(w * 0.055f + u * 3.2f, splitRedY),
         strokeWidth = u * 0.30f
@@ -1353,6 +1418,9 @@ private fun DrawScope.drawCustomDotMatrix(
     val stepX = blockW / cols
     val stepY = blockH / rows
     val lit = (ctx.rpmRatio * cols).roundToInt()
+    // Nokta matrisi de aynı bant kanallarını kullanır: boş iz ve dolan kısım rengi.
+    val trackInk = cfg.detail.ink(cfg.detail.trackEmptyColorHex, p.track)
+    val fill = cfg.detail.ink(cfg.detail.trackColorHex, accent)
 
     for (c in 0 until cols) {
         val inRed = c.toFloat() / cols >= ctx.redlineRatio
@@ -1360,16 +1428,16 @@ private fun DrawScope.drawCustomDotMatrix(
             val on = c < lit
             val col = when {
                 on && inRed -> cfg.redFillColor(c)
-                on -> accent
+                on -> fill
                 inRed -> cfg.redZoneIdleColor(c)
-                else -> p.track
+                else -> trackInk
             }
             if (col.alpha <= 0f) continue
             val cx = left + stepX * (c + 0.5f)
             val cy = blockTop + stepY * (row + 0.5f)
             val dotR = min(stepX, stepY) * 0.38f
             if (on && glow > 0.01f) {
-                drawCircle(accent.copy(alpha = 0.22f * glow), dotR * 1.9f, Offset(cx, cy))
+                drawCircle(fill.copy(alpha = 0.22f * glow), dotR * 1.9f, Offset(cx, cy))
             }
             drawCircle(col, dotR, Offset(cx, cy))
         }
@@ -1385,10 +1453,11 @@ private fun DrawScope.drawCustomDotMatrix(
         )
     }
 
-    val scaleY = blockTop + blockH + u * 2.9f
+    val scaleY = blockTop + blockH + u * 2.9f * cfg.detail.scaleRadiusFactor
     drawCustomLinearTicks(ctx, cfg, left, left + blockW, scaleY - u * 1.0f, u, accent, labels)
     if (cfg.showScaleNumbers) {
         val ticks = 4
+        val redInk = cfg.detail.ink(cfg.detail.redlineColorHex, RL_RED)
         for (i in 0..ticks) {
             val frac = i / ticks.toFloat()
             gText(
@@ -1396,7 +1465,7 @@ private fun DrawScope.drawCustomDotMatrix(
                 left + blockW * frac,
                 scaleY,
                 cfg.scaled(u * 1.30f),
-                if (frac >= ctx.redlineRatio) RL_RED else p.muted,
+                if (frac >= ctx.redlineRatio) redInk else p.muted,
                 Paint.Align.CENTER,
                 labels,
                 true
@@ -1451,7 +1520,10 @@ private fun DrawScope.drawCustomDock(
         else -> 6
     }
     val requestedColumns = cfg.dockColumns.takeIf { it in 2..6 } ?: autoColumns
-    val gap = u * 1.1f
+    // Kart arası boşluk (0..250%) ölçeklenir; 100% bugünkü 1.1u boşluğu birebir verir.
+    val gap = u * 1.1f * cfg.detail.dockGapFactor
+    // Kart zemini kendi renk kanalını kullanır (null = paletin panel rengi).
+    val panelInk = cfg.detail.ink(cfg.detail.panelColorHex, p.panel)
     // Kart yüksekliği okunabilirliğin altına düşmesin diye kolon sayısı yukarı
     // yuvarlanır: 2 kolon + 13 bileşen gibi seçimlerde satırlar ezilip yazı taşmaz.
     val minTileH = u * 3.4f
@@ -1469,7 +1541,7 @@ private fun DrawScope.drawCustomDock(
         val x = w * 0.05f + col * (tileW + gap)
         val y = dockTop + row * (tileH + gap)
         val readout = customWidgetReadout(ctx, widget, accent)
-        drawCustomTile(x, y, tileW, tileH, readout, cfg, p.panel, p.muted, accent, digits, labels)
+        drawCustomTile(x, y, tileW, tileH, readout, cfg, panelInk, p.muted, accent, digits, labels)
     }
 
     if (cfg.dockDivider != CustomGaugeDockDivider.NONE && columns > 1) {
@@ -1590,7 +1662,7 @@ private fun DrawScope.drawCustomFreeformWidgets(
                     tileH,
                     customWidgetReadout(ctx, widget, accent),
                     cfg,
-                    ctx.palette.panel,
+                    cfg.detail.ink(cfg.detail.panelColorHex, ctx.palette.panel),
                     ctx.palette.muted,
                     accent,
                     digits,
@@ -1974,7 +2046,12 @@ private fun DrawScope.drawCustomArcBand(
     width: Float,
     accent: Color
 ) {
-    val track = ctx.palette.track
+    val detail = cfg.detail
+    // Bant kanalları: boş iz, dolan kısım, kırmızı bölge ve tepe işareti ayrı ayrı ezilebilir.
+    val track = detail.ink(detail.trackEmptyColorHex, ctx.palette.track)
+    val fill = detail.ink(detail.trackColorHex, accent)
+    val redInk = detail.ink(detail.redlineColorHex, RL_RED)
+    val peakInk = detail.ink(detail.peakMarkerColorHex, accent)
     val u = ctx.u
     val ratio = ctx.rpmRatio.coerceIn(0f, 1f)
     val red = ctx.redlineRatio.coerceIn(0f, 1f)
@@ -2001,7 +2078,7 @@ private fun DrawScope.drawCustomArcBand(
             CustomGaugeRedlineStyle.DASHED -> {
                 var a = start
                 while (a < start + sweep) {
-                    band(RL_RED.copy(alpha = 0.26f), a, min(2.0f, start + sweep - a), width)
+                    band(redInk.copy(alpha = 0.26f), a, min(2.0f, start + sweep - a), width)
                     a += 3.6f
                 }
             }
@@ -2010,14 +2087,14 @@ private fun DrawScope.drawCustomArcBand(
                 val chunk = sweep / chunks
                 for (i in 0 until chunks) {
                     val alpha = if (i % 2 == 0) 0.34f else 0.10f
-                    band(RL_RED.copy(alpha = alpha), start + i * chunk, chunk * 0.94f, width)
+                    band(redInk.copy(alpha = alpha), start + i * chunk, chunk * 0.94f, width)
                 }
             }
             CustomGaugeRedlineStyle.GLOW -> {
-                band(RL_RED.copy(alpha = 0.10f * (0.4f + glow)), start, sweep, width * 2.1f)
-                band(RL_RED.copy(alpha = 0.30f), start, sweep, width)
+                band(redInk.copy(alpha = 0.10f * (0.4f + glow)), start, sweep, width * 2.1f)
+                band(redInk.copy(alpha = 0.30f), start, sweep, width)
             }
-            CustomGaugeRedlineStyle.SOLID -> band(RL_RED.copy(alpha = 0.22f), start, sweep, width)
+            CustomGaugeRedlineStyle.SOLID -> band(redInk.copy(alpha = 0.22f), start, sweep, width)
         }
     }
 
@@ -2028,11 +2105,11 @@ private fun DrawScope.drawCustomArcBand(
 
             val accentSweep = sweepAngle * min(ratio, red)
             if (accentSweep > 0f) {
-                if (glow > 0.01f) band(accent.copy(alpha = 0.10f * glow), startAngle, accentSweep, width * 1.8f)
-                band(accent, startAngle, accentSweep, width, StrokeCap.Round)
+                if (glow > 0.01f) band(fill.copy(alpha = 0.10f * glow), startAngle, accentSweep, width * 1.8f)
+                band(fill, startAngle, accentSweep, width, StrokeCap.Round)
             }
             if (ratio > red) {
-                band(RL_RED, startAngle + sweepAngle * red, sweepAngle * (ratio - red), width, StrokeCap.Round)
+                band(redInk, startAngle + sweepAngle * red, sweepAngle * (ratio - red), width, StrokeCap.Round)
             }
             if (cfg.trackStyle == CustomGaugeTrackStyle.HATCHED && ratio > 0f) {
                 var a = startAngle
@@ -2061,13 +2138,13 @@ private fun DrawScope.drawCustomArcBand(
                 val lit = frac <= ratio
                 val col = when {
                     lit && inRed -> cfg.redFillColor(i)
-                    lit -> accent
+                    lit -> fill
                     inRed -> cfg.redZoneIdleColor(i)
                     else -> track
                 }
                 if (col.alpha <= 0f) continue
                 val pt = polar(cx, cy, radius, startAngle + sweepAngle * frac)
-                if (lit && glow > 0.01f) drawCircle(accent.copy(alpha = 0.18f * glow), width * 0.48f, pt)
+                if (lit && glow > 0.01f) drawCircle(fill.copy(alpha = 0.18f * glow), width * 0.48f, pt)
                 drawCircle(col, width * 0.26f, pt)
             }
         }
@@ -2086,14 +2163,14 @@ private fun DrawScope.drawCustomArcBand(
                 val filled = i < filledCount
                 val col = when {
                     filled && inRed -> cfg.redFillColor(i)
-                    filled -> accent
+                    filled -> fill
                     inRed -> cfg.redZoneIdleColor(i)
                     else -> track
                 }
                 if (col.alpha <= 0.001f) continue
                 val a0 = startAngle + i * step
                 if (filled && glow > 0.01f) {
-                    band(accent.copy(alpha = 0.13f * glow), a0, segSweep, width * 1.9f)
+                    band(fill.copy(alpha = 0.13f * glow), a0, segSweep, width * 1.9f)
                 }
                 band(col, a0, segSweep, width)
             }
@@ -2102,7 +2179,7 @@ private fun DrawScope.drawCustomArcBand(
 
     if (cfg.showPeakMarker && ctx.peakRatio > ratio + 0.004f && ctx.peakRatio <= 1f) {
         val pt = polar(cx, cy, radius, startAngle + sweepAngle * ctx.peakRatio)
-        drawCircle(accent.copy(alpha = 0.35f), width * 0.62f, pt)
+        drawCircle(peakInk.copy(alpha = 0.35f), width * 0.62f, pt)
         drawCircle(Color.White.copy(alpha = 0.90f), width * 0.26f, pt)
     }
 }
@@ -2124,6 +2201,11 @@ private fun DrawScope.drawCustomLinearBand(
     redlineOverride: Float? = null
 ) {
     val p = ctx.palette
+    val detail = cfg.detail
+    // Düz bantta da aynı kanallar: boş iz, dolan kısım, kırmızı bölge.
+    val track = detail.ink(detail.trackEmptyColorHex, p.track)
+    val fill = detail.ink(detail.trackColorHex, accent)
+    val redInk = detail.ink(detail.redlineColorHex, RL_RED)
     val u = ctx.u
     val ratio = (ratioOverride ?: ctx.rpmRatio).coerceIn(0f, 1f)
     val red = (redlineOverride ?: ctx.redlineRatio).coerceIn(0f, 1f)
@@ -2132,25 +2214,25 @@ private fun DrawScope.drawCustomLinearBand(
 
     fun cellColor(frac: Float, filled: Boolean, index: Int): Color = when {
         filled && frac >= red -> cfg.redFillColor(index)
-        filled -> accent
+        filled -> fill
         frac >= red -> cfg.redZoneIdleColor(index)
-        else -> p.track
+        else -> track
     }
 
     when (cfg.trackStyle) {
         CustomGaugeTrackStyle.SOLID, CustomGaugeTrackStyle.HATCHED -> {
-            drawRoundRect(p.track, Offset(x, y), Size(w, h), CornerRadius(corner, corner))
+            drawRoundRect(track, Offset(x, y), Size(w, h), CornerRadius(corner, corner))
             if (red < 1f) {
                 if (vertical) {
                     drawRoundRect(
-                        RL_RED.copy(alpha = 0.22f),
+                        redInk.copy(alpha = 0.22f),
                         Offset(x, y),
                         Size(w, h * (1f - red)),
                         CornerRadius(corner, corner)
                     )
                 } else {
                     drawRoundRect(
-                        RL_RED.copy(alpha = 0.22f),
+                        redInk.copy(alpha = 0.22f),
                         Offset(x + w * red, y),
                         Size(w * (1f - red), h),
                         CornerRadius(corner, corner)
@@ -2164,17 +2246,17 @@ private fun DrawScope.drawCustomLinearBand(
                     val fh = h * accentPart
                     if (glow > 0.01f) {
                         drawRoundRect(
-                            accent.copy(alpha = 0.14f * glow),
+                            fill.copy(alpha = 0.14f * glow),
                             Offset(x - u * 0.4f, y + h - fh - u * 0.4f),
                             Size(w + u * 0.8f, fh + u * 0.8f),
                             CornerRadius(corner + u * 0.4f, corner + u * 0.4f)
                         )
                     }
-                    drawRoundRect(accent, Offset(x, y + h - fh), Size(w, fh), CornerRadius(corner, corner))
+                    drawRoundRect(fill, Offset(x, y + h - fh), Size(w, fh), CornerRadius(corner, corner))
                 }
                 if (ratio > red) {
                     drawRoundRect(
-                        RL_RED,
+                        redInk,
                         Offset(x, y + h - h * ratio),
                         Size(w, h * (ratio - red)),
                         CornerRadius(corner, corner)
@@ -2185,17 +2267,17 @@ private fun DrawScope.drawCustomLinearBand(
                     val fw = w * accentPart
                     if (glow > 0.01f) {
                         drawRoundRect(
-                            accent.copy(alpha = 0.14f * glow),
+                            fill.copy(alpha = 0.14f * glow),
                             Offset(x - u * 0.4f, y - u * 0.4f),
                             Size(fw + u * 0.8f, h + u * 0.8f),
                             CornerRadius(corner + u * 0.4f, corner + u * 0.4f)
                         )
                     }
-                    drawRoundRect(accent, Offset(x, y), Size(fw, h), CornerRadius(corner, corner))
+                    drawRoundRect(fill, Offset(x, y), Size(fw, h), CornerRadius(corner, corner))
                 }
                 if (ratio > red) {
                     drawRoundRect(
-                        RL_RED,
+                        redInk,
                         Offset(x + w * red, y),
                         Size(w * (ratio - red), h),
                         CornerRadius(corner, corner)
@@ -2240,7 +2322,7 @@ private fun DrawScope.drawCustomLinearBand(
                     val top = y + h - (i + 1) * step
                     if (filled && glow > 0.01f) {
                         drawRoundRect(
-                            accent.copy(alpha = 0.13f * glow),
+                            fill.copy(alpha = 0.13f * glow),
                             Offset(x - u * 0.3f, top + step * 0.05f - u * 0.3f),
                             Size(w + u * 0.6f, step * 0.80f + u * 0.6f),
                             CornerRadius(u * 0.3f, u * 0.3f)
@@ -2265,7 +2347,7 @@ private fun DrawScope.drawCustomLinearBand(
         }
 
         CustomGaugeTrackStyle.DOTTED -> {
-            drawRoundRect(p.track, Offset(x, y), Size(w, h), CornerRadius(corner, corner))
+            drawRoundRect(track, Offset(x, y), Size(w, h), CornerRadius(corner, corner))
             val dots = if (vertical) 32 else 52
             for (i in 0..dots) {
                 val frac = i / dots.toFloat()
@@ -2273,9 +2355,9 @@ private fun DrawScope.drawCustomLinearBand(
                 val lit = frac <= ratio
                 val col = when {
                     lit && inRed -> cfg.redFillColor(i)
-                    lit -> accent
+                    lit -> fill
                     inRed -> cfg.redZoneIdleColor(i)
-                    else -> p.track
+                    else -> track
                 }
                 if (col.alpha <= 0.001f) continue
                 val pt = if (vertical) {
@@ -2293,7 +2375,8 @@ private fun DrawScope.drawCustomLinearBand(
         ctx.peakRatio > ratio + 0.004f &&
         ctx.peakRatio <= 1f
     ) {
-        val col = Color.White.copy(alpha = 0.85f)
+        // Tepe işareti: kanal verilmişse o renk, yoksa bugünkü beyaz çizgi.
+        val col = cfg.detail.ink(cfg.detail.peakMarkerColorHex, Color.White).copy(alpha = 0.85f)
         val stroke = max(1f, u * 0.20f)
         if (vertical) {
             val py = y + h * (1f - ctx.peakRatio)
@@ -2319,6 +2402,12 @@ private fun DrawScope.drawCustomArcTicks(
 ) {
     val style = cfg.tickStyle
     if (!style.usesTicks()) return
+    val detail = cfg.detail
+    // Çentik mürekkebi (null = aksan), büyük çentik aralığı ve uzunluk/kalınlık ölçeği.
+    val tickInk = detail.ink(detail.tickColorHex, accent)
+    val redInk = detail.ink(detail.redlineColorHex, RL_RED)
+    val majorStep = detail.majorTickStep
+    val tickScale = detail.tickScaleFactor
     val tickRadius = radius - u * 2.2f
     val stepRpm = when (style) {
         CustomGaugeTickStyle.DOTTED, CustomGaugeTickStyle.PIXEL -> 500
@@ -2331,45 +2420,45 @@ private fun DrawScope.drawCustomArcTicks(
     val maxRpmInt = ctx.maxRpm.roundToInt()
     while (rpm <= maxRpmInt) {
         val frac = rpm / ctx.maxRpm.toFloat()
-        val major = rpm % 2000 == 0
+        val major = rpm % majorStep == 0
         // Vurgulu çentik: her N. rakam etiketinin altı çizilir (0 = kapalı).
         val emphasized = accentEvery > 0 && rpm % accentStep == 0 &&
             (rpm / accentStep) % accentEvery == 0
         val boost = if (emphasized) 1.85f else 1f
         val angle = startAngle + sweepAngle * frac
-        val col = if (frac >= ctx.redlineRatio) RL_RED else accent
+        val col = if (frac >= ctx.redlineRatio) redInk else tickInk
         when (style) {
             CustomGaugeTickStyle.MAJOR_MINOR -> {
-                val len = (if (major) u * 1.7f else u * 0.9f) * boost
+                val len = (if (major) u * 1.7f else u * 0.9f) * boost * tickScale
                 val outer = polar(cx, cy, tickRadius, angle)
                 val inner = polar(cx, cy, tickRadius - len, angle)
                 drawLine(
                     col.copy(alpha = if (emphasized) 1f else if (major) 0.75f else 0.38f),
                     outer,
                     inner,
-                    strokeWidth = max(1f, u * (if (major) 0.22f else 0.14f) * (if (emphasized) 1.6f else 1f)),
+                    strokeWidth = max(1f, u * (if (major) 0.22f else 0.14f) * (if (emphasized) 1.6f else 1f) * tickScale),
                     cap = StrokeCap.Round
                 )
             }
             CustomGaugeTickStyle.DOTTED -> if (major) {
                 drawCircle(
                     col.copy(alpha = if (emphasized) 0.95f else 0.60f),
-                    u * 0.34f * boost,
+                    u * 0.34f * boost * tickScale,
                     polar(cx, cy, tickRadius, angle)
                 )
             }
             CustomGaugeTickStyle.CHEVRON -> if (major) {
-                val tip = polar(cx, cy, tickRadius - u * 0.3f, angle)
-                val left = polar(cx, cy, tickRadius - u * 1.8f * boost, angle - 1.5f)
-                val right = polar(cx, cy, tickRadius - u * 1.8f * boost, angle + 1.5f)
+                val tip = polar(cx, cy, tickRadius - u * 0.3f * tickScale, angle)
+                val left = polar(cx, cy, tickRadius - u * 1.8f * boost * tickScale, angle - 1.5f)
+                val right = polar(cx, cy, tickRadius - u * 1.8f * boost * tickScale, angle + 1.5f)
                 val chevCol = col.copy(alpha = if (emphasized) 0.95f else 0.70f)
-                val chevW = max(1f, u * 0.22f * (if (emphasized) 1.5f else 1f))
+                val chevW = max(1f, u * 0.22f * (if (emphasized) 1.5f else 1f) * tickScale)
                 drawLine(chevCol, tip, left, strokeWidth = chevW, cap = StrokeCap.Round)
                 drawLine(chevCol, tip, right, strokeWidth = chevW, cap = StrokeCap.Round)
             }
             CustomGaugeTickStyle.PIXEL -> {
                 val pt = polar(cx, cy, tickRadius, angle)
-                val side = u * 0.64f * boost
+                val side = u * 0.64f * boost * tickScale
                 drawRect(
                     col.copy(alpha = if (emphasized) 1f else if (major) 0.75f else 0.40f),
                     Offset(pt.x - side * 0.5f, pt.y - side * 0.5f),
@@ -2394,6 +2483,12 @@ private fun DrawScope.drawCustomLinearTicks(
 ) {
     val style = cfg.tickStyle
     if (!style.usesTicks()) return
+    val detail = cfg.detail
+    // Yatay çentiklerde de aynı üç kanal: mürekkep, büyük aralık, uzunluk/kalınlık ölçeği.
+    val tickInk = detail.ink(detail.tickColorHex, accent)
+    val redInk = detail.ink(detail.redlineColorHex, RL_RED)
+    val majorStep = detail.majorTickStep
+    val tickScale = detail.tickScaleFactor
     val stepRpm = when (style) {
         CustomGaugeTickStyle.DOTTED, CustomGaugeTickStyle.PIXEL -> 500
         CustomGaugeTickStyle.CHEVRON -> 1000
@@ -2405,37 +2500,37 @@ private fun DrawScope.drawCustomLinearTicks(
     val maxRpmInt = ctx.maxRpm.roundToInt()
     while (rpm <= maxRpmInt) {
         val frac = rpm / ctx.maxRpm.toFloat()
-        val major = rpm % 2000 == 0
+        val major = rpm % majorStep == 0
         val emphasized = accentEvery > 0 && rpm % accentStep == 0 &&
             (rpm / accentStep) % accentEvery == 0
         val boost = if (emphasized) 1.8f else 1f
         val x = left + (right - left) * frac
-        val col = if (frac >= ctx.redlineRatio) RL_RED else accent
+        val col = if (frac >= ctx.redlineRatio) redInk else tickInk
         when (style) {
             CustomGaugeTickStyle.MAJOR_MINOR -> drawLine(
                 col.copy(alpha = if (emphasized) 1f else if (major) 0.70f else 0.35f),
                 Offset(x, y),
-                Offset(x, y - u * (if (major) 1.6f else 0.9f) * boost),
-                strokeWidth = max(1f, u * (if (major) 0.22f else 0.14f) * (if (emphasized) 1.6f else 1f))
+                Offset(x, y - u * (if (major) 1.6f else 0.9f) * boost * tickScale),
+                strokeWidth = max(1f, u * (if (major) 0.22f else 0.14f) * (if (emphasized) 1.6f else 1f) * tickScale)
             )
             CustomGaugeTickStyle.DOTTED -> if (major) {
                 drawCircle(
                     col.copy(alpha = if (emphasized) 0.95f else 0.60f),
-                    u * 0.32f * boost,
+                    u * 0.32f * boost * tickScale,
                     Offset(x, y)
                 )
             }
             CustomGaugeTickStyle.CHEVRON -> if (major) {
                 val chevCol = col.copy(alpha = if (emphasized) 0.95f else 0.70f)
-                val chevW = max(1f, u * 0.22f * (if (emphasized) 1.5f else 1f))
-                drawLine(chevCol, Offset(x, y), Offset(x - u * 0.7f * boost, y - u * 1.2f * boost), strokeWidth = chevW)
-                drawLine(chevCol, Offset(x, y), Offset(x + u * 0.7f * boost, y - u * 1.2f * boost), strokeWidth = chevW)
+                val chevW = max(1f, u * 0.22f * (if (emphasized) 1.5f else 1f) * tickScale)
+                drawLine(chevCol, Offset(x, y), Offset(x - u * 0.7f * boost * tickScale, y - u * 1.2f * boost * tickScale), strokeWidth = chevW)
+                drawLine(chevCol, Offset(x, y), Offset(x + u * 0.7f * boost * tickScale, y - u * 1.2f * boost * tickScale), strokeWidth = chevW)
             }
             CustomGaugeTickStyle.PIXEL -> {
                 drawRect(
                     col.copy(alpha = if (emphasized) 1f else if (major) 0.75f else 0.40f),
-                    Offset(x - u * 0.30f * boost, y - (if (major) u * 1.4f else u * 0.8f) * boost),
-                    Size(u * 0.60f * boost, (if (major) u * 1.4f else u * 0.8f) * boost)
+                    Offset(x - u * 0.30f * boost * tickScale, y - (if (major) u * 1.4f else u * 0.8f) * boost * tickScale),
+                    Size(u * 0.60f * boost * tickScale, (if (major) u * 1.4f else u * 0.8f) * boost * tickScale)
                 )
             }
             CustomGaugeTickStyle.NONE, CustomGaugeTickStyle.MINIMAL -> Unit
@@ -2452,32 +2547,35 @@ private fun DrawScope.drawCustomSideTick(
     u: Float,
     accent: Color,
     major: Boolean,
-    emphasized: Boolean = false
+    emphasized: Boolean = false,
+    scale: Float = 1f
 ) {
     val boost = if (emphasized) 1.8f else 1f
+    // Uzunluk/kalınlık ölçeği yalnızca çentiğin kendi geometrisine uygulanır.
+    val su = u * scale
     when (style) {
         CustomGaugeTickStyle.NONE, CustomGaugeTickStyle.MINIMAL -> if (major) {
-            drawLine(accent.copy(alpha = if (emphasized) 0.95f else 0.40f), Offset(x, y), Offset(x + dir * u * 1.1f * boost, y), strokeWidth = max(1f, u * 0.18f * boost))
+            drawLine(accent.copy(alpha = if (emphasized) 0.95f else 0.40f), Offset(x, y), Offset(x + dir * su * 1.1f * boost, y), strokeWidth = max(1f, su * 0.18f * boost))
         }
         CustomGaugeTickStyle.MAJOR_MINOR -> drawLine(
             accent.copy(alpha = if (emphasized) 1f else if (major) 0.55f else 0.26f),
             Offset(x, y),
-            Offset(x + dir * u * (if (major) 1.4f else 0.75f) * boost, y),
-            strokeWidth = max(1f, u * (if (major) 0.22f else 0.14f) * boost)
+            Offset(x + dir * su * (if (major) 1.4f else 0.75f) * boost, y),
+            strokeWidth = max(1f, su * (if (major) 0.22f else 0.14f) * boost)
         )
         CustomGaugeTickStyle.DOTTED -> if (major) drawCircle(
             accent.copy(alpha = if (emphasized) 0.95f else 0.55f),
-            u * 0.30f * boost,
-            Offset(x + dir * u * 0.4f, y)
+            su * 0.30f * boost,
+            Offset(x + dir * su * 0.4f, y)
         )
         CustomGaugeTickStyle.CHEVRON -> if (major) {
             val chevCol = accent.copy(alpha = if (emphasized) 0.95f else 0.65f)
-            val chevW = max(1f, u * 0.20f * boost)
-            drawLine(chevCol, Offset(x, y), Offset(x + dir * u * 1.3f * boost, y - u * 0.65f * boost), strokeWidth = chevW)
-            drawLine(chevCol, Offset(x, y), Offset(x + dir * u * 1.3f * boost, y + u * 0.65f * boost), strokeWidth = chevW)
+            val chevW = max(1f, su * 0.20f * boost)
+            drawLine(chevCol, Offset(x, y), Offset(x + dir * su * 1.3f * boost, y - su * 0.65f * boost), strokeWidth = chevW)
+            drawLine(chevCol, Offset(x, y), Offset(x + dir * su * 1.3f * boost, y + su * 0.65f * boost), strokeWidth = chevW)
         }
         CustomGaugeTickStyle.PIXEL -> {
-            val side = u * 0.60f * boost
+            val side = su * 0.60f * boost
             drawRect(
                 accent.copy(alpha = if (emphasized) 1f else if (major) 0.70f else 0.35f),
                 Offset(if (dir > 0f) x else x - side, y - side * 0.5f),
@@ -2496,9 +2594,13 @@ private fun DrawScope.drawCustomArcPointer(
     radius: Float,
     angle: Float,
     u: Float,
-    accent: Color,
+    accentIn: Color,
     secondary: Color
 ) {
+    val detail = cfg.detail
+    // İbre mürekkebi (null = aksan); uzunluk yüzdesi iğneyi göbekten ölçekler.
+    val accent = detail.ink(detail.needleColorHex, accentIn)
+    val lenScale = detail.needleLengthFactor
     val glow = cfg.glowFraction
     val nw = cfg.needleWidthFraction
     val rad = Math.toRadians(angle.toDouble())
@@ -2506,8 +2608,10 @@ private fun DrawScope.drawCustomArcPointer(
     val sinA = kotlin.math.sin(rad).toFloat()
     val dir = Offset(cosA, sinA)
     val perp = Offset(-sinA, cosA)
-    val tip = Offset(cx + (radius + u * 2.4f) * cosA, cy + (radius + u * 2.4f) * sinA)
-    val baseCenter = Offset(cx + (radius - u * 5.0f) * cosA, cy + (radius - u * 5.0f) * sinA)
+    val tipDist = (radius + u * 2.4f) * lenScale
+    val baseDist = (radius - u * 5.0f) * lenScale
+    val tip = Offset(cx + tipDist * cosA, cy + tipDist * sinA)
+    val baseCenter = Offset(cx + baseDist * cosA, cy + baseDist * sinA)
 
     when (cfg.needleStyle) {
         CustomGaugeNeedleStyle.NONE -> Unit
@@ -2529,7 +2633,7 @@ private fun DrawScope.drawCustomArcPointer(
         }
 
         CustomGaugeNeedleStyle.GLOW_DOT -> {
-            val pt = polar(cx, cy, radius, angle)
+            val pt = polar(cx, cy, radius * lenScale, angle)
             val dotR = u * 1.35f * (0.75f + 0.25f * nw)
             if (glow > 0.01f) drawCircle(accent.copy(alpha = 0.30f * glow), dotR * 2.7f, pt)
             drawCircle(accent, dotR, pt)
@@ -2538,7 +2642,8 @@ private fun DrawScope.drawCustomArcPointer(
 
         CustomGaugeNeedleStyle.WEDGE -> {
             val half = u * 1.9f * nw
-            val base = Offset(cx + (radius - u * 5.5f) * cosA, cy + (radius - u * 5.5f) * sinA)
+            val wedgeBaseDist = (radius - u * 5.5f) * lenScale
+            val base = Offset(cx + wedgeBaseDist * cosA, cy + wedgeBaseDist * sinA)
             val path = Path().apply {
                 moveTo(tip.x, tip.y)
                 lineTo(base.x + perp.x * half, base.y + perp.y * half)
@@ -2551,7 +2656,7 @@ private fun DrawScope.drawCustomArcPointer(
         }
     }
     if (cfg.needleStyle != CustomGaugeNeedleStyle.NONE) {
-        drawCustomNeedleCap(cfg.needleCap, baseCenter.x, baseCenter.y, u, accent, ctx.palette.bg)
+        drawCustomNeedleCap(cfg.needleCap, baseCenter.x, baseCenter.y, u, accent, ctx.palette.bg, detail.capSizeFactor)
     }
 }
 
@@ -2562,28 +2667,31 @@ private fun DrawScope.drawCustomNeedleCap(
     y: Float,
     u: Float,
     accent: Color,
-    bg: Color
+    bg: Color,
+    scale: Float = 1f
 ) {
+    // Başlık boyutu yüzdesi (50..250) yalnızca kök süsünü ölçekler.
+    val su = u * scale
     when (style) {
         CustomGaugeNeedleCap.NONE -> Unit
         CustomGaugeNeedleCap.DOT -> {
-            drawCircle(accent, u * 1.25f, Offset(x, y))
-            drawCircle(bg.copy(alpha = 0.55f), u * 0.45f, Offset(x, y))
+            drawCircle(accent, su * 1.25f, Offset(x, y))
+            drawCircle(bg.copy(alpha = 0.55f), su * 0.45f, Offset(x, y))
         }
         CustomGaugeNeedleCap.RING -> drawCircle(
             accent,
-            u * 1.35f,
+            su * 1.35f,
             Offset(x, y),
-            style = Stroke(width = max(1.2f, u * 0.42f))
+            style = Stroke(width = max(1.2f, su * 0.42f))
         )
         CustomGaugeNeedleCap.CROSS -> {
-            val r = u * 1.5f
-            val w = max(1.2f, u * 0.36f)
+            val r = su * 1.5f
+            val w = max(1.2f, su * 0.36f)
             drawLine(accent, Offset(x - r, y), Offset(x + r, y), w, StrokeCap.Round)
             drawLine(accent, Offset(x, y - r), Offset(x, y + r), w, StrokeCap.Round)
         }
         CustomGaugeNeedleCap.HEX -> {
-            val r = u * 1.5f
+            val r = su * 1.5f
             val path = Path().apply {
                 for (i in 0 until 6) {
                     val a = Math.toRadians(60.0 * i - 30.0)
@@ -2594,7 +2702,7 @@ private fun DrawScope.drawCustomNeedleCap(
                 close()
             }
             drawPath(path, accent)
-            drawCircle(bg.copy(alpha = 0.55f), u * 0.42f, Offset(x, y))
+            drawCircle(bg.copy(alpha = 0.55f), su * 0.42f, Offset(x, y))
         }
     }
 }
@@ -2607,24 +2715,29 @@ private fun DrawScope.drawCustomRingNeedle(
     length: Float,
     angle: Float,
     u: Float,
-    accent: Color,
+    accentIn: Color,
     bg: Color,
     digits: String
 ) {
     if (cfg.needleStyle == CustomGaugeNeedleStyle.NONE) return
+    val detail = cfg.detail
+    // İbre mürekkebi (null = aksan); uzunluk yüzdesi ibreyi göbekten ölçekler.
+    val accent = detail.ink(detail.needleColorHex, accentIn)
+    val len = length * detail.needleLengthFactor
+    val capScale = detail.capSizeFactor
     val nw = cfg.needleWidthFraction
     when (cfg.needleStyle) {
         CustomGaugeNeedleStyle.NONE -> Unit
-        CustomGaugeNeedleStyle.TAPERED -> drawNeedle(cx, cy, angle, length, u, accent, bg, nw)
+        CustomGaugeNeedleStyle.TAPERED -> drawNeedle(cx, cy, angle, len, u, accent, bg, nw)
         CustomGaugeNeedleStyle.THIN -> {
             val rad = Math.toRadians(angle.toDouble())
-            val tip = Offset(cx + length * kotlin.math.cos(rad).toFloat(), cy + length * kotlin.math.sin(rad).toFloat())
+            val tip = Offset(cx + len * kotlin.math.cos(rad).toFloat(), cy + len * kotlin.math.sin(rad).toFloat())
             drawLine(accent, Offset(cx, cy), tip, strokeWidth = max(1.2f, u * 0.5f * nw), cap = StrokeCap.Round)
         }
         CustomGaugeNeedleStyle.GLOW_DOT -> {
             val glow = cfg.glowFraction
             val rad = Math.toRadians(angle.toDouble())
-            val tip = Offset(cx + length * kotlin.math.cos(rad).toFloat(), cy + length * kotlin.math.sin(rad).toFloat())
+            val tip = Offset(cx + len * kotlin.math.cos(rad).toFloat(), cy + len * kotlin.math.sin(rad).toFloat())
             drawLine(accent.copy(alpha = 0.7f), Offset(cx, cy), tip, strokeWidth = max(1f, u * 0.25f * nw))
             if (glow > 0.01f) drawCircle(accent.copy(alpha = 0.30f * glow), u * 3.2f, tip)
             drawCircle(accent, u * 1.2f * (0.75f + 0.25f * nw), tip)
@@ -2634,7 +2747,7 @@ private fun DrawScope.drawCustomRingNeedle(
             val cosA = kotlin.math.cos(rad).toFloat()
             val sinA = kotlin.math.sin(rad).toFloat()
             val perp = Offset(-sinA, cosA)
-            val tip = Offset(cx + length * cosA, cy + length * sinA)
+            val tip = Offset(cx + len * cosA, cy + len * sinA)
             val half = u * 1.6f * nw
             val path = Path().apply {
                 moveTo(tip.x, tip.y)
@@ -2647,7 +2760,7 @@ private fun DrawScope.drawCustomRingNeedle(
         }
     }
     if (cfg.needleStyle != CustomGaugeNeedleStyle.GLOW_DOT) {
-        drawCustomNeedleCap(cfg.needleCap, cx, cy, u, accent, bg)
+        drawCustomNeedleCap(cfg.needleCap, cx, cy, u, accent, bg, capScale)
     }
 }
 
@@ -2657,35 +2770,39 @@ private fun DrawScope.drawCustomBarPointer(
     x: Float,
     y: Float,
     u: Float,
-    accent: Color
+    accentIn: Color
 ) {
+    val detail = cfg.detail
+    // İbre mürekkebi (null = aksan); uzunluk yüzdesi pointer'ı kendi göbeğinden ölçekler.
+    val accent = detail.ink(detail.needleColorHex, accentIn)
+    val s = detail.needleLengthFactor
     when (cfg.needleStyle) {
         CustomGaugeNeedleStyle.NONE -> Unit
         CustomGaugeNeedleStyle.THIN -> drawLine(
             accent,
-            Offset(x, y - u * 1.2f),
-            Offset(x, y + u * 1.2f),
+            Offset(x, y - u * 1.2f * s),
+            Offset(x, y + u * 1.2f * s),
             strokeWidth = max(1.2f, u * 0.45f),
             cap = StrokeCap.Round
         )
         CustomGaugeNeedleStyle.TAPERED -> {
             val path = Path().apply {
-                moveTo(x, y + u * 1.8f)
-                lineTo(x - u * 1.2f, y - u * 1.0f)
-                lineTo(x + u * 1.2f, y - u * 1.0f)
+                moveTo(x, y + u * 1.8f * s)
+                lineTo(x - u * 1.2f * s, y - u * 1.0f * s)
+                lineTo(x + u * 1.2f * s, y - u * 1.0f * s)
                 close()
             }
             drawPath(path, accent)
         }
         CustomGaugeNeedleStyle.GLOW_DOT -> {
-            if (cfg.glowFraction > 0.01f) drawCircle(accent.copy(alpha = 0.30f * cfg.glowFraction), u * 3.0f, Offset(x, y))
-            drawCircle(accent, u * 1.2f, Offset(x, y))
+            if (cfg.glowFraction > 0.01f) drawCircle(accent.copy(alpha = 0.30f * cfg.glowFraction), u * 3.0f * s, Offset(x, y))
+            drawCircle(accent, u * 1.2f * s, Offset(x, y))
         }
         CustomGaugeNeedleStyle.WEDGE -> {
             val path = Path().apply {
-                moveTo(x, y + u * 2.2f)
-                lineTo(x - u * 1.8f, y - u * 1.4f)
-                lineTo(x + u * 1.8f, y - u * 1.4f)
+                moveTo(x, y + u * 2.2f * s)
+                lineTo(x - u * 1.8f * s, y - u * 1.4f * s)
+                lineTo(x + u * 1.8f * s, y - u * 1.4f * s)
                 close()
             }
             drawPath(path, accent.copy(alpha = 0.92f))
@@ -2807,24 +2924,36 @@ private fun DrawScope.customGear(
     if (cfg.freeformLayout && !force) return
     val p = ctx.palette
     val u = ctx.u
+    val detail = cfg.detail
+    // Vites kanalları: gövde dolgusu, kenar çizgisi ve rakam rengi (null = bugünkü renk).
+    val podInk = detail.ink(detail.gearPodColorHex, accent)
+    val podPalette = p.withInk(
+        fg = detail.color(detail.gearTextColorHex),
+        panel = detail.color(detail.gearPodColorHex),
+        accent = detail.color(detail.gearPodColorHex)
+    )
     // Rozet, altındaki/yanındaki hız rakamıyla çakışmaması için yazı ölçeğinin
     // yalnızca %35'ini alır: 60% → 0.86×, 150% → 1.18×.
     val scaled = size * (1f + (cfg.fontFactor - 1f) * 0.35f)
     when (cfg.gearPod) {
         CustomGaugeGearPod.NONE ->
-            drawGearBadge(ctx.gearText, ctx.isNeutral, x, y, scaled, accent, p.fg, digits)
+            drawGearBadge(ctx.gearText, ctx.isNeutral, x, y, scaled, podInk, detail.ink(detail.gearTextColorHex, p.fg), digits)
 
         CustomGaugeGearPod.HEX ->
-            drawGearPod(x, y, scaled * 1.50f, p, ctx.telemetry, ctx.isNeutral, u, digits, GearPodShape.HEX)
+            drawGearPod(x, y, scaled * 1.50f, podPalette, ctx.telemetry, ctx.isNeutral, u, digits, GearPodShape.HEX)
 
         CustomGaugeGearPod.ROUND ->
-            drawGearPod(x, y, scaled * 1.50f, p, ctx.telemetry, ctx.isNeutral, u, digits, GearPodShape.ROUND)
+            drawGearPod(x, y, scaled * 1.50f, podPalette, ctx.telemetry, ctx.isNeutral, u, digits, GearPodShape.ROUND)
 
         CustomGaugeGearPod.SQUARE ->
-            drawGearPod(x, y, scaled * 1.56f, p, ctx.telemetry, ctx.isNeutral, u, digits, GearPodShape.SQUARE)
+            drawGearPod(x, y, scaled * 1.56f, podPalette, ctx.telemetry, ctx.isNeutral, u, digits, GearPodShape.SQUARE)
 
         CustomGaugeGearPod.SHIELD ->
-            drawCustomGearShield(ctx, x, y, scaled, accent, digits)
+            drawCustomGearShield(
+                ctx, x, y, scaled, podInk, digits,
+                podFill = detail.color(detail.gearPodColorHex) ?: p.panel,
+                textInk = detail.ink(detail.gearTextColorHex, if (ctx.isNeutral) RL_GREEN else accent)
+            )
     }
 }
 
@@ -2881,7 +3010,9 @@ private fun DrawScope.drawCustomGearShield(
     y: Float,
     size: Float,
     accent: Color,
-    digits: String
+    digits: String,
+    podFill: Color = ctx.palette.panel,
+    textInk: Color? = null
 ) {
     val p = ctx.palette
     val u = ctx.u
@@ -2906,9 +3037,9 @@ private fun DrawScope.drawCustomGearShield(
         lineTo(x - halfW, shoulder)
         close()
     }
-    drawPath(path, p.panel)
+    drawPath(path, podFill)
     drawPath(path, accent.copy(alpha = 0.92f), style = Stroke(width = u * 0.48f))
-    val textColor = if (ctx.isNeutral) RL_GREEN else accent
+    val textColor = textInk ?: if (ctx.isNeutral) RL_GREEN else accent
     gTextCenter(ctx.gearText, x, y - size * 0.06f, size * 0.74f, textColor, digits)
     gText(
         "GEAR",
@@ -3066,23 +3197,151 @@ private val CustomGaugeConfig.tickLabelStep: Int
 /** Tipografi ölçeğini verilen taban boyuta uygular. */
 private fun CustomGaugeConfig.scaled(base: Float): Float = base * fontFactor
 
+/* =====================================================================================
+ *  İNCE AYAR KATMANI ([CustomGaugeDetail]) YARDIMCILARI
+ * ===================================================================================== */
+
+/** Renk kanalı: 32 bit ARGB'ye maskelenir (bozuk JSON alfayı kaybetmez), null = yok. */
+private fun CustomGaugeDetail.color(hex: Long?): Color? = hex?.and(0xFFFFFFFFL)?.let { Color(it) }
+
+/** Kanal mürekkebi: null ise bugünkü renk korunur. */
+private fun CustomGaugeDetail.ink(hex: Long?, fallback: Color): Color = color(hex) ?: fallback
+
+/** Paletin yalnızca verilen rollerini değiştiren kopya; null rol bugünkü rengi korur. */
+private fun GaugePalette.withInk(
+    fg: Color? = null,
+    muted: Color? = null,
+    panel: Color? = null,
+    accent: Color? = null
+): GaugePalette = copy(
+    fg = fg ?: this.fg,
+    muted = muted ?: this.muted,
+    panel = panel ?: this.panel,
+    accent = accent ?: this.accent
+)
+
+/**
+ * Renk motoru: ton kaydırması + doygunluk/parlaklık yüzdesi.
+ *
+ * Yalnızca aksan üçlüsüne uygulanır ve alfa korunur; kimlik ayarında ([colorEngineIdle])
+ * renk hiç dönüştürülmeden döner, böylece varsayılan kadran piksel piksel aynı kalır.
+ */
+private fun CustomGaugeDetail.engine(base: Color): Color {
+    if (colorEngineIdle) return base
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(base.toArgb(), hsv)
+    hsv[0] = (((hsv[0] + hueShiftDeg.coerceIn(-180, 180)) % 360f) + 360f) % 360f
+    hsv[1] = (hsv[1] * (saturationPercent.coerceIn(40, 200) / 100f)).coerceIn(0f, 1f)
+    hsv[2] = (hsv[2] * (brightnessPercent.coerceIn(50, 180) / 100f)).coerceIn(0f, 1f)
+    val alpha = (base.alpha * 255f).roundToInt().coerceIn(0, 255)
+    return Color(android.graphics.Color.HSVToColor(alpha, hsv))
+}
+
+/** Büyük çentik aralığı; 0 = bugünkü 2000 RPM. */
+private val CustomGaugeDetail.majorTickStep: Int
+    get() = majorTickEveryRpm.takeIf { it > 0 }?.coerceIn(250, 4000) ?: 2000
+
+/** Çentik uzunluk/kalınlık çarpanı (50..200). */
+private val CustomGaugeDetail.tickScaleFactor: Float
+    get() = tickScalePercent.coerceIn(50, 200) / 100f
+
+/** Ölçek rakamı yarıçap çarpanı (70..130). */
+private val CustomGaugeDetail.scaleRadiusFactor: Float
+    get() = scaleNumberRadiusPercent.coerceIn(70, 130) / 100f
+
+/** İbre uzunluk çarpanı (50..120). */
+private val CustomGaugeDetail.needleLengthFactor: Float
+    get() = needleLengthPercent.coerceIn(50, 120) / 100f
+
+/** İbre kökü başlık çarpanı (50..250). */
+private val CustomGaugeDetail.capSizeFactor: Float
+    get() = capSizePercent.coerceIn(50, 250) / 100f
+
+/** Çerçeve çizgi kalınlığı çarpanı (40..260). */
+private val CustomGaugeDetail.bezelWidthFactor: Float
+    get() = bezelWidthPercent.coerceIn(40, 260) / 100f
+
+/** Başlık bloğu çarpanı (70..140). */
+private val CustomGaugeDetail.headerScaleFactor: Float
+    get() = headerScalePercent.coerceIn(70, 140) / 100f
+
+/** Alt panel yükseklik çarpanı (60..150). */
+private val CustomGaugeDetail.dockHeightFactor: Float
+    get() = dockHeightPercent.coerceIn(60, 150) / 100f
+
+/** Alt panel kart boşluğu çarpanı (0..250). */
+private val CustomGaugeDetail.dockGapFactor: Float
+    get() = dockGapPercent.coerceIn(0, 250) / 100f
+
+/** Shift LED yükseklik çarpanı (50..200). */
+private val CustomGaugeDetail.ledHeightFactor: Float
+    get() = ledHeightPercent.coerceIn(50, 200) / 100f
+
+/** Ölçek rakamı adımı: `majorTickEveryRpm` 0 ise bugünkü `tickLabelStep`. */
+private val CustomGaugeConfig.scaleLabelStep: Int
+    get() = detail.majorTickEveryRpm.takeIf { it > 0 }?.coerceIn(250, 4000) ?: tickLabelStep
+
+/**
+ * LED dolum sırası: her fiziksel LED'in "kaçıncı sırada yandığını" veren rank dizisi.
+ *
+ * LEFT_TO_RIGHT bugünkü soldan sağa dolumu birebir üretir; diğer seçenekler aynı
+ * eşik/renk mantığını yalnızca sıra değiştirerek kullanır.
+ */
+private fun CustomGaugeDetail.ledRanks(count: Int): IntArray {
+    if (ledOrder == CustomGaugeLedOrder.LEFT_TO_RIGHT) return IntArray(count) { it }
+    val centre = (count - 1) / 2f
+    val order = when (ledOrder) {
+        CustomGaugeLedOrder.LEFT_TO_RIGHT -> (0 until count).toList()
+        CustomGaugeLedOrder.RIGHT_TO_LEFT -> (0 until count).reversed().toList()
+        CustomGaugeLedOrder.CENTER_OUT -> (0 until count).sortedBy { abs(it - centre) }
+        CustomGaugeLedOrder.EDGES_IN -> (0 until count).sortedByDescending { abs(it - centre) }
+    }
+    val ranks = IntArray(count)
+    order.forEachIndexed { rank, index -> ranks[index] = rank }
+    return ranks
+}
+
+/** Yazı tipi ailesi eşlemesi; AUTO bugünkü aileyi (`auto`) korur. */
+private fun CustomGaugeFontFamily.resolve(auto: String): String = when (this) {
+    CustomGaugeFontFamily.AUTO -> auto
+    CustomGaugeFontFamily.SANS -> "sans-serif"
+    CustomGaugeFontFamily.SANS_LIGHT -> "sans-serif-light"
+    CustomGaugeFontFamily.SANS_MEDIUM -> "sans-serif-medium"
+    CustomGaugeFontFamily.SANS_BLACK -> "sans-serif-black"
+    CustomGaugeFontFamily.CONDENSED -> "sans-serif-condensed"
+    CustomGaugeFontFamily.CONDENSED_LIGHT -> "sans-serif-condensed-light"
+    CustomGaugeFontFamily.SERIF -> "serif"
+    // Android'de ayrı "serif-light" ailesi yok; ince serif isteği serif'e düşer.
+    CustomGaugeFontFamily.SERIF_LIGHT -> "serif"
+    CustomGaugeFontFamily.MONO, CustomGaugeFontFamily.MONO_BOLD -> "monospace"
+    CustomGaugeFontFamily.CASUAL -> "casual"
+    CustomGaugeFontFamily.CURSIVE -> "cursive"
+}
+
 /** Ölçek çentikleri kapalıysa rakamlar banda daha yakın yerleşir. */
 private fun CustomGaugeTickStyle.usesTicks(): Boolean = this != CustomGaugeTickStyle.NONE
 
 /** Redline bölgesinin boş (dolmamış) dilim rengi — doku stiline göre değişir. */
-private fun CustomGaugeConfig.redZoneIdleColor(index: Int): Color = when (redlineStyle) {
-    CustomGaugeRedlineStyle.SOLID -> RL_RED.copy(alpha = 0.22f)
-    CustomGaugeRedlineStyle.ZEBRA -> RL_RED.copy(alpha = if (index % 2 == 0) 0.30f else 0.10f)
-    CustomGaugeRedlineStyle.GLOW -> RL_RED.copy(alpha = 0.26f)
-    CustomGaugeRedlineStyle.DASHED -> RL_RED.copy(alpha = if (index % 3 == 0) 0.32f else 0.12f)
+private fun CustomGaugeConfig.redZoneIdleColor(index: Int): Color {
+    // Kırmızı bölge kanalı (redlineColorHex) verilmişse tüm redline stilleri o rengi kullanır.
+    val red = detail.ink(detail.redlineColorHex, RL_RED)
+    return when (redlineStyle) {
+        CustomGaugeRedlineStyle.SOLID -> red.copy(alpha = 0.22f)
+        CustomGaugeRedlineStyle.ZEBRA -> red.copy(alpha = if (index % 2 == 0) 0.30f else 0.10f)
+        CustomGaugeRedlineStyle.GLOW -> red.copy(alpha = 0.26f)
+        CustomGaugeRedlineStyle.DASHED -> red.copy(alpha = if (index % 3 == 0) 0.32f else 0.12f)
+    }
 }
 
 /** Redline bölgesinde dolmuş dilimin rengi. */
-private fun CustomGaugeConfig.redFillColor(index: Int): Color = when (redlineStyle) {
-    CustomGaugeRedlineStyle.SOLID -> RL_RED
-    CustomGaugeRedlineStyle.ZEBRA -> RL_RED.copy(alpha = if (index % 2 == 0) 1f else 0.55f)
-    CustomGaugeRedlineStyle.GLOW -> RL_RED
-    CustomGaugeRedlineStyle.DASHED -> RL_RED.copy(alpha = if (index % 3 == 0) 1f else 0.60f)
+private fun CustomGaugeConfig.redFillColor(index: Int): Color {
+    val red = detail.ink(detail.redlineColorHex, RL_RED)
+    return when (redlineStyle) {
+        CustomGaugeRedlineStyle.SOLID -> red
+        CustomGaugeRedlineStyle.ZEBRA -> red.copy(alpha = if (index % 2 == 0) 1f else 0.55f)
+        CustomGaugeRedlineStyle.GLOW -> red
+        CustomGaugeRedlineStyle.DASHED -> red.copy(alpha = if (index % 3 == 0) 1f else 0.60f)
+    }
 }
 
 /* =====================================================================================

@@ -20,8 +20,13 @@ import kotlinx.serialization.json.Json
  * Yeni bir kalıcı alan eklendiğinde artırılır. Eski belgeler açılışta önce
  * yedeklenir, sonra eksik alanlar varsayılanla tamamlanarak bu sürüme
  * yükseltilir; böylece güncelleme sonrası kullanıcı verisi kaybolmaz.
+ *
+ * v5: `CustomGaugeConfig.detail` (19 kanal rengi, yazı tipi aileleri, çentik/ibre
+ * geometrisi, LED davranışı, renk motoru). `ignoreUnknownKeys = true` olduğu için
+ * bu alanı bilmeyen bir v5.7 APK belgeyi okur ama `detail`'i sessizce düşürürdü;
+ * sürüm artırılınca o APK güncelleme ekranında durur ve ince ayarlar korunur.
  */
-const val PREFERENCES_SCHEMA_VERSION = 4
+const val PREFERENCES_SCHEMA_VERSION = 5
 
 /**
  * Uygulamanın kalıcı ayar ve seans kaydı.

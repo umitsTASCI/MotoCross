@@ -57,8 +57,11 @@ import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.catalog.CustomGaugeDialDirection
 import com.oemcluster.pro.catalog.CustomGaugeDockDivider
 import com.oemcluster.pro.catalog.CustomGaugeDockStyle
+import com.oemcluster.pro.catalog.CustomGaugeDetail
+import com.oemcluster.pro.catalog.CustomGaugeFontFamily
 import com.oemcluster.pro.catalog.CustomGaugeForm
 import com.oemcluster.pro.catalog.CustomGaugeGearPod
+import com.oemcluster.pro.catalog.CustomGaugeLedOrder
 import com.oemcluster.pro.catalog.CustomGaugeNeedleCap
 import com.oemcluster.pro.catalog.CustomGaugeNeedleStyle
 import com.oemcluster.pro.catalog.CustomGaugeNumberStyle
@@ -258,6 +261,11 @@ internal fun CustomGaugeBuilderDialog(
     var dockCornerPercent by remember(initial) {
         mutableStateOf(initial?.dockCornerPercent ?: 100)
     }
+    // İnce ayar katmanı tek bir nesne olarak tutulur: 40+ yeni eksen ayrı ayrı
+    // `var` olsaydı hem durum listesi hem kaydetme bloğu okunamaz hâle gelirdi.
+    var detail by remember(initial) {
+        mutableStateOf(initial?.detail ?: CustomGaugeDetail())
+    }
     var freeformLayout by remember(initial) {
         mutableStateOf(initial?.freeformLayout ?: false)
     }
@@ -351,6 +359,7 @@ internal fun CustomGaugeBuilderDialog(
         dialCenterYPercent = dialCenterYPercent,
         dialRadiusPercent = dialRadiusPercent,
         dialStartAngleDeg = dialStartAngleDeg,
+        detail = detail,
         isBuiltIn = false
     )
 
@@ -420,6 +429,28 @@ internal fun CustomGaugeBuilderDialog(
         ledSpacingPercent = Random.nextInt(10, 31) * 5
         dockDivider = CustomGaugeDockDivider.entries.random()
         dockCornerPercent = Random.nextInt(0, 21) * 10
+        // İnce ayar katmanı da rastgeleleştirilir: kullanıcı "sürpriz" düğmesiyle
+        // yalnızca yapıyı değil tipografiyi, çentik/ibre fiziğini ve renk motorunu da keşfeder.
+        detail = CustomGaugeDetail(
+            valueFont = CustomGaugeFontFamily.entries.random(),
+            labelFont = CustomGaugeFontFamily.entries.random(),
+            majorTickEveryRpm = listOf(0, 500, 1000, 1500, 2000, 2500, 3000).random(),
+            tickScalePercent = Random.nextInt(10, 41) * 5,
+            scaleNumberRadiusPercent = Random.nextInt(14, 27) * 5,
+            needleLengthPercent = Random.nextInt(10, 25) * 5,
+            capSizePercent = Random.nextInt(10, 51) * 5,
+            bezelWidthPercent = Random.nextInt(8, 53) * 5,
+            headerScalePercent = Random.nextInt(14, 29) * 5,
+            dockHeightPercent = Random.nextInt(12, 31) * 5,
+            dockGapPercent = Random.nextInt(0, 11) * 25,
+            ledHeightPercent = Random.nextInt(10, 41) * 5,
+            ledUnlitOpacityPercent = Random.nextInt(1, 12) * 5,
+            ledOrder = CustomGaugeLedOrder.entries.random(),
+            ledBlinkAtLimit = Random.nextBoolean(),
+            hueShiftDeg = Random.nextInt(-36, 37) * 5,
+            saturationPercent = Random.nextInt(8, 41) * 5,
+            brightnessPercent = Random.nextInt(10, 37) * 5
+        )
 
         val preset = presets.random()
         paletteName = preset.name
@@ -491,7 +522,8 @@ internal fun CustomGaugeBuilderDialog(
                         )
                         Text(
                             text = "${CustomGaugeForm.entries.size} YAPI · ${presets.size} PALET · " +
-                                "${CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size} BİLEŞEN · 28 EFEKT EKSENİ",
+                                "${CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size} BİLEŞEN · " +
+                                "28 EFEKT + ${CUSTOM_DETAIL_AXIS_COUNT} İNCE AYAR EKSENİ",
                             color = CcColors.green.copy(alpha = 0.85f),
                             fontSize = 8.sp,
                             fontFamily = FontFamily.Monospace,
@@ -1290,6 +1322,342 @@ internal fun CustomGaugeBuilderDialog(
                         )
                     }
 
+                    BuilderSection("25", "KANAL RENKLERİ · GÖVDE") {
+                        Text(
+                            text = "Her kanal bağımsızdır. OTO seçiliyken renk paletten/aksandan gelir; sabitlediğinde palet değişse bile kanal korunur.",
+                            color = CcColors.muted.copy(alpha = 0.8f),
+                            fontSize = 9.sp,
+                            lineHeight = 13.sp
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderChannelColorRow(
+                            label = "BÜYÜK RAKAMLAR",
+                            value = detail.valueColorHex,
+                            fallback = dayFg,
+                            onChange = { hex -> detail = detail.copy(valueColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "ETİKET · BİRİM",
+                            value = detail.labelColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(labelColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "ÇENTİKLER",
+                            value = detail.tickColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(tickColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "İBRE",
+                            value = detail.needleColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(needleColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "BANT DOLGUSU",
+                            value = detail.trackColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(trackColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "BOŞ BANT",
+                            value = detail.trackEmptyColorHex,
+                            fallback = tertiary,
+                            onChange = { hex -> detail = detail.copy(trackEmptyColorHex = hex) }
+                        )
+                    }
+
+                    BuilderSection("26", "KANAL RENKLERİ · DETAY") {
+                        BuilderChannelColorRow(
+                            label = "KIRMIZI BÖLGE RENGİ",
+                            value = detail.redlineColorHex,
+                            fallback = 0xFFFF3D2E,
+                            onChange = { hex -> detail = detail.copy(redlineColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "TEPE İŞARETİ",
+                            value = detail.peakMarkerColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(peakMarkerColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "VİTES PODU",
+                            value = detail.gearPodColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(gearPodColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "VİTES RAKAMI",
+                            value = detail.gearTextColorHex,
+                            fallback = dayFg,
+                            onChange = { hex -> detail = detail.copy(gearTextColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "VERİ KARTI ZEMİNİ",
+                            value = detail.panelColorHex,
+                            fallback = nightBg,
+                            onChange = { hex -> detail = detail.copy(panelColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "ÇERÇEVE",
+                            value = detail.bezelColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(bezelColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "DOKU TONU",
+                            value = detail.backdropTintColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(backdropTintColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "IŞIMA · HALO",
+                            value = detail.glowColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(glowColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "AMBLEM",
+                            value = detail.emblemColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(emblemColorHex = hex) }
+                        )
+                    }
+
+                    BuilderSection("27", "SHIFT LED · PALET VE DAVRANIŞ") {
+                        BuilderChannelColorRow(
+                            label = "SÖNÜK LED",
+                            value = detail.ledIdleColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(ledIdleColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "ALT BANT LED",
+                            value = detail.ledLowColorHex,
+                            fallback = accent,
+                            onChange = { hex -> detail = detail.copy(ledLowColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "ORTA BANT LED",
+                            value = detail.ledMidColorHex,
+                            fallback = secondary,
+                            onChange = { hex -> detail = detail.copy(ledMidColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChannelColorRow(
+                            label = "KIRMIZI BANT LED",
+                            value = detail.ledHighColorHex,
+                            fallback = 0xFFFF3D2E,
+                            onChange = { hex -> detail = detail.copy(ledHighColorHex = hex) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "DOLUM YÖNÜ",
+                            items = CustomGaugeLedOrder.entries.map { it to it.label },
+                            isSelected = { it == detail.ledOrder },
+                            onSelect = { order -> detail = detail.copy(ledOrder = order) },
+                            accent = CcColors.cyan,
+                            perRow = 4
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "LED YÜKSEKLİĞİ",
+                            valueLabel = "${detail.ledHeightPercent}%",
+                            value = detail.ledHeightPercent.toFloat(),
+                            range = 50f..200f,
+                            onChange = { detail = detail.copy(ledHeightPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "SÖNÜK LED OPAKLIĞI",
+                            valueLabel = "%${detail.ledUnlitOpacityPercent}",
+                            value = detail.ledUnlitOpacityPercent.toFloat(),
+                            range = 5f..60f,
+                            onChange = { detail = detail.copy(ledUnlitOpacityPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            CcChip(
+                                text = "KIRMIZIDA YANIP SÖNSÜN",
+                                selected = detail.ledBlinkAtLimit,
+                                onClick = {
+                                    detail = detail.copy(ledBlinkAtLimit = !detail.ledBlinkAtLimit)
+                                },
+                                accent = CcColors.orange
+                            )
+                        }
+                    }
+
+                    BuilderSection("28", "YAZI TİPİ AİLELERİ") {
+                        BuilderChoiceGroup(
+                            title = "RAKAM YAZI TİPİ",
+                            items = CustomGaugeFontFamily.entries.map { it to it.label },
+                            isSelected = { it == detail.valueFont },
+                            onSelect = { font -> detail = detail.copy(valueFont = font) },
+                            accent = CcColors.green,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BuilderChoiceGroup(
+                            title = "ETİKET YAZI TİPİ",
+                            items = CustomGaugeFontFamily.entries.map { it to it.label },
+                            isSelected = { it == detail.labelFont },
+                            onSelect = { font -> detail = detail.copy(labelFont = font) },
+                            accent = CcColors.cyan,
+                            perRow = 5
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderHelpLine(
+                            "Otomatik seçiliyken yazı tipi TİPOGRAFİ bölümünden gelir. Diğer aileler Android'in gerçek font aileleridir; cihazda yoksa sistem en yakınını kullanır."
+                        )
+                    }
+
+                    BuilderSection("29", "ÇENTİK · İBRE GEOMETRİSİ") {
+                        BuilderChoiceGroup(
+                            title = "BÜYÜK ÇENTİK ARALIĞI",
+                            items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000).map {
+                                it to if (it == 0) "OTO" else "$it"
+                            },
+                            isSelected = { it == detail.majorTickEveryRpm },
+                            onSelect = { step -> detail = detail.copy(majorTickEveryRpm = step) },
+                            accent = CcColors.orange,
+                            perRow = 7
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "ÇENTİK ÖLÇEĞİ",
+                            valueLabel = "${detail.tickScalePercent}%",
+                            value = detail.tickScalePercent.toFloat(),
+                            range = 50f..200f,
+                            onChange = { detail = detail.copy(tickScalePercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "RAKAM YARIÇAPI",
+                            valueLabel = "${detail.scaleNumberRadiusPercent}%",
+                            value = detail.scaleNumberRadiusPercent.toFloat(),
+                            range = 70f..130f,
+                            onChange = { detail = detail.copy(scaleNumberRadiusPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "İBRE UZUNLUĞU",
+                            valueLabel = "${detail.needleLengthPercent}%",
+                            value = detail.needleLengthPercent.toFloat(),
+                            range = 50f..120f,
+                            onChange = { detail = detail.copy(needleLengthPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "İBRE KÖKÜ BOYUTU",
+                            valueLabel = "${detail.capSizePercent}%",
+                            value = detail.capSizePercent.toFloat(),
+                            range = 50f..250f,
+                            onChange = { detail = detail.copy(capSizePercent = it.roundToInt()) }
+                        )
+                    }
+
+                    BuilderSection("30", "PANEL · BAŞLIK ÖLÇEĞİ") {
+                        BuilderSliderRow(
+                            title = "ÇERÇEVE KALINLIĞI",
+                            valueLabel = "${detail.bezelWidthPercent}%",
+                            value = detail.bezelWidthPercent.toFloat(),
+                            range = 40f..260f,
+                            onChange = { detail = detail.copy(bezelWidthPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "BAŞLIK BLOĞU",
+                            valueLabel = "${detail.headerScalePercent}%",
+                            value = detail.headerScalePercent.toFloat(),
+                            range = 70f..140f,
+                            onChange = { detail = detail.copy(headerScalePercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "ALT PANEL YÜKSEKLİĞİ",
+                            valueLabel = "${detail.dockHeightPercent}%",
+                            value = detail.dockHeightPercent.toFloat(),
+                            range = 60f..150f,
+                            onChange = { detail = detail.copy(dockHeightPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "KARTLAR ARASI BOŞLUK",
+                            valueLabel = "${detail.dockGapPercent}%",
+                            value = detail.dockGapPercent.toFloat(),
+                            range = 0f..250f,
+                            onChange = { detail = detail.copy(dockGapPercent = it.roundToInt()) }
+                        )
+                    }
+
+                    BuilderSection("31", "RENK MOTORU · TON VE PARLAKLIK") {
+                        Text(
+                            text = "Ton kaydırması yalnızca aksan renklerine (bant, çentik, ibre, LED alt/orta bandı) uygulanır; sabitlediğin kanal renkleri korunur.",
+                            color = CcColors.muted.copy(alpha = 0.8f),
+                            fontSize = 9.sp,
+                            lineHeight = 13.sp
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "TON KAYDIRMASI",
+                            valueLabel = "${detail.hueShiftDeg}°",
+                            value = detail.hueShiftDeg.toFloat(),
+                            range = -180f..180f,
+                            onChange = {
+                                detail = detail.copy(hueShiftDeg = (it / 5f).roundToInt() * 5)
+                            }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "DOYGUNLUK",
+                            valueLabel = "%${detail.saturationPercent}",
+                            value = detail.saturationPercent.toFloat(),
+                            range = 40f..200f,
+                            onChange = { detail = detail.copy(saturationPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        BuilderSliderRow(
+                            title = "PARLAKLIK",
+                            valueLabel = "%${detail.brightnessPercent}",
+                            value = detail.brightnessPercent.toFloat(),
+                            range = 50f..180f,
+                            onChange = { detail = detail.copy(brightnessPercent = it.roundToInt()) }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { detail = CustomGaugeDetail() },
+                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, CcColors.border),
+                                shape = RoundedCornerShape(7.dp)
+                            ) {
+                                Text(
+                                    "KANALLARI SIFIRLA",
+                                    color = CcColors.muted,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
                     Text(
                         text = "Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez. Yalnızca kendi kaydettiğin tasarımlar galeriden silinebilir.",
                         color = CcColors.muted.copy(alpha = 0.75f),
@@ -1533,7 +1901,45 @@ private val builderHelp: Map<String, String> = mapOf(
     "BAŞLANGIÇ AÇISI" to "Yayın başladığı açı (0° sağ, 90° aşağı). Kapalıyken formun kendi açısı kullanılır.",
     "YAY / HALKA YARIÇAPI" to "Yay veya halkanın yarıçapı. %100 formun kendi yarıçapıdır.",
     "YATAY MERKEZ KAYMASI" to "Tüm gövdeyi yatayda kaydırır. Serbest yerleşimdeki bileşenler etkilenmez.",
-    "DİKEY MERKEZ KAYMASI" to "Tüm gövdeyi dikeyde kaydırır. Serbest yerleşimdeki bileşenler etkilenmez."
+    "DİKEY MERKEZ KAYMASI" to "Tüm gövdeyi dikeyde kaydırır. Serbest yerleşimdeki bileşenler etkilenmez.",
+
+    // 25–31 · kanal renkleri, yazı tipi aileleri, geometri ve renk motoru
+    "BÜYÜK RAKAMLAR" to "Hız, devir ve vites rakamlarının rengi. OTO, paletin ön plan rengini kullanır.",
+    "ETİKET · BİRİM" to "Küçük etiketlerin, birimlerin ve rakam altı yazıların rengi. OTO, paletin soluk rengini kullanır.",
+    "ÇENTİKLER" to "Ölçek çentiklerinin rengi. OTO aksan rengini izler.",
+    "İBRE" to "İbre gövdesi ve uç işaretçisinin rengi. OTO aksan rengini izler.",
+    "BANT DOLGUSU" to "Devir bandının dolan kısmının rengi. OTO aksan rengini izler.",
+    "BOŞ BANT" to "Devrin henüz doldurmadığı bandın rengi. OTO üçüncül rengi izler.",
+    "KIRMIZI BÖLGE RENGİ" to "Kırmızı bölge bandının rengi. OTO sistem kırmızısını kullanır; yakıt/sıcaklık alarm kiremitleri bu renkten etkilenmez.",
+    "TEPE İŞARETİ" to "Peak-hold işaretçisinin rengi. OTO aksan rengini izler.",
+    "VİTES PODU" to "Vites rozetinin gövde rengi. OTO aksan rengini izler.",
+    "VİTES RAKAMI" to "Vites rakamının rengi. OTO paletin ön plan rengini kullanır.",
+    "VERİ KARTI ZEMİNİ" to "Alt paneldeki veri kartlarının zemin rengi. OTO paletin panel rengini kullanır.",
+    "ÇERÇEVE" to "Panel çerçevesinin çizgi rengi. OTO aksan rengini izler.",
+    "DOKU TONU" to "Arka plan dokusunun rengi. OTO aksan rengini izler.",
+    "IŞIMA · HALO" to "Kenar ışıması ve parlama halesinin rengi. OTO aksan rengini izler.",
+    "AMBLEM" to "Üst soldaki amblem halkasının rengi. OTO aksan rengini izler.",
+    "SÖNÜK LED" to "Yanmayan LED'lerin rengi; saydamlığı ayrı eksendir. OTO aksan rengini izler.",
+    "ALT BANT LED" to "Devrin ilk bandında (%55'e kadar) yanan LED'lerin rengi. OTO aksan rengini izler.",
+    "ORTA BANT LED" to "Orta bantta (%55–%82) yanan LED'lerin rengi. OTO ikincil rengi izler.",
+    "KIRMIZI BANT LED" to "Kırmızı bölgede (%82+) yanan LED'lerin rengi. OTO sistem kırmızısını kullanır.",
+    "DOLUM YÖNÜ" to "LED şeridinin hangi uçtan dolacağı: soldan sağa, sağdan sola, ortadan dışa veya uçlardan ortaya.",
+    "LED YÜKSEKLİĞİ" to "LED'lerin yüksekliği. %100 mevcut ölçü; yükseldikçe şerit kalınlaşır.",
+    "SÖNÜK LED OPAKLIĞI" to "Yanmayan LED'lerin saydamlığı. Düşük değer şeridi daha boş gösterir.",
+    "RAKAM YAZI TİPİ" to "Büyük rakamların gerçek yazı tipi ailesi. OTO, TİPOGRAFİ bölümünün kişiliğini kullanır.",
+    "ETİKET YAZI TİPİ" to "Etiket ve birimlerin yazı tipi ailesi. OTO, TİPOGRAFİ bölümünün kişiliğini kullanır.",
+    "BÜYÜK ÇENTİK ARALIĞI" to "Uzun çentiklerin kaç devirde bir çizileceği. OTO, formun kendi aralığını kullanır; dikey çift kolon, merdiven, sütun ve nokta matrisi formlarında rakam merdiveni 5 etikete sabittir.",
+    "ÇENTİK ÖLÇEĞİ" to "Tüm çentiklerin uzunluk ve kalınlık ölçeği. %100 formun kendi ölçüsüdür.",
+    "RAKAM YARIÇAPI" to "Ölçek rakamlarının merkezden uzaklığı. %100 formun kendi yarıçapıdır.",
+    "İBRE UZUNLUĞU" to "İbrenin kökten ucuna kadar uzunluğu. %100 formun kendi ölçüsüdür.",
+    "İBRE KÖKÜ BOYUTU" to "İbre kökündeki kapağın boyutu. %100 formun kendi ölçüsüdür.",
+    "ÇERÇEVE KALINLIĞI" to "Panel çerçevesinin çizgi kalınlığı. Yalnızca çizgi çizen çerçeve stillerinde görünür.",
+    "BAŞLIK BLOĞU" to "Ad, meta satırı, saat ve kırmızı çizgi yazısının toplu ölçeği.",
+    "ALT PANEL YÜKSEKLİĞİ" to "Alttaki veri kartı bandının yüksekliği. Kartlar bu banda sığdırılır.",
+    "KARTLAR ARASI BOŞLUK" to "Veri kartları arasındaki boşluk; %0 kartları bitişik çizer.",
+    "TON KAYDIRMASI" to "Aksan üçlüsünün tüm tonlarını birlikte döndürür. Sabitlediğin kanal renkleri etkilenmez.",
+    "DOYGUNLUK" to "Aksan üçlüsünün renk doygunluğu. %100 mevcut renk; altı soluk, üstü daha canlı.",
+    "PARLAKLIK" to "Aksan üçlüsünün parlaklığı. Yükseldikçe renkler aydınlanır, düştükçe koyulaşır."
 )
 
 /** Ayar açıklamasını çizer: soluk, küçük ve en fazla iki satır. */
@@ -1755,12 +2161,72 @@ private fun HexColorField(
 }
 
 private fun formatArgbHex(value: Long): String = "#" + value.toUInt().toString(16).uppercase().padStart(8, '0')
-
 private fun parseArgbHex(input: String): Long? {
     val raw = input.removePrefix("#")
     if (raw.length != 6 && raw.length != 8) return null
     val parsed = raw.toLongOrNull(16) ?: return null
     return if (raw.length == 6) 0xFF000000L or parsed else parsed
+}
+
+/**
+ * Atölyenin alt bilgisinde yazan ince ayar ekseni sayısı.
+ *
+ * 19 kanal rengi + 2 yazı tipi ailesi + 9 geometri + 4 LED davranışı + 3 renk
+ * motoru ekseni = 37. Sayı tek yerde durur; yeni eksen eklenince burada güncellenir.
+ */
+private const val CUSTOM_DETAIL_AXIS_COUNT = 37
+
+/**
+ * Kanal renk satırlarının ortak örnek paleti.
+ *
+ * Tüm hazır paletlerin üç aksanı + nötr uçlar: kullanıcı çoğu durumda başka bir
+ * paletin rengini tek dokunuşla kanala taşımak ister, hex yazmak zorunda kalmasın.
+ */
+private val builderInkSwatches: List<Long> = (
+    CustomGaugeCatalog.palettePresets.flatMap {
+        listOf(it.accentColorHex, it.secondaryColorHex, it.tertiaryColorHex)
+    } + listOf(
+        0xFFFFFFFF, 0xFFD5DEEA, 0xFF8A93A5, 0xFF394052, 0xFF000000,
+        0xFFFF3D2E, 0xFFFF8A00, 0xFFFFC400, 0xFF00E676, 0xFF00E5FF, 0xFF7C4DFF
+    )
+).distinct()
+
+/**
+ * `null` kabul edebilen kanal renk seçici.
+ *
+ * OTO seçiliyken ilgili öğe paletin rengini kullanır ve `null` kaydedilir; bu
+ * yüzden satırın başında ayrı bir OTO çipi vardır. Diğer tüm davranış (örnekler
+ * + serbest hex) [BuilderColorRow] ile aynıdır.
+ */
+@Composable
+private fun BuilderChannelColorRow(
+    label: String,
+    value: Long?,
+    fallback: Long,
+    onChange: (Long?) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            CcChip(
+                text = "OTO",
+                selected = value == null,
+                onClick = { onChange(null) },
+                accent = CcColors.green
+            )
+            CcChip(
+                text = "SABİT",
+                selected = value != null,
+                onClick = { onChange(fallback) },
+                accent = CcColors.orange
+            )
+        }
+        BuilderColorRow(
+            label = label,
+            value = value ?: fallback,
+            swatches = builderInkSwatches,
+            onChange = { onChange(it) }
+        )
+    }
 }
 
 /** Atölyenin tek dokunuşla uyguladığı hazır efekt kombinasyonu. */

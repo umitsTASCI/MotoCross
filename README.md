@@ -17,6 +17,18 @@
 
 ---
 
+## 🎨 v5.8.0 — Custom Studio: Every Channel, Font and Geometry Axis Editable
+
+- **19 independent colour channels:** large values, labels/units, ticks, needle, band fill, empty band, red zone, peak marker, four shift-LED bands (idle / low / mid / high), gear pod, gear digit, data-card panel, bezel, backdrop texture, edge glow and emblem. Each channel carries an **OTO** chip (follow the palette) and a **SABİT** chip plus a free `#RRGGBB` / `#AARRGGBB` field; a pinned channel survives a palette change while everything else keeps following it.
+- **2 font-family axes with 13 real Android families each** — Sans (light / medium / black), Condensed, Serif, Monospace, Casual and Cursive — chosen separately for the big digits and for the labels/units. `Otomatik` resolves to the existing `TİPOGRAFİ` personality, so every previously saved design renders unchanged.
+- **9 geometry axes:** major tick interval (250–4000 rpm or auto), tick scale (50–200 %), scale-number radius (70–130 %), needle length (50–120 %), hub-cap size (50–250 %), bezel width (40–260 %), header-block scale (70–140 %), dock height (60–150 %) and card spacing (0–250 %). They stack on top of the existing sweep/rotation/centre-offset axes instead of replacing them.
+- **4 shift-LED behaviour axes:** LED height (50–200 %), unlit opacity (5–60 %), fill direction (**left → right, right → left, centre → out, edges → centre**) and a red-zone blink that follows the live flash phase of the telemetry.
+- **Colour engine:** hue shift (−180…+180°), saturation (40–200 %) and brightness (50–180 %) transform the accent trio only, so a pinned channel is never recoloured and a whole design can be re-tinted without losing its locked inks.
+- **37 new axes in one nested `CustomGaugeDetail`:** keeping them in one serializable object means an old JSON document still decodes (`detail` absent → defaults), and the whole layer is edited with a single `copy(...)` in the builder. The surprise button now randomises typography, tick/needle physics and the colour engine too.
+- **Schema v5:** the detail layer is persisted, so `PREFERENCES_SCHEMA_VERSION` moves to 5. A v5.8 document opened by an older APK stops on the blocking update screen and nothing is written; an older document is backed up and migrated as before, so no design or ride data can be lost in either direction.
+
+---
+
 ## 🎯 v5.7.0 — Lean & Wheelie On/Off + Sensitivity, Version Gate and Data-Safe Updates
 
 - **Eğimölçer (lean) aç/kapa + hassasiyet:** a master switch and three sensitivity levels (`Düşük` ±4.0°, `Normal` ±1.5°, `Yüksek` 0° deadband) in **Settings → Eğim ve Teker Analizörü**. The deadband kills sensor twitch at a standstill while a real corner still reads live; switching the pod off publishes 0° to every gauge and stops new lean records without touching the ones already stored.
@@ -41,7 +53,7 @@
 - **Freeform layout:** switch on **SERBEST YERLEŞİM** and every component leaves its fixed slot. Drag it directly on the live preview or place it with X/Y sliders; each component also gets its own **scale (40–260 %)**, **rotation (−180…180°)**, **horizontal skew (−45…45°)** and **opacity (15–100 %)**. Missing placements fall back to a form-aware automatic grid, so old designs never open empty.
 - **Manual dial geometry:** arc and ring forms now accept a **radius (50–150 %)**, a **start angle (0–359°, or auto)**, a whole-body **center offset X/Y (−30…30 %)** and the existing sweep/rotation/direction axes. A **GÖVDEYİ ÇİZ** switch hides the arc, ticks, needle and band for a pure widget dashboard.
 - **Help on every setting:** all 24 numbered sections, every choice group, slider and colour channel carry a one-line explanation in the builder, so no axis is left undocumented.
-- **Studio 2 (v5.4.0):** 12 structural layouts, **23 palettes**, **32 components** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and card dividers. Every axis is applied by `CustomGaugeRenderer`.
+- **Studio 2 (v5.4.0):** 12 structural layouts, **23 palettes**, **32 components** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and card dividers. Every axis is applied by `CustomGaugeRenderer`; **v5.8.0 adds 37 more** (19 colour channels, 2 font-family axes, 9 geometry axes, 4 LED behaviours and a 3-axis colour engine).
 - **8 built-in showcase designs** — NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT, SOLARIS HUD, ONYX RING and SAKURA PETAL. They ship with the app and are structurally undeletable, like the 307 OEM clusters; only designs you save can be edited or deleted.
 - **Sequential gearbox invariant:** the C++ ECU can only move N→1 or ±1 gear per shift, and `GearSequenceGuard` enforces the same rule at display level (N→1 only, ±1 per change, 90 ms hold), so the readout can never jump 1→3.
 - **One-block settings console:** Settings, Ride Data, Garage and Simulator render as a single inline console instead of stacked cards, and the simulator uses one narrow-layout scroll with a fixed preview plus a gear rocker.

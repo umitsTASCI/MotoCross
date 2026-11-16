@@ -361,6 +361,13 @@ data class CustomGaugeConfig(
     val showScaleNumbers: Boolean = true,
     val showPeakMarker: Boolean = true,
 
+    /**
+     * İnce ayar katmanı: kanal renkleri, yazı tipi aileleri, çentik/ibre/panel
+     * geometrisi, LED davranışı ve renk motoru. Alan tek bir nesnede tutulduğu
+     * için eski kayıtlar `detail` olmadan da çözülür (varsayılanlar kullanılır).
+     */
+    val detail: CustomGaugeDetail = CustomGaugeDetail(),
+
     val isBuiltIn: Boolean = false
 ) {
     fun shows(widget: CustomGaugeWidget): Boolean = widget in widgets
