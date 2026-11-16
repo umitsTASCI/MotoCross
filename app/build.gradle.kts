@@ -5,17 +5,47 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+/**
+ * Sürüm imzası.
+ *
+ * Android, aynı paket adının üzerine kurulan APK'nın **aynı sertifikayla**
+ * imzalanmasını şart koşar. Bu yüzden her sürüm tek bir anahtarla imzalanır:
+ * anahtar CI'da GitHub secret'larından gelir, depoda hiçbir zaman durmaz.
+ *
+ * Environment değişkenleri yoksa (sıradan yerel derleme) release çıktısı
+ * imzasız kalır; debug derlemesi etkilenmez.
+ */
+val releaseKeystorePath = System.getenv("MOTOCROSS_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("MOTOCROSS_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("MOTOCROSS_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("MOTOCROSS_KEY_PASSWORD") ?: releaseKeystorePassword
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    file(releaseKeystorePath).isFile &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank()
+
 android {
     namespace = "com.oemcluster.pro"
     compileSdk = 35
     ndkVersion = "27.0.12077973"
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.oemcluster.pro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50800
-        versionName = "5.8.0-PRO"
+        versionCode = 50801
+        versionName = "5.8.1-PRO"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -47,6 +77,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             isDebuggable = true

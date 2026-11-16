@@ -103,6 +103,16 @@ only mechanical source of truth, and the 307 catalog clusters are pure visual sk
 them in the same commit as `versionCode`/`versionName` in `app/build.gradle.kts`, or a
 main push will publish the new APK under the previous tag.
 
+**Never ship a debug-signed APK.** Android only installs an update whose signing certificate
+matches the installed package; a `gradle assembleDebug` build is signed with a per-machine
+throwaway key, so each CI release used to be un-installable over the previous one and users
+had to uninstall, losing their data. The workflow therefore builds `assembleRelease` and signs
+it with the permanent key from the `MOTOCROSS_KEYSTORE_*` repository secrets
+(`build.gradle.kts` reads `MOTOCROSS_KEYSTORE_PATH` / `_PASSWORD` / `MOTOCROSS_KEY_ALIAS` /
+`MOTOCROSS_KEY_PASSWORD`). Keep the keystore backup outside the repository, keep those secrets
+in place, and keep the `apksigner verify` step: it is what stops a silently unsigned build from
+being published. A manual `assembleRelease` without those env vars is unsigned by design.
+
 ## Custom gauge studio
 
 `CustomGaugeConfig` carries layout, palette and the 28 effect axes. Anything finer —

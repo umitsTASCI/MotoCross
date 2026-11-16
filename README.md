@@ -17,6 +17,15 @@
 
 ---
 
+## 🔑 v5.8.1 — In-Place Updates (Stable Release Signing)
+
+- **Why updates failed:** every APK until now was a CI **debug** build, and Android creates a fresh debug key on each ephemeral build machine. Two releases therefore carried different certificates, so the installer refused the update (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) and the only way in was uninstall → reinstall, which deletes the app's private storage: garage, odometers, trips, ride records and saved gauge designs.
+- **Fix:** releases are now **signed release APKs** built with one permanent 4096-bit RSA key. The keystore lives only in GitHub Actions secrets (`MOTOCROSS_KEYSTORE_B64`, `MOTOCROSS_KEYSTORE_PASSWORD`, `MOTOCROSS_KEY_ALIAS`, `MOTOCROSS_KEY_PASSWORD`) and in a backup outside the repository; nothing is committed. `assembleRelease` picks it up from `MOTOCROSS_KEYSTORE_PATH`, and CI verifies the signature with `apksigner` before publishing.
+- **One last uninstall:** the build currently installed came from the old throwaway key and cannot be reproduced, so moving to v5.8.1 still needs a single uninstall. From v5.8.1 onward each release installs straight over the previous one and Android keeps all app data.
+- **Side effect:** the distributed APK is no longer `debuggable` (release build type), and it is ~2.8 MB smaller.
+
+---
+
 ## 🎨 v5.8.0 — Custom Studio: Every Channel, Font and Geometry Axis Editable
 
 - **19 independent colour channels:** large values, labels/units, ticks, needle, band fill, empty band, red zone, peak marker, four shift-LED bands (idle / low / mid / high), gear pod, gear digit, data-card panel, bezel, backdrop texture, edge glow and emblem. Each channel carries an **OTO** chip (follow the palette) and a **SABİT** chip plus a free `#RRGGBB` / `#AARRGGBB` field; a pinned channel survives a palette change while everything else keeps following it.

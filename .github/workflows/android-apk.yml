@@ -36,33 +36,64 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Build Debug APK (307 Clusters + Drive Modes + Custom Gauge Studio + C++20 400Hz EKF Engine)
-        run: gradle assembleDebug --stacktrace --no-daemon
+      - name: Decode Release Signing Key
+        env:
+          KEYSTORE_B64: ${{ secrets.MOTOCROSS_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::MOTOCROSS_KEYSTORE_B64 secret is missing; refusing to publish an APK that Android cannot install over the previous build."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signing/motocross-release.jks"
+          echo "MOTOCROSS_KEYSTORE_PATH=$RUNNER_TEMP/signing/motocross-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build Signed Release APK (307 Clusters + Drive Modes + Custom Gauge Studio + C++20 400Hz EKF Engine)
+        env:
+          MOTOCROSS_KEYSTORE_PASSWORD: ${{ secrets.MOTOCROSS_KEYSTORE_PASSWORD }}
+          MOTOCROSS_KEY_ALIAS: ${{ secrets.MOTOCROSS_KEY_ALIAS }}
+          MOTOCROSS_KEY_PASSWORD: ${{ secrets.MOTOCROSS_KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace --no-daemon
+
+      - name: Verify APK Signature
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::Release APK was not produced (signing configuration missing)."
+            exit 1
+          fi
+          ${ANDROID_HOME}/build-tools/35.0.0/apksigner verify --print-certs "$APK"
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk MotoCross-v5.8.0.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.8.1.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.8.0.apk
+          path: MotoCross-v5.8.1.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.8.0
-          name: "🏍️ MotoCross v5.8.0 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.8.1
+          name: "🏍️ MotoCross v5.8.1 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.8.0 — Ready-to-Install Android APK
-            **Custom Gauge Studio: every channel editable • 37 new fine-tuning axes • 307 Instrument Clusters • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT • 120 Hz Virtual ECU**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.8.1 — Ready-to-Install Android APK
+            **In-place updates fixed with one stable signing key • Custom Gauge Studio: 37 fine-tuning axes • 307 Instrument Clusters • 400 Hz C++20 NDK 15-State EKF • 48 kHz Acoustic FFT**
 
             ---
 
-            ### 🎨 New in v5.8.0 — Every Channel in the Custom Studio Is Editable
+            ### 🔑 New in v5.8.1 — Updates Install Over the Old App
+            - **Why updates failed:** every earlier APK was a CI debug build, and Android generates a fresh debug key on each build machine. Two releases therefore carried different certificates, Android rejected the install (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) and the only way in was uninstall → reinstall, which wipes the app's data.
+            - **Fix:** releases are now signed release APKs with one permanent 4096-bit RSA key. The key lives only in GitHub Actions secrets (plus a backup outside the repository), so the next version installs straight over this one and Android keeps your garage, odometers, trips and ride records.
+            - **One last uninstall:** the version on your phone right now was signed with the old throwaway key, so installing v5.8.1 over it still needs a single uninstall. From v5.8.1 onward every update is in-place.
+            - The APK is no longer `debuggable`, and CI verifies the signature of every build before publishing it.
+
+            ### 🎨 v5.8.0 — Every Channel in the Custom Studio Is Editable
             - **19 independent colour channels.** Large values, labels/units, ticks, needle, band fill, empty band, red zone, peak marker, four shift-LED bands (idle/low/mid/high), gear pod, gear digit, data-card panel, bezel, backdrop texture, edge glow and emblem each take their own colour. Every channel has an **OTO** chip (follow the palette) and a **SABİT** chip plus a free `#RRGGBB` / `#AARRGGBB` field, so a locked channel survives a palette change while the rest keeps following it.
             - **2 font-family axes with 13 real Android families each** — Sans (light / medium / black), Condensed, Serif, Monospace, Casual and Cursive — chosen separately for the big digits and for the labels. `Otomatik` reproduces the existing `TİPOGRAFİ` personality, so old designs look identical.
             - **9 geometry axes:** major tick interval (250–4000 rpm, or auto), tick scale (50–200 %), scale-number radius (70–130 %), needle length (50–120 %), hub-cap size (50–250 %), bezel width (40–260 %), header-block scale (70–140 %), dock height (60–150 %) and card spacing (0–250 %).
@@ -89,10 +120,10 @@ jobs:
             - Hardware GNSS Doppler as the primary speed source, Haversine position delta as fallback, variance fusion with physical gating, teleport/outlier rejection and a clean zero when the fix goes stale.
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.8.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
-            2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
+            1. Download **`MotoCross-v5.8.1.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            2. Tap the downloaded APK file and allow installation from unknown sources if prompted. If Android reports a signature conflict, that is the last time you need to uninstall the old build first — every later version installs in place.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
-          files: MotoCross-v5.8.0.apk
+          files: MotoCross-v5.8.1.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
