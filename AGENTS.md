@@ -103,6 +103,29 @@ only mechanical source of truth, and the 307 catalog clusters are pure visual sk
 them in the same commit as `versionCode`/`versionName` in `app/build.gradle.kts`, or a
 main push will publish the new APK under the previous tag.
 
+## Custom gauge studio
+
+`CustomGaugeConfig` carries layout, palette and the 28 effect axes. Anything finer —
+colours, fonts, tick/needle proportions, LED behaviour, colour engine — lives in the nested
+`CustomGaugeDetail` (`app/src/main/java/com/oemcluster/pro/catalog/CustomGaugeDetail.kt`),
+edited in the builder with one `detail = detail.copy(...)`.
+
+- **Identity contract:** `CustomGaugeDetail()` must render pixel-identically to a pre-detail
+  build. Every new axis is a no-op at its default, `AUTO` resolves to
+  `cfg.typography.digitFamily()`/`labelFamily()`, and `null` colours follow the palette.
+  Apply inks through `detail.ink(hex, fallback)` in `CustomGaugeRenderer`, never by
+  replacing the fallback expression, and keep the semantic alarm colours (`RL_RED` on fuel /
+  temperature / gear tiles) out of the overrides.
+- `majorTickEveryRpm` drives ticks and arc/bar/vertical labels; the five fixed-ladder forms
+  (`DUAL_VERTICAL`, `STAIRCASE`, `SPLIT_COLUMNS`, `DOT_MATRIX`, and their own 5-label rows)
+  keep five labels by design.
+- `CustomGaugeDetail` is persisted inside `customGauges`, so adding it needed
+  `PREFERENCES_SCHEMA_VERSION` 4 → 5: with `ignoreUnknownKeys = true` an older APK would
+  otherwise decode the document happily and silently drop the whole detail layer. Bump the
+  constant for any nested persisted model, not only for top-level fields.
+- `detail.sanitized()` is the only clamp; the renderer may re-clamp defensively but must not
+  introduce ranges the model does not document.
+
 ## Persistent data
 
 `ClusterPreferences` (`app/src/main/java/com/oemcluster/pro/data/AppPreferencesRepository.kt`)
