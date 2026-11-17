@@ -17,6 +17,14 @@
 
 ---
 
+## 🛡️ v5.9.5 — The No-Network Promise Is Now a Failing Test
+
+- **`SecurityAuditTest` enforces what the README claimed.** It parses `AndroidManifest.xml` and fails when a network permission appears, when a permission outside the five sensor/GPS/audio/wake-lock ones is declared, when a second exported component is added, or when `java.net.*`, okhttp or a WebView shows up in the source. The release workflow runs `gradle test` before it builds, so none of those can reach an APK.
+- **The diagnostics unlock stays out of backups.** `backup_rules.xml` (Android 11 and older) and `data_extraction_rules.xml` (Android 12+) exclude `motocross_admin_v1` and the reserved `motocross_lock_v1` from cloud backup and device-to-device transfer, while `cluster_document` — garage, odometers, trips, records — is still backed up and restored.
+- **Settings prints the permissions the installed APK declares**, read from `PackageManager` rather than from a hardcoded sentence.
+
+---
+
 ## 🎡 v5.9.4 — The Radial Controls Say Where They Apply
 
 - **Six more axes are honest about their body family.** Arc width, scale rotation, direction, arc/ring radius, start angle and the needle-cap shape are read only by `drawCustomArc` and `drawCustomRing`; a bar, a vertical rail, a staircase, a split column or a dot matrix has no arc to sweep or rotate. Those rows in sections 12, 15 and 31 now carry the same warning line as the detail axes, in all nine languages.

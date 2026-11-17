@@ -226,6 +226,24 @@ taps would toggle the simulation seven times. `ui/AdminPanel.kt` is read-only ap
 and the clipboard copy and never touches the network: the "no `INTERNET` permission" promise
 depends on that.
 
+## Security contract
+
+The app advertises "no `INTERNET` permission" and it has to stay true without a reviewer
+noticing. `SecurityAuditTest` is that reviewer: it parses `AndroidManifest.xml` and fails the
+build when a network permission appears, when a permission outside the five declared ones
+(`HIGH_SAMPLING_RATE_SENSORS`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`,
+`RECORD_AUDIO`, `WAKE_LOCK`) is added, when a second exported component exists, or when
+`java.net.*`, okhttp, `HttpURLConnection` or a WebView appears under `src/main/java`.
+
+- A new permission needs its reason written into `SecurityAuditTest.allowedPermissions` in the
+  same commit, which is the point: the diff shows why.
+- `res/xml/backup_rules.xml` (Android 11 and older) and `res/xml/data_extraction_rules.xml`
+  (Android 12+) exclude `motocross_admin_v1` and `motocross_lock_v1` from cloud backup and
+  device transfer. `cluster_document` is deliberately backed up — garage, odometers, trips and
+  records should survive a phone change. A new secrets file belongs in both rule files.
+- The Settings → USTLABS card prints `PackageManager`'s `requestedPermissions` instead of a
+  literal list, so the screen cannot drift from the manifest.
+
 ## Persistent data
 
 `ClusterPreferences` (`app/src/main/java/com/oemcluster/pro/data/AppPreferencesRepository.kt`)

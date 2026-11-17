@@ -2657,6 +2657,18 @@ private fun SettingsTab(
                         fontSize = 9.5.sp,
                         lineHeight = 14.sp
                     )
+                    // İzin listesi manifestten okunur, elle yazılmaz: kullanıcı ekranda
+                    // gördüğü izinlerin gerçekten kurulu APK'ya ait olduğundan emin olsun.
+                    val permissionLabels = remember(context) { requestedPermissionLabels(context) }
+                    Text(
+                        text = "GÜVENLİK  ·  Ağ izni yok, kaynakta ağ API'si yok.\n" +
+                            "Manifest izinleri: ${permissionLabels.joinToString(" · ")}\n" +
+                            "Teşhis kilidi ve uygulama kilidi hiçbir yedeğe girmez; " +
+                            "garaj, sayaçlar ve rekorlar yedeklenir.",
+                        color = CcColors.green.copy(alpha = 0.88f),
+                        fontSize = 9.5.sp,
+                        lineHeight = 14.sp
+                    )
                 }
             }
         }
@@ -4833,6 +4845,26 @@ private fun matchesQuery(query: String, keywords: String): Boolean {
     val q = query.trim().lowercase(Locale.ROOT)
     return keywords.lowercase(Locale.ROOT).contains(q)
 }
+
+/**
+ * Kurulu APK'nın bildirdiği izinlerin kısa adları (`ACCESS_FINE_LOCATION` gibi).
+ *
+ * Manifest her izni zaten beyan ediyor; burada amaç kullanıcıya "ekranda yazan liste
+ * gerçekten bu kurulumun listesi" demek. Okunamazsa boş liste döner ve satır yalnızca
+ * "Manifest izinleri:" başlığını gösterir — sahte bir izin uydurulmaz.
+ */
+@Suppress("DEPRECATION")
+private fun requestedPermissionLabels(context: android.content.Context): List<String> =
+    runCatching {
+        context.packageManager
+            .getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_PERMISSIONS
+            )
+            .requestedPermissions
+            ?.map { it.substringAfterLast('.') }
+            .orEmpty()
+    }.getOrDefault(emptyList())
 
 private fun settingsSectionVisible(query: String): Boolean =
     listOf(

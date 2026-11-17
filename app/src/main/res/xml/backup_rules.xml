@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 ve öncesi otomatik yedek kuralları.
+
+  Araç belgesi (cluster_document) bilinçli olarak yedeklenir: telefon değişince garaj,
+  sayaçlar ve rekorlar geri gelsin. Teşhis panelinin kilidi ise yedeğe girmez —
+  yedeği geri yükleyen kişi, cihazda hiç açılmamış bir paneli kendiliğinden açık
+  bulmamalı. Aynı kural ileride eklenecek uygulama kilidi için de geçerlidir.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="motocross_admin_v1.xml" />
+    <exclude domain="sharedpref" path="motocross_lock_v1.xml" />
+</full-backup-content>
