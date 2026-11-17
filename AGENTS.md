@@ -165,6 +165,25 @@ to `SIMPLE_BUILDER_SECTIONS` when it belongs in Simple mode) or it never renders
 and the group header, the section count and the Simple/Expert row all derive from
 `BUILDER_GROUPS`. Reordering means moving a chunk inside that list — do not renumber by hand.
 
+### Capability contract
+
+`catalog/GaugeCapabilities.kt` is the only place that answers "does this form draw this
+axis?". Seven detail axes are form-specific — `TICK_COLOR`, `NEEDLE_COLOR`,
+`PEAK_MARKER_COLOR`, `TICK_SCALE`, `SCALE_RADIUS`, `NEEDLE_LENGTH`, `CAP_SIZE` — and each
+declares the families that ignore it. `CustomGaugeForm.renderFamily` maps the 12 form values
+to the 8 renderer branches, so left/right and top/bottom variants share one row.
+
+- **The note is information, not a lock.** `axisNote(form, axis, language)` returns the
+  `BUILDER_AXIS_BLIND` warning for a row the selected form does not draw; the control stays
+  editable because the value survives a form switch.
+- **`GaugeCapabilityMatrixTest` is the gate.** It reads `CustomGaugeRenderer.kt`, splits it
+  into function/property bodies, builds the call graph and compares the reachable axes with
+  the table. Reflection cannot do this: the reads sit inside `private` `CustomGaugeDetail`
+  extension properties (`ink`, `engine`, `tickScaleFactor`). Wiring an axis into a form, or
+  dropping one, fails the test until the table is updated — so never edit the table alone.
+- Every axis must be drawn by at least one family, and an axis missing from the table is
+  treated as global (drawn by all).
+
 ### Localization contract
 
 The studio's navigation is catalogued, not literal: `BUILDER_GROUP_*` (6 titles + 6 subtitles),

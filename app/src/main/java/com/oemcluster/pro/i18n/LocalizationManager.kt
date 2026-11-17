@@ -254,7 +254,8 @@ enum class StringKey {
     BUILDER_UNIT_FINE_AXIS,
     BUILDER_HEADER_NEW,
     BUILDER_HEADER_EDIT,
-    BUILDER_CLOSE
+    BUILDER_CLOSE,
+    BUILDER_AXIS_BLIND
 }
 
 object LocalizationManager {
@@ -501,6 +502,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "KENDİ GÖSTERGENİ TASARLA",
             StringKey.BUILDER_HEADER_EDIT to "GÖSTERGEYİ DÜZENLE",
             StringKey.BUILDER_CLOSE to "KAPAT",
+            StringKey.BUILDER_AXIS_BLIND to "Seçili form bu ekseni çizmez",
         ),
 
         // =====================================================================
@@ -725,6 +727,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "DESIGN YOUR OWN GAUGE",
             StringKey.BUILDER_HEADER_EDIT to "EDIT GAUGE",
             StringKey.BUILDER_CLOSE to "CLOSE",
+            StringKey.BUILDER_AXIS_BLIND to "This form does not draw this axis",
         ),
 
         // =====================================================================
@@ -949,6 +952,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "EIGENE ANZEIGE GESTALTEN",
             StringKey.BUILDER_HEADER_EDIT to "ANZEIGE BEARBEITEN",
             StringKey.BUILDER_CLOSE to "SCHLIESSEN",
+            StringKey.BUILDER_AXIS_BLIND to "Diese Form zeichnet diese Achse nicht",
         ),
 
         // =====================================================================
@@ -1173,6 +1177,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "PROGETTA IL TUO STRUMENTO",
             StringKey.BUILDER_HEADER_EDIT to "MODIFICA STRUMENTO",
             StringKey.BUILDER_CLOSE to "CHIUDI",
+            StringKey.BUILDER_AXIS_BLIND to "Questa forma non disegna questo asse",
         ),
 
         // =====================================================================
@@ -1397,6 +1402,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "DISEÑA TU INDICADOR",
             StringKey.BUILDER_HEADER_EDIT to "EDITAR INDICADOR",
             StringKey.BUILDER_CLOSE to "CERRAR",
+            StringKey.BUILDER_AXIS_BLIND to "Esta forma no dibuja este eje",
         ),
 
         // =====================================================================
@@ -1621,6 +1627,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "CRÉEZ VOTRE COMPTEUR",
             StringKey.BUILDER_HEADER_EDIT to "MODIFIER LE COMPTEUR",
             StringKey.BUILDER_CLOSE to "FERMER",
+            StringKey.BUILDER_AXIS_BLIND to "Cette forme ne dessine pas cet axe",
         ),
 
         // =====================================================================
@@ -1845,6 +1852,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "自分だけのメーターを作る",
             StringKey.BUILDER_HEADER_EDIT to "メーターを編集",
             StringKey.BUILDER_CLOSE to "閉じる",
+            StringKey.BUILDER_AXIS_BLIND to "この形状ではこの軸を描画しません",
         ),
 
         // =====================================================================
@@ -2069,6 +2077,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "CRIE O SEU PAINEL",
             StringKey.BUILDER_HEADER_EDIT to "EDITAR PAINEL",
             StringKey.BUILDER_CLOSE to "FECHAR",
+            StringKey.BUILDER_AXIS_BLIND to "Esta forma não desenha este eixo",
         ),
 
         // =====================================================================
@@ -2293,6 +2302,7 @@ object LocalizationManager {
             StringKey.BUILDER_HEADER_NEW to "СОЗДАЙТЕ СВОЙ ПРИБОР",
             StringKey.BUILDER_HEADER_EDIT to "ИЗМЕНИТЬ ПРИБОР",
             StringKey.BUILDER_CLOSE to "ЗАКРЫТЬ",
+            StringKey.BUILDER_AXIS_BLIND to "Эта форма не рисует эту ось",
         )
     )
 }

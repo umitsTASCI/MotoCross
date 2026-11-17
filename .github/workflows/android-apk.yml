@@ -69,28 +69,34 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.2.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.3.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.2.apk
+          path: MotoCross-v5.9.3.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.9.2
-          name: "🏍️ MotoCross v5.9.2 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.3
+          name: "🏍️ MotoCross v5.9.3 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.2 — Ready-to-Install Android APK
-            **Thermal-aware frame pacing and a live battery readout · the gauge studio speaks all nine languages · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.3 — Ready-to-Install Android APK
+            **The gauge studio flags the axes your body style does not draw · thermal-aware frame pacing · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🌡️ New in v5.9.2 — "Sağlık" (Health)
+            ### 🎯 New in v5.9.3 — "Atölye Denetimi" (Studio Audit)
+            - **The studio now says when an axis will not be drawn.** Seven of the fine-tuning axes exist only for some body families: tick colour, tick scale and scale radius have no ticks on `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; needle colour, needle length and cap size have no needle on `BAR` / `VERTICAL` / `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; the peak marker is drawn only by arc, ring and the dot matrix. Turning one of those knobs used to change nothing at all, with no explanation. Each such row now carries a warning line — *"This form does not draw this axis"* — in all nine languages.
+            - **The table comes from the renderer, not from a guess.** `catalog/GaugeCapabilities.kt` maps the 12 form values to the 8 drawing families; `GaugeCapabilityMatrixTest` reads `CustomGaugeRenderer.kt`, builds its call graph and asserts that every axis is drawn exactly where the table claims. Wiring an axis into a new form without updating the table fails the build.
+            - **Nothing is locked or deleted.** The value is still stored and applies the instant you switch to a form that draws it; the note is information, not a restriction. Defaults render exactly as before and no schema field moved.
+            - **Also in this build:** the v5.9.2 health work and the v5.9.1 studio translation below.
+
+            ### 🌡️ v5.9.2 — "Sağlık" (Health)
             - **The cluster stops cooking the phone.** `runtime/DeviceStatus` reads the Android thermal status (API 29+) and the battery temperature every 15 seconds and picks a frame cadence: **120 FPS** when cool, **60 FPS** from `MODERATE` or 40 °C, **30 FPS** from `SEVERE` or 45 °C. The render loop skips telemetry publishes instead of drawing every frame, and `dt` still comes from the real interval, so speed, odometer, trips and shift-light timing stay correct at every cadence.
             - **Battery in the Control Center header.** A `BATTERY` readout joins SPEED / GEAR / RPM / SHIFT: green while charging, orange under 30 %, red under 15 %. Unknown values show `--` rather than a fake number.
             - **The policy is a pure function** (`policyFps`) with five JVM tests: thresholds, system-thermal precedence and unknown temperature. No schema change — nothing new is persisted.

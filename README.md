@@ -17,6 +17,14 @@
 
 ---
 
+## 🎯 v5.9.3 — The Studio Flags Axes Your Body Style Does Not Draw
+
+- **A control that changes nothing now says so.** Seven fine-tuning axes exist only for some body families. Tick colour, tick scale and scale radius have no ticks on `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; needle colour, needle length and cap size have no needle on `BAR` / `VERTICAL` / `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; the peak marker is drawn only by arc, ring and the dot matrix. Each such row now carries a warning line in all nine languages instead of silently ignoring the knob.
+- **The table is derived, not guessed.** `catalog/GaugeCapabilities.kt` maps the 12 form values to the 8 drawing families, and `GaugeCapabilityMatrixTest` parses `CustomGaugeRenderer.kt`, builds its call graph and asserts every axis is drawn exactly where the table says. Adding a read to a form without updating the table fails `gradle test`, which the release workflow runs before it builds.
+- **Information, not a restriction.** The value is still stored and applies as soon as you switch to a form that draws it; defaults render pixel-identically and no schema field moved.
+
+---
+
 ## 🌡️ v5.9.2 — Thermal-Aware Frame Pacing and a Live Battery Readout
 
 - **The cluster adapts to the phone's temperature.** `runtime/DeviceStatus` reads Android's thermal status (API 29+) and the battery temperature every 15 s and sets a frame cadence: **120 FPS** cool, **60 FPS** from `MODERATE` or 40 °C, **30 FPS** from `SEVERE` or 45 °C. The frame loop skips telemetry publishes rather than drawing every frame; `dt` still comes from the real interval, so speed, odometer, trips and shift-light timing stay exact at every cadence.

@@ -4415,7 +4415,8 @@ fun CcSliderRow(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
-    help: String? = null
+    help: String? = null,
+    note: String? = null
 ) {
     Column(
         modifier = Modifier
@@ -4453,6 +4454,16 @@ fun CcSliderRow(
                 color = CcColors.muted.copy(alpha = 0.78f),
                 fontSize = 8.5.sp,
                 lineHeight = 12.sp
+            )
+        }
+        if (note != null) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = note,
+                color = CcColors.orange,
+                fontSize = 8.5.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.height(2.dp))

@@ -75,6 +75,8 @@ import com.oemcluster.pro.catalog.CustomGaugeUnitStyle
 import com.oemcluster.pro.catalog.CustomGaugeWidget
 import com.oemcluster.pro.catalog.CustomWidgetLayout
 import com.oemcluster.pro.catalog.DEFAULT_CUSTOM_WIDGETS
+import com.oemcluster.pro.catalog.GaugeAxis
+import com.oemcluster.pro.catalog.GaugeCapabilities
 import com.oemcluster.pro.catalog.label
 import com.oemcluster.pro.catalog.shortLabel
 import com.oemcluster.pro.catalog.toDeclarativeSpec
@@ -1082,7 +1084,8 @@ internal fun CustomGaugeBuilderDialog(
                                 valueLabel = "${detail.tickScalePercent}%",
                                 value = detail.tickScalePercent.toFloat(),
                                 range = 50f..200f,
-                                onChange = { detail = detail.copy(tickScalePercent = it.roundToInt()) }
+                                onChange = { detail = detail.copy(tickScalePercent = it.roundToInt()) },
+                                note = axisNote(form, GaugeAxis.TICK_SCALE, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
@@ -1090,7 +1093,8 @@ internal fun CustomGaugeBuilderDialog(
                                 valueLabel = "${detail.scaleNumberRadiusPercent}%",
                                 value = detail.scaleNumberRadiusPercent.toFloat(),
                                 range = 70f..130f,
-                                onChange = { detail = detail.copy(scaleNumberRadiusPercent = it.roundToInt()) }
+                                onChange = { detail = detail.copy(scaleNumberRadiusPercent = it.roundToInt()) },
+                                note = axisNote(form, GaugeAxis.SCALE_RADIUS, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
@@ -1098,7 +1102,8 @@ internal fun CustomGaugeBuilderDialog(
                                 valueLabel = "${detail.needleLengthPercent}%",
                                 value = detail.needleLengthPercent.toFloat(),
                                 range = 50f..120f,
-                                onChange = { detail = detail.copy(needleLengthPercent = it.roundToInt()) }
+                                onChange = { detail = detail.copy(needleLengthPercent = it.roundToInt()) },
+                                note = axisNote(form, GaugeAxis.NEEDLE_LENGTH, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
@@ -1106,7 +1111,8 @@ internal fun CustomGaugeBuilderDialog(
                                 valueLabel = "${detail.capSizePercent}%",
                                 value = detail.capSizePercent.toFloat(),
                                 range = 50f..250f,
-                                onChange = { detail = detail.copy(capSizePercent = it.roundToInt()) }
+                                onChange = { detail = detail.copy(capSizePercent = it.roundToInt()) },
+                                note = axisNote(form, GaugeAxis.CAP_SIZE, language)
                             )
                         }
                     }
@@ -1239,14 +1245,16 @@ internal fun CustomGaugeBuilderDialog(
                                 label = "ÇENTİKLER",
                                 value = detail.tickColorHex,
                                 fallback = accent,
-                                onChange = { hex -> detail = detail.copy(tickColorHex = hex) }
+                                onChange = { hex -> detail = detail.copy(tickColorHex = hex) },
+                                note = axisNote(form, GaugeAxis.TICK_COLOR, language)
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
                                 label = "İBRE",
                                 value = detail.needleColorHex,
                                 fallback = accent,
-                                onChange = { hex -> detail = detail.copy(needleColorHex = hex) }
+                                onChange = { hex -> detail = detail.copy(needleColorHex = hex) },
+                                note = axisNote(form, GaugeAxis.NEEDLE_COLOR, language)
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
@@ -1278,7 +1286,8 @@ internal fun CustomGaugeBuilderDialog(
                                 label = "TEPE İŞARETİ",
                                 value = detail.peakMarkerColorHex,
                                 fallback = accent,
-                                onChange = { hex -> detail = detail.copy(peakMarkerColorHex = hex) }
+                                onChange = { hex -> detail = detail.copy(peakMarkerColorHex = hex) },
+                                note = axisNote(form, GaugeAxis.PEAK_MARKER_COLOR, language)
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
@@ -2163,13 +2172,24 @@ private fun BuilderHelpLine(text: String) {
  * Kaydırıcı + otomatik açıklama. Başlık [builderHelp] haritasında varsa
  * açıklama kendiliğinden çizilir; çağrı yerinde metin tekrarı olmaz.
  */
+/**
+ * Seçili form [axis] eksenini çizmiyorsa satırın altına düşen uyarı; çiziyorsa `null`.
+ *
+ * Uyarı kontrolü kilitlemez: değer saklanır ve kullanıcı formu değiştirdiğinde hemen
+ * görünür olur. Amaç, çevirdiğinde hiçbir şeyin değişmediği bir ayarı sessiz bırakmamak.
+ */
+private fun axisNote(form: CustomGaugeForm, axis: GaugeAxis, language: AppLanguage): String? =
+    if (GaugeCapabilities.applies(form, axis)) null
+    else tr(language, StringKey.BUILDER_AXIS_BLIND)
+
 @Composable
 private fun BuilderSliderRow(
     title: String,
     valueLabel: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    onChange: (Float) -> Unit
+    onChange: (Float) -> Unit,
+    note: String? = null
 ) {
     CcSliderRow(
         title = title,
@@ -2177,7 +2197,8 @@ private fun BuilderSliderRow(
         value = value,
         range = range,
         onChange = onChange,
-        help = builderHelp[title]
+        help = builderHelp[title],
+        note = note
     )
 }
 
@@ -2584,7 +2605,8 @@ private fun BuilderChannelColorRow(
     label: String,
     value: Long?,
     fallback: Long,
-    onChange: (Long?) -> Unit
+    onChange: (Long?) -> Unit,
+    note: String? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2607,6 +2629,15 @@ private fun BuilderChannelColorRow(
             swatches = builderInkSwatches,
             onChange = { onChange(it) }
         )
+        if (note != null) {
+            Text(
+                text = note,
+                color = CcColors.orange,
+                fontSize = 8.5.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
