@@ -75,28 +75,35 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.9.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.10.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v7
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.9.apk
+          path: MotoCross-v5.9.10.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v5.9.9
-          name: "🏍️ MotoCross v5.9.9 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.10
+          name: "🏍️ MotoCross v5.9.10 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.9 — Ready-to-Install Android APK
-            **Unboxed builder state · KTX preference writes · Gradle 8.13 and Node 24 in CI · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.10 — Ready-to-Install Android APK
+            **The layout panel speaks nine languages · reset-all returns to the live grid · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🧰 New in v5.9.9 — "Bakım" (Maintenance)
+            ### 🌍 New in v5.9.10 — "Yerelleştirme" (Localization)
+            - **The freeform layout panel is translated.** "Edited component", the drag hint, horizontal/vertical position, scale, rotation, skew, opacity and both reset buttons now come from the translation catalog in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. These were the last hardcoded Turkish labels in the freeform layout block; the Turkish strings are byte-identical to the previous build.
+            - **"Place all automatically" now really resets.** It used to copy the current default grid into `widgetLayouts`, freezing that snapshot into the design. It now clears the saved placements, so every component falls back to the live `defaultWidgetLayouts` — the same contract the per-widget reset always had — and later grid improvements reach existing designs.
+            - **`LocalizationQualityTest` covers the ten new keys** in every language, with no Turkish fallback and no Turkish-only letters. The 31 section titles and 29 navigation keys it already guarded are unchanged.
+            - **No schema change.** Placements are still the same persisted `widgetLayouts` list; clearing it is a normal edit, and an in-place update keeps garage, odometers and records.
+            - **Also in this build:** the v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
+
+            ### 🧰 v5.9.9 — "Bakım" (Maintenance)
             - **The gauge builder stops boxing its numbers.** All 28 numeric and colour state fields in `CustomGaugeBuilder` now use `mutableIntStateOf` / `mutableLongStateOf`, and the two RPM doubles use `mutableDoubleStateOf`. The old `mutableStateOf(0)` allocated a boxed value on every slider move; nothing about the saved design or the rendered result changes.
             - **SharedPreferences writes go through the KTX editor.** Ten `edit().putX().apply()` chains in `AppLock`, `AdminSession`, `AppPreferencesRepository` and `BikeDatabaseRepository` became `edit { }` blocks with the same asynchronous apply semantics, and the update deep link uses `String.toUri()`.
             - **CI pins the Gradle version this repository is verified with.** The wrapper and workflow move from 8.11.1 to 8.13, `actions/upload-artifact@v7` and `softprops/action-gh-release@v3` replace the last two Node 20 actions, and the signed build, lint gate and release-asset assertion are unchanged.

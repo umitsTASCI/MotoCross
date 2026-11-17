@@ -1681,7 +1681,7 @@ internal fun CustomGaugeBuilderDialog(
                                 val editing = layoutOrDefault(selectedLayoutWidget)
                                 Spacer(Modifier.height(8.dp))
                                 BuilderChoiceGroup(
-                                    title = "DÜZENLENEN BİLEŞEN",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_EDIT_WIDGET),
                                     items = widgets.map { it to it.label },
                                     isSelected = { it == selectedLayoutWidget },
                                     onSelect = { selectedLayoutWidget = it },
@@ -1690,14 +1690,14 @@ internal fun CustomGaugeBuilderDialog(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "Önizlemede parmağınla sürükle veya değerleri kullan. Negatif eğiklik sola, pozitif sağa yatırır.",
+                                    text = tr(language, StringKey.BUILDER_LAYOUT_HINT),
                                     color = CcColors.muted.copy(alpha = 0.8f),
                                     fontSize = 9.sp,
                                     lineHeight = 13.sp
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
-                                    title = "YATAY KONUM",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_X),
                                     valueLabel = "${editing.xPercent}%",
                                     value = editing.xPercent.toFloat(),
                                     range = 0f..100f,
@@ -1707,7 +1707,7 @@ internal fun CustomGaugeBuilderDialog(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
-                                    title = "DİKEY KONUM",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_Y),
                                     valueLabel = "${editing.yPercent}%",
                                     value = editing.yPercent.toFloat(),
                                     range = 0f..100f,
@@ -1717,7 +1717,7 @@ internal fun CustomGaugeBuilderDialog(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
-                                    title = "ÖLÇEK",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_SCALE),
                                     valueLabel = "${editing.scalePercent}%",
                                     value = editing.scalePercent.toFloat(),
                                     range = 40f..260f,
@@ -1729,7 +1729,7 @@ internal fun CustomGaugeBuilderDialog(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
-                                    title = "DÖNÜŞ",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_ROTATION),
                                     valueLabel = "${editing.rotationDeg}°",
                                     value = editing.rotationDeg.toFloat(),
                                     range = -180f..180f,
@@ -1741,7 +1741,7 @@ internal fun CustomGaugeBuilderDialog(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
-                                    title = "EĞİKLİK",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_SKEW),
                                     valueLabel = "${editing.skewDeg}°",
                                     value = editing.skewDeg.toFloat(),
                                     range = -45f..45f,
@@ -1753,7 +1753,7 @@ internal fun CustomGaugeBuilderDialog(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
-                                    title = "OPAKLIK",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_OPACITY),
                                     valueLabel = "${editing.opacityPercent}%",
                                     value = editing.opacityPercent.toFloat(),
                                     range = 15f..100f,
@@ -1773,7 +1773,7 @@ internal fun CustomGaugeBuilderDialog(
                                         }
                                     ) {
                                         Text(
-                                            "SEÇİLİYİ SIFIRLA",
+                                            tr(language, StringKey.BUILDER_LAYOUT_RESET_WIDGET),
                                             color = CcColors.orange,
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold
@@ -1781,11 +1781,15 @@ internal fun CustomGaugeBuilderDialog(
                                     }
                                     TextButton(
                                         onClick = {
-                                            widgetLayouts = CustomGaugeConfig.defaultWidgetLayouts(form, widgets)
+                                            // Tüm kayıtları silmek, bileşenleri formun
+                                            // otomatik ızgarasına bırakır; varsayılanlar
+                                            // kopyalanmış olsaydı sonraki ızgara
+                                            // iyileştirmeleri eski tasarımlara ulaşmazdı.
+                                            widgetLayouts = emptyList()
                                         }
                                     ) {
                                         Text(
-                                            "TÜMÜNÜ OTOMATİK YERLEŞTİR",
+                                            tr(language, StringKey.BUILDER_LAYOUT_RESET_ALL),
                                             color = CcColors.cyan,
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold

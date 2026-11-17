@@ -17,6 +17,14 @@
 
 ---
 
+## 🌍 v5.9.10 — The Layout Panel Speaks Every Language
+
+- **The freeform layout panel is translated.** "Edited component", the drag hint, horizontal/vertical position, scale, rotation, skew, opacity and both reset buttons now come from the translation catalog in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. They were the last hardcoded Turkish labels in the freeform layout block; the Turkish strings are unchanged.
+- **"Place all automatically" now really resets.** It used to copy the current default grid into `widgetLayouts` and freeze that snapshot into the design. It now clears the saved placements, so every component falls back to the live `defaultWidgetLayouts` — the same contract the per-widget reset always had — and later grid improvements reach existing designs.
+- **`LocalizationQualityTest` covers the ten new keys** in every language, with no Turkish fallback and no Turkish-only letters.
+
+---
+
 ## 🧰 v5.9.9 — Maintenance Without a Behaviour Change
 
 - **The gauge builder stops boxing its numbers.** All 28 numeric and colour state fields use `mutableIntStateOf` / `mutableLongStateOf`, and the two RPM doubles use `mutableDoubleStateOf`. The old `mutableStateOf(0)` allocated a boxed value on every slider move; the saved design and the rendered result are unchanged.

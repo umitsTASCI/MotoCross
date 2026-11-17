@@ -226,6 +226,10 @@ pieces share that contract and must not drift apart:
   gear box (y 64 %, half-height 10 %) used to end below the dock top (70–72.8 %). The helper
   pulls each box up by its own half-height and scale, and the renderer passes `100f` when no data
   card draws a dock. `CustomGaugeLayoutTest` checks all 12 forms at both dock tops.
+- **Reset deletes, it does not copy.** The per-widget reset drops that one layout, and the
+  all-reset clears `widgetLayouts` entirely, so every component falls back to the live
+  `defaultWidgetLayouts`. Writing the current grid into the document instead would freeze an
+  old snapshot and later grid improvements would never reach that design.
 - **`drawCustomWidget` is the single drawing entry point.** The freeform layer, the body-off
   core layer (`drawCustomCoreReadouts`) and any future layout call it, so "the speed component"
   cannot look different in two places.
@@ -238,8 +242,9 @@ the UI.
 ### Localization contract
 
 The studio's navigation is catalogued, not literal: `BUILDER_GROUP_*` (6 titles + 6 subtitles),
-`BUILDER_SECTION_01`–`31`, `BUILDER_MODE_*`, `BUILDER_UNIT_*` and `BUILDER_HEADER_*` live in
-`i18n/LocalizationManager.kt` and are read through `tr(language, key)` in `CustomGaugeBuilder`.
+`BUILDER_SECTION_01`–`31`, `BUILDER_MODE_*`, `BUILDER_UNIT_*`, `BUILDER_HEADER_*` and the ten
+freeform `BUILDER_LAYOUT_*` labels live in `i18n/LocalizationManager.kt` and are read through
+`tr(language, key)` in `CustomGaugeBuilder`.
 
 - **Turkish is the reference render.** Every `TR` value is the exact string the screen showed
   before the catalog existed; a new key must not change TR output. `CustomGaugeBuilderDialog`
