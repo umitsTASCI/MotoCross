@@ -1665,15 +1665,15 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("yerlesim", "freeform", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("30", "freeform", StringKey.BUILDER_SECTION_30, language) {
                             CcSwitchRow(
-                                title = "SERBEST YERLEŞİM",
-                                description = "Formun hazır rakam iskelesini kapatır. Önizlemede bir bileşene dokun ve sürükle: seçim parmağının altındaki bileşene geçer. X/Y kaydırıcıları ince ayar içindir.",
+                                title = tr(language, StringKey.BUILDER_LAYOUT_FREEFORM),
+                                description = tr(language, StringKey.BUILDER_LAYOUT_FREEFORM_HINT),
                                 checked = freeformLayout,
                                 onChange = { enabled -> freeformLayout = enabled }
                             )
                             Spacer(Modifier.height(6.dp))
                             CcSwitchRow(
-                                title = "GÖVDEYİ ÇİZ",
-                                description = "Yay, çentik, ibre ve devir bandını gizler. Hız, vites ve devir rakamları kalır; onları VERİ bölümünden kapatabilirsin.",
+                                title = tr(language, StringKey.BUILDER_LAYOUT_BODY),
+                                description = tr(language, StringKey.BUILDER_LAYOUT_BODY_HINT),
                                 checked = showGaugeBody,
                                 onChange = { showGaugeBody = it }
                             )
@@ -1803,15 +1803,15 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("yerlesim", "geometry", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("31", "geometry", StringKey.BUILDER_SECTION_31, language) {
                             CcSwitchRow(
-                                title = "BAŞLANGIÇ AÇISINI ELLE AYARLA",
-                                description = "Yayın ve halkanın başlangıç açısını sen belirle. Kapalıyken formun kendi açısı kullanılır.",
+                                title = tr(language, StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE),
+                                description = tr(language, StringKey.BUILDER_LAYOUT_START_ANGLE_HINT),
                                 checked = dialStartAngleDeg >= 0,
                                 onChange = { dialStartAngleDeg = if (it) 135 else -1 }
                             )
                             if (dialStartAngleDeg >= 0) {
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
-                                    title = "BAŞLANGIÇ AÇISI",
+                                    title = tr(language, StringKey.BUILDER_LAYOUT_START_ANGLE),
                                     valueLabel = "${dialStartAngleDeg}°",
                                     value = dialStartAngleDeg.toFloat(),
                                     range = 0f..359f,
@@ -1823,7 +1823,7 @@ internal fun CustomGaugeBuilderDialog(
                             }
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "YAY / HALKA YARIÇAPI",
+                                title = tr(language, StringKey.BUILDER_LAYOUT_RADIUS),
                                 valueLabel = "${dialRadiusPercent}%",
                                 value = dialRadiusPercent.toFloat(),
                                 range = 50f..150f,
@@ -1834,7 +1834,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "YATAY MERKEZ KAYMASI",
+                                title = tr(language, StringKey.BUILDER_LAYOUT_SHIFT_X),
                                 valueLabel = "${dialCenterXPercent}%",
                                 value = dialCenterXPercent.toFloat(),
                                 range = -30f..30f,
@@ -1842,7 +1842,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "DİKEY MERKEZ KAYMASI",
+                                title = tr(language, StringKey.BUILDER_LAYOUT_SHIFT_Y),
                                 valueLabel = "${dialCenterYPercent}%",
                                 value = dialCenterYPercent.toFloat(),
                                 range = -30f..30f,
@@ -1850,7 +1850,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Bu değerler yay ve halka formlarında tüm gövdeyi birlikte taşır; serbest yerleşimdeki bileşenler etkilenmez.",
+                                text = tr(language, StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE),
                                 color = CcColors.muted.copy(alpha = 0.75f),
                                 fontSize = 9.sp,
                                 lineHeight = 13.sp
@@ -2146,8 +2146,6 @@ private val builderHelp: Map<String, String> = mapOf(
     "KART AYIRICI" to "Kartlar arasına çizilen ayırıcının biçimi: yok, çizgi, nokta veya gradyan.",
 
     // 23–24 · serbest yerleşim ve elle geometri
-    "SERBEST YERLEŞİM" to "Bileşenleri sürükleyerek taşı; ölçek, dönüş, eğiklik ve opaklığı ayrı ayrı ayarla.",
-    "GÖVDEYİ ÇİZ" to "Yay, çentik, ibre ve bandı gösterir. Kapatınca yalnızca bileşenler kalır.",
     "DÜZENLENEN BİLEŞEN" to "Aşağıdaki kaydırıcıların hangi bileşene uygulanacağını seçer.",
     "YATAY KONUM" to "Bileşenin merkezinin yatay konumu. %0 sol kenar, %100 sağ kenar.",
     "DİKEY KONUM" to "Bileşenin merkezinin dikey konumu. %0 üst kenar, %100 alt kenar.",

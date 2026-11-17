@@ -17,6 +17,14 @@
 
 ---
 
+## 🗂️ v5.9.11 — Every Builder Label Now Comes From the Catalog
+
+- **The free-placement and dial-geometry sections are translated.** The two switches of section 30 ("free placement" and "draw the body"), their descriptions, the manual start-angle switch, start angle, arc/ring radius, horizontal and vertical centre shift, and the footnote under them are now `BUILDER_LAYOUT_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. Eleven new keys; every Turkish string is identical to the previous build.
+- **Turkish help lines are unchanged.** `builderHelp` is still keyed by the Turkish label, so the Turkish help paragraph under each slider appears exactly as before; the other eight languages show the translated label without a Turkish paragraph under it, the same rule the v5.9.10 layout sliders follow.
+- **`LocalizationQualityTest` guards the new keys** in all nine languages — no missing key, no silent Turkish reuse, no Turkish-only letters.
+
+---
+
 ## 🌍 v5.9.10 — The Layout Panel Speaks Every Language
 
 - **The freeform layout panel is translated.** "Edited component", the drag hint, horizontal/vertical position, scale, rotation, skew, opacity and both reset buttons now come from the translation catalog in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. They were the last hardcoded Turkish labels in the freeform layout block; the Turkish strings are unchanged.

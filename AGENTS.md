@@ -242,8 +242,8 @@ the UI.
 ### Localization contract
 
 The studio's navigation is catalogued, not literal: `BUILDER_GROUP_*` (6 titles + 6 subtitles),
-`BUILDER_SECTION_01`–`31`, `BUILDER_MODE_*`, `BUILDER_UNIT_*`, `BUILDER_HEADER_*` and the ten
-freeform `BUILDER_LAYOUT_*` labels live in `i18n/LocalizationManager.kt` and are read through
+`BUILDER_SECTION_01`–`31`, `BUILDER_MODE_*`, `BUILDER_UNIT_*`, `BUILDER_HEADER_*` and the
+twenty-one `BUILDER_LAYOUT_*` labels live in `i18n/LocalizationManager.kt` and are read through
 `tr(language, key)` in `CustomGaugeBuilder`.
 
 - **Turkish is the reference render.** Every `TR` value is the exact string the screen showed

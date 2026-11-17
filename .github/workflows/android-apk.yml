@@ -75,29 +75,36 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.10.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.11.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v7
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.10.apk
+          path: MotoCross-v5.9.11.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v5.9.10
-          name: "🏍️ MotoCross v5.9.10 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.11
+          name: "🏍️ MotoCross v5.9.11 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.10 — Ready-to-Install Android APK
-            **The layout panel speaks nine languages · reset-all returns to the live grid · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.11 — Ready-to-Install Android APK
+            **The last Turkish-only builder labels are catalogued · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🌍 New in v5.9.10 — "Yerelleştirme" (Localization)
-            - **The freeform layout panel is translated.** "Edited component", the drag hint, horizontal/vertical position, scale, rotation, skew, opacity and both reset buttons now come from the translation catalog in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. These were the last hardcoded Turkish labels in the freeform layout block; the Turkish strings are byte-identical to the previous build.
+            ### 🗂️ New in v5.9.11 — "Katalog" (Catalog)
+            - **The free-placement and geometry sections now read from the catalog.** The two switches of section 30 ("free placement" and "draw the body"), their descriptions, the manual start-angle switch, start angle, arc/ring radius, horizontal and vertical centre shift, and the footnote under them are now `BUILDER_LAYOUT_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. Eleven new keys; every Turkish string is byte-identical to the previous build.
+            - **Turkish help lines are unchanged.** `builderHelp` is still keyed by the Turkish label, so the Turkish help paragraph under each slider appears exactly as before; in the other eight languages the translated label is shown without a Turkish paragraph under it, the same rule the v5.9.10 layout sliders follow.
+            - **`LocalizationQualityTest` guards the new keys** in all nine languages — no missing key, no silent Turkish reuse, no Turkish-only letters. The 31 section titles and 29 navigation keys it already checked are untouched.
+            - **No schema change.** Translation keys are compiled constants, not persisted fields; an in-place update keeps garage, odometers, trips and records.
+            - **Also in this build:** the v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
+
+            ### 🌍 v5.9.10 — "Yerelleştirme" (Localization)
+            - **The freeform layout panel is translated.** "Edited component", the drag hint, horizontal/vertical position, scale, rotation, skew, opacity and both reset buttons now come from the translation catalog in all nine languages. These were the last hardcoded Turkish labels in the freeform layout block; the Turkish strings are byte-identical to the previous build.
             - **"Place all automatically" now really resets.** It used to copy the current default grid into `widgetLayouts`, freezing that snapshot into the design. It now clears the saved placements, so every component falls back to the live `defaultWidgetLayouts` — the same contract the per-widget reset always had — and later grid improvements reach existing designs.
             - **`LocalizationQualityTest` covers the ten new keys** in every language, with no Turkish fallback and no Turkish-only letters. The 31 section titles and 29 navigation keys it already guarded are unchanged.
             - **No schema change.** Placements are still the same persisted `widgetLayouts` list; clearing it is a normal edit, and an in-place update keeps garage, odometers and records.

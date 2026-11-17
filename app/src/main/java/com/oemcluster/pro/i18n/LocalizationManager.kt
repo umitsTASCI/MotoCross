@@ -268,6 +268,17 @@ enum class StringKey {
     BUILDER_LAYOUT_OPACITY,
     BUILDER_LAYOUT_RESET_WIDGET,
     BUILDER_LAYOUT_RESET_ALL,
+    BUILDER_LAYOUT_FREEFORM,
+    BUILDER_LAYOUT_FREEFORM_HINT,
+    BUILDER_LAYOUT_BODY,
+    BUILDER_LAYOUT_BODY_HINT,
+    BUILDER_LAYOUT_START_ANGLE_TOGGLE,
+    BUILDER_LAYOUT_START_ANGLE_HINT,
+    BUILDER_LAYOUT_START_ANGLE,
+    BUILDER_LAYOUT_RADIUS,
+    BUILDER_LAYOUT_SHIFT_X,
+    BUILDER_LAYOUT_SHIFT_Y,
+    BUILDER_LAYOUT_GEOMETRY_NOTE,
 
     // Ayar kilidi (v5.9.6)
     LOCK_TITLE,
@@ -548,6 +559,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "OPAKLIK",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "SEÇİLİYİ SIFIRLA",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "TÜMÜNÜ OTOMATİK YERLEŞTİR",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "SERBEST YERLEŞİM",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Formun hazır rakam iskelesini kapatır. Önizlemede bir bileşene dokun ve sürükle: seçim parmağının altındaki bileşene geçer. X/Y kaydırıcıları ince ayar içindir.",
+            StringKey.BUILDER_LAYOUT_BODY to "GÖVDEYİ ÇİZ",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Yay, çentik, ibre ve devir bandını gizler. Hız, vites ve devir rakamları kalır; onları VERİ bölümünden kapatabilirsin.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "BAŞLANGIÇ AÇISINI ELLE AYARLA",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Yayın ve halkanın başlangıç açısını sen belirle. Kapalıyken formun kendi açısı kullanılır.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "BAŞLANGIÇ AÇISI",
+            StringKey.BUILDER_LAYOUT_RADIUS to "YAY / HALKA YARIÇAPI",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "YATAY MERKEZ KAYMASI",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "DİKEY MERKEZ KAYMASI",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "Bu değerler yay ve halka formlarında tüm gövdeyi birlikte taşır; serbest yerleşimdeki bileşenler etkilenmez.",
 
             StringKey.LOCK_TITLE to "AYAR KİLİDİ",
             StringKey.LOCK_HINT to "Kontrol merkezini açmak için PIN gir",
@@ -805,6 +831,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "OPACITY",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "RESET SELECTED",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "PLACE ALL AUTOMATICALLY",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "FREE PLACEMENT",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Turns off the form's built-in readout scaffold. Touch a component in the preview and drag: the selection follows the component under your finger. The X/Y sliders are for fine tuning.",
+            StringKey.BUILDER_LAYOUT_BODY to "DRAW THE BODY",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Hides the arc, ticks, needle and rev band. Speed, gear and rev digits stay; you can turn those off in the DATA section.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "SET THE START ANGLE MANUALLY",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Choose the start angle of the arc and ring yourself. When off, the form's own angle is used.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "START ANGLE",
+            StringKey.BUILDER_LAYOUT_RADIUS to "ARC / RING RADIUS",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "HORIZONTAL CENTER SHIFT",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "VERTICAL CENTER SHIFT",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "These values move the whole body together on arc and ring forms; free-placed components are not affected.",
 
             StringKey.LOCK_TITLE to "SETTINGS LOCK",
             StringKey.LOCK_HINT to "Enter the PIN to open the control center",
@@ -1062,6 +1103,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "DECKKRAFT",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "AUSWAHL ZURÜCKSETZEN",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "ALLE AUTOMATISCH ANORDNEN",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "FREIE PLATZIERUNG",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Schaltet das eingebaute Anzeigegerüst der Form aus. Tippe eine Komponente in der Vorschau an und ziehe: die Auswahl folgt dem Element unter dem Finger. Die X/Y-Regler dienen der Feinabstimmung.",
+            StringKey.BUILDER_LAYOUT_BODY to "KÖRPER ZEICHNEN",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Blendet Bogen, Teilstriche, Nadel und Drehzahlband aus. Tempo-, Gang- und Drehzahlziffern bleiben; die lassen sich im Bereich DATEN abschalten.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "STARTWINKEL MANUELL SETZEN",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Bestimme den Startwinkel von Bogen und Ring selbst. Ausgeschaltet gilt der formeigene Winkel.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "STARTWINKEL",
+            StringKey.BUILDER_LAYOUT_RADIUS to "BOGEN-/RINGRADIUS",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "HORIZONTALE MITTE VERSCHIEBEN",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "VERTIKALE MITTE VERSCHIEBEN",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "Diese Werte verschieben bei Bogen- und Ringformen den gesamten Körper; frei platzierte Elemente bleiben unberührt.",
 
             StringKey.LOCK_TITLE to "EINSTELLUNGSSPERRE",
             StringKey.LOCK_HINT to "PIN eingeben, um das Kontrollzentrum zu öffnen",
@@ -1319,6 +1375,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "OPACITÀ",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "RIPRISTINA SELEZIONATO",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "POSIZIONA TUTTO AUTOMATICAMENTE",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "POSIZIONAMENTO LIBERO",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Disattiva l'impalcatura dei valori della forma. Tocca un componente nell'anteprima e trascina: la selezione segue il componente sotto il dito. I cursori X/Y servono per la regolazione fine.",
+            StringKey.BUILDER_LAYOUT_BODY to "DISEGNA IL CORPO",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Nasconde arco, tacche, lancetta e banda dei giri. Le cifre di velocità, marcia e giri restano; puoi disattivarle nella sezione DATI.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "IMPOSTA L'ANGOLO DI INIZIO",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Scegli tu l'angolo di inizio di arco e anello. Quando è disattivato vale l'angolo della forma.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "ANGOLO DI INIZIO",
+            StringKey.BUILDER_LAYOUT_RADIUS to "RAGGIO ARCO / ANELLO",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "SPOSTAMENTO ORIZZONTALE",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "SPOSTAMENTO VERTICALE",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "Questi valori spostano insieme tutto il corpo nelle forme ad arco e ad anello; i componenti posizionati liberamente non vengono toccati.",
 
             StringKey.LOCK_TITLE to "BLOCCO IMPOSTAZIONI",
             StringKey.LOCK_HINT to "Inserisci il PIN per aprire il centro di controllo",
@@ -1576,6 +1647,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "OPACIDAD",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "RESTABLECER SELECCIONADO",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "COLOCAR TODO AUTOMÁTICAMENTE",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "POSICIONAMIENTO LIBRE",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Desactiva la estructura de indicadores propia de la forma. Toca un componente en la vista previa y arrástralo: la selección sigue al componente bajo el dedo. Los controles X/Y son para el ajuste fino.",
+            StringKey.BUILDER_LAYOUT_BODY to "DIBUJAR EL CUERPO",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Oculta el arco, las marcas, la aguja y la banda de revoluciones. Las cifras de velocidad, marcha y revoluciones permanecen; puedes desactivarlas en la sección DATOS.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "FIJAR EL ÁNGULO DE INICIO A MANO",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Elige tú el ángulo de inicio del arco y del anillo. Apagado, se usa el ángulo propio de la forma.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "ÁNGULO DE INICIO",
+            StringKey.BUILDER_LAYOUT_RADIUS to "RADIO DEL ARCO / ANILLO",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "DESPLAZAMIENTO HORIZONTAL DEL CENTRO",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "DESPLAZAMIENTO VERTICAL DEL CENTRO",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "Estos valores desplazan todo el cuerpo a la vez en las formas de arco y anillo; los componentes de posicionamiento libre no se ven afectados.",
 
             StringKey.LOCK_TITLE to "BLOQUEO DE AJUSTES",
             StringKey.LOCK_HINT to "Introduce el PIN para abrir el centro de control",
@@ -1833,6 +1919,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "OPACITÉ",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "RÉINITIALISER LA SÉLECTION",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "TOUT PLACER AUTOMATIQUEMENT",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "PLACEMENT LIBRE",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Désactive la structure d'affichage intégrée de la forme. Touchez un composant dans l'aperçu et faites-le glisser : la sélection suit le composant sous le doigt. Les curseurs X/Y servent au réglage fin.",
+            StringKey.BUILDER_LAYOUT_BODY to "DESSINER LE CORPS",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Masque l'arc, les graduations, l'aiguille et la bande de régime. Les chiffres de vitesse, de rapport et de régime restent ; vous pouvez les désactiver dans la section DONNÉES.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "RÉGLER L'ANGLE DE DÉPART À LA MAIN",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Choisissez vous-même l'angle de départ de l'arc et de l'anneau. Désactivé, l'angle propre à la forme s'applique.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "ANGLE DE DÉPART",
+            StringKey.BUILDER_LAYOUT_RADIUS to "RAYON DE L'ARC / DE L'ANNEAU",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "DÉCALAGE HORIZONTAL DU CENTRE",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "DÉCALAGE VERTICAL DU CENTRE",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "Ces valeurs déplacent l'ensemble du corps sur les formes en arc et en anneau ; les composants placés librement ne sont pas concernés.",
 
             StringKey.LOCK_TITLE to "VERROUILLAGE DES RÉGLAGES",
             StringKey.LOCK_HINT to "Saisis le code PIN pour ouvrir le centre de contrôle",
@@ -2090,6 +2191,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "不透明度",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "選択項目をリセット",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "すべて自動配置",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "自由配置",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "形状に組み込まれた数値表示の骨組みをオフにします。プレビューでコンポーネントをタッチしてドラッグすると、指の下のコンポーネントが選択されます。X/Y のスライダーは微調整用です。",
+            StringKey.BUILDER_LAYOUT_BODY to "本体を描画",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "円弧、目盛り、針、回転数バンドを隠します。速度・ギア・回転数の数字は残り、データセクションでオフにできます。",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "開始角度を手動で設定",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "円弧とリングの開始角度を自分で決めます。オフのときは形状本来の角度を使います。",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "開始角度",
+            StringKey.BUILDER_LAYOUT_RADIUS to "円弧 / リングの半径",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "水平中心のずれ",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "垂直中心のずれ",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "これらの値は円弧形状とリング形状で本体全体をまとめて動かします。自由配置したコンポーネントには影響しません。",
 
             StringKey.LOCK_TITLE to "設定ロック",
             StringKey.LOCK_HINT to "PINを入力してコントロールセンターを開く",
@@ -2347,6 +2463,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "OPACIDADE",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "REDEFINIR SELECIONADO",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "POSICIONAR TUDO AUTOMATICAMENTE",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "POSICIONAMENTO LIVRE",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Desativa a estrutura de leitura embutida da forma. Toca num componente na pré-visualização e arrasta: a seleção segue o componente sob o dedo. Os controlos X/Y servem para o ajuste fino.",
+            StringKey.BUILDER_LAYOUT_BODY to "DESENHAR O CORPO",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Oculta o arco, as marcações, o ponteiro e a faixa de rotações. Os dígitos de velocidade, mudança e rotações ficam; podes desativá-los na secção DADOS.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "DEFINIR O ÂNGULO DE INÍCIO À MÃO",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Escolhe tu o ângulo de início do arco e do anel. Desligado, usa-se o ângulo próprio da forma.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "ÂNGULO DE INÍCIO",
+            StringKey.BUILDER_LAYOUT_RADIUS to "RAIO DO ARCO / ANEL",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "DESLOCAMENTO HORIZONTAL DO CENTRO",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "DESLOCAMENTO VERTICAL DO CENTRO",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "Estes valores deslocam o corpo inteiro em conjunto nas formas de arco e anel; os componentes de posicionamento livre não são afetados.",
 
             StringKey.LOCK_TITLE to "BLOQUEIO DE AJUSTES",
             StringKey.LOCK_HINT to "Introduz o PIN para abrir o centro de controlo",
@@ -2604,6 +2735,21 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_OPACITY to "ПРОЗРАЧНОСТЬ",
             StringKey.BUILDER_LAYOUT_RESET_WIDGET to "СБРОСИТЬ ВЫБРАННОЕ",
             StringKey.BUILDER_LAYOUT_RESET_ALL to "РАЗМЕСТИТЬ ВСЁ АВТОМАТИЧЕСКИ",
+            StringKey.BUILDER_LAYOUT_FREEFORM to "СВОБОДНАЯ РАССТАНОВКА",
+            StringKey.BUILDER_LAYOUT_FREEFORM_HINT to
+                "Отключает встроенную сетку показаний формы. Коснитесь компонента в предпросмотре и перетащите: выделение следует за компонентом под пальцем. Ползунки X/Y служат для точной настройки.",
+            StringKey.BUILDER_LAYOUT_BODY to "РИСОВАТЬ КОРПУС",
+            StringKey.BUILDER_LAYOUT_BODY_HINT to
+                "Скрывает дугу, деления, стрелку и полосу оборотов. Цифры скорости, передачи и оборотов остаются; их можно отключить в разделе ДАННЫЕ.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_TOGGLE to "ЗАДАТЬ НАЧАЛЬНЫЙ УГОЛ ВРУЧНУЮ",
+            StringKey.BUILDER_LAYOUT_START_ANGLE_HINT to
+                "Задайте начальный угол дуги и кольца сами. Когда выключено, используется собственный угол формы.",
+            StringKey.BUILDER_LAYOUT_START_ANGLE to "НАЧАЛЬНЫЙ УГОЛ",
+            StringKey.BUILDER_LAYOUT_RADIUS to "РАДИУС ДУГИ / КОЛЬЦА",
+            StringKey.BUILDER_LAYOUT_SHIFT_X to "ГОРИЗОНТАЛЬНЫЙ СДВИГ ЦЕНТРА",
+            StringKey.BUILDER_LAYOUT_SHIFT_Y to "ВЕРТИКАЛЬНЫЙ СДВИГ ЦЕНТРА",
+            StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
+                "Эти значения сдвигают весь корпус целиком у дуговых и кольцевых форм; свободно размещённые компоненты не затрагиваются.",
 
             StringKey.LOCK_TITLE to "БЛОКИРОВКА НАСТРОЕК",
             StringKey.LOCK_HINT to "Введите PIN, чтобы открыть центр управления",
