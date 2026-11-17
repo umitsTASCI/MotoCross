@@ -17,6 +17,14 @@
 
 ---
 
+## 🧭 v5.9.12 — Help That Survives Translation
+
+- **A translated label no longer loses its explanation.** The builder's help lines are keyed by the Turkish label, so once the free-placement controls were translated the lookup stopped matching outside Türkçe and the paragraph vanished. The eleven catalogued controls now read `layoutHelp(key, language)`: the Turkish copy in TR (byte-identical to v5.9.11) and an English `layoutHelpEn` entry in the other eight languages.
+- **The rule matches section help.** `sectionHelpEn` already served English copy until translated help exists; control help now follows the same contract, so a translated label never sits above a Turkish paragraph and the English text can be translated key by key later.
+- **No rendering or data change.** The help lines are builder-only text; `CustomGaugeDetail`, the persisted document, the 307 clusters and the 400 Hz engine are untouched.
+
+---
+
 ## 🗂️ v5.9.11 — Every Builder Label Now Comes From the Catalog
 
 - **The free-placement and dial-geometry sections are translated.** The two switches of section 30 ("free placement" and "draw the body"), their descriptions, the manual start-angle switch, start angle, arc/ring radius, horizontal and vertical centre shift, and the footnote under them are now `BUILDER_LAYOUT_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. Eleven new keys; every Turkish string is identical to the previous build.

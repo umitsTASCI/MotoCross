@@ -253,6 +253,11 @@ twenty-one `BUILDER_LAYOUT_*` labels live in `i18n/LocalizationManager.kt` and a
   `sectionHelpEn` use the same `section` string as `BuilderSectionGate`; the title-keyed
   `builderHelp` map is only for control labels. A new section needs a gate, a `BUILDER_SECTION_nn`
   key and (optionally) a help line in both maps.
+- **Control help follows the same split.** `builderHelp` is keyed by the Turkish label; the
+  catalogued layout controls read `layoutHelp(key, language)`, which serves the Turkish copy in
+  `TR` and the English `layoutHelpEn` entry in the other eight languages. A translated label
+  therefore never carries a Turkish paragraph, and adding a key to `layoutHelpEn` is the only
+  place to extend that copy.
 - **Non-Turkish help is served from the English copy** (`sectionHelpEn`) until translated help
   exists; do not fall back to Turkish prose under a translated header.
 - `LocalizationQualityTest` is the gate: all keys in all 9 languages, no silent Turkish reuse

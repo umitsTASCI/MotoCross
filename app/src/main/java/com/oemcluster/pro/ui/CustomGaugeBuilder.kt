@@ -1682,6 +1682,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(8.dp))
                                 BuilderChoiceGroup(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_EDIT_WIDGET),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_EDIT_WIDGET, language),
                                     items = widgets.map { it to it.label },
                                     isSelected = { it == selectedLayoutWidget },
                                     onSelect = { selectedLayoutWidget = it },
@@ -1698,6 +1699,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_X),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_X, language),
                                     valueLabel = "${editing.xPercent}%",
                                     value = editing.xPercent.toFloat(),
                                     range = 0f..100f,
@@ -1708,6 +1710,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_Y),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_Y, language),
                                     valueLabel = "${editing.yPercent}%",
                                     value = editing.yPercent.toFloat(),
                                     range = 0f..100f,
@@ -1718,6 +1721,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_SCALE),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_SCALE, language),
                                     valueLabel = "${editing.scalePercent}%",
                                     value = editing.scalePercent.toFloat(),
                                     range = 40f..260f,
@@ -1730,6 +1734,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_ROTATION),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_ROTATION, language),
                                     valueLabel = "${editing.rotationDeg}°",
                                     value = editing.rotationDeg.toFloat(),
                                     range = -180f..180f,
@@ -1742,6 +1747,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_SKEW),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_SKEW, language),
                                     valueLabel = "${editing.skewDeg}°",
                                     value = editing.skewDeg.toFloat(),
                                     range = -45f..45f,
@@ -1754,6 +1760,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_OPACITY),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_OPACITY, language),
                                     valueLabel = "${editing.opacityPercent}%",
                                     value = editing.opacityPercent.toFloat(),
                                     range = 15f..100f,
@@ -1812,6 +1819,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 BuilderSliderRow(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_START_ANGLE),
+                                    help = layoutHelp(StringKey.BUILDER_LAYOUT_START_ANGLE, language),
                                     valueLabel = "${dialStartAngleDeg}°",
                                     value = dialStartAngleDeg.toFloat(),
                                     range = 0f..359f,
@@ -1824,6 +1832,7 @@ internal fun CustomGaugeBuilderDialog(
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
                                 title = tr(language, StringKey.BUILDER_LAYOUT_RADIUS),
+                                help = layoutHelp(StringKey.BUILDER_LAYOUT_RADIUS, language),
                                 valueLabel = "${dialRadiusPercent}%",
                                 value = dialRadiusPercent.toFloat(),
                                 range = 50f..150f,
@@ -1835,6 +1844,7 @@ internal fun CustomGaugeBuilderDialog(
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
                                 title = tr(language, StringKey.BUILDER_LAYOUT_SHIFT_X),
+                                help = layoutHelp(StringKey.BUILDER_LAYOUT_SHIFT_X, language),
                                 valueLabel = "${dialCenterXPercent}%",
                                 value = dialCenterXPercent.toFloat(),
                                 range = -30f..30f,
@@ -1843,6 +1853,7 @@ internal fun CustomGaugeBuilderDialog(
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
                                 title = tr(language, StringKey.BUILDER_LAYOUT_SHIFT_Y),
+                                help = layoutHelp(StringKey.BUILDER_LAYOUT_SHIFT_Y, language),
                                 valueLabel = "${dialCenterYPercent}%",
                                 value = dialCenterYPercent.toFloat(),
                                 range = -30f..30f,
@@ -2199,6 +2210,43 @@ private val builderHelp: Map<String, String> = mapOf(
 )
 
 /**
+ * Serbest yerleşim denetimlerinin İngilizce yardım kopyası.
+ *
+ * [builderHelp] Türkçe görünen etiketle anahtarlanır; etiket çevrilince arama
+ * eşleşmez ve yardım satırı kaybolurdu. Bölüm yardımındaki `sectionHelpEn`
+ * sözleşmesi burada da geçerli: çeviri gelene kadar İngilizce kopya gösterilir,
+ * çevrilmiş başlığın altına Türkçe paragraf konmaz.
+ */
+private val layoutHelpEn: Map<StringKey, String> = mapOf(
+    StringKey.BUILDER_LAYOUT_EDIT_WIDGET to
+        "Chooses which component the sliders below apply to.",
+    StringKey.BUILDER_LAYOUT_X to
+        "Horizontal position of the component centre. 0 % is the left edge, 100 % the right edge.",
+    StringKey.BUILDER_LAYOUT_Y to
+        "Vertical position of the component centre. 0 % is the top edge, 100 % the bottom edge.",
+    StringKey.BUILDER_LAYOUT_SCALE to
+        "Size of the component. 100 % is the form's own size; 40–260 % is free.",
+    StringKey.BUILDER_LAYOUT_ROTATION to
+        "Rotates the component around its own centre (−180°…180°).",
+    StringKey.BUILDER_LAYOUT_SKEW to
+        "Leans the component horizontally. Negative to the left, positive to the right; gives an italic digit effect.",
+    StringKey.BUILDER_LAYOUT_OPACITY to
+        "Transparency of the component. Fade it down to 15 % to blend it into the background.",
+    StringKey.BUILDER_LAYOUT_START_ANGLE to
+        "Angle where the arc starts (0° right, 90° down). When off, the form's own angle is used.",
+    StringKey.BUILDER_LAYOUT_RADIUS to
+        "Radius of the arc or ring. 100 % is the form's own radius.",
+    StringKey.BUILDER_LAYOUT_SHIFT_X to
+        "Shifts the whole body horizontally. Free-placed components are not affected.",
+    StringKey.BUILDER_LAYOUT_SHIFT_Y to
+        "Shifts the whole body vertically. Free-placed components are not affected."
+)
+
+/** Türkçe yardımı Türkçe katalogdan, diğer dillerde İngilizce kopyadan okur. */
+private fun layoutHelp(key: StringKey, language: AppLanguage): String? =
+    if (language == AppLanguage.TR) builderHelp[tr(AppLanguage.TR, key)] else layoutHelpEn[key]
+
+/**
  * Bölüm başlığı açıklamaları — anahtar artık görünen başlık değil, [BuilderSectionGate]
  * kimliğidir; başlık çevrildiğinde açıklama kaybolmaz.
  */
@@ -2294,7 +2342,8 @@ private fun BuilderSliderRow(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
-    note: String? = null
+    note: String? = null,
+    help: String? = builderHelp[title]
 ) {
     CcSliderRow(
         title = title,
@@ -2302,7 +2351,7 @@ private fun BuilderSliderRow(
         value = value,
         range = range,
         onChange = onChange,
-        help = builderHelp[title],
+        help = help,
         note = note
     )
 }
@@ -2578,7 +2627,8 @@ private fun <T> BuilderChoiceGroup(
     onSelect: (T) -> Unit,
     accent: Color,
     perRow: Int = 5,
-    note: String? = null
+    note: String? = null,
+    help: String? = builderHelp[title]
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -2588,7 +2638,7 @@ private fun <T> BuilderChoiceGroup(
             fontFamily = FontFamily.Monospace,
             letterSpacing = 0.5.sp
         )
-        builderHelp[title]?.let { BuilderHelpLine(it) }
+        help?.let { BuilderHelpLine(it) }
         ChipRows(
             items = items,
             isSelected = isSelected,
