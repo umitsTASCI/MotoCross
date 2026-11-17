@@ -113,6 +113,24 @@ it with the permanent key from the `MOTOCROSS_KEYSTORE_*` repository secrets
 in place, and keep the `apksigner verify` step: it is what stops a silently unsigned build from
 being published. A manual `assembleRelease` without those env vars is unsigned by design.
 
+## Runtime health
+
+`runtime/DeviceStatus` owns the only device-health policy in the app: battery percent,
+charging, battery temperature and the frame cadence. `MainActivity` calls
+`DeviceStatus.refresh(context)` every 15 s and the frame loop reads
+`DeviceStatus.targetFps.value` — never query `BatteryManager`/`PowerManager` from a draw
+path.
+
+- **Cadence contract:** `policyFps` is pure and tested (`DeviceStatusPolicyTest`): 120 FPS
+  cool, 60 from `THERMAL_STATUS_MODERATE` or 40 °C, 30 from `THERMAL_STATUS_SEVERE` or
+  45 °C, and an unknown temperature never throttles. System thermal status always outranks
+  battery temperature.
+- **Throttling means fewer publishes, not a different clock.** The loop gates telemetry on
+  `minPublishNanos` while `dt` stays the real frame interval, so odometers, trip averages
+  and shift-light timing remain correct at 120, 60 and 30 FPS.
+- The Control Center header reads the same flows (`batteryPercent`, `charging`); do not add
+  a second battery poller.
+
 ## Custom gauge studio
 
 `CustomGaugeConfig` carries layout, palette and the 28 effect axes. Anything finer —

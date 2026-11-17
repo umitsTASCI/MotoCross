@@ -110,6 +110,7 @@ import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.i18n.StringKey
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import com.oemcluster.pro.runtime.AdminSession
+import com.oemcluster.pro.runtime.DeviceStatus
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.AppUpdate
 import com.oemcluster.pro.runtime.rememberAdminSession
@@ -323,6 +324,8 @@ private fun ControlCenterHeader(
     onClose: () -> Unit
 ) {
     val speedValue = (telemetry.trueSpeedKmh * if (useMph) 0.621371 else 1.0).roundToInt()
+    val batteryPercent by DeviceStatus.batteryPercent.collectAsState()
+    val charging by DeviceStatus.charging.collectAsState()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -389,6 +392,18 @@ private fun ControlCenterHeader(
                     telemetry.shiftLightState.shortLabel(),
                     "",
                     shiftTone(telemetry.shiftLightState)
+                )
+                CcHeaderDivider()
+                CcHeaderReadout(
+                    "BATTERY",
+                    if (batteryPercent < 0) "--" else "$batteryPercent",
+                    if (batteryPercent < 0) "" else "%",
+                    when {
+                        charging -> CcColors.green
+                        batteryPercent in 0..14 -> CcColors.red
+                        batteryPercent in 15..29 -> CcColors.orange
+                        else -> CcColors.text
+                    }
                 )
                 Spacer(Modifier.width(14.dp))
             }

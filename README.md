@@ -17,6 +17,14 @@
 
 ---
 
+## 🌡️ v5.9.2 — Thermal-Aware Frame Pacing and a Live Battery Readout
+
+- **The cluster adapts to the phone's temperature.** `runtime/DeviceStatus` reads Android's thermal status (API 29+) and the battery temperature every 15 s and sets a frame cadence: **120 FPS** cool, **60 FPS** from `MODERATE` or 40 °C, **30 FPS** from `SEVERE` or 45 °C. The frame loop skips telemetry publishes rather than drawing every frame; `dt` still comes from the real interval, so speed, odometer, trips and shift-light timing stay exact at every cadence.
+- **Battery in the Control Center header.** `BATTERY` joins SPEED / GEAR / RPM / SHIFT — green while charging, orange under 30 %, red under 15 %, `--` when the value is unknown.
+- **Policy is pure and tested.** `DeviceStatus.policyFps(thermalStatus, batteryTempC)` is a pure function; `DeviceStatusPolicyTest` covers the thresholds, the precedence of system thermal status over battery temperature, and unknown temperatures. No schema change: nothing new is persisted.
+
+---
+
 ## 🌍 v5.9.1 — The Studio Speaks Nine Languages
 
 - **The Custom Studio navigation is translated.** Six group headers (`IDENTITY` · `BODY` · `SCALE & NEEDLE` · `COLOR & LIGHT` · `DATA` · `LAYOUT`), their subtitles, the 31 section titles, the Simple/Expert bar and its counters, and the dialog header now come from `StringKey` instead of hardcoded Turkish — in **Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português, Русский** (60 new catalog entries, 212 keys × 9 languages).

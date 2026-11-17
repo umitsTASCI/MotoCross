@@ -84,6 +84,7 @@ import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import com.oemcluster.pro.runtime.AppUpdate
+import com.oemcluster.pro.runtime.DeviceStatus
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.RideSessionStateHolder
@@ -523,6 +524,15 @@ fun MotoCrossClusterApp(
         )
     }
 
+    // Cihaz sağlığı: pil, şarj ve termal durum 15 saniyede bir okunur; çerçeve
+    // döngüsü yalnızca DeviceStatus.targetFps değerini tüketir.
+    LaunchedEffect(Unit) {
+        while (true) {
+            DeviceStatus.refresh(context)
+            delay(15_000)
+        }
+    }
+
     // Tek çerçeve döngüsü: gerçek sensör hattı, test sürüşü, seans sayaçları ve kayıt.
     LaunchedEffect(Unit) {
         var lastFrameNanos = 0L
@@ -540,9 +550,15 @@ fun MotoCrossClusterApp(
 
                 // Kontrol merkezi açıkken kadran çizilmez; sensör hattı 10 Hz'de
                 // canlı önizleme ve GNSS durumu için çalışmaya devam eder.
-                val publishNow = !controlCenterOpen ||
-                    lastTelemetryNanos == 0L ||
-                    (frameNanos - lastTelemetryNanos) >= 100_000_000L
+                // Termal koruma devreye girdiğinde yayın kadansı 120 → 60 → 30
+                // olur; dt gerçek aralıktan geldiği için sayaçlar kaymaz.
+                val minPublishNanos = when {
+                    controlCenterOpen -> 100_000_000L
+                    DeviceStatus.targetFps.value >= DeviceStatus.FPS_FULL -> 0L
+                    else -> 1_000_000_000L / DeviceStatus.targetFps.value
+                }
+                val publishNow = lastTelemetryNanos == 0L ||
+                    (frameNanos - lastTelemetryNanos) >= minPublishNanos
 
                 if (publishNow) {
                     val tickDt = if (lastTelemetryNanos == 0L) frameDt

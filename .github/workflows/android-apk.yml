@@ -69,28 +69,34 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.1.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.2.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.1.apk
+          path: MotoCross-v5.9.2.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.9.1
-          name: "🏍️ MotoCross v5.9.1 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.2
+          name: "🏍️ MotoCross v5.9.2 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.1 — Ready-to-Install Android APK
-            **The gauge studio now speaks all nine languages · translation quality is enforced by tests · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.2 — Ready-to-Install Android APK
+            **Thermal-aware frame pacing and a live battery readout · the gauge studio speaks all nine languages · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🌍 New in v5.9.1 — "Dil" (Language)
+            ### 🌡️ New in v5.9.2 — "Sağlık" (Health)
+            - **The cluster stops cooking the phone.** `runtime/DeviceStatus` reads the Android thermal status (API 29+) and the battery temperature every 15 seconds and picks a frame cadence: **120 FPS** when cool, **60 FPS** from `MODERATE` or 40 °C, **30 FPS** from `SEVERE` or 45 °C. The render loop skips telemetry publishes instead of drawing every frame, and `dt` still comes from the real interval, so speed, odometer, trips and shift-light timing stay correct at every cadence.
+            - **Battery in the Control Center header.** A `BATTERY` readout joins SPEED / GEAR / RPM / SHIFT: green while charging, orange under 30 %, red under 15 %. Unknown values show `--` rather than a fake number.
+            - **The policy is a pure function** (`policyFps`) with five JVM tests: thresholds, system-thermal precedence and unknown temperature. No schema change — nothing new is persisted.
+            - **Also in this build:** the v5.9.1 studio translation work below.
+
+            ### 🌍 v5.9.1 — "Dil" (Language)
             - **The Custom Studio navigates in your language.** All **six group headers** (IDENTITY · BODY · SCALE & NEEDLE · COLOR & LIGHT · DATA · LAYOUT), their subtitles, the **31 section titles**, the Simple/Expert bar, its counters and the dialog header are now read from the translation catalog instead of hardcoded Turkish — in **Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский**.
             - **Turkish stays pixel-identical.** Every TR value is the exact string the screen showed before, so an existing design or screenshot does not move by a pixel.
             - **Section help is keyed by section identity, not by its printed title.** The one-line explanation under each header therefore survives a language switch; outside Turkish it is served from the English copy that ships with the app.
@@ -111,11 +117,11 @@ jobs:
             - Releases are signed with one permanent 4096-bit RSA key and CI verifies the certificate before publishing, so every update installs over the previous build and keeps your garage, odometers, trips and records.
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.9.1.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            1. Download **`MotoCross-v5.9.2.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
             2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
 
-          files: MotoCross-v5.9.1.apk
+          files: MotoCross-v5.9.2.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
