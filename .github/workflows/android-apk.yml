@@ -69,28 +69,34 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.3.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.4.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.3.apk
+          path: MotoCross-v5.9.4.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.9.3
-          name: "🏍️ MotoCross v5.9.3 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.4
+          name: "🏍️ MotoCross v5.9.4 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.3 — Ready-to-Install Android APK
-            **The gauge studio flags the axes your body style does not draw · thermal-aware frame pacing · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.4 — Ready-to-Install Android APK
+            **Thirteen studio axes now tell you when your body style cannot draw them · a release that cannot ship without its APK · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🎯 New in v5.9.3 — "Atölye Denetimi" (Studio Audit)
+            ### 🎡 New in v5.9.4 — "Yay" (Arc)
+            - **The six radial controls now say when they do not apply.** Arc width, scale rotation, direction, arc/ring radius, start angle and the needle-cap shape are read only by `drawCustomArc` and `drawCustomRing` — a bar, a vertical rail, a staircase, a split column or a dot matrix has no arc to sweep or rotate. Those rows in sections 12, 15 and 31 now carry the same warning line as v5.9.3's detail axes, in all nine languages.
+            - **Thirteen axes, one verified table.** `GaugeCapabilities` covers seven detail axes and six radial ones; `GaugeCapabilityMatrixTest` proves every row against the renderer's call graph, and the reference forms (arc, ring) must draw all thirteen.
+            - **The pipeline can no longer publish an empty release.** The publish step uploads `MotoCross-v*.apk` instead of a hardcoded file name, and a new step fails the build when a release ends up with no APK asset. v5.9.3 went out without one — that is the silent failure this closes; its APK is attached now.
+            - **Also in this build:** the v5.9.3 studio audit, v5.9.2 health work and v5.9.1 studio translation below.
+
+            ### 🎯 v5.9.3 — "Atölye Denetimi" (Studio Audit)
             - **The studio now says when an axis will not be drawn.** Seven of the fine-tuning axes exist only for some body families: tick colour, tick scale and scale radius have no ticks on `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; needle colour, needle length and cap size have no needle on `BAR` / `VERTICAL` / `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; the peak marker is drawn only by arc, ring and the dot matrix. Turning one of those knobs used to change nothing at all, with no explanation. Each such row now carries a warning line — *"This form does not draw this axis"* — in all nine languages.
             - **The table comes from the renderer, not from a guess.** `catalog/GaugeCapabilities.kt` maps the 12 form values to the 8 drawing families; `GaugeCapabilityMatrixTest` reads `CustomGaugeRenderer.kt`, builds its call graph and asserts that every axis is drawn exactly where the table claims. Wiring an axis into a new form without updating the table fails the build.
             - **Nothing is locked or deleted.** The value is still stored and applies the instant you switch to a form that draws it; the note is information, not a restriction. Defaults render exactly as before and no schema field moved.
@@ -123,11 +129,27 @@ jobs:
             - Releases are signed with one permanent 4096-bit RSA key and CI verifies the certificate before publishing, so every update installs over the previous build and keeps your garage, odometers, trips and records.
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.9.2.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            1. Download the **MotoCross APK** from the **Assets** section below directly to your Android smartphone or tablet.
             2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
 
-          files: MotoCross-v5.9.2.apk
+          files: MotoCross-v*.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # A release that carries no APK looks successful in the UI and leaves users with
+      # nothing to install. The upload step only warns when its file list is empty, so the
+      # workflow has to assert the asset exists.
+      - name: Verify Release Asset
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
+          COUNT=$(gh release view "$TAG" --json assets --jq '.assets | length')
+          if [ "$COUNT" -lt 1 ]; then
+            echo "::error::Release $TAG was published without an APK asset."
+            exit 1
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[].name'

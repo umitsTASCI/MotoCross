@@ -6,8 +6,9 @@ package com.oemcluster.pro.catalog
  * Neden gerekli: `CustomGaugeDetail` otuz yedi eksen taşıyor ve atölye hepsini her formda
  * gösteriyor. Oysa bazı eksenler yalnızca belirli gövde ailelerinde karşılık buluyor —
  * örneğin `needleLengthPercent` bir yayda iğnenin uzunluğunu değiştirir, bir merdiven
- * gövdede çizilecek iğne yoktur. Kullanıcı o ayarı çevirdiğinde hiçbir şeyin değişmemesi
- * "ayar bozuk" hissi veriyordu; bu tablo o sessizliği görünür kılar.
+ * gövdede çizilecek iğne yoktur; `dialSweepDeg` ise radyal geometrinin kendisidir ve bir
+ * çubukta yay yoktur. Kullanıcı o ayarı çevirdiğinde hiçbir şeyin değişmemesi "ayar
+ * bozuk" hissi veriyordu; bu tablo o sessizliği görünür kılar.
  *
  * Tablo **kaynaktan türetilmiştir**, elle yazılmış bir varsayım değil: `GaugeCapabilityMatrixTest`
  * `CustomGaugeRenderer.kt` içindeki çağrı grafiğini çıkarıp her eksenin her formdan
@@ -38,7 +39,32 @@ enum class GaugeAxis {
     NEEDLE_LENGTH,
 
     /** `capSizePercent` — iğne kökü başlığı. */
-    CAP_SIZE
+    CAP_SIZE,
+
+    // --- Yay ailesine özgü eksenler -------------------------------------------
+    // Aşağıdaki altı ayar yalnızca `drawCustomArc` ve `drawCustomRing` içinde okunur:
+    // yayın genişliği, dönüşü, yönü, yarıçapı ve başlangıç açısı radyal geometrinin
+    // kavramlarıdır; bir çubukta veya merdivende karşılıkları yoktur. İğne kökü de
+    // yalnızca radyal iğne çizicilerinde (`drawCustomArcPointer`, `drawCustomRingNeedle`)
+    // kullanılır.
+
+    /** `dialSweepDeg` — yayın toplam açısı. */
+    DIAL_SWEEP,
+
+    /** `dialRotationDeg` — ölçeğin dönüşü. */
+    DIAL_ROTATION,
+
+    /** `dialDirection` — saat yönü / tersi. */
+    DIAL_DIRECTION,
+
+    /** `dialRadiusPercent` — yayın yarıçapı. */
+    DIAL_RADIUS,
+
+    /** `dialStartAngleDeg` — yayın başlangıç açısı. */
+    DIAL_START_ANGLE,
+
+    /** `needleCap` — iğne kökü başlığının biçimi. */
+    NEEDLE_CAP
 }
 
 /** Renderer'ın `when (cfg.form)` dallarında gerçekten ayırdığı sekiz gövde ailesi. */
@@ -72,6 +98,16 @@ val CustomGaugeForm.renderFamily: GaugeFormFamily
     }
 
 object GaugeCapabilities {
+
+    /** Yay/halka dışındaki altı aile: radyal geometri ayarlarının hiçbiri çizilmez. */
+    private val RADIAL_BLIND: Set<GaugeFormFamily> = setOf(
+        GaugeFormFamily.BAR,
+        GaugeFormFamily.VERTICAL,
+        GaugeFormFamily.DUAL_VERTICAL,
+        GaugeFormFamily.STAIRCASE,
+        GaugeFormFamily.SPLIT_COLUMNS,
+        GaugeFormFamily.DOT_MATRIX
+    )
 
     /**
      * Eksen → o ekseni çizmeyen aileler.
@@ -123,7 +159,15 @@ object GaugeCapabilities {
             GaugeFormFamily.STAIRCASE,
             GaugeFormFamily.SPLIT_COLUMNS,
             GaugeFormFamily.DOT_MATRIX
-        )
+        ),
+
+        // Radyal geometri: yalnızca yay ve halka çizer.
+        GaugeAxis.DIAL_SWEEP to RADIAL_BLIND,
+        GaugeAxis.DIAL_ROTATION to RADIAL_BLIND,
+        GaugeAxis.DIAL_DIRECTION to RADIAL_BLIND,
+        GaugeAxis.DIAL_RADIUS to RADIAL_BLIND,
+        GaugeAxis.DIAL_START_ANGLE to RADIAL_BLIND,
+        GaugeAxis.NEEDLE_CAP to RADIAL_BLIND
     )
 
     /** [axis] seçili formda çizilir mi? */

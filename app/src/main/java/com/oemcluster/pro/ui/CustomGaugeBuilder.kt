@@ -923,7 +923,8 @@ internal fun CustomGaugeBuilderDialog(
                                 isSelected = { it == dialSweepDeg },
                                 onSelect = { dialSweepDeg = it },
                                 accent = CcColors.orange,
-                                perRow = 5
+                                perRow = 5,
+                                note = axisNote(form, GaugeAxis.DIAL_SWEEP, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
@@ -931,7 +932,8 @@ internal fun CustomGaugeBuilderDialog(
                                 valueLabel = if (dialRotationDeg == 0) "0°" else "${dialRotationDeg}°",
                                 value = dialRotationDeg.toFloat(),
                                 range = -60f..60f,
-                                onChange = { dialRotationDeg = it.roundToInt() }
+                                onChange = { dialRotationDeg = it.roundToInt() },
+                                note = axisNote(form, GaugeAxis.DIAL_ROTATION, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderChoiceGroup(
@@ -940,7 +942,8 @@ internal fun CustomGaugeBuilderDialog(
                                 isSelected = { it == dialDirection },
                                 onSelect = { dialDirection = it },
                                 accent = CcColors.orange,
-                                perRow = 2
+                                perRow = 2,
+                                note = axisNote(form, GaugeAxis.DIAL_DIRECTION, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderChoiceGroup(
@@ -1053,7 +1056,8 @@ internal fun CustomGaugeBuilderDialog(
                                 isSelected = { it == needleCap },
                                 onSelect = { needleCap = it },
                                 accent = CcColors.red,
-                                perRow = 5
+                                perRow = 5,
+                                note = axisNote(form, GaugeAxis.NEEDLE_CAP, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
@@ -1769,7 +1773,8 @@ internal fun CustomGaugeBuilderDialog(
                                     range = 0f..359f,
                                     onChange = {
                                         dialStartAngleDeg = (it / 5f).roundToInt() * 5
-                                    }
+                                    },
+                                    note = axisNote(form, GaugeAxis.DIAL_START_ANGLE, language)
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
@@ -1780,7 +1785,8 @@ internal fun CustomGaugeBuilderDialog(
                                 range = 50f..150f,
                                 onChange = {
                                     dialRadiusPercent = (it / 5f).roundToInt() * 5
-                                }
+                                },
+                                note = axisNote(form, GaugeAxis.DIAL_RADIUS, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
@@ -2465,7 +2471,8 @@ private fun <T> BuilderChoiceGroup(
     isSelected: (T) -> Boolean,
     onSelect: (T) -> Unit,
     accent: Color,
-    perRow: Int = 5
+    perRow: Int = 5,
+    note: String? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -2483,6 +2490,15 @@ private fun <T> BuilderChoiceGroup(
             accent = accent,
             perRow = perRow
         )
+        if (note != null) {
+            Text(
+                text = note,
+                color = CcColors.orange,
+                fontSize = 8.5.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 

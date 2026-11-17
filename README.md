@@ -17,6 +17,14 @@
 
 ---
 
+## 🎡 v5.9.4 — The Radial Controls Say Where They Apply
+
+- **Six more axes are honest about their body family.** Arc width, scale rotation, direction, arc/ring radius, start angle and the needle-cap shape are read only by `drawCustomArc` and `drawCustomRing`; a bar, a vertical rail, a staircase, a split column or a dot matrix has no arc to sweep or rotate. Those rows in sections 12, 15 and 31 now carry the same warning line as the detail axes, in all nine languages.
+- **Thirteen axes in one verified table.** `GaugeCapabilities` covers seven detail axes plus six radial ones, and `GaugeCapabilityMatrixTest` proves every row against the renderer's call graph — the reference forms (arc, ring) must draw all thirteen.
+- **A release cannot go out empty any more.** The publish step uploads `MotoCross-v*.apk` rather than a hardcoded file name, and a new `Verify Release Asset` step fails the build when a release has no APK. v5.9.3 shipped without an asset; its APK has been attached.
+
+---
+
 ## 🎯 v5.9.3 — The Studio Flags Axes Your Body Style Does Not Draw
 
 - **A control that changes nothing now says so.** Seven fine-tuning axes exist only for some body families. Tick colour, tick scale and scale radius have no ticks on `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; needle colour, needle length and cap size have no needle on `BAR` / `VERTICAL` / `DUAL_VERTICAL` / `STAIRCASE` / `SPLIT_COLUMNS`; the peak marker is drawn only by arc, ring and the dot matrix. Each such row now carries a warning line in all nine languages instead of silently ignoring the knob.

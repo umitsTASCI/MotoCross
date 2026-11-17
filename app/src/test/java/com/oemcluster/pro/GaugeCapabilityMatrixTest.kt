@@ -32,7 +32,13 @@ class GaugeCapabilityMatrixTest {
         GaugeAxis.TICK_SCALE to "tickScalePercent",
         GaugeAxis.SCALE_RADIUS to "scaleNumberRadiusPercent",
         GaugeAxis.NEEDLE_LENGTH to "needleLengthPercent",
-        GaugeAxis.CAP_SIZE to "capSizePercent"
+        GaugeAxis.CAP_SIZE to "capSizePercent",
+        GaugeAxis.DIAL_SWEEP to "dialSweepDeg",
+        GaugeAxis.DIAL_ROTATION to "dialRotationDeg",
+        GaugeAxis.DIAL_DIRECTION to "dialDirection",
+        GaugeAxis.DIAL_RADIUS to "dialRadiusPercent",
+        GaugeAxis.DIAL_START_ANGLE to "dialStartAngleDeg",
+        GaugeAxis.NEEDLE_CAP to "needleCap"
     )
 
     /** Aile → renderer'daki gövde fonksiyonu ve temsilci form. */
@@ -101,7 +107,7 @@ class GaugeCapabilityMatrixTest {
         val readers = axisTokens.mapValues { (_, token) ->
             units.filter { unit ->
                 if (unit.detailReceiver) Regex("""\b$token\b""").containsMatchIn(unit.body)
-                else Regex("""\b(?:detail|cfg\.detail|d|detailIn)\.$token\b""").containsMatchIn(unit.body)
+                else Regex("""\b(?:detail|cfg|config|cfgIn|d|detailIn)\.$token\b""").containsMatchIn(unit.body)
             }.map { it.name }.toSet()
         }
 

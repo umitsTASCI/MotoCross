@@ -103,6 +103,13 @@ only mechanical source of truth, and the 307 catalog clusters are pure visual sk
 them in the same commit as `versionCode`/`versionName` in `app/build.gradle.kts`, or a
 main push will publish the new APK under the previous tag.
 
+**The upload glob is not a version to bump.** `files: MotoCross-v*.apk` deliberately carries
+no version number: v5.9.3 was published with an empty asset list because that line still named
+the previous APK while `Prepare APK Package` wrote the new one, and `softprops/action-gh-release`
+only warns when a listed file does not exist. The `Verify Release Asset` step is the guard —
+it fails the run when the newest release has no APK, so never delete it. Do not reintroduce a
+literal file name there.
+
 **Never ship a debug-signed APK.** Android only installs an update whose signing certificate
 matches the installed package; a `gradle assembleDebug` build is signed with a per-machine
 throwaway key, so each CI release used to be un-installable over the previous one and users
@@ -168,10 +175,12 @@ and the group header, the section count and the Simple/Expert row all derive fro
 ### Capability contract
 
 `catalog/GaugeCapabilities.kt` is the only place that answers "does this form draw this
-axis?". Seven detail axes are form-specific — `TICK_COLOR`, `NEEDLE_COLOR`,
-`PEAK_MARKER_COLOR`, `TICK_SCALE`, `SCALE_RADIUS`, `NEEDLE_LENGTH`, `CAP_SIZE` — and each
-declares the families that ignore it. `CustomGaugeForm.renderFamily` maps the 12 form values
-to the 8 renderer branches, so left/right and top/bottom variants share one row.
+axis?". Thirteen axes are form-specific — seven detail axes (`TICK_COLOR`, `NEEDLE_COLOR`,
+`PEAK_MARKER_COLOR`, `TICK_SCALE`, `SCALE_RADIUS`, `NEEDLE_LENGTH`, `CAP_SIZE`) and six radial
+ones (`DIAL_SWEEP`, `DIAL_ROTATION`, `DIAL_DIRECTION`, `DIAL_RADIUS`, `DIAL_START_ANGLE`,
+`NEEDLE_CAP`) — and each declares the families that ignore it. `CustomGaugeForm.renderFamily`
+maps the 12 form values to the 8 renderer branches, so left/right and top/bottom variants
+share one row.
 
 - **The note is information, not a lock.** `axisNote(form, axis, language)` returns the
   `BUILDER_AXIS_BLIND` warning for a row the selected form does not draw; the control stays
