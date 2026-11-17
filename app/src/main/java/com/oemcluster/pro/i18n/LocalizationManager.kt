@@ -213,6 +213,9 @@ object LocalizationManager {
         return StringKey.entries.filter { it !in langMap }
     }
 
+    /** Teşhis paneli için: kataloğun toplam anahtar sayısı. */
+    internal fun keyCount(): Int = StringKey.entries.size
+
     private val translations: Map<AppLanguage, Map<StringKey, String>> = mapOf(
         // =====================================================================
         // 1. TÜRKÇE (TR - VARSAYILAN TAM DESTEK)

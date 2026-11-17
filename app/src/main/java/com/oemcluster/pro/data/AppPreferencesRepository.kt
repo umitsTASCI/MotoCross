@@ -293,4 +293,35 @@ object AppPreferencesRepository {
             prefs.edit().putString(KEY_DOCUMENT, json.encodeToString(ClusterPreferences.serializer(), value)).apply()
         }
     }
+
+    /**
+     * Teşhis panelinin okuduğu depo görünümü: ham belgenin boyutu, yazılı
+     * şema ve yedek anahtarları. Engellenen (daha yeni şema) belgede bile
+     * yalnızca okuma yapılır; hiçbir şey yazılmaz.
+     */
+    fun diagnostics(): PreferencesDiagnostics {
+        if (!initialized) return PreferencesDiagnostics()
+        val raw = prefs.getString(KEY_DOCUMENT, null)
+        val backups = prefs.all.keys
+            .filter { it.startsWith(KEY_BACKUP_PREFIX) || it == KEY_UNREADABLE_BACKUP }
+            .sorted()
+        return PreferencesDiagnostics(
+            documentBytes = raw?.toByteArray(Charsets.UTF_8)?.size ?: 0,
+            documentChars = raw?.length ?: 0,
+            schemaVersion = _state.value.schemaVersion,
+            backupKeys = backups
+        )
+    }
+
+    /** Kullanıcıya kopyalatmak/dışa aktarmak için ham JSON; yoksa null. */
+    fun rawDocument(): String? =
+        if (initialized) prefs.getString(KEY_DOCUMENT, null) else null
 }
+
+/** [AppPreferencesRepository.diagnostics] çıktısı — yalnızca okunur özet. */
+data class PreferencesDiagnostics(
+    val documentBytes: Int = 0,
+    val documentChars: Int = 0,
+    val schemaVersion: Int = PREFERENCES_SCHEMA_VERSION,
+    val backupKeys: List<String> = emptyList()
+)

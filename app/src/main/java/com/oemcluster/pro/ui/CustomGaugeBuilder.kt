@@ -292,6 +292,15 @@ internal fun CustomGaugeBuilderDialog(
     }
     var previewSize by remember { mutableStateOf(IntSize.Zero) }
 
+    // Atölye gezinmesi: 31 bölüm altı grupta, varsayılan olarak ilk iki grup
+    // açık. Basit moda geçince bütün gruplar açılır; yoksa 11 kontrolden
+    // bazıları kapalı gruplarda görünmez olurdu.
+    var simpleBuilder by remember { mutableStateOf(false) }
+    var expandedBuilderGroups by remember { mutableStateOf(setOf("kimlik", "govde")) }
+    LaunchedEffect(simpleBuilder) {
+        if (simpleBuilder) expandedBuilderGroups = BUILDER_GROUPS.map { it.id }.toSet()
+    }
+
     // Bileşen seçimi değişince düzenlenen öğe seçili kümede kalmalı; aksi hâlde
     // görünmeyen bir bileşenin kaydırıcıları düzenlenirdi.
     LaunchedEffect(widgets) {
@@ -521,7 +530,8 @@ internal fun CustomGaugeBuilderDialog(
                             letterSpacing = 1.2.sp
                         )
                         Text(
-                            text = "${CustomGaugeForm.entries.size} YAPI · ${presets.size} PALET · " +
+                            text = "${BUILDER_GROUPS.size} GRUP · ${BUILDER_GROUPS.sumOf { it.sections.size }} BÖLÜM · " +
+                                "${CustomGaugeForm.entries.size} YAPI · ${presets.size} PALET · " +
                                 "${CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size} BİLEŞEN · " +
                                 "28 EFEKT + ${CUSTOM_DETAIL_AXIS_COUNT} İNCE AYAR EKSENİ",
                             color = CcColors.green.copy(alpha = 0.85f),
@@ -551,469 +561,1215 @@ internal fun CustomGaugeBuilderDialog(
                         .padding(start = 16.dp, end = 12.dp, top = 2.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    BuilderSection("01", "GÖSTERGE ADI") {
-                        CcTextField(
-                            value = name,
-                            onValueChange = { name = it.take(28) },
-                            placeholder = "Örn: NEBULA 9000",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    BuilderModeBar(
+                        simple = simpleBuilder,
+                        onModeChange = { simpleBuilder = it }
+                    )
 
-                    BuilderSection("02", "YAPI · FORMAN") {
-                        // Dörtlü sıralar iki sütunlu düzende tam sığar; altılı sıralarda
-                        // son chip sütun kenarında kırpılıyordu.
-                        ChipRows(
-                            items = CustomGaugeForm.entries.map { it to it.shortLabel },
-                            isSelected = { it == form },
-                            onSelect = { form = it },
-                            accent = CcColors.green,
-                            perRow = 4
-                        )
-                    }
+                    BuilderGroupStrip(
+                        groupId = "kimlik",
+                        simple = simpleBuilder,
+                        open = "kimlik" in expandedBuilderGroups,
+                        onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "kimlik") }
+                    )
 
-                    BuilderSection("03", "TİPOGRAFİ") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            CustomGaugeTypography.entries.forEach { t ->
-                                CcChip(
-                                    text = t.shortLabel,
-                                    selected = typography == t,
-                                    onClick = { typography = t },
-                                    accent = CcColors.cyan
-                                )
-                            }
+                    BuilderSectionGate("kimlik", "name", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("01", "GÖSTERGE ADI") {
+                            CcTextField(
+                                value = name,
+                                onValueChange = { name = it.take(28) },
+                                placeholder = "Örn: NEBULA 9000",
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
 
-                    BuilderSection("04", "PALET") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            presets.forEach { preset ->
-                                val selected = paletteName == preset.name
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
-                                            paletteName = preset.name
-                                            dayBg = preset.dayBgColorHex
-                                            dayFg = preset.dayPrimaryColorHex
-                                            nightBg = preset.nightBgColorHex
-                                            nightFg = preset.nightPrimaryColorHex
-                                            accent = preset.accentColorHex
-                                            secondary = preset.secondaryColorHex
-                                            tertiary = preset.tertiaryColorHex
-                                        }
-                                        .padding(4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(42.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(preset.dayBgColorHex))
-                                            .border(
-                                                if (selected) 3.dp else 1.dp,
-                                                if (selected) Color(preset.accentColorHex) else CcColors.border,
-                                                CircleShape
-                                            )
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.BottomEnd)
-                                                .padding(4.dp)
-                                                .size(16.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(preset.accentColorHex))
-                                        )
-                                    }
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = preset.name,
-                                        color = if (selected) CcColors.text else CcColors.muted,
-                                        fontSize = 8.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                    BuilderSectionGate("kimlik", "typography", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("02", "TİPOGRAFİ") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                CustomGaugeTypography.entries.forEach { t ->
+                                    CcChip(
+                                        text = t.shortLabel,
+                                        selected = typography == t,
+                                        onClick = { typography = t },
+                                        accent = CcColors.cyan
                                     )
                                 }
                             }
                         }
                     }
 
-                    BuilderSection("05", "DEVİR ÖLÇEĞİ") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(
-                                9000.0 to 7500.0,
-                                11000.0 to 9500.0,
-                                13000.0 to 11000.0,
-                                14500.0 to 12500.0,
-                                16000.0 to 13500.0
-                            ).forEach { (max, red) ->
-                                val selected = maxRpm == max && redlineRpm == red
+                    BuilderSectionGate("kimlik", "fonts", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("03", "YAZI TİPİ AİLELERİ") {
+                            BuilderChoiceGroup(
+                                title = "RAKAM YAZI TİPİ",
+                                items = CustomGaugeFontFamily.entries.map { it to it.label },
+                                isSelected = { it == detail.valueFont },
+                                onSelect = { font -> detail = detail.copy(valueFont = font) },
+                                accent = CcColors.green,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "ETİKET YAZI TİPİ",
+                                items = CustomGaugeFontFamily.entries.map { it to it.label },
+                                isSelected = { it == detail.labelFont },
+                                onSelect = { font -> detail = detail.copy(labelFont = font) },
+                                accent = CcColors.cyan,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderHelpLine(
+                                "Otomatik seçiliyken yazı tipi TİPOGRAFİ bölümünden gelir. Diğer aileler Android'in gerçek font aileleridir; cihazda yoksa sistem en yakınını kullanır."
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("kimlik", "typescale", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("04", "TİPOGRAFİ ÖLÇEĞİ · PARLAKLIK") {
+                            BuilderSliderRow(
+                                title = "YAZI ÖLÇEĞİ",
+                                valueLabel = "${fontScalePercent}%",
+                                value = fontScalePercent.toFloat(),
+                                range = 60f..150f,
+                                onChange = { fontScalePercent = it.roundToInt() }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "PARLAKLIK / GLOW",
+                                valueLabel = "${glowPercent}%",
+                                value = glowPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { glowPercent = it.roundToInt() }
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("kimlik", "view", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("05", "GÖRÜNÜM ANAHTARLARI") {
+                            val viewLabels = listOf(
+                                "AMBLEM",
+                                "SAAT",
+                                "BAŞLIK METNİ",
+                                "HIZ BİRİMİ",
+                                "ÖLÇEK RAKAMLARI",
+                                "PEAK İŞARETİ"
+                            )
+                            ChipRows(
+                                items = viewLabels.mapIndexed { index, labelText -> index to labelText },
+                                isSelected = { index ->
+                                    when (index) {
+                                        0 -> showEmblem
+                                        1 -> showClock
+                                        2 -> showHeaderMeta
+                                        3 -> showSpeedUnit
+                                        4 -> showScaleNumbers
+                                        else -> showPeakMarker
+                                    }
+                                },
+                                onSelect = { index ->
+                                    when (index) {
+                                        0 -> showEmblem = !showEmblem
+                                        1 -> showClock = !showClock
+                                        2 -> showHeaderMeta = !showHeaderMeta
+                                        3 -> showSpeedUnit = !showSpeedUnit
+                                        4 -> showScaleNumbers = !showScaleNumbers
+                                        else -> showPeakMarker = !showPeakMarker
+                                    }
+                                },
+                                accent = CcColors.gold,
+                                perRow = 3
+                            )
+                        }
+                    }
+
+                    BuilderGroupStrip(
+                        groupId = "govde",
+                        simple = simpleBuilder,
+                        open = "govde" in expandedBuilderGroups,
+                        onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "govde") }
+                    )
+
+                    BuilderSectionGate("govde", "form", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("06", "YAPI · FORMAN") {
+                            // Dörtlü sıralar iki sütunlu düzende tam sığar; altılı sıralarda
+                            // son chip sütun kenarında kırpılıyordu.
+                            ChipRows(
+                                items = CustomGaugeForm.entries.map { it to it.shortLabel },
+                                isSelected = { it == form },
+                                onSelect = { form = it },
+                                accent = CcColors.green,
+                                perRow = 4
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("govde", "style", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("07", "STİL PAKETİ · SÜRPRİZ") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                builderStylePackages.forEach { pkg ->
+                                    val selected = backdrop == pkg.backdrop &&
+                                        bezel == pkg.bezel &&
+                                        tickStyle == pkg.tickStyle &&
+                                        trackStyle == pkg.trackStyle &&
+                                        needleStyle == pkg.needleStyle &&
+                                        redlineStyle == pkg.redlineStyle &&
+                                        numberStyle == pkg.numberStyle &&
+                                        gearPod == pkg.gearPod &&
+                                        dockStyle == pkg.dockStyle
+                                    CcChip(
+                                        text = pkg.name,
+                                        selected = selected,
+                                        onClick = {
+                                            backdrop = pkg.backdrop
+                                            bezel = pkg.bezel
+                                            tickStyle = pkg.tickStyle
+                                            trackStyle = pkg.trackStyle
+                                            needleStyle = pkg.needleStyle
+                                            redlineStyle = pkg.redlineStyle
+                                            numberStyle = pkg.numberStyle
+                                            shiftLedShape = pkg.shiftLedShape
+                                            shiftLedCount = pkg.shiftLedCount
+                                            shiftLedStart = pkg.shiftLedStart
+                                            gearPod = pkg.gearPod
+                                            dockStyle = pkg.dockStyle
+                                            dockColumns = pkg.dockColumns
+                                            glowPercent = pkg.glowPercent
+                                            fontScalePercent = pkg.fontScalePercent
+                                        },
+                                        accent = CcColors.gold
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Button(
+                                    onClick = { applyRandomDesign() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = CcColors.cyan,
+                                        contentColor = Color.Black
+                                    ),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text("SÜRPRİZ TASARLA", fontWeight = FontWeight.Black, fontSize = 10.sp)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = "≈ ${CustomGaugeCatalog.variationSpaceLabel()} kombinasyon",
+                                    color = CcColors.muted,
+                                    fontSize = 9.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    BuilderSectionGate("govde", "texture", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("08", "DOKU · ÇERÇEVE") {
+                            BuilderChoiceGroup(
+                                title = "ARKA PLAN DOKUSU",
+                                items = CustomGaugeBackdrop.entries.map { it to it.shortLabel },
+                                isSelected = { it == backdrop },
+                                onSelect = { backdrop = it },
+                                accent = CcColors.cyan,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "PANEL ÇERÇEVESİ",
+                                items = CustomGaugeBezel.entries.map { it to it.shortLabel },
+                                isSelected = { it == bezel },
+                                onSelect = { bezel = it },
+                                accent = CcColors.cyan,
+                                perRow = 4
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("govde", "depth", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("09", "DERİNLİK · KENAR IŞIĞI") {
+                            BuilderSliderRow(
+                                title = "DOKU OPAKLIK",
+                                valueLabel = "${backdropOpacityPercent}%",
+                                value = backdropOpacityPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { backdropOpacityPercent = it.roundToInt() }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "KENAR IŞIĞI",
+                                valueLabel = "${edgeGlowPercent}%",
+                                value = edgeGlowPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { edgeGlowPercent = it.roundToInt() }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderChoiceGroup(
+                                title = "PANEL KENAR ÇİZGİSİ",
+                                items = CustomGaugePanelEdge.entries.map { it to it.shortLabel },
+                                isSelected = { it == panelEdge },
+                                onSelect = { panelEdge = it },
+                                accent = CcColors.cyan,
+                                perRow = 4
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("govde", "panel", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("10", "PANEL · BAŞLIK ÖLÇEĞİ") {
+                            BuilderSliderRow(
+                                title = "ÇERÇEVE KALINLIĞI",
+                                valueLabel = "${detail.bezelWidthPercent}%",
+                                value = detail.bezelWidthPercent.toFloat(),
+                                range = 40f..260f,
+                                onChange = { detail = detail.copy(bezelWidthPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "BAŞLIK BLOĞU",
+                                valueLabel = "${detail.headerScalePercent}%",
+                                value = detail.headerScalePercent.toFloat(),
+                                range = 70f..140f,
+                                onChange = { detail = detail.copy(headerScalePercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "ALT PANEL YÜKSEKLİĞİ",
+                                valueLabel = "${detail.dockHeightPercent}%",
+                                value = detail.dockHeightPercent.toFloat(),
+                                range = 60f..150f,
+                                onChange = { detail = detail.copy(dockHeightPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "KARTLAR ARASI BOŞLUK",
+                                valueLabel = "${detail.dockGapPercent}%",
+                                value = detail.dockGapPercent.toFloat(),
+                                range = 0f..250f,
+                                onChange = { detail = detail.copy(dockGapPercent = it.roundToInt()) }
+                            )
+                        }
+                    }
+
+                    BuilderGroupStrip(
+                        groupId = "olcek",
+                        simple = simpleBuilder,
+                        open = "olcek" in expandedBuilderGroups,
+                        onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "olcek") }
+                    )
+
+                    BuilderSectionGate("olcek", "range", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("11", "DEVİR ÖLÇEĞİ") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(
+                                    9000.0 to 7500.0,
+                                    11000.0 to 9500.0,
+                                    13000.0 to 11000.0,
+                                    14500.0 to 12500.0,
+                                    16000.0 to 13500.0
+                                ).forEach { (max, red) ->
+                                    val selected = maxRpm == max && redlineRpm == red
+                                    CcChip(
+                                        text = "${(max / 1000).toInt()}K / ${(red / 1000).toInt()}K",
+                                        selected = selected,
+                                        onClick = { maxRpm = max; redlineRpm = red },
+                                        accent = CcColors.orange
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    BuilderSectionGate("olcek", "scalegeo", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("12", "ÖLÇEK GEOMETRİSİ · YÖN") {
+                            BuilderChoiceGroup(
+                                title = "YAY GENİŞLİĞİ",
+                                items = listOf(0, 90, 130, 170, 200, 236, 270, 300, 330).map {
+                                    it to if (it == 0) "OTO" else "$it°"
+                                },
+                                isSelected = { it == dialSweepDeg },
+                                onSelect = { dialSweepDeg = it },
+                                accent = CcColors.orange,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "ÖLÇEK DÖNÜŞÜ",
+                                valueLabel = if (dialRotationDeg == 0) "0°" else "${dialRotationDeg}°",
+                                value = dialRotationDeg.toFloat(),
+                                range = -60f..60f,
+                                onChange = { dialRotationDeg = it.roundToInt() }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderChoiceGroup(
+                                title = "DÖNÜŞ YÖNÜ",
+                                items = CustomGaugeDialDirection.entries.map { it to it.shortLabel },
+                                isSelected = { it == dialDirection },
+                                onSelect = { dialDirection = it },
+                                accent = CcColors.orange,
+                                perRow = 2
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderChoiceGroup(
+                                title = "RAKAM ETİKET ADIMI",
+                                items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000, 4000).map {
+                                    it to when {
+                                        it == 0 -> "OTO"
+                                        it >= 1000 -> "${it / 1000}K"
+                                        else -> "$it"
+                                    }
+                                },
+                                isSelected = { it == tickLabelStepRpm },
+                                onSelect = { tickLabelStepRpm = it },
+                                accent = CcColors.orange,
+                                perRow = 4
+                            )
+                            val arcOrRing = form == CustomGaugeForm.ARC_LEFT ||
+                                form == CustomGaugeForm.ARC_RIGHT ||
+                                form == CustomGaugeForm.RING_LEFT ||
+                                form == CustomGaugeForm.RING_RIGHT
+                            if (!arcOrRing) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "Yay genişliği, ölçek dönüşü ve dönüş yönü yalnızca yay/halka formlarında uygulanır; rakam etiket adımı tüm formlarda geçerlidir.",
+                                    color = CcColors.muted.copy(alpha = 0.75f),
+                                    fontSize = 9.sp,
+                                    lineHeight = 13.sp
+                                )
+                            }
+                        }
+                    }
+
+                    BuilderSectionGate("olcek", "band", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("13", "BAND KALINLIĞI · ÇENTİK VURGUSU") {
+                            BuilderSliderRow(
+                                title = "DEVİR BANDI KALINLIĞI",
+                                valueLabel = "${trackThicknessPercent}%",
+                                value = trackThicknessPercent.toFloat(),
+                                range = 50f..220f,
+                                onChange = { trackThicknessPercent = (it / 5f).roundToInt() * 5 }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderChoiceGroup(
+                                title = "VURGULU ÇENTİK",
+                                items = listOf(0, 2, 3, 4, 5, 6, 8, 12).map {
+                                    it to if (it == 0) "KAPALI" else "1/$it"
+                                },
+                                isSelected = { it == accentTickEvery },
+                                onSelect = { accentTickEvery = it },
+                                accent = CcColors.orange,
+                                perRow = 4
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("olcek", "arc", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("14", "ÖLÇEK · BAND · İBRE") {
+                            BuilderChoiceGroup(
+                                title = "ÇENTİK STİLİ",
+                                items = CustomGaugeTickStyle.entries.map { it to it.shortLabel },
+                                isSelected = { it == tickStyle },
+                                onSelect = { tickStyle = it },
+                                accent = CcColors.orange,
+                                perRow = 6
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "DEVİR BANDI",
+                                items = CustomGaugeTrackStyle.entries.map { it to it.shortLabel },
+                                isSelected = { it == trackStyle },
+                                onSelect = { trackStyle = it },
+                                accent = CcColors.orange,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "İBRE / UÇ",
+                                items = CustomGaugeNeedleStyle.entries.map { it to it.shortLabel },
+                                isSelected = { it == needleStyle },
+                                onSelect = { needleStyle = it },
+                                accent = CcColors.orange,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "KIRMIZI BÖLGE",
+                                items = CustomGaugeRedlineStyle.entries.map { it to it.shortLabel },
+                                isSelected = { it == redlineStyle },
+                                onSelect = { redlineStyle = it },
+                                accent = CcColors.red,
+                                perRow = 4
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "RAKAM STİLİ",
+                                items = CustomGaugeNumberStyle.entries.map { it to it.shortLabel },
+                                isSelected = { it == numberStyle },
+                                onSelect = { numberStyle = it },
+                                accent = CcColors.red,
+                                perRow = 4
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("olcek", "needle", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("15", "İBRE FİZİĞİ · KÖK SÜSÜ") {
+                            BuilderChoiceGroup(
+                                title = "İBRE KÖKÜ",
+                                items = CustomGaugeNeedleCap.entries.map { it to it.shortLabel },
+                                isSelected = { it == needleCap },
+                                onSelect = { needleCap = it },
+                                accent = CcColors.red,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "İBRE KALINLIĞI",
+                                valueLabel = "${needleWidthPercent}%",
+                                value = needleWidthPercent.toFloat(),
+                                range = 50f..250f,
+                                onChange = { needleWidthPercent = (it / 5f).roundToInt() * 5 }
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("olcek", "tick", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("16", "ÇENTİK · İBRE GEOMETRİSİ") {
+                            BuilderChoiceGroup(
+                                title = "BÜYÜK ÇENTİK ARALIĞI",
+                                items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000).map {
+                                    it to if (it == 0) "OTO" else "$it"
+                                },
+                                isSelected = { it == detail.majorTickEveryRpm },
+                                onSelect = { step -> detail = detail.copy(majorTickEveryRpm = step) },
+                                accent = CcColors.orange,
+                                perRow = 7
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "ÇENTİK ÖLÇEĞİ",
+                                valueLabel = "${detail.tickScalePercent}%",
+                                value = detail.tickScalePercent.toFloat(),
+                                range = 50f..200f,
+                                onChange = { detail = detail.copy(tickScalePercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "RAKAM YARIÇAPI",
+                                valueLabel = "${detail.scaleNumberRadiusPercent}%",
+                                value = detail.scaleNumberRadiusPercent.toFloat(),
+                                range = 70f..130f,
+                                onChange = { detail = detail.copy(scaleNumberRadiusPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "İBRE UZUNLUĞU",
+                                valueLabel = "${detail.needleLengthPercent}%",
+                                value = detail.needleLengthPercent.toFloat(),
+                                range = 50f..120f,
+                                onChange = { detail = detail.copy(needleLengthPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "İBRE KÖKÜ BOYUTU",
+                                valueLabel = "${detail.capSizePercent}%",
+                                value = detail.capSizePercent.toFloat(),
+                                range = 50f..250f,
+                                onChange = { detail = detail.copy(capSizePercent = it.roundToInt()) }
+                            )
+                        }
+                    }
+
+                    BuilderGroupStrip(
+                        groupId = "renk",
+                        simple = simpleBuilder,
+                        open = "renk" in expandedBuilderGroups,
+                        onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "renk") }
+                    )
+
+                    BuilderSectionGate("renk", "palette", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("17", "PALET") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                presets.forEach { preset ->
+                                    val selected = paletteName == preset.name
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                paletteName = preset.name
+                                                dayBg = preset.dayBgColorHex
+                                                dayFg = preset.dayPrimaryColorHex
+                                                nightBg = preset.nightBgColorHex
+                                                nightFg = preset.nightPrimaryColorHex
+                                                accent = preset.accentColorHex
+                                                secondary = preset.secondaryColorHex
+                                                tertiary = preset.tertiaryColorHex
+                                            }
+                                            .padding(4.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(preset.dayBgColorHex))
+                                                .border(
+                                                    if (selected) 3.dp else 1.dp,
+                                                    if (selected) Color(preset.accentColorHex) else CcColors.border,
+                                                    CircleShape
+                                                )
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .padding(4.dp)
+                                                    .size(16.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(preset.accentColorHex))
+                                            )
+                                        }
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = preset.name,
+                                            color = if (selected) CcColors.text else CcColors.muted,
+                                            fontSize = 8.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    BuilderSectionGate("renk", "colorlab", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("18", "RENK LABORATUVARI") {
+                            Text(
+                                text = "Her paletin 3 aksan rengi vardır. Kanalları ayrı ayrı karıştır veya hex kodu doğrudan yaz.",
+                                color = CcColors.muted.copy(alpha = 0.8f),
+                                fontSize = 9.sp,
+                                lineHeight = 13.sp
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderColorRow(
+                                label = "AKSAN",
+                                value = accent,
+                                swatches = presets.map { it.accentColorHex },
+                                onChange = { accent = it }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderColorRow(
+                                label = "İKİNCİL",
+                                value = secondary,
+                                swatches = presets.map { it.secondaryColorHex },
+                                onChange = { secondary = it }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderColorRow(
+                                label = "ÜÇÜNCÜ",
+                                value = tertiary,
+                                swatches = presets.map { it.tertiaryColorHex },
+                                onChange = { tertiary = it }
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("renk", "chanbody", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("19", "KANAL RENKLERİ · GÖVDE") {
+                            Text(
+                                text = "Her kanal bağımsızdır. OTO seçiliyken renk paletten/aksandan gelir; sabitlediğinde palet değişse bile kanal korunur.",
+                                color = CcColors.muted.copy(alpha = 0.8f),
+                                fontSize = 9.sp,
+                                lineHeight = 13.sp
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderChannelColorRow(
+                                label = "BÜYÜK RAKAMLAR",
+                                value = detail.valueColorHex,
+                                fallback = dayFg,
+                                onChange = { hex -> detail = detail.copy(valueColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "ETİKET · BİRİM",
+                                value = detail.labelColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(labelColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "ÇENTİKLER",
+                                value = detail.tickColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(tickColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "İBRE",
+                                value = detail.needleColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(needleColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "BANT DOLGUSU",
+                                value = detail.trackColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(trackColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "BOŞ BANT",
+                                value = detail.trackEmptyColorHex,
+                                fallback = tertiary,
+                                onChange = { hex -> detail = detail.copy(trackEmptyColorHex = hex) }
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("renk", "chandetail", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("20", "KANAL RENKLERİ · DETAY") {
+                            BuilderChannelColorRow(
+                                label = "KIRMIZI BÖLGE RENGİ",
+                                value = detail.redlineColorHex,
+                                fallback = 0xFFFF3D2E,
+                                onChange = { hex -> detail = detail.copy(redlineColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "TEPE İŞARETİ",
+                                value = detail.peakMarkerColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(peakMarkerColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "VİTES PODU",
+                                value = detail.gearPodColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(gearPodColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "VİTES RAKAMI",
+                                value = detail.gearTextColorHex,
+                                fallback = dayFg,
+                                onChange = { hex -> detail = detail.copy(gearTextColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "VERİ KARTI ZEMİNİ",
+                                value = detail.panelColorHex,
+                                fallback = nightBg,
+                                onChange = { hex -> detail = detail.copy(panelColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "ÇERÇEVE",
+                                value = detail.bezelColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(bezelColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "DOKU TONU",
+                                value = detail.backdropTintColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(backdropTintColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "IŞIMA · HALO",
+                                value = detail.glowColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(glowColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "AMBLEM",
+                                value = detail.emblemColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(emblemColorHex = hex) }
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("renk", "engine", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("21", "RENK MOTORU · TON VE PARLAKLIK") {
+                            Text(
+                                text = "Ton kaydırması yalnızca aksan renklerine (bant, çentik, ibre, LED alt/orta bandı) uygulanır; sabitlediğin kanal renkleri korunur.",
+                                color = CcColors.muted.copy(alpha = 0.8f),
+                                fontSize = 9.sp,
+                                lineHeight = 13.sp
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "TON KAYDIRMASI",
+                                valueLabel = "${detail.hueShiftDeg}°",
+                                value = detail.hueShiftDeg.toFloat(),
+                                range = -180f..180f,
+                                onChange = {
+                                    detail = detail.copy(hueShiftDeg = (it / 5f).roundToInt() * 5)
+                                }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "DOYGUNLUK",
+                                valueLabel = "%${detail.saturationPercent}",
+                                value = detail.saturationPercent.toFloat(),
+                                range = 40f..200f,
+                                onChange = { detail = detail.copy(saturationPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "PARLAKLIK",
+                                valueLabel = "%${detail.brightnessPercent}",
+                                value = detail.brightnessPercent.toFloat(),
+                                range = 50f..180f,
+                                onChange = { detail = detail.copy(brightnessPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { detail = CustomGaugeDetail() },
+                                    colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, CcColors.border),
+                                    shape = RoundedCornerShape(7.dp)
+                                ) {
+                                    Text(
+                                        "KANALLARI SIFIRLA",
+                                        color = CcColors.muted,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    BuilderSectionGate("renk", "led", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("22", "SHIFT LED") {
+                            BuilderChoiceGroup(
+                                title = "LED GEOMETRİSİ",
+                                items = CustomGaugeShiftLedShape.entries.map { it to it.shortLabel },
+                                isSelected = { it == shiftLedShape },
+                                onSelect = { shiftLedShape = it },
+                                accent = CcColors.green,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderSliderRow(
+                                title = "LED SAYISI",
+                                valueLabel = "$shiftLedCount",
+                                value = shiftLedCount.toFloat(),
+                                range = 5f..21f,
+                                onChange = { shiftLedCount = it.roundToInt().coerceIn(5, 21) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "İLK LED EŞİĞİ",
+                                valueLabel = "${shiftLedStart}%",
+                                value = shiftLedStart.toFloat(),
+                                range = 40f..85f,
+                                onChange = { shiftLedStart = it.roundToInt().coerceIn(40, 85) }
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("renk", "ledbright", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("23", "SHIFT LED PARLAKLIĞI · ARALIĞI") {
+                            BuilderSliderRow(
+                                title = "LED PARLAKLIĞI",
+                                valueLabel = "${ledBrightnessPercent}%",
+                                value = ledBrightnessPercent.toFloat(),
+                                range = 50f..150f,
+                                onChange = { ledBrightnessPercent = (it / 5f).roundToInt() * 5 }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "LED ARALIĞI",
+                                valueLabel = "${ledSpacingPercent}%",
+                                value = ledSpacingPercent.toFloat(),
+                                range = 50f..150f,
+                                onChange = { ledSpacingPercent = (it / 5f).roundToInt() * 5 }
+                            )
+                        }
+                    }
+
+                    BuilderSectionGate("renk", "ledpalette", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("24", "SHIFT LED · PALET VE DAVRANIŞ") {
+                            BuilderChannelColorRow(
+                                label = "SÖNÜK LED",
+                                value = detail.ledIdleColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(ledIdleColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "ALT BANT LED",
+                                value = detail.ledLowColorHex,
+                                fallback = accent,
+                                onChange = { hex -> detail = detail.copy(ledLowColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "ORTA BANT LED",
+                                value = detail.ledMidColorHex,
+                                fallback = secondary,
+                                onChange = { hex -> detail = detail.copy(ledMidColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChannelColorRow(
+                                label = "KIRMIZI BANT LED",
+                                value = detail.ledHighColorHex,
+                                fallback = 0xFFFF3D2E,
+                                onChange = { hex -> detail = detail.copy(ledHighColorHex = hex) }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "DOLUM YÖNÜ",
+                                items = CustomGaugeLedOrder.entries.map { it to it.label },
+                                isSelected = { it == detail.ledOrder },
+                                onSelect = { order -> detail = detail.copy(ledOrder = order) },
+                                accent = CcColors.cyan,
+                                perRow = 4
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "LED YÜKSEKLİĞİ",
+                                valueLabel = "${detail.ledHeightPercent}%",
+                                value = detail.ledHeightPercent.toFloat(),
+                                range = 50f..200f,
+                                onChange = { detail = detail.copy(ledHeightPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "SÖNÜK LED OPAKLIĞI",
+                                valueLabel = "%${detail.ledUnlitOpacityPercent}",
+                                value = detail.ledUnlitOpacityPercent.toFloat(),
+                                range = 5f..60f,
+                                onChange = { detail = detail.copy(ledUnlitOpacityPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 CcChip(
-                                    text = "${(max / 1000).toInt()}K / ${(red / 1000).toInt()}K",
-                                    selected = selected,
-                                    onClick = { maxRpm = max; redlineRpm = red },
+                                    text = "KIRMIZIDA YANIP SÖNSÜN",
+                                    selected = detail.ledBlinkAtLimit,
+                                    onClick = {
+                                        detail = detail.copy(ledBlinkAtLimit = !detail.ledBlinkAtLimit)
+                                    },
                                     accent = CcColors.orange
                                 )
                             }
                         }
                     }
 
-                    BuilderSection("06", "ÇEKİRDEK BİLEŞENLER") {
-                        ChipRows(
-                            items = CustomGaugeConfig.CORE_WIDGETS.map { it to it.label },
-                            isSelected = { it in widgets },
-                            onSelect = { widget -> widgets = widgets.toggle(widget) },
-                            accent = CcColors.cyan,
-                            perRow = 4
-                        )
-                    }
+                    BuilderGroupStrip(
+                        groupId = "veri",
+                        simple = simpleBuilder,
+                        open = "veri" in expandedBuilderGroups,
+                        onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "veri") }
+                    )
 
-                    BuilderSection("07", "VERİ BİLEŞENLERİ") {
-                        ChipRows(
-                            items = CustomGaugeConfig.DATA_WIDGETS.map { it to it.label },
-                            isSelected = { it in widgets },
-                            onSelect = { widget -> widgets = widgets.toggle(widget) },
-                            accent = CcColors.gold,
-                            perRow = 6
-                        )
-                    }
-
-                    BuilderSection("08", "STİL PAKETİ · SÜRPRİZ") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            builderStylePackages.forEach { pkg ->
-                                val selected = backdrop == pkg.backdrop &&
-                                    bezel == pkg.bezel &&
-                                    tickStyle == pkg.tickStyle &&
-                                    trackStyle == pkg.trackStyle &&
-                                    needleStyle == pkg.needleStyle &&
-                                    redlineStyle == pkg.redlineStyle &&
-                                    numberStyle == pkg.numberStyle &&
-                                    gearPod == pkg.gearPod &&
-                                    dockStyle == pkg.dockStyle
-                                CcChip(
-                                    text = pkg.name,
-                                    selected = selected,
-                                    onClick = {
-                                        backdrop = pkg.backdrop
-                                        bezel = pkg.bezel
-                                        tickStyle = pkg.tickStyle
-                                        trackStyle = pkg.trackStyle
-                                        needleStyle = pkg.needleStyle
-                                        redlineStyle = pkg.redlineStyle
-                                        numberStyle = pkg.numberStyle
-                                        shiftLedShape = pkg.shiftLedShape
-                                        shiftLedCount = pkg.shiftLedCount
-                                        shiftLedStart = pkg.shiftLedStart
-                                        gearPod = pkg.gearPod
-                                        dockStyle = pkg.dockStyle
-                                        dockColumns = pkg.dockColumns
-                                        glowPercent = pkg.glowPercent
-                                        fontScalePercent = pkg.fontScalePercent
-                                    },
-                                    accent = CcColors.gold
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = { applyRandomDesign() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = CcColors.cyan,
-                                    contentColor = Color.Black
-                                ),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("SÜRPRİZ TASARLA", fontWeight = FontWeight.Black, fontSize = 10.sp)
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = "≈ ${CustomGaugeCatalog.variationSpaceLabel()} kombinasyon",
-                                color = CcColors.muted,
-                                fontSize = 9.sp,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.weight(1f)
+                    BuilderSectionGate("veri", "core", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("25", "ÇEKİRDEK BİLEŞENLER") {
+                            ChipRows(
+                                items = CustomGaugeConfig.CORE_WIDGETS.map { it to it.label },
+                                isSelected = { it in widgets },
+                                onSelect = { widget -> widgets = widgets.toggle(widget) },
+                                accent = CcColors.cyan,
+                                perRow = 4
                             )
                         }
                     }
 
-                    BuilderSection("09", "DOKU · ÇERÇEVE") {
-                        BuilderChoiceGroup(
-                            title = "ARKA PLAN DOKUSU",
-                            items = CustomGaugeBackdrop.entries.map { it to it.shortLabel },
-                            isSelected = { it == backdrop },
-                            onSelect = { backdrop = it },
-                            accent = CcColors.cyan,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "PANEL ÇERÇEVESİ",
-                            items = CustomGaugeBezel.entries.map { it to it.shortLabel },
-                            isSelected = { it == bezel },
-                            onSelect = { bezel = it },
-                            accent = CcColors.cyan,
-                            perRow = 4
-                        )
+                    BuilderSectionGate("veri", "data", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("26", "VERİ BİLEŞENLERİ") {
+                            ChipRows(
+                                items = CustomGaugeConfig.DATA_WIDGETS.map { it to it.label },
+                                isSelected = { it in widgets },
+                                onSelect = { widget -> widgets = widgets.toggle(widget) },
+                                accent = CcColors.gold,
+                                perRow = 6
+                            )
+                        }
                     }
 
-                    BuilderSection("10", "ÖLÇEK · BAND · İBRE") {
-                        BuilderChoiceGroup(
-                            title = "ÇENTİK STİLİ",
-                            items = CustomGaugeTickStyle.entries.map { it to it.shortLabel },
-                            isSelected = { it == tickStyle },
-                            onSelect = { tickStyle = it },
-                            accent = CcColors.orange,
-                            perRow = 6
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "DEVİR BANDI",
-                            items = CustomGaugeTrackStyle.entries.map { it to it.shortLabel },
-                            isSelected = { it == trackStyle },
-                            onSelect = { trackStyle = it },
-                            accent = CcColors.orange,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "İBRE / UÇ",
-                            items = CustomGaugeNeedleStyle.entries.map { it to it.shortLabel },
-                            isSelected = { it == needleStyle },
-                            onSelect = { needleStyle = it },
-                            accent = CcColors.orange,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "KIRMIZI BÖLGE",
-                            items = CustomGaugeRedlineStyle.entries.map { it to it.shortLabel },
-                            isSelected = { it == redlineStyle },
-                            onSelect = { redlineStyle = it },
-                            accent = CcColors.red,
-                            perRow = 4
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "RAKAM STİLİ",
-                            items = CustomGaugeNumberStyle.entries.map { it to it.shortLabel },
-                            isSelected = { it == numberStyle },
-                            onSelect = { numberStyle = it },
-                            accent = CcColors.red,
-                            perRow = 4
-                        )
+                    BuilderSectionGate("veri", "gearpod", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("27", "VİTES PODU · ALT PANEL") {
+                            BuilderChoiceGroup(
+                                title = "VİTES ROZETİ",
+                                items = CustomGaugeGearPod.entries.map { it to it.shortLabel },
+                                isSelected = { it == gearPod },
+                                onSelect = { gearPod = it },
+                                accent = CcColors.cyan,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "VERİ KARTI STİLİ",
+                                items = CustomGaugeDockStyle.entries.map { it to it.shortLabel },
+                                isSelected = { it == dockStyle },
+                                onSelect = { dockStyle = it },
+                                accent = CcColors.cyan,
+                                perRow = 5
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            BuilderChoiceGroup(
+                                title = "KART KOLONU",
+                                items = listOf(0, 2, 3, 4, 5, 6).map {
+                                    it to if (it == 0) "OTO" else it.toString()
+                                },
+                                isSelected = { it == dockColumns },
+                                onSelect = { dockColumns = it },
+                                accent = CcColors.cyan,
+                                perRow = 6
+                            )
+                        }
                     }
 
-                    BuilderSection("11", "TİPOGRAFİ ÖLÇEĞİ · PARLAKLIK") {
-                        BuilderSliderRow(
-                            title = "YAZI ÖLÇEĞİ",
-                            valueLabel = "${fontScalePercent}%",
-                            value = fontScalePercent.toFloat(),
-                            range = 60f..150f,
-                            onChange = { fontScalePercent = it.roundToInt() }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "PARLAKLIK / GLOW",
-                            valueLabel = "${glowPercent}%",
-                            value = glowPercent.toFloat(),
-                            range = 0f..100f,
-                            onChange = { glowPercent = it.roundToInt() }
-                        )
+                    BuilderSectionGate("veri", "speedtype", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("28", "HIZ BİRİMİ TİPOGRAFİSİ") {
+                            BuilderChoiceGroup(
+                                title = "BİRİM YAZIMI",
+                                items = CustomGaugeUnitStyle.entries.map { it to it.shortLabel },
+                                isSelected = { it == unitStyle },
+                                onSelect = { unitStyle = it },
+                                accent = CcColors.gold,
+                                perRow = 5
+                            )
+                        }
                     }
 
-                    BuilderSection("12", "SHIFT LED") {
-                        BuilderChoiceGroup(
-                            title = "LED GEOMETRİSİ",
-                            items = CustomGaugeShiftLedShape.entries.map { it to it.shortLabel },
-                            isSelected = { it == shiftLedShape },
-                            onSelect = { shiftLedShape = it },
-                            accent = CcColors.green,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderSliderRow(
-                            title = "LED SAYISI",
-                            valueLabel = "$shiftLedCount",
-                            value = shiftLedCount.toFloat(),
-                            range = 5f..21f,
-                            onChange = { shiftLedCount = it.roundToInt().coerceIn(5, 21) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "İLK LED EŞİĞİ",
-                            valueLabel = "${shiftLedStart}%",
-                            value = shiftLedStart.toFloat(),
-                            range = 40f..85f,
-                            onChange = { shiftLedStart = it.roundToInt().coerceIn(40, 85) }
-                        )
+                    BuilderSectionGate("veri", "card", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("29", "VERİ KARTI KÖŞESİ · AYIRICI") {
+                            BuilderSliderRow(
+                                title = "KART KÖŞE YARIÇAPI",
+                                valueLabel = "${dockCornerPercent}%",
+                                value = dockCornerPercent.toFloat(),
+                                range = 0f..200f,
+                                onChange = { dockCornerPercent = (it / 10f).roundToInt() * 10 }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderChoiceGroup(
+                                title = "KART AYIRICI",
+                                items = CustomGaugeDockDivider.entries.map { it to it.shortLabel },
+                                isSelected = { it == dockDivider },
+                                onSelect = { dockDivider = it },
+                                accent = CcColors.cyan,
+                                perRow = 4
+                            )
+                        }
                     }
 
-                    BuilderSection("13", "VİTES PODU · ALT PANEL") {
-                        BuilderChoiceGroup(
-                            title = "VİTES ROZETİ",
-                            items = CustomGaugeGearPod.entries.map { it to it.shortLabel },
-                            isSelected = { it == gearPod },
-                            onSelect = { gearPod = it },
-                            accent = CcColors.cyan,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "VERİ KARTI STİLİ",
-                            items = CustomGaugeDockStyle.entries.map { it to it.shortLabel },
-                            isSelected = { it == dockStyle },
-                            onSelect = { dockStyle = it },
-                            accent = CcColors.cyan,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "KART KOLONU",
-                            items = listOf(0, 2, 3, 4, 5, 6).map {
-                                it to if (it == 0) "OTO" else it.toString()
-                            },
-                            isSelected = { it == dockColumns },
-                            onSelect = { dockColumns = it },
-                            accent = CcColors.cyan,
-                            perRow = 6
-                        )
-                    }
+                    BuilderGroupStrip(
+                        groupId = "yerlesim",
+                        simple = simpleBuilder,
+                        open = "yerlesim" in expandedBuilderGroups,
+                        onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "yerlesim") }
+                    )
 
-                    BuilderSection("14", "GÖRÜNÜM ANAHTARLARI") {
-                        val viewLabels = listOf(
-                            "AMBLEM",
-                            "SAAT",
-                            "BAŞLIK METNİ",
-                            "HIZ BİRİMİ",
-                            "ÖLÇEK RAKAMLARI",
-                            "PEAK İŞARETİ"
-                        )
-                        ChipRows(
-                            items = viewLabels.mapIndexed { index, labelText -> index to labelText },
-                            isSelected = { index ->
-                                when (index) {
-                                    0 -> showEmblem
-                                    1 -> showClock
-                                    2 -> showHeaderMeta
-                                    3 -> showSpeedUnit
-                                    4 -> showScaleNumbers
-                                    else -> showPeakMarker
+                    BuilderSectionGate("yerlesim", "freeform", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("30", "SERBEST YERLEŞİM") {
+                            CcSwitchRow(
+                                title = "SERBEST YERLEŞİM",
+                                description = "Formun hazır rakam iskelesini kapatır. Her bileşeni önizlemede sürükleyerek veya X/Y kaydırıcılarıyla istediğin yere koyarsın.",
+                                checked = freeformLayout,
+                                onChange = { enabled -> freeformLayout = enabled }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            CcSwitchRow(
+                                title = "GÖVDEYİ ÇİZ",
+                                description = "Yay, çentik, ibre ve devir bandını gizler. Serbest yerleşimde yalnızca bileşen katmanı kalır.",
+                                checked = showGaugeBody,
+                                onChange = { showGaugeBody = it }
+                            )
+                            if (freeformLayout && widgets.isNotEmpty()) {
+                                val editing = layoutOrDefault(selectedLayoutWidget)
+                                Spacer(Modifier.height(8.dp))
+                                BuilderChoiceGroup(
+                                    title = "DÜZENLENEN BİLEŞEN",
+                                    items = widgets.map { it to it.label },
+                                    isSelected = { it == selectedLayoutWidget },
+                                    onSelect = { selectedLayoutWidget = it },
+                                    accent = CcColors.cyan,
+                                    perRow = 4
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "Önizlemede parmağınla sürükle veya değerleri kullan. Negatif eğiklik sola, pozitif sağa yatırır.",
+                                    color = CcColors.muted.copy(alpha = 0.8f),
+                                    fontSize = 9.sp,
+                                    lineHeight = 13.sp
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                BuilderSliderRow(
+                                    title = "YATAY KONUM",
+                                    valueLabel = "${editing.xPercent}%",
+                                    value = editing.xPercent.toFloat(),
+                                    range = 0f..100f,
+                                    onChange = { v ->
+                                        updateLayout(selectedLayoutWidget) { it.copy(xPercent = v.roundToInt()) }
+                                    }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                BuilderSliderRow(
+                                    title = "DİKEY KONUM",
+                                    valueLabel = "${editing.yPercent}%",
+                                    value = editing.yPercent.toFloat(),
+                                    range = 0f..100f,
+                                    onChange = { v ->
+                                        updateLayout(selectedLayoutWidget) { it.copy(yPercent = v.roundToInt()) }
+                                    }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                BuilderSliderRow(
+                                    title = "ÖLÇEK",
+                                    valueLabel = "${editing.scalePercent}%",
+                                    value = editing.scalePercent.toFloat(),
+                                    range = 40f..260f,
+                                    onChange = { v ->
+                                        updateLayout(selectedLayoutWidget) {
+                                            it.copy(scalePercent = (v / 5f).roundToInt() * 5)
+                                        }
+                                    }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                BuilderSliderRow(
+                                    title = "DÖNÜŞ",
+                                    valueLabel = "${editing.rotationDeg}°",
+                                    value = editing.rotationDeg.toFloat(),
+                                    range = -180f..180f,
+                                    onChange = { v ->
+                                        updateLayout(selectedLayoutWidget) {
+                                            it.copy(rotationDeg = (v / 5f).roundToInt() * 5)
+                                        }
+                                    }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                BuilderSliderRow(
+                                    title = "EĞİKLİK",
+                                    valueLabel = "${editing.skewDeg}°",
+                                    value = editing.skewDeg.toFloat(),
+                                    range = -45f..45f,
+                                    onChange = { v ->
+                                        updateLayout(selectedLayoutWidget) {
+                                            it.copy(skewDeg = v.roundToInt())
+                                        }
+                                    }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                BuilderSliderRow(
+                                    title = "OPAKLIK",
+                                    valueLabel = "${editing.opacityPercent}%",
+                                    value = editing.opacityPercent.toFloat(),
+                                    range = 15f..100f,
+                                    onChange = { v ->
+                                        updateLayout(selectedLayoutWidget) {
+                                            it.copy(opacityPercent = (v / 5f).roundToInt() * 5)
+                                        }
+                                    }
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextButton(
+                                        onClick = {
+                                            widgetLayouts = widgetLayouts.filterNot {
+                                                it.widget == selectedLayoutWidget
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            "SEÇİLİYİ SIFIRLA",
+                                            color = CcColors.orange,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            widgetLayouts = CustomGaugeConfig.defaultWidgetLayouts(form, widgets)
+                                        }
+                                    ) {
+                                        Text(
+                                            "TÜMÜNÜ OTOMATİK YERLEŞTİR",
+                                            color = CcColors.cyan,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
-                            },
-                            onSelect = { index ->
-                                when (index) {
-                                    0 -> showEmblem = !showEmblem
-                                    1 -> showClock = !showClock
-                                    2 -> showHeaderMeta = !showHeaderMeta
-                                    3 -> showSpeedUnit = !showSpeedUnit
-                                    4 -> showScaleNumbers = !showScaleNumbers
-                                    else -> showPeakMarker = !showPeakMarker
-                                }
-                            },
-                            accent = CcColors.gold,
-                            perRow = 3
-                        )
+                            }
+                        }
                     }
 
-                    BuilderSection("15", "RENK LABORATUVARI") {
-                        Text(
-                            text = "Her paletin 3 aksan rengi vardır. Kanalları ayrı ayrı karıştır veya hex kodu doğrudan yaz.",
-                            color = CcColors.muted.copy(alpha = 0.8f),
-                            fontSize = 9.sp,
-                            lineHeight = 13.sp
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderColorRow(
-                            label = "AKSAN",
-                            value = accent,
-                            swatches = presets.map { it.accentColorHex },
-                            onChange = { accent = it }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderColorRow(
-                            label = "İKİNCİL",
-                            value = secondary,
-                            swatches = presets.map { it.secondaryColorHex },
-                            onChange = { secondary = it }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderColorRow(
-                            label = "ÜÇÜNCÜ",
-                            value = tertiary,
-                            swatches = presets.map { it.tertiaryColorHex },
-                            onChange = { tertiary = it }
-                        )
-                    }
-
-                    BuilderSection("16", "ÖLÇEK GEOMETRİSİ · YÖN") {
-                        BuilderChoiceGroup(
-                            title = "YAY GENİŞLİĞİ",
-                            items = listOf(0, 90, 130, 170, 200, 236, 270, 300, 330).map {
-                                it to if (it == 0) "OTO" else "$it°"
-                            },
-                            isSelected = { it == dialSweepDeg },
-                            onSelect = { dialSweepDeg = it },
-                            accent = CcColors.orange,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "ÖLÇEK DÖNÜŞÜ",
-                            valueLabel = if (dialRotationDeg == 0) "0°" else "${dialRotationDeg}°",
-                            value = dialRotationDeg.toFloat(),
-                            range = -60f..60f,
-                            onChange = { dialRotationDeg = it.roundToInt() }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderChoiceGroup(
-                            title = "DÖNÜŞ YÖNÜ",
-                            items = CustomGaugeDialDirection.entries.map { it to it.shortLabel },
-                            isSelected = { it == dialDirection },
-                            onSelect = { dialDirection = it },
-                            accent = CcColors.orange,
-                            perRow = 2
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderChoiceGroup(
-                            title = "RAKAM ETİKET ADIMI",
-                            items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000, 4000).map {
-                                it to when {
-                                    it == 0 -> "OTO"
-                                    it >= 1000 -> "${it / 1000}K"
-                                    else -> "$it"
+                    BuilderSectionGate("yerlesim", "geometry", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("31", "ELLE GEOMETRİ · AÇI") {
+                            CcSwitchRow(
+                                title = "BAŞLANGIÇ AÇISINI ELLE AYARLA",
+                                description = "Yayın ve halkanın başlangıç açısını sen belirle. Kapalıyken formun kendi açısı kullanılır.",
+                                checked = dialStartAngleDeg >= 0,
+                                onChange = { dialStartAngleDeg = if (it) 135 else -1 }
+                            )
+                            if (dialStartAngleDeg >= 0) {
+                                Spacer(Modifier.height(6.dp))
+                                BuilderSliderRow(
+                                    title = "BAŞLANGIÇ AÇISI",
+                                    valueLabel = "${dialStartAngleDeg}°",
+                                    value = dialStartAngleDeg.toFloat(),
+                                    range = 0f..359f,
+                                    onChange = {
+                                        dialStartAngleDeg = (it / 5f).roundToInt() * 5
+                                    }
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "YAY / HALKA YARIÇAPI",
+                                valueLabel = "${dialRadiusPercent}%",
+                                value = dialRadiusPercent.toFloat(),
+                                range = 50f..150f,
+                                onChange = {
+                                    dialRadiusPercent = (it / 5f).roundToInt() * 5
                                 }
-                            },
-                            isSelected = { it == tickLabelStepRpm },
-                            onSelect = { tickLabelStepRpm = it },
-                            accent = CcColors.orange,
-                            perRow = 4
-                        )
-                        val arcOrRing = form == CustomGaugeForm.ARC_LEFT ||
-                            form == CustomGaugeForm.ARC_RIGHT ||
-                            form == CustomGaugeForm.RING_LEFT ||
-                            form == CustomGaugeForm.RING_RIGHT
-                        if (!arcOrRing) {
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "YATAY MERKEZ KAYMASI",
+                                valueLabel = "${dialCenterXPercent}%",
+                                value = dialCenterXPercent.toFloat(),
+                                range = -30f..30f,
+                                onChange = { dialCenterXPercent = it.roundToInt() }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "DİKEY MERKEZ KAYMASI",
+                                valueLabel = "${dialCenterYPercent}%",
+                                value = dialCenterYPercent.toFloat(),
+                                range = -30f..30f,
+                                onChange = { dialCenterYPercent = it.roundToInt() }
+                            )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Yay genişliği, ölçek dönüşü ve dönüş yönü yalnızca yay/halka formlarında uygulanır; rakam etiket adımı tüm formlarda geçerlidir.",
+                                text = "Bu değerler yay ve halka formlarında tüm gövdeyi birlikte taşır; serbest yerleşimdeki bileşenler etkilenmez.",
                                 color = CcColors.muted.copy(alpha = 0.75f),
                                 fontSize = 9.sp,
                                 lineHeight = 13.sp
@@ -1021,642 +1777,6 @@ internal fun CustomGaugeBuilderDialog(
                         }
                     }
 
-                    BuilderSection("17", "İBRE FİZİĞİ · KÖK SÜSÜ") {
-                        BuilderChoiceGroup(
-                            title = "İBRE KÖKÜ",
-                            items = CustomGaugeNeedleCap.entries.map { it to it.shortLabel },
-                            isSelected = { it == needleCap },
-                            onSelect = { needleCap = it },
-                            accent = CcColors.red,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "İBRE KALINLIĞI",
-                            valueLabel = "${needleWidthPercent}%",
-                            value = needleWidthPercent.toFloat(),
-                            range = 50f..250f,
-                            onChange = { needleWidthPercent = (it / 5f).roundToInt() * 5 }
-                        )
-                    }
-
-                    BuilderSection("18", "BAND KALINLIĞI · ÇENTİK VURGUSU") {
-                        BuilderSliderRow(
-                            title = "DEVİR BANDI KALINLIĞI",
-                            valueLabel = "${trackThicknessPercent}%",
-                            value = trackThicknessPercent.toFloat(),
-                            range = 50f..220f,
-                            onChange = { trackThicknessPercent = (it / 5f).roundToInt() * 5 }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderChoiceGroup(
-                            title = "VURGULU ÇENTİK",
-                            items = listOf(0, 2, 3, 4, 5, 6, 8, 12).map {
-                                it to if (it == 0) "KAPALI" else "1/$it"
-                            },
-                            isSelected = { it == accentTickEvery },
-                            onSelect = { accentTickEvery = it },
-                            accent = CcColors.orange,
-                            perRow = 4
-                        )
-                    }
-
-                    BuilderSection("19", "DERİNLİK · KENAR IŞIĞI") {
-                        BuilderSliderRow(
-                            title = "DOKU OPAKLIK",
-                            valueLabel = "${backdropOpacityPercent}%",
-                            value = backdropOpacityPercent.toFloat(),
-                            range = 0f..100f,
-                            onChange = { backdropOpacityPercent = it.roundToInt() }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "KENAR IŞIĞI",
-                            valueLabel = "${edgeGlowPercent}%",
-                            value = edgeGlowPercent.toFloat(),
-                            range = 0f..100f,
-                            onChange = { edgeGlowPercent = it.roundToInt() }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderChoiceGroup(
-                            title = "PANEL KENAR ÇİZGİSİ",
-                            items = CustomGaugePanelEdge.entries.map { it to it.shortLabel },
-                            isSelected = { it == panelEdge },
-                            onSelect = { panelEdge = it },
-                            accent = CcColors.cyan,
-                            perRow = 4
-                        )
-                    }
-
-                    BuilderSection("20", "HIZ BİRİMİ TİPOGRAFİSİ") {
-                        BuilderChoiceGroup(
-                            title = "BİRİM YAZIMI",
-                            items = CustomGaugeUnitStyle.entries.map { it to it.shortLabel },
-                            isSelected = { it == unitStyle },
-                            onSelect = { unitStyle = it },
-                            accent = CcColors.gold,
-                            perRow = 5
-                        )
-                    }
-
-                    BuilderSection("21", "SHIFT LED PARLAKLIĞI · ARALIĞI") {
-                        BuilderSliderRow(
-                            title = "LED PARLAKLIĞI",
-                            valueLabel = "${ledBrightnessPercent}%",
-                            value = ledBrightnessPercent.toFloat(),
-                            range = 50f..150f,
-                            onChange = { ledBrightnessPercent = (it / 5f).roundToInt() * 5 }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "LED ARALIĞI",
-                            valueLabel = "${ledSpacingPercent}%",
-                            value = ledSpacingPercent.toFloat(),
-                            range = 50f..150f,
-                            onChange = { ledSpacingPercent = (it / 5f).roundToInt() * 5 }
-                        )
-                    }
-
-                    BuilderSection("22", "VERİ KARTI KÖŞESİ · AYIRICI") {
-                        BuilderSliderRow(
-                            title = "KART KÖŞE YARIÇAPI",
-                            valueLabel = "${dockCornerPercent}%",
-                            value = dockCornerPercent.toFloat(),
-                            range = 0f..200f,
-                            onChange = { dockCornerPercent = (it / 10f).roundToInt() * 10 }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderChoiceGroup(
-                            title = "KART AYIRICI",
-                            items = CustomGaugeDockDivider.entries.map { it to it.shortLabel },
-                            isSelected = { it == dockDivider },
-                            onSelect = { dockDivider = it },
-                            accent = CcColors.cyan,
-                            perRow = 4
-                        )
-                    }
-
-                    BuilderSection("23", "SERBEST YERLEŞİM") {
-                        CcSwitchRow(
-                            title = "SERBEST YERLEŞİM",
-                            description = "Formun hazır rakam iskelesini kapatır. Her bileşeni önizlemede sürükleyerek veya X/Y kaydırıcılarıyla istediğin yere koyarsın.",
-                            checked = freeformLayout,
-                            onChange = { enabled -> freeformLayout = enabled }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        CcSwitchRow(
-                            title = "GÖVDEYİ ÇİZ",
-                            description = "Yay, çentik, ibre ve devir bandını gizler. Serbest yerleşimde yalnızca bileşen katmanı kalır.",
-                            checked = showGaugeBody,
-                            onChange = { showGaugeBody = it }
-                        )
-                        if (freeformLayout && widgets.isNotEmpty()) {
-                            val editing = layoutOrDefault(selectedLayoutWidget)
-                            Spacer(Modifier.height(8.dp))
-                            BuilderChoiceGroup(
-                                title = "DÜZENLENEN BİLEŞEN",
-                                items = widgets.map { it to it.label },
-                                isSelected = { it == selectedLayoutWidget },
-                                onSelect = { selectedLayoutWidget = it },
-                                accent = CcColors.cyan,
-                                perRow = 4
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = "Önizlemede parmağınla sürükle veya değerleri kullan. Negatif eğiklik sola, pozitif sağa yatırır.",
-                                color = CcColors.muted.copy(alpha = 0.8f),
-                                fontSize = 9.sp,
-                                lineHeight = 13.sp
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            BuilderSliderRow(
-                                title = "YATAY KONUM",
-                                valueLabel = "${editing.xPercent}%",
-                                value = editing.xPercent.toFloat(),
-                                range = 0f..100f,
-                                onChange = { v ->
-                                    updateLayout(selectedLayoutWidget) { it.copy(xPercent = v.roundToInt()) }
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            BuilderSliderRow(
-                                title = "DİKEY KONUM",
-                                valueLabel = "${editing.yPercent}%",
-                                value = editing.yPercent.toFloat(),
-                                range = 0f..100f,
-                                onChange = { v ->
-                                    updateLayout(selectedLayoutWidget) { it.copy(yPercent = v.roundToInt()) }
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            BuilderSliderRow(
-                                title = "ÖLÇEK",
-                                valueLabel = "${editing.scalePercent}%",
-                                value = editing.scalePercent.toFloat(),
-                                range = 40f..260f,
-                                onChange = { v ->
-                                    updateLayout(selectedLayoutWidget) {
-                                        it.copy(scalePercent = (v / 5f).roundToInt() * 5)
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            BuilderSliderRow(
-                                title = "DÖNÜŞ",
-                                valueLabel = "${editing.rotationDeg}°",
-                                value = editing.rotationDeg.toFloat(),
-                                range = -180f..180f,
-                                onChange = { v ->
-                                    updateLayout(selectedLayoutWidget) {
-                                        it.copy(rotationDeg = (v / 5f).roundToInt() * 5)
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            BuilderSliderRow(
-                                title = "EĞİKLİK",
-                                valueLabel = "${editing.skewDeg}°",
-                                value = editing.skewDeg.toFloat(),
-                                range = -45f..45f,
-                                onChange = { v ->
-                                    updateLayout(selectedLayoutWidget) {
-                                        it.copy(skewDeg = v.roundToInt())
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            BuilderSliderRow(
-                                title = "OPAKLIK",
-                                valueLabel = "${editing.opacityPercent}%",
-                                value = editing.opacityPercent.toFloat(),
-                                range = 15f..100f,
-                                onChange = { v ->
-                                    updateLayout(selectedLayoutWidget) {
-                                        it.copy(opacityPercent = (v / 5f).roundToInt() * 5)
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                TextButton(
-                                    onClick = {
-                                        widgetLayouts = widgetLayouts.filterNot {
-                                            it.widget == selectedLayoutWidget
-                                        }
-                                    }
-                                ) {
-                                    Text(
-                                        "SEÇİLİYİ SIFIRLA",
-                                        color = CcColors.orange,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                TextButton(
-                                    onClick = {
-                                        widgetLayouts = CustomGaugeConfig.defaultWidgetLayouts(form, widgets)
-                                    }
-                                ) {
-                                    Text(
-                                        "TÜMÜNÜ OTOMATİK YERLEŞTİR",
-                                        color = CcColors.cyan,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    BuilderSection("24", "ELLE GEOMETRİ · AÇI") {
-                        CcSwitchRow(
-                            title = "BAŞLANGIÇ AÇISINI ELLE AYARLA",
-                            description = "Yayın ve halkanın başlangıç açısını sen belirle. Kapalıyken formun kendi açısı kullanılır.",
-                            checked = dialStartAngleDeg >= 0,
-                            onChange = { dialStartAngleDeg = if (it) 135 else -1 }
-                        )
-                        if (dialStartAngleDeg >= 0) {
-                            Spacer(Modifier.height(6.dp))
-                            BuilderSliderRow(
-                                title = "BAŞLANGIÇ AÇISI",
-                                valueLabel = "${dialStartAngleDeg}°",
-                                value = dialStartAngleDeg.toFloat(),
-                                range = 0f..359f,
-                                onChange = {
-                                    dialStartAngleDeg = (it / 5f).roundToInt() * 5
-                                }
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "YAY / HALKA YARIÇAPI",
-                            valueLabel = "${dialRadiusPercent}%",
-                            value = dialRadiusPercent.toFloat(),
-                            range = 50f..150f,
-                            onChange = {
-                                dialRadiusPercent = (it / 5f).roundToInt() * 5
-                            }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "YATAY MERKEZ KAYMASI",
-                            valueLabel = "${dialCenterXPercent}%",
-                            value = dialCenterXPercent.toFloat(),
-                            range = -30f..30f,
-                            onChange = { dialCenterXPercent = it.roundToInt() }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "DİKEY MERKEZ KAYMASI",
-                            valueLabel = "${dialCenterYPercent}%",
-                            value = dialCenterYPercent.toFloat(),
-                            range = -30f..30f,
-                            onChange = { dialCenterYPercent = it.roundToInt() }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Bu değerler yay ve halka formlarında tüm gövdeyi birlikte taşır; serbest yerleşimdeki bileşenler etkilenmez.",
-                            color = CcColors.muted.copy(alpha = 0.75f),
-                            fontSize = 9.sp,
-                            lineHeight = 13.sp
-                        )
-                    }
-
-                    BuilderSection("25", "KANAL RENKLERİ · GÖVDE") {
-                        Text(
-                            text = "Her kanal bağımsızdır. OTO seçiliyken renk paletten/aksandan gelir; sabitlediğinde palet değişse bile kanal korunur.",
-                            color = CcColors.muted.copy(alpha = 0.8f),
-                            fontSize = 9.sp,
-                            lineHeight = 13.sp
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderChannelColorRow(
-                            label = "BÜYÜK RAKAMLAR",
-                            value = detail.valueColorHex,
-                            fallback = dayFg,
-                            onChange = { hex -> detail = detail.copy(valueColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "ETİKET · BİRİM",
-                            value = detail.labelColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(labelColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "ÇENTİKLER",
-                            value = detail.tickColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(tickColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "İBRE",
-                            value = detail.needleColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(needleColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "BANT DOLGUSU",
-                            value = detail.trackColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(trackColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "BOŞ BANT",
-                            value = detail.trackEmptyColorHex,
-                            fallback = tertiary,
-                            onChange = { hex -> detail = detail.copy(trackEmptyColorHex = hex) }
-                        )
-                    }
-
-                    BuilderSection("26", "KANAL RENKLERİ · DETAY") {
-                        BuilderChannelColorRow(
-                            label = "KIRMIZI BÖLGE RENGİ",
-                            value = detail.redlineColorHex,
-                            fallback = 0xFFFF3D2E,
-                            onChange = { hex -> detail = detail.copy(redlineColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "TEPE İŞARETİ",
-                            value = detail.peakMarkerColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(peakMarkerColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "VİTES PODU",
-                            value = detail.gearPodColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(gearPodColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "VİTES RAKAMI",
-                            value = detail.gearTextColorHex,
-                            fallback = dayFg,
-                            onChange = { hex -> detail = detail.copy(gearTextColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "VERİ KARTI ZEMİNİ",
-                            value = detail.panelColorHex,
-                            fallback = nightBg,
-                            onChange = { hex -> detail = detail.copy(panelColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "ÇERÇEVE",
-                            value = detail.bezelColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(bezelColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "DOKU TONU",
-                            value = detail.backdropTintColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(backdropTintColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "IŞIMA · HALO",
-                            value = detail.glowColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(glowColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "AMBLEM",
-                            value = detail.emblemColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(emblemColorHex = hex) }
-                        )
-                    }
-
-                    BuilderSection("27", "SHIFT LED · PALET VE DAVRANIŞ") {
-                        BuilderChannelColorRow(
-                            label = "SÖNÜK LED",
-                            value = detail.ledIdleColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(ledIdleColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "ALT BANT LED",
-                            value = detail.ledLowColorHex,
-                            fallback = accent,
-                            onChange = { hex -> detail = detail.copy(ledLowColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "ORTA BANT LED",
-                            value = detail.ledMidColorHex,
-                            fallback = secondary,
-                            onChange = { hex -> detail = detail.copy(ledMidColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChannelColorRow(
-                            label = "KIRMIZI BANT LED",
-                            value = detail.ledHighColorHex,
-                            fallback = 0xFFFF3D2E,
-                            onChange = { hex -> detail = detail.copy(ledHighColorHex = hex) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "DOLUM YÖNÜ",
-                            items = CustomGaugeLedOrder.entries.map { it to it.label },
-                            isSelected = { it == detail.ledOrder },
-                            onSelect = { order -> detail = detail.copy(ledOrder = order) },
-                            accent = CcColors.cyan,
-                            perRow = 4
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "LED YÜKSEKLİĞİ",
-                            valueLabel = "${detail.ledHeightPercent}%",
-                            value = detail.ledHeightPercent.toFloat(),
-                            range = 50f..200f,
-                            onChange = { detail = detail.copy(ledHeightPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "SÖNÜK LED OPAKLIĞI",
-                            valueLabel = "%${detail.ledUnlitOpacityPercent}",
-                            value = detail.ledUnlitOpacityPercent.toFloat(),
-                            range = 5f..60f,
-                            onChange = { detail = detail.copy(ledUnlitOpacityPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            CcChip(
-                                text = "KIRMIZIDA YANIP SÖNSÜN",
-                                selected = detail.ledBlinkAtLimit,
-                                onClick = {
-                                    detail = detail.copy(ledBlinkAtLimit = !detail.ledBlinkAtLimit)
-                                },
-                                accent = CcColors.orange
-                            )
-                        }
-                    }
-
-                    BuilderSection("28", "YAZI TİPİ AİLELERİ") {
-                        BuilderChoiceGroup(
-                            title = "RAKAM YAZI TİPİ",
-                            items = CustomGaugeFontFamily.entries.map { it to it.label },
-                            isSelected = { it == detail.valueFont },
-                            onSelect = { font -> detail = detail.copy(valueFont = font) },
-                            accent = CcColors.green,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        BuilderChoiceGroup(
-                            title = "ETİKET YAZI TİPİ",
-                            items = CustomGaugeFontFamily.entries.map { it to it.label },
-                            isSelected = { it == detail.labelFont },
-                            onSelect = { font -> detail = detail.copy(labelFont = font) },
-                            accent = CcColors.cyan,
-                            perRow = 5
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderHelpLine(
-                            "Otomatik seçiliyken yazı tipi TİPOGRAFİ bölümünden gelir. Diğer aileler Android'in gerçek font aileleridir; cihazda yoksa sistem en yakınını kullanır."
-                        )
-                    }
-
-                    BuilderSection("29", "ÇENTİK · İBRE GEOMETRİSİ") {
-                        BuilderChoiceGroup(
-                            title = "BÜYÜK ÇENTİK ARALIĞI",
-                            items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000).map {
-                                it to if (it == 0) "OTO" else "$it"
-                            },
-                            isSelected = { it == detail.majorTickEveryRpm },
-                            onSelect = { step -> detail = detail.copy(majorTickEveryRpm = step) },
-                            accent = CcColors.orange,
-                            perRow = 7
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "ÇENTİK ÖLÇEĞİ",
-                            valueLabel = "${detail.tickScalePercent}%",
-                            value = detail.tickScalePercent.toFloat(),
-                            range = 50f..200f,
-                            onChange = { detail = detail.copy(tickScalePercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "RAKAM YARIÇAPI",
-                            valueLabel = "${detail.scaleNumberRadiusPercent}%",
-                            value = detail.scaleNumberRadiusPercent.toFloat(),
-                            range = 70f..130f,
-                            onChange = { detail = detail.copy(scaleNumberRadiusPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "İBRE UZUNLUĞU",
-                            valueLabel = "${detail.needleLengthPercent}%",
-                            value = detail.needleLengthPercent.toFloat(),
-                            range = 50f..120f,
-                            onChange = { detail = detail.copy(needleLengthPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "İBRE KÖKÜ BOYUTU",
-                            valueLabel = "${detail.capSizePercent}%",
-                            value = detail.capSizePercent.toFloat(),
-                            range = 50f..250f,
-                            onChange = { detail = detail.copy(capSizePercent = it.roundToInt()) }
-                        )
-                    }
-
-                    BuilderSection("30", "PANEL · BAŞLIK ÖLÇEĞİ") {
-                        BuilderSliderRow(
-                            title = "ÇERÇEVE KALINLIĞI",
-                            valueLabel = "${detail.bezelWidthPercent}%",
-                            value = detail.bezelWidthPercent.toFloat(),
-                            range = 40f..260f,
-                            onChange = { detail = detail.copy(bezelWidthPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "BAŞLIK BLOĞU",
-                            valueLabel = "${detail.headerScalePercent}%",
-                            value = detail.headerScalePercent.toFloat(),
-                            range = 70f..140f,
-                            onChange = { detail = detail.copy(headerScalePercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "ALT PANEL YÜKSEKLİĞİ",
-                            valueLabel = "${detail.dockHeightPercent}%",
-                            value = detail.dockHeightPercent.toFloat(),
-                            range = 60f..150f,
-                            onChange = { detail = detail.copy(dockHeightPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "KARTLAR ARASI BOŞLUK",
-                            valueLabel = "${detail.dockGapPercent}%",
-                            value = detail.dockGapPercent.toFloat(),
-                            range = 0f..250f,
-                            onChange = { detail = detail.copy(dockGapPercent = it.roundToInt()) }
-                        )
-                    }
-
-                    BuilderSection("31", "RENK MOTORU · TON VE PARLAKLIK") {
-                        Text(
-                            text = "Ton kaydırması yalnızca aksan renklerine (bant, çentik, ibre, LED alt/orta bandı) uygulanır; sabitlediğin kanal renkleri korunur.",
-                            color = CcColors.muted.copy(alpha = 0.8f),
-                            fontSize = 9.sp,
-                            lineHeight = 13.sp
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "TON KAYDIRMASI",
-                            valueLabel = "${detail.hueShiftDeg}°",
-                            value = detail.hueShiftDeg.toFloat(),
-                            range = -180f..180f,
-                            onChange = {
-                                detail = detail.copy(hueShiftDeg = (it / 5f).roundToInt() * 5)
-                            }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "DOYGUNLUK",
-                            valueLabel = "%${detail.saturationPercent}",
-                            value = detail.saturationPercent.toFloat(),
-                            range = 40f..200f,
-                            onChange = { detail = detail.copy(saturationPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        BuilderSliderRow(
-                            title = "PARLAKLIK",
-                            valueLabel = "%${detail.brightnessPercent}",
-                            value = detail.brightnessPercent.toFloat(),
-                            range = 50f..180f,
-                            onChange = { detail = detail.copy(brightnessPercent = it.roundToInt()) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = { detail = CustomGaugeDetail() },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, CcColors.border),
-                                shape = RoundedCornerShape(7.dp)
-                            ) {
-                                Text(
-                                    "KANALLARI SIFIRLA",
-                                    color = CcColors.muted,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
 
                     Text(
                         text = "Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez. Yalnızca kendi kaydettiğin tasarımlar galeriden silinebilir.",
@@ -2013,6 +2133,176 @@ private fun BuilderSection(
         }
         Spacer(Modifier.height(6.dp))
         content()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ATÖLYE GEZİNMESİ — altı grup, Basit/Uzman anahtarı
+// ---------------------------------------------------------------------------
+
+/**
+ * Bölümlerin mantıksal grubu. [sections] kimlikleri [BuilderSectionGate]
+ * çağrılarındaki kimliklerle birebir eşleşir; grup sırası ekrandaki sıradır.
+ */
+private data class BuilderGroupSpec(
+    val id: String,
+    val ordinal: String,
+    val title: String,
+    val subtitle: String,
+    val sections: List<String>
+)
+
+private val BUILDER_GROUPS: List<BuilderGroupSpec> = listOf(
+    BuilderGroupSpec(
+        "kimlik", "I", "KİMLİK", "Ad, tipografi, görünüm",
+        listOf("name", "typography", "fonts", "typescale", "view")
+    ),
+    BuilderGroupSpec(
+        "govde", "II", "GÖVDE", "Form, stil, doku, çerçeve",
+        listOf("form", "style", "texture", "depth", "panel")
+    ),
+    BuilderGroupSpec(
+        "olcek", "III", "ÖLÇEK & İBRE", "Devir aralığı, geometri, iğne",
+        listOf("range", "scalegeo", "band", "arc", "needle", "tick")
+    ),
+    BuilderGroupSpec(
+        "renk", "IV", "RENK & IŞIK", "Palet, kanal renkleri, LED",
+        listOf("palette", "colorlab", "chanbody", "chandetail", "engine", "led", "ledbright", "ledpalette")
+    ),
+    BuilderGroupSpec(
+        "veri", "V", "VERİ", "Bileşenler, pod, veri kartı",
+        listOf("core", "data", "gearpod", "speedtype", "card")
+    ),
+    BuilderGroupSpec(
+        "yerlesim", "VI", "YERLEŞİM", "Serbest konum, elle geometri",
+        listOf("freeform", "geometry")
+    )
+)
+
+/** Basit modda görünen bölümler: günlük kullanımın tamamı, ince ayarın hiçbiri. */
+private val SIMPLE_BUILDER_SECTIONS: Set<String> = setOf(
+    "name", "typography", "view", "form", "style",
+    "range", "palette", "led", "core", "data", "freeform"
+)
+
+private fun toggleBuilderGroup(current: Set<String>, id: String): Set<String> =
+    if (id in current) current - id else current + id
+
+/** Bölüm kapısı: kapalı grup ya da Basit modda gizlenen bölüm hiç çizilmez. */
+@Composable
+private fun BuilderSectionGate(
+    group: String,
+    section: String,
+    expanded: Set<String>,
+    simple: Boolean,
+    content: @Composable () -> Unit
+) {
+    if (group !in expanded) return
+    if (simple && section !in SIMPLE_BUILDER_SECTIONS) return
+    content()
+}
+
+/** Grup şeridi: aç/kapat, bölüm sayısı ve Basit modda görünürlük. */
+@Composable
+private fun BuilderGroupStrip(
+    groupId: String,
+    simple: Boolean,
+    open: Boolean,
+    onToggle: () -> Unit
+) {
+    val group = BUILDER_GROUPS.firstOrNull { it.id == groupId } ?: return
+    // Basit modda hiç görünür bölümü olmayan grubun başlığı da çizilmez.
+    if (simple && group.sections.none { it in SIMPLE_BUILDER_SECTIONS }) return
+    val sectionCount =
+        if (simple) group.sections.count { it in SIMPLE_BUILDER_SECTIONS }
+        else group.sections.size
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (open) CcColors.panel2 else Color.Transparent)
+            .clickable { onToggle() }
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = group.ordinal,
+                color = CcColors.orange,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.width(22.dp)
+            )
+            Text(
+                text = group.title,
+                color = CcColors.text,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.2.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = if (open) "▲" else "▼",
+                color = CcColors.muted.copy(alpha = 0.7f),
+                fontSize = 9.sp
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = "${group.subtitle}  ·  $sectionCount bölüm",
+            color = CcColors.muted.copy(alpha = 0.7f),
+            fontSize = 8.5.sp
+        )
+    }
+}
+
+/** Basit / Uzman anahtarı: 11 kontrol ile 31 bölüm arasında geçiş. */
+@Composable
+private fun BuilderModeBar(
+    simple: Boolean,
+    onModeChange: (Boolean) -> Unit
+) {
+    val total = BUILDER_GROUPS.sumOf { it.sections.size }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(CcColors.panel2)
+            .padding(10.dp)
+    ) {
+        Text(
+            text = "ATÖLYE DÜZENİ",
+            color = CcColors.muted,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.6.sp
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            CcChip(
+                text = "BASİT · ${SIMPLE_BUILDER_SECTIONS.size} KONTROL",
+                selected = simple,
+                onClick = { onModeChange(true) },
+                accent = CcColors.green
+            )
+            CcChip(
+                text = "UZMAN · $total BÖLÜM",
+                selected = !simple,
+                onClick = { onModeChange(false) },
+                accent = CcColors.orange
+            )
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = if (simple) {
+                "Yalnızca günlük kullanım: form, palet, bileşen, yerleşim."
+            } else {
+                "Altı grup; başlığa dokun, grubu aç veya kapat."
+            },
+            color = CcColors.muted.copy(alpha = 0.75f),
+            fontSize = 8.5.sp,
+            lineHeight = 11.sp
+        )
     }
 }
 

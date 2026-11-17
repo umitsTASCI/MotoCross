@@ -136,6 +136,28 @@ edited in the builder with one `detail = detail.copy(...)`.
 - `detail.sanitized()` is the only clamp; the renderer may re-clamp defensively but must not
   introduce ranges the model does not document.
 
+### Builder navigation contract
+
+`CustomGaugeBuilder` renders **31 sections in 6 collapsible groups** (`BUILDER_GROUPS`), ordered
+KİMLİK, GÖVDE, ÖLÇEK & İBRE, RENK & IŞIK, VERİ, YERLEŞİM. Every section is wrapped in
+`BuilderSectionGate(group, section, expandedBuilderGroups, simpleBuilder)`, which is the only
+place that decides visibility. A new section therefore has to be added to `BUILDER_GROUPS` (and
+to `SIMPLE_BUILDER_SECTIONS` when it belongs in Simple mode) or it never renders. Section labels
+01–31 are display numbers, not identities: the stable identity is the gate's `section` string,
+and the group header, the section count and the Simple/Expert row all derive from
+`BUILDER_GROUPS`. Reordering means moving a chunk inside that list — do not renumber by hand.
+
+### Admin session
+
+`runtime/AdminSession` keeps the diagnostics-panel lock in **its own** preferences file
+(`motocross_admin_v1`), deliberately outside `cluster_document`: unlocking must not move
+`PREFERENCES_SCHEMA_VERSION`, appear in a backup, or travel with user data. It opens from
+Control Center → Simulator by tapping the **`Simülatörü etkinleştir` label** seven times inside
+six seconds (`TAP_TARGET` / `TAP_WINDOW_MS`) — the label, not the switch, because seven switch
+taps would toggle the simulation seven times. `ui/AdminPanel.kt` is read-only apart from the lock
+and the clipboard copy and never touches the network: the "no `INTERNET` permission" promise
+depends on that.
+
 ## Persistent data
 
 `ClusterPreferences` (`app/src/main/java/com/oemcluster/pro/data/AppPreferencesRepository.kt`)

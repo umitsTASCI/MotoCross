@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -61,7 +62,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -106,8 +109,10 @@ import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.i18n.StringKey
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
+import com.oemcluster.pro.runtime.AdminSession
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.AppUpdate
+import com.oemcluster.pro.runtime.rememberAdminSession
 import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.GpsSpeedMonitor
@@ -144,7 +149,12 @@ fun ControlCenterScreen(
     onReplayLaunch: () -> Unit,
     onResetOdometer: () -> Unit
 ) {
-    var tab by remember { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
+    // Admin kilidi araç belgesinden ayrı dosyada; burada yalnızca okunur.
+    val admin = rememberAdminSession()
+    // Kilit kapalıyken 5. sekme (ADMIN) restore edilemez.
+    var tab by remember {
+        mutableIntStateOf(initialTab.coerceIn(0, if (admin.isUnlocked) 5 else 4))
+    }
     val gaugeCatalog = remember(prefs.customGauges) {
         OemGaugeCatalog.fullCatalog(prefs.customGauges)
     }
@@ -167,6 +177,10 @@ fun ControlCenterScreen(
             tab = it
             onTabChange(it)
         }
+        // Panel açıkken kilit kapatılırsa boş ekranda kalma.
+        LaunchedEffect(admin.isUnlocked) {
+            if (!admin.isUnlocked && tab > 4) selectTab(0)
+        }
         Column(modifier = Modifier.fillMaxSize()) {
             ControlCenterHeader(
                 activeBike = activeBike,
@@ -183,6 +197,7 @@ fun ControlCenterScreen(
                     ControlCenterNavRail(
                         tab = tab,
                         language = language,
+                        adminUnlocked = admin.isUnlocked,
                         onTab = selectTab
                     )
                 }
@@ -191,6 +206,7 @@ fun ControlCenterScreen(
                         ControlCenterTabStrip(
                             tab = tab,
                             language = language,
+                            adminUnlocked = admin.isUnlocked,
                             onTab = selectTab
                         )
                     }
@@ -271,6 +287,12 @@ fun ControlCenterScreen(
                         }
                     )
                 }
+                5 -> AdminTab(
+                    admin = admin,
+                    prefs = prefs,
+                    language = language,
+                    simulation = simulation
+                )
                 else -> CcConsoleScaffold {
                     SimulatorTab(
                         simulation = simulation,
@@ -278,7 +300,8 @@ fun ControlCenterScreen(
                         spec = currentSpec,
                         prefs = prefs,
                         session = session,
-                        language = language
+                        language = language,
+                        onAdminUnlocked = { selectTab(5) }
                     )
                 }
                         }
@@ -465,38 +488,57 @@ private data class CcNavEntry(
     val detail: String
 )
 
-private fun ccNavEntries(language: AppLanguage): List<CcNavEntry> = listOf(
-    CcNavEntry(
-        "01",
-        LocalizationManager.getString(StringKey.MENU_MY_GARAGE, language).substringBefore(" ("),
-        "GARAGE"
-    ),
-    CcNavEntry(
-        "02",
-        LocalizationManager.getString(StringKey.MENU_DASHBOARD_GALLERY, language).substringBefore(" ("),
-        "${OemGaugeCatalog.allModels.size} CLUSTERS"
-    ),
-    CcNavEntry(
-        "03",
-        LocalizationManager.getString(StringKey.MENU_SETTINGS, language),
-        "PREFERENCES"
-    ),
-    CcNavEntry(
-        "04",
-        LocalizationManager.getString(StringKey.MENU_TRIP_TELEMETRY, language).substringBefore(" &"),
-        "TELEMETRY"
-    ),
-    CcNavEntry(
-        "05",
-        LocalizationManager.getString(StringKey.MENU_SIMULATOR, language),
-        "BENCH"
-    )
-)
+/**
+ * Menü girdileri. ADMIN yalnızca [adminUnlocked] true iken listeye girer:
+ * kilit kapalıyken ne ray ne şerit ondan haberdar olur.
+ */
+private fun ccNavEntries(language: AppLanguage, adminUnlocked: Boolean): List<CcNavEntry> =
+    buildList {
+        add(
+            CcNavEntry(
+                "01",
+                LocalizationManager.getString(StringKey.MENU_MY_GARAGE, language).substringBefore(" ("),
+                "GARAGE"
+            )
+        )
+        add(
+            CcNavEntry(
+                "02",
+                LocalizationManager.getString(StringKey.MENU_DASHBOARD_GALLERY, language).substringBefore(" ("),
+                "${OemGaugeCatalog.allModels.size} CLUSTERS"
+            )
+        )
+        add(
+            CcNavEntry(
+                "03",
+                LocalizationManager.getString(StringKey.MENU_SETTINGS, language),
+                "PREFERENCES"
+            )
+        )
+        add(
+            CcNavEntry(
+                "04",
+                LocalizationManager.getString(StringKey.MENU_TRIP_TELEMETRY, language).substringBefore(" &"),
+                "TELEMETRY"
+            )
+        )
+        add(
+            CcNavEntry(
+                "05",
+                LocalizationManager.getString(StringKey.MENU_SIMULATOR, language),
+                "BENCH"
+            )
+        )
+        if (adminUnlocked) {
+            add(CcNavEntry("06", "ADMIN", "DIAGNOSTICS"))
+        }
+    }
 
 @Composable
 private fun ControlCenterNavRail(
     tab: Int,
     language: AppLanguage,
+    adminUnlocked: Boolean,
     onTab: (Int) -> Unit
 ) {
     Row(modifier = Modifier.fillMaxHeight()) {
@@ -518,7 +560,7 @@ private fun ControlCenterNavRail(
                 letterSpacing = 2.sp,
                 modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
             )
-            ccNavEntries(language).forEachIndexed { index, entry ->
+            ccNavEntries(language, adminUnlocked).forEachIndexed { index, entry ->
                 val selected = tab == index
                 Row(
                     modifier = Modifier
@@ -581,6 +623,7 @@ private fun ControlCenterNavRail(
 private fun ControlCenterTabStrip(
     tab: Int,
     language: AppLanguage,
+    adminUnlocked: Boolean,
     onTab: (Int) -> Unit
 ) {
     Row(
@@ -591,7 +634,7 @@ private fun ControlCenterTabStrip(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ccNavEntries(language).forEachIndexed { index, entry ->
+        ccNavEntries(language, adminUnlocked).forEachIndexed { index, entry ->
             val selected = tab == index
             Column(
                 modifier = Modifier
@@ -3694,8 +3737,29 @@ private fun SimulatorTab(
     spec: DeclarativeGaugeSpec,
     prefs: ClusterPreferences,
     session: RideSessionState,
-    language: AppLanguage
+    language: AppLanguage,
+    onAdminUnlocked: () -> Unit
 ) {
+    // Gizli admin hareketi: "Simülatörü etkinleştir" etiketine 6 saniye içinde
+    // 7 dokunuş. Sayaç etikete bağlıdır; anahtara bağlansaydı yedi dokunuş
+    // simülasyonu yedi kez açıp kapatırdı.
+    val haptics = LocalHapticFeedback.current
+    var adminTaps by remember { mutableIntStateOf(0) }
+    var lastAdminTapAt by remember { mutableLongStateOf(0L) }
+    val registerAdminTap: () -> Unit = {
+        val now = SystemClock.elapsedRealtime()
+        val next = if (now - lastAdminTapAt > AdminSession.TAP_WINDOW_MS) 1 else adminTaps + 1
+        lastAdminTapAt = now
+        if (next >= AdminSession.TAP_FEEDBACK_AFTER) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        if (next >= AdminSession.TAP_TARGET) {
+            adminTaps = 0
+            onAdminUnlocked()
+        } else {
+            adminTaps = next
+        }
+    }
     // Sekme açıkken 10 Hz canlı önizleme; kadranın aynısı, aynı telemetri.
     val preview by produceState(
         initialValue = NativeTelemetryEngineBridge.telemetryState.value,
@@ -3725,7 +3789,13 @@ private fun SimulatorTab(
                         description = if (simulation.active) "Gerçek sensörler devre dışı; test telemetrisi yayınlanıyor"
                         else "Kapalıyken gerçek GNSS + IMU verisi kullanılır",
                         checked = simulation.active,
-                        onChange = { if (it) simulation.start() else simulation.stop() }
+                        onChange = { if (it) simulation.start() else simulation.stop() },
+                        onTitleClick = registerAdminTap,
+                        titleBadge = if (adminTaps >= AdminSession.TAP_FEEDBACK_AFTER) {
+                            "ADMIN ${adminTaps}/${AdminSession.TAP_TARGET}"
+                        } else {
+                            null
+                        }
                     )
                     CcSliderRow(
                         title = "Hız",
@@ -4258,7 +4328,11 @@ fun CcSwitchRow(
     title: String,
     description: String,
     checked: Boolean,
-    onChange: (Boolean) -> Unit
+    onChange: (Boolean) -> Unit,
+    /** Etiket/başlık alanına dokunuş — anahtarı çevirmez (gizli hareket sayacı). */
+    onTitleClick: (() -> Unit)? = null,
+    /** Başlığın yanındaki küçük sayaç/ipucu. */
+    titleBadge: String? = null
 ) {
     Row(
         modifier = Modifier
@@ -4273,8 +4347,33 @@ fun CcSwitchRow(
             .padding(horizontal = 11.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = CcColors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (onTitleClick != null) Modifier.clickable(onClick = onTitleClick)
+                    else Modifier
+                )
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    color = CcColors.text,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (titleBadge != null) {
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = titleBadge,
+                        color = CcColors.orange,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
             Spacer(Modifier.height(2.dp))
             Text(description, color = CcColors.muted, fontSize = 10.sp, lineHeight = 13.sp)
         }

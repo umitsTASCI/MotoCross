@@ -21,6 +21,10 @@ object NativeTelemetryEngineBridge {
 
     private var nativeLibraryLoaded = false
 
+    /** Teşhis paneli: C++20 NDK kütüphanesi bu cihazda yüklendi mi. */
+    val isNativeEngineLoaded: Boolean
+        get() = nativeLibraryLoaded
+
     init {
         try {
             System.loadLibrary("oemcluster_native")

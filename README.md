@@ -17,6 +17,16 @@
 
 ---
 
+## 🧭 v5.9.0 — Studio Order, Simple/Expert and the Hidden Diagnostics Panel
+
+- **31 builder sections → 6 collapsible groups.** `KİMLİK` (name, typography, both font axes, type scale/glow, view switches) · `GÖVDE` (form, style package, texture, depth/edge glow, panel and header scale) · `ÖLÇEK & İBRE` (RPM range, scale geometry/direction, band thickness, arc/band/needle, needle physics, tick geometry) · `RENK & IŞIK` (palette, colour lab, the 19 channel colours, colour engine, shift-LED shape/brightness/palette) · `VERİ` (core and data components, gear pod, speed-unit typography, card corners) · `YERLEŞİM` (free placement, manual geometry). Section numbers run **01 → 31 in the same order as the groups**, so one feature's controls are adjacent instead of scattered across three unrelated places.
+- **`BASİT` / `UZMAN` switch.** Simple keeps 11 controls — name, typography, view switches, form, style package, RPM range, palette, shift LED, core components, data components, free placement — and hides the fine-tuning. Expert shows all 31 sections. Nothing is deleted, no saved design changes and **no schema bump**: v5.9.0 still reads and writes schema **v5**.
+- **Groups collapse.** Tapping a group header opens or closes it; the first two start open, so the builder no longer opens as a thirty-block wall that hides the live preview.
+- **Hidden admin / diagnostics panel.** Tap the **`Simülatörü etkinleştir`** label **seven times within six seconds** (Control Center → Simulator) and an `ADMIN` tab joins the navigation. It reports build + ABI + device, battery level / temperature / charging, Android thermal status, heap, GNSS fix age / accuracy / satellites, whether the C++20 engine loaded, document size / schema / backup keys, missing translations, and the raw `cluster_document` JSON with copy-to-clipboard. Every value is read from the device — the app still has **no `INTERNET` permission**.
+- **The admin lock is its own preferences file** (`motocross_admin_v1`), so it never enters the vehicle document, the schema version does not move and no backup carries it. `PANELİ KİLİTLE` closes it and removes the tab.
+
+---
+
 ## 🔑 v5.8.1 — In-Place Updates (Stable Release Signing)
 
 - **Why updates failed:** every APK until now was a CI **debug** build, and Android creates a fresh debug key on each ephemeral build machine. Two releases therefore carried different certificates, so the installer refused the update (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) and the only way in was uninstall → reinstall, which deletes the app's private storage: garage, odometers, trips, ride records and saved gauge designs.
@@ -61,7 +71,7 @@
 
 - **Freeform layout:** switch on **SERBEST YERLEŞİM** and every component leaves its fixed slot. Drag it directly on the live preview or place it with X/Y sliders; each component also gets its own **scale (40–260 %)**, **rotation (−180…180°)**, **horizontal skew (−45…45°)** and **opacity (15–100 %)**. Missing placements fall back to a form-aware automatic grid, so old designs never open empty.
 - **Manual dial geometry:** arc and ring forms now accept a **radius (50–150 %)**, a **start angle (0–359°, or auto)**, a whole-body **center offset X/Y (−30…30 %)** and the existing sweep/rotation/direction axes. A **GÖVDEYİ ÇİZ** switch hides the arc, ticks, needle and band for a pure widget dashboard.
-- **Help on every setting:** all 24 numbered sections, every choice group, slider and colour channel carry a one-line explanation in the builder, so no axis is left undocumented.
+- **Help on every setting:** every numbered section, choice group, slider and colour channel carries a one-line explanation in the builder, so no axis is left undocumented. *(v5.9.0 regroups those sections into six labelled groups and adds the Simple/Expert switch.)*
 - **Studio 2 (v5.4.0):** 12 structural layouts, **23 palettes**, **32 components** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and card dividers. Every axis is applied by `CustomGaugeRenderer`; **v5.8.0 adds 37 more** (19 colour channels, 2 font-family axes, 9 geometry axes, 4 LED behaviours and a 3-axis colour engine).
 - **8 built-in showcase designs** — NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT, SOLARIS HUD, ONYX RING and SAKURA PETAL. They ship with the app and are structurally undeletable, like the 307 OEM clusters; only designs you save can be edited or deleted.
 - **Sequential gearbox invariant:** the C++ ECU can only move N→1 or ±1 gear per shift, and `GearSequenceGuard` enforces the same rule at display level (N→1 only, ±1 per change, 90 ms hold), so the readout can never jump 1→3.
