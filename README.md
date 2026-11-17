@@ -17,6 +17,14 @@
 
 ---
 
+## ✋ v5.9.14 — A Haptic Grip and a Translation Gate
+
+- **The studio answers when your finger grabs a component.** Dragging a component in the free-placement preview now fires one short haptic tick as the selection moves to the component under your finger. Empty space stays silent, so the tick also explains why nothing moves.
+- **A new test locks the translation surface.** `BuilderLocalizationCoverageTest` reads `CustomGaugeBuilder.kt`: every `layoutHelp` key must have its English `layoutHelpEn` copy and its Turkish `builderHelp` label, and every catalogued `BUILDER_LAYOUT_*` / `BUILDER_BODY_*` key must actually be read by the builder. A forgotten copy or an orphaned key fails `gradle test` before the release.
+- **Nothing else moves.** No persisted field, no renderer path, no cluster or engine change; the tick is the only runtime behaviour difference.
+
+---
+
 ## 🧱 v5.9.13 — The Body Controls Speak Nine Languages
 
 - **The texture, depth and panel controls are translated.** "Background texture", "panel bezel", "texture opacity", "edge glow", "panel edge line", "frame thickness", "header block", "bottom panel height" and "card spacing" now come from nine new `BUILDER_BODY_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. Every Turkish string is byte-identical to v5.9.12, and the Turkish help lines still appear because they are keyed by the unchanged Turkish label.

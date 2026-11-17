@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -401,6 +403,9 @@ internal fun CustomGaugeBuilderDialog(
     // oynatıyordu. `rememberUpdatedState` sayesinde pointerInput bloğu yeniden
     // başlatılmadan güncel bileşen listesi ve yerleşimler okunur.
     var dragWidget by remember { mutableStateOf<CustomGaugeWidget?>(null) }
+    // Kavrama geri bildirimi: parmak bir bileşene değdiğinde kısa bir titreşim,
+    // boş alana dokunuşun neden hiçbir şeyi taşımadığını da ayırt eder.
+    val haptics = LocalHapticFeedback.current
     // Sürükleme artığı: yerleşim yüzdeleri tam sayı olduğu için her olayda
     // kırpılan ondalık kısım burada birikir. Dizi `remember` ile sabit kaldığı
     // için `pointerInput` bloğu yeniden başlatılmadan güncellenir.
@@ -1910,7 +1915,10 @@ internal fun CustomGaugeBuilderDialog(
                                             dragWidget = hit
                                             // Seçim parmağın altındaki bileşene geçer; kaydırıcılar
                                             // ve alt bilgi satırı aynı bileşeni gösterir.
-                                            if (hit != null) selectedLayoutWidget = hit
+                                            if (hit != null) {
+                                                selectedLayoutWidget = hit
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            }
                                         },
                                         onDragEnd = {
                                             dragWidget = null

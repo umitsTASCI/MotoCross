@@ -44,8 +44,8 @@ android {
         applicationId = "com.oemcluster.pro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50913
-        versionName = "5.9.13-PRO"
+        versionCode = 50914
+        versionName = "5.9.14-PRO"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

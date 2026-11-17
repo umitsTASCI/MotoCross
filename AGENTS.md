@@ -262,10 +262,13 @@ twenty-one `BUILDER_LAYOUT_*` labels and the nine `BUILDER_BODY_*` labels live i
   exists; do not fall back to Turkish prose under a translated header.
 - `LocalizationQualityTest` is the gate: all keys in all 9 languages, no silent Turkish reuse
   (shared terms such as `N`, `TC`, `LAUNCH`, `SHIFT LED` are allowlisted), no Turkish-only
-  letters (`ı ğ ş İ`) in other languages, and exactly 31 section + 29 navigation keys. `.github/
-  workflows/android-apk.yml` runs `gradle test` **before** `assembleRelease`, so a broken catalog
-  blocks the release. A new catalog entry is compiled, not persisted, so it moves no schema
-  version; only stored fields do.
+  letters (`ı ğ ş İ`) in other languages, and exactly 31 section + 29 navigation keys.
+  `BuilderLocalizationCoverageTest` is the second gate: every `layoutHelp` key needs both the
+  English `layoutHelpEn` entry and the unchanged Turkish `builderHelp` label, and every
+  catalogued `BUILDER_LAYOUT_*` / `BUILDER_BODY_*` key must actually be read by the builder.
+  `.github/workflows/android-apk.yml` runs `gradle test` **before** `assembleRelease`, so a
+  broken catalog blocks the release. A new catalog entry is compiled, not persisted, so it moves
+  no schema version; only stored fields do.
 
 ### Admin session
 
