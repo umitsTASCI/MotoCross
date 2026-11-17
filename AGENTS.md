@@ -147,6 +147,28 @@ to `SIMPLE_BUILDER_SECTIONS` when it belongs in Simple mode) or it never renders
 and the group header, the section count and the Simple/Expert row all derive from
 `BUILDER_GROUPS`. Reordering means moving a chunk inside that list — do not renumber by hand.
 
+### Localization contract
+
+The studio's navigation is catalogued, not literal: `BUILDER_GROUP_*` (6 titles + 6 subtitles),
+`BUILDER_SECTION_01`–`31`, `BUILDER_MODE_*`, `BUILDER_UNIT_*` and `BUILDER_HEADER_*` live in
+`i18n/LocalizationManager.kt` and are read through `tr(language, key)` in `CustomGaugeBuilder`.
+
+- **Turkish is the reference render.** Every `TR` value is the exact string the screen showed
+  before the catalog existed; a new key must not change TR output. `CustomGaugeBuilderDialog`
+  takes `language: AppLanguage` (default `TR`) and `ControlCenterScreen` passes its own.
+- **Section help is keyed by section identity, never by its printed title.** `sectionHelpTr` /
+  `sectionHelpEn` use the same `section` string as `BuilderSectionGate`; the title-keyed
+  `builderHelp` map is only for control labels. A new section needs a gate, a `BUILDER_SECTION_nn`
+  key and (optionally) a help line in both maps.
+- **Non-Turkish help is served from the English copy** (`sectionHelpEn`) until translated help
+  exists; do not fall back to Turkish prose under a translated header.
+- `LocalizationQualityTest` is the gate: all keys in all 9 languages, no silent Turkish reuse
+  (shared terms such as `N`, `TC`, `LAUNCH`, `SHIFT LED` are allowlisted), no Turkish-only
+  letters (`ı ğ ş İ`) in other languages, and exactly 31 section + 29 navigation keys. `.github/
+  workflows/android-apk.yml` runs `gradle test` **before** `assembleRelease`, so a broken catalog
+  blocks the release. A new catalog entry is compiled, not persisted, so it moves no schema
+  version; only stored fields do.
+
 ### Admin session
 
 `runtime/AdminSession` keeps the diagnostics-panel lock in **its own** preferences file

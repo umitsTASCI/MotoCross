@@ -1517,6 +1517,7 @@ private fun GalleryTab(
         CustomGaugeBuilderDialog(
             initial = builderInitial,
             onDismiss = { builderOpen = false },
+            language = language,
             onSave = { saved ->
                 val existingIndex = prefs.customGauges.indexOfFirst { it.id == saved.id }
                 onPrefsChange { p ->

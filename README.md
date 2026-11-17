@@ -17,6 +17,16 @@
 
 ---
 
+## 🌍 v5.9.1 — The Studio Speaks Nine Languages
+
+- **The Custom Studio navigation is translated.** Six group headers (`IDENTITY` · `BODY` · `SCALE & NEEDLE` · `COLOR & LIGHT` · `DATA` · `LAYOUT`), their subtitles, the 31 section titles, the Simple/Expert bar and its counters, and the dialog header now come from `StringKey` instead of hardcoded Turkish — in **Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português, Русский** (60 new catalog entries, 212 keys × 9 languages).
+- **Turkish output is identical.** Every TR value is the string the screen already showed, so nothing moves for an existing design or a screenshot comparison.
+- **Section help survives the switch.** The one-line explanation under each section used to be looked up by its Turkish title; it is now keyed by the section identity (`name`, `range`, `freeform`, …) that `BuilderSectionGate` already owns, so translating a title cannot orphan its help. Outside Turkish the help is served from the English copy that ships in the app.
+- **Four new quality gates** (`LocalizationQualityTest`): every language must carry every key and `keyCount()` must match; no language may silently repeat the Turkish text (a shared-term allowlist covers `N`, `TC`, `LAUNCH`, `SHIFT LED`, `Modern TFT`); Turkish-only letters `ı ğ ş İ` may not leak into another language; and the studio must keep exactly **31 section titles + 29 navigation strings**. CI now runs `gradle test` **before** `assembleRelease`, so a broken catalog stops the release instead of shipping.
+- **No schema change.** v5.9.1 still reads and writes document schema **v5**; the translation catalog is compiled, not persisted.
+
+---
+
 ## 🧭 v5.9.0 — Studio Order, Simple/Expert and the Hidden Diagnostics Panel
 
 - **31 builder sections → 6 collapsible groups.** `KİMLİK` (name, typography, both font axes, type scale/glow, view switches) · `GÖVDE` (form, style package, texture, depth/edge glow, panel and header scale) · `ÖLÇEK & İBRE` (RPM range, scale geometry/direction, band thickness, arc/band/needle, needle physics, tick geometry) · `RENK & IŞIK` (palette, colour lab, the 19 channel colours, colour engine, shift-LED shape/brightness/palette) · `VERİ` (core and data components, gear pod, speed-unit typography, card corners) · `YERLEŞİM` (free placement, manual geometry). Section numbers run **01 → 31 in the same order as the groups**, so one feature's controls are adjacent instead of scattered across three unrelated places.

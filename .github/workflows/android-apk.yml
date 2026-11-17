@@ -36,6 +36,9 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Unit Tests (catalog, gear guard, GPS, ride math, i18n quality)
+        run: gradle test --stacktrace --no-daemon
+
       - name: Decode Release Signing Key
         env:
           KEYSTORE_B64: ${{ secrets.MOTOCROSS_KEYSTORE_B64 }}
@@ -66,33 +69,39 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.0.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.1.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.0.apk
+          path: MotoCross-v5.9.1.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.9.0
-          name: "🏍️ MotoCross v5.9.0 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.1
+          name: "🏍️ MotoCross v5.9.1 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.0 — Ready-to-Install Android APK
-            **Custom Studio rebuilt around 6 groups and a working Simple/Expert switch · hidden admin & diagnostics panel · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.1 — Ready-to-Install Android APK
+            **The gauge studio now speaks all nine languages · translation quality is enforced by tests · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🧭 New in v5.9.0 — "Düzen" (Order)
+            ### 🌍 New in v5.9.1 — "Dil" (Language)
+            - **The Custom Studio navigates in your language.** All **six group headers** (IDENTITY · BODY · SCALE & NEEDLE · COLOR & LIGHT · DATA · LAYOUT), their subtitles, the **31 section titles**, the Simple/Expert bar, its counters and the dialog header are now read from the translation catalog instead of hardcoded Turkish — in **Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский**.
+            - **Turkish stays pixel-identical.** Every TR value is the exact string the screen showed before, so an existing design or screenshot does not move by a pixel.
+            - **Section help is keyed by section identity, not by its printed title.** The one-line explanation under each header therefore survives a language switch; outside Turkish it is served from the English copy that ships with the app.
+            - **Four new test gates** (`LocalizationQualityTest`): every language must carry every key, no language may silently reuse the Turkish text, Turkish-only letters (ı, ğ, ş, İ) may not leak into other languages, and the studio must keep exactly 31 section titles plus its 29 navigation strings. The release workflow now runs `gradle test` **before** it builds, so a broken catalog stops the release instead of shipping.
+            - **No schema change.** v5.9.1 still reads and writes document schema v5.
+
+            ### 🧭 Previous release — v5.9.0 "Düzen" (Order)
             - **31 builder sections → 6 collapsible groups.** **KİMLİK** (name, typography, view switches) · **GÖVDE** (form, style package, texture, depth, panel scale) · **ÖLÇEK & İBRE** (RPM range, scale geometry, band, needle physics, tick geometry) · **RENK & IŞIK** (palette, colour lab, 19 channel colours, colour engine, shift-LED family) · **VERİ** (core/data components, gear pod, speed-unit typography, card corners) · **YERLEŞİM** (free placement, manual geometry). Section numbers now read 01 → 31 in the same order the groups are listed; before, one feature's controls could sit in three unrelated places.
             - **BASİT / UZMAN switch.** Simple shows 11 controls — name, typography, view switches, form, style package, RPM range, palette, shift LED, core components, data components, free placement. Expert shows all 31 sections. No control is deleted and no saved design changes.
             - **Admin & diagnostics panel (hidden).** Tap the **"Simülatörü etkinleştir"** label seven times within six seconds (Simulator tab); an **ADMIN** tab appears in the navigation rail. It reads local state only: build + ABI + device, battery level / temperature / charging, Android thermal status (API 29+), heap, GNSS fix age / accuracy / satellites, whether the C++20 engine loaded, document size and schema, backup keys, missing translations, and the raw `cluster_document` JSON with copy-to-clipboard. No network, no analytics, no account — the app still has **no `INTERNET` permission**.
             - **The admin lock lives in its own preferences file** (`motocross_admin_v1`): it never enters the vehicle document, the schema version does not move and no backup carries it. **PANELİ KİLİTLE** closes it and the tab disappears again.
-            - **No schema change.** v5.9.0 reads and writes document schema v5, so there is nothing to migrate and nothing to lose.
 
             ### 🎛️ Studio Recap — 12 Forms · 23 Palettes · 32 Components · 40 Fine-Tuning Axes
             - **SERBEST YERLEŞİM** places every component anywhere (drag or X/Y) with per-component scale (40–260 %), rotation (−180…180°), horizontal skew (−45…45°) and opacity (15–100 %); missing placements fall back to a form-aware grid. **GÖVDEYİ ÇİZ** hides the arc, ticks, needle and band for a pure widget dashboard.
@@ -102,11 +111,11 @@ jobs:
             - Releases are signed with one permanent 4096-bit RSA key and CI verifies the certificate before publishing, so every update installs over the previous build and keeps your garage, odometers, trips and records.
 
             ### 📲 Direct Installation on Android:
-            1. Download **`MotoCross-v5.9.0.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
+            1. Download **`MotoCross-v5.9.1.apk`** from the **Assets** section below directly to your Android smartphone or tablet.
             2. Tap the downloaded APK file and allow installation from unknown sources if prompted.
             3. Launch **MotoCross** and grant **Location (High-Accuracy GPS Doppler)** and **Microphone (Acoustic FFT RPM)** permissions.
 
-          files: MotoCross-v5.9.0.apk
+          files: MotoCross-v5.9.1.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

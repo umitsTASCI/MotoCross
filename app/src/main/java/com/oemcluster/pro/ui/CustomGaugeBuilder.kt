@@ -79,6 +79,8 @@ import com.oemcluster.pro.catalog.label
 import com.oemcluster.pro.catalog.shortLabel
 import com.oemcluster.pro.catalog.toDeclarativeSpec
 import com.oemcluster.pro.i18n.AppLanguage
+import com.oemcluster.pro.i18n.LocalizationManager
+import com.oemcluster.pro.i18n.StringKey
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -94,7 +96,8 @@ import kotlin.random.Random
 internal fun CustomGaugeBuilderDialog(
     initial: CustomGaugeConfig?,
     onDismiss: () -> Unit,
-    onSave: (CustomGaugeConfig) -> Unit
+    onSave: (CustomGaugeConfig) -> Unit,
+    language: AppLanguage = AppLanguage.TR
 ) {
     val presets = CustomGaugeCatalog.palettePresets
     val defaultPreset = presets.first()
@@ -523,17 +526,24 @@ internal fun CustomGaugeBuilderDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (initial == null) "KENDİ GÖSTERGENİ TASARLA" else "GÖSTERGEYİ DÜZENLE",
+                            text = tr(
+                                language,
+                                if (initial == null) StringKey.BUILDER_HEADER_NEW else StringKey.BUILDER_HEADER_EDIT
+                            ),
                             color = CcColors.text,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.2.sp
                         )
                         Text(
-                            text = "${BUILDER_GROUPS.size} GRUP · ${BUILDER_GROUPS.sumOf { it.sections.size }} BÖLÜM · " +
-                                "${CustomGaugeForm.entries.size} YAPI · ${presets.size} PALET · " +
-                                "${CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size} BİLEŞEN · " +
-                                "28 EFEKT + ${CUSTOM_DETAIL_AXIS_COUNT} İNCE AYAR EKSENİ",
+                            text = "${BUILDER_GROUPS.size} ${tr(language, StringKey.BUILDER_UNIT_GROUP)} · " +
+                                "${BUILDER_GROUPS.sumOf { it.sections.size }} ${tr(language, StringKey.BUILDER_UNIT_SECTION)} · " +
+                                "${CustomGaugeForm.entries.size} ${tr(language, StringKey.BUILDER_UNIT_FORM)} · " +
+                                "${presets.size} ${tr(language, StringKey.BUILDER_UNIT_PALETTE)} · " +
+                                "${CustomGaugeConfig.CORE_WIDGETS.size + CustomGaugeConfig.DATA_WIDGETS.size} " +
+                                "${tr(language, StringKey.BUILDER_UNIT_COMPONENT)} · " +
+                                "28 ${tr(language, StringKey.BUILDER_UNIT_EFFECT)} + " +
+                                "${CUSTOM_DETAIL_AXIS_COUNT} ${tr(language, StringKey.BUILDER_UNIT_FINE_AXIS)}",
                             color = CcColors.green.copy(alpha = 0.85f),
                             fontSize = 8.sp,
                             fontFamily = FontFamily.Monospace,
@@ -541,7 +551,12 @@ internal fun CustomGaugeBuilderDialog(
                         )
                     }
                     TextButton(onClick = onDismiss) {
-                        Text("KAPAT", color = CcColors.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            tr(language, StringKey.BUILDER_CLOSE),
+                            color = CcColors.muted,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
@@ -563,18 +578,20 @@ internal fun CustomGaugeBuilderDialog(
                 ) {
                     BuilderModeBar(
                         simple = simpleBuilder,
+                        language = language,
                         onModeChange = { simpleBuilder = it }
                     )
 
                     BuilderGroupStrip(
                         groupId = "kimlik",
+                        language = language,
                         simple = simpleBuilder,
                         open = "kimlik" in expandedBuilderGroups,
                         onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "kimlik") }
                     )
 
                     BuilderSectionGate("kimlik", "name", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("01", "GÖSTERGE ADI") {
+                        BuilderSection("01", "name", StringKey.BUILDER_SECTION_01, language) {
                             CcTextField(
                                 value = name,
                                 onValueChange = { name = it.take(28) },
@@ -585,7 +602,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("kimlik", "typography", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("02", "TİPOGRAFİ") {
+                        BuilderSection("02", "typography", StringKey.BUILDER_SECTION_02, language) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -603,7 +620,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("kimlik", "fonts", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("03", "YAZI TİPİ AİLELERİ") {
+                        BuilderSection("03", "fonts", StringKey.BUILDER_SECTION_03, language) {
                             BuilderChoiceGroup(
                                 title = "RAKAM YAZI TİPİ",
                                 items = CustomGaugeFontFamily.entries.map { it to it.label },
@@ -629,7 +646,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("kimlik", "typescale", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("04", "TİPOGRAFİ ÖLÇEĞİ · PARLAKLIK") {
+                        BuilderSection("04", "typescale", StringKey.BUILDER_SECTION_04, language) {
                             BuilderSliderRow(
                                 title = "YAZI ÖLÇEĞİ",
                                 valueLabel = "${fontScalePercent}%",
@@ -649,7 +666,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("kimlik", "view", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("05", "GÖRÜNÜM ANAHTARLARI") {
+                        BuilderSection("05", "view", StringKey.BUILDER_SECTION_05, language) {
                             val viewLabels = listOf(
                                 "AMBLEM",
                                 "SAAT",
@@ -688,13 +705,14 @@ internal fun CustomGaugeBuilderDialog(
 
                     BuilderGroupStrip(
                         groupId = "govde",
+                        language = language,
                         simple = simpleBuilder,
                         open = "govde" in expandedBuilderGroups,
                         onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "govde") }
                     )
 
                     BuilderSectionGate("govde", "form", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("06", "YAPI · FORMAN") {
+                        BuilderSection("06", "form", StringKey.BUILDER_SECTION_06, language) {
                             // Dörtlü sıralar iki sütunlu düzende tam sığar; altılı sıralarda
                             // son chip sütun kenarında kırpılıyordu.
                             ChipRows(
@@ -708,7 +726,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("govde", "style", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("07", "STİL PAKETİ · SÜRPRİZ") {
+                        BuilderSection("07", "style", StringKey.BUILDER_SECTION_07, language) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -777,7 +795,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("govde", "texture", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("08", "DOKU · ÇERÇEVE") {
+                        BuilderSection("08", "texture", StringKey.BUILDER_SECTION_08, language) {
                             BuilderChoiceGroup(
                                 title = "ARKA PLAN DOKUSU",
                                 items = CustomGaugeBackdrop.entries.map { it to it.shortLabel },
@@ -799,7 +817,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("govde", "depth", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("09", "DERİNLİK · KENAR IŞIĞI") {
+                        BuilderSection("09", "depth", StringKey.BUILDER_SECTION_09, language) {
                             BuilderSliderRow(
                                 title = "DOKU OPAKLIK",
                                 valueLabel = "${backdropOpacityPercent}%",
@@ -828,7 +846,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("govde", "panel", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("10", "PANEL · BAŞLIK ÖLÇEĞİ") {
+                        BuilderSection("10", "panel", StringKey.BUILDER_SECTION_10, language) {
                             BuilderSliderRow(
                                 title = "ÇERÇEVE KALINLIĞI",
                                 valueLabel = "${detail.bezelWidthPercent}%",
@@ -865,13 +883,14 @@ internal fun CustomGaugeBuilderDialog(
 
                     BuilderGroupStrip(
                         groupId = "olcek",
+                        language = language,
                         simple = simpleBuilder,
                         open = "olcek" in expandedBuilderGroups,
                         onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "olcek") }
                     )
 
                     BuilderSectionGate("olcek", "range", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("11", "DEVİR ÖLÇEĞİ") {
+                        BuilderSection("11", "range", StringKey.BUILDER_SECTION_11, language) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(
                                     9000.0 to 7500.0,
@@ -893,7 +912,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("olcek", "scalegeo", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("12", "ÖLÇEK GEOMETRİSİ · YÖN") {
+                        BuilderSection("12", "scalegeo", StringKey.BUILDER_SECTION_12, language) {
                             BuilderChoiceGroup(
                                 title = "YAY GENİŞLİĞİ",
                                 items = listOf(0, 90, 130, 170, 200, 236, 270, 300, 330).map {
@@ -953,7 +972,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("olcek", "band", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("13", "BAND KALINLIĞI · ÇENTİK VURGUSU") {
+                        BuilderSection("13", "band", StringKey.BUILDER_SECTION_13, language) {
                             BuilderSliderRow(
                                 title = "DEVİR BANDI KALINLIĞI",
                                 valueLabel = "${trackThicknessPercent}%",
@@ -976,7 +995,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("olcek", "arc", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("14", "ÖLÇEK · BAND · İBRE") {
+                        BuilderSection("14", "arc", StringKey.BUILDER_SECTION_14, language) {
                             BuilderChoiceGroup(
                                 title = "ÇENTİK STİLİ",
                                 items = CustomGaugeTickStyle.entries.map { it to it.shortLabel },
@@ -1025,7 +1044,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("olcek", "needle", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("15", "İBRE FİZİĞİ · KÖK SÜSÜ") {
+                        BuilderSection("15", "needle", StringKey.BUILDER_SECTION_15, language) {
                             BuilderChoiceGroup(
                                 title = "İBRE KÖKÜ",
                                 items = CustomGaugeNeedleCap.entries.map { it to it.shortLabel },
@@ -1046,7 +1065,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("olcek", "tick", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("16", "ÇENTİK · İBRE GEOMETRİSİ") {
+                        BuilderSection("16", "tick", StringKey.BUILDER_SECTION_16, language) {
                             BuilderChoiceGroup(
                                 title = "BÜYÜK ÇENTİK ARALIĞI",
                                 items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000).map {
@@ -1094,13 +1113,14 @@ internal fun CustomGaugeBuilderDialog(
 
                     BuilderGroupStrip(
                         groupId = "renk",
+                        language = language,
                         simple = simpleBuilder,
                         open = "renk" in expandedBuilderGroups,
                         onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "renk") }
                     )
 
                     BuilderSectionGate("renk", "palette", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("17", "PALET") {
+                        BuilderSection("17", "palette", StringKey.BUILDER_SECTION_17, language) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1161,7 +1181,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("renk", "colorlab", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("18", "RENK LABORATUVARI") {
+                        BuilderSection("18", "colorlab", StringKey.BUILDER_SECTION_18, language) {
                             Text(
                                 text = "Her paletin 3 aksan rengi vardır. Kanalları ayrı ayrı karıştır veya hex kodu doğrudan yaz.",
                                 color = CcColors.muted.copy(alpha = 0.8f),
@@ -1193,7 +1213,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("renk", "chanbody", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("19", "KANAL RENKLERİ · GÖVDE") {
+                        BuilderSection("19", "chanbody", StringKey.BUILDER_SECTION_19, language) {
                             Text(
                                 text = "Her kanal bağımsızdır. OTO seçiliyken renk paletten/aksandan gelir; sabitlediğinde palet değişse bile kanal korunur.",
                                 color = CcColors.muted.copy(alpha = 0.8f),
@@ -1246,7 +1266,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("renk", "chandetail", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("20", "KANAL RENKLERİ · DETAY") {
+                        BuilderSection("20", "chandetail", StringKey.BUILDER_SECTION_20, language) {
                             BuilderChannelColorRow(
                                 label = "KIRMIZI BÖLGE RENGİ",
                                 value = detail.redlineColorHex,
@@ -1313,7 +1333,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("renk", "engine", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("21", "RENK MOTORU · TON VE PARLAKLIK") {
+                        BuilderSection("21", "engine", StringKey.BUILDER_SECTION_21, language) {
                             Text(
                                 text = "Ton kaydırması yalnızca aksan renklerine (bant, çentik, ibre, LED alt/orta bandı) uygulanır; sabitlediğin kanal renkleri korunur.",
                                 color = CcColors.muted.copy(alpha = 0.8f),
@@ -1366,7 +1386,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("renk", "led", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("22", "SHIFT LED") {
+                        BuilderSection("22", "led", StringKey.BUILDER_SECTION_22, language) {
                             BuilderChoiceGroup(
                                 title = "LED GEOMETRİSİ",
                                 items = CustomGaugeShiftLedShape.entries.map { it to it.shortLabel },
@@ -1395,7 +1415,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("renk", "ledbright", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("23", "SHIFT LED PARLAKLIĞI · ARALIĞI") {
+                        BuilderSection("23", "ledbright", StringKey.BUILDER_SECTION_23, language) {
                             BuilderSliderRow(
                                 title = "LED PARLAKLIĞI",
                                 valueLabel = "${ledBrightnessPercent}%",
@@ -1415,7 +1435,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("renk", "ledpalette", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("24", "SHIFT LED · PALET VE DAVRANIŞ") {
+                        BuilderSection("24", "ledpalette", StringKey.BUILDER_SECTION_24, language) {
                             BuilderChannelColorRow(
                                 label = "SÖNÜK LED",
                                 value = detail.ledIdleColorHex,
@@ -1484,13 +1504,14 @@ internal fun CustomGaugeBuilderDialog(
 
                     BuilderGroupStrip(
                         groupId = "veri",
+                        language = language,
                         simple = simpleBuilder,
                         open = "veri" in expandedBuilderGroups,
                         onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "veri") }
                     )
 
                     BuilderSectionGate("veri", "core", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("25", "ÇEKİRDEK BİLEŞENLER") {
+                        BuilderSection("25", "core", StringKey.BUILDER_SECTION_25, language) {
                             ChipRows(
                                 items = CustomGaugeConfig.CORE_WIDGETS.map { it to it.label },
                                 isSelected = { it in widgets },
@@ -1502,7 +1523,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("veri", "data", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("26", "VERİ BİLEŞENLERİ") {
+                        BuilderSection("26", "data", StringKey.BUILDER_SECTION_26, language) {
                             ChipRows(
                                 items = CustomGaugeConfig.DATA_WIDGETS.map { it to it.label },
                                 isSelected = { it in widgets },
@@ -1514,7 +1535,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("veri", "gearpod", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("27", "VİTES PODU · ALT PANEL") {
+                        BuilderSection("27", "gearpod", StringKey.BUILDER_SECTION_27, language) {
                             BuilderChoiceGroup(
                                 title = "VİTES ROZETİ",
                                 items = CustomGaugeGearPod.entries.map { it to it.shortLabel },
@@ -1547,7 +1568,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("veri", "speedtype", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("28", "HIZ BİRİMİ TİPOGRAFİSİ") {
+                        BuilderSection("28", "speedtype", StringKey.BUILDER_SECTION_28, language) {
                             BuilderChoiceGroup(
                                 title = "BİRİM YAZIMI",
                                 items = CustomGaugeUnitStyle.entries.map { it to it.shortLabel },
@@ -1560,7 +1581,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("veri", "card", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("29", "VERİ KARTI KÖŞESİ · AYIRICI") {
+                        BuilderSection("29", "card", StringKey.BUILDER_SECTION_29, language) {
                             BuilderSliderRow(
                                 title = "KART KÖŞE YARIÇAPI",
                                 valueLabel = "${dockCornerPercent}%",
@@ -1582,13 +1603,14 @@ internal fun CustomGaugeBuilderDialog(
 
                     BuilderGroupStrip(
                         groupId = "yerlesim",
+                        language = language,
                         simple = simpleBuilder,
                         open = "yerlesim" in expandedBuilderGroups,
                         onToggle = { expandedBuilderGroups = toggleBuilderGroup(expandedBuilderGroups, "yerlesim") }
                     )
 
                     BuilderSectionGate("yerlesim", "freeform", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("30", "SERBEST YERLEŞİM") {
+                        BuilderSection("30", "freeform", StringKey.BUILDER_SECTION_30, language) {
                             CcSwitchRow(
                                 title = "SERBEST YERLEŞİM",
                                 description = "Formun hazır rakam iskelesini kapatır. Her bileşeni önizlemede sürükleyerek veya X/Y kaydırıcılarıyla istediğin yere koyarsın.",
@@ -1722,7 +1744,7 @@ internal fun CustomGaugeBuilderDialog(
                     }
 
                     BuilderSectionGate("yerlesim", "geometry", expandedBuilderGroups, simpleBuilder) {
-                        BuilderSection("31", "ELLE GEOMETRİ · AÇI") {
+                        BuilderSection("31", "geometry", StringKey.BUILDER_SECTION_31, language) {
                             CcSwitchRow(
                                 title = "BAŞLANGIÇ AÇISINI ELLE AYARLA",
                                 description = "Yayın ve halkanın başlangıç açısını sen belirle. Kapalıyken formun kendi açısı kullanılır.",
@@ -2062,6 +2084,69 @@ private val builderHelp: Map<String, String> = mapOf(
     "PARLAKLIK" to "Aksan üçlüsünün parlaklığı. Yükseldikçe renkler aydınlanır, düştükçe koyulaşır."
 )
 
+/**
+ * Bölüm başlığı açıklamaları — anahtar artık görünen başlık değil, [BuilderSectionGate]
+ * kimliğidir; başlık çevrildiğinde açıklama kaybolmaz.
+ */
+private val sectionHelpTr: Map<String, String> = mapOf(
+    "name" to "Kadranın galeride ve üst başlıkta görünen adı. En fazla 28 karakter.",
+    "typography" to "Rakam ve etiketlerin yazı ailesi. RACING ayrıca tüm rakamları eğik çizer.",
+    "view" to "Her chip bir öğeyi açar/kapatır: amblem, saat, başlık metni, hız birimi, ölçek rakamları, peak işareti.",
+    "form" to "Devir göstergesinin iskeleti: yay, çubuk, dikey, halka, merdiven, sütun veya nokta matrisi.",
+    "style" to "Doku, çerçeve, ibre ve panel stilini birlikte değiştiren hazır paketler; SÜRPRİZ rastgele bir kombinasyon üretir.",
+    "texture" to "Arka plan dokusu ve panel çerçevesi; kadranın malzeme hissini belirler.",
+    "depth" to "Doku opaklığı, dış kenar ışıması ve panel kenar çizgisi.",
+    "range" to "Kadranın maksimum devri ve kırmızı bölgenin başladığı devir. Motor profiline göre seç.",
+    "scalegeo" to "Yayın genişliği, dönüşü, yönü ve rakam etiketlerinin sıklığı.",
+    "band" to "Devir bandının kalınlığı ve vurgulu çentik sıklığı.",
+    "arc" to "Çentik, devir bandı, ibre, kırmızı bölge ve rakam stillerinin tamamı.",
+    "needle" to "İbrenin kök kapağı ve kalınlığı.",
+    "palette" to "23 hazır renk paketinden biri. Seçim gündüz/gece zeminini ve üç aksan rengini birlikte kurar.",
+    "led" to "Vites uyarı LED şeridinin geometrisi, sayısı ve yanmaya başladığı devir.",
+    "ledbright" to "LED'lerin parlaklığı ve birbirine olan mesafesi.",
+    "core" to "Hız, vites, dijital devir ve shift LED'leri gibi gövdeye bağlı ana bileşenler.",
+    "data" to "Yakıt, sıcaklık, menzil, tur, saat ve performans kartları. Seçtiklerin alt panelde veya serbest yerleşimde çizilir.",
+    "gearpod" to "Vites rozetinin kabuğu ve alttaki veri kartlarının yerleşimi.",
+    "speedtype" to "Hızın yanındaki birim yazımı: düz, eğik çizgili, parantezli veya gizli.",
+    "card" to "Veri kartlarının köşe yuvarlaklığı ve kartlar arası ayırıcı.",
+    "freeform" to "Bileşenleri sürükleyerek taşı; ölçek, dönüş, eğiklik ve opaklığı ayrı ayrı ayarla.",
+    "geometry" to "Yay ve halkanın yarıçapı, başlangıç açısı ve gövde merkezi."
+)
+
+/** Bölüm açıklamalarının İngilizce kopyası; TR dışındaki diller buradan okur. */
+private val sectionHelpEn: Map<String, String> = mapOf(
+    "name" to "The name the gauge shows in the gallery and the header. 28 characters max.",
+    "typography" to "Font family for digits and labels. RACING also draws every digit in italics.",
+    "view" to "Each switch toggles one item: emblem, clock, header text, speed unit, scale numbers, peak marker.",
+    "form" to "The skeleton of the tachometer: arc, bar, vertical, ring, staircase, column or dot matrix.",
+    "style" to "Ready packs that change texture, frame, needle and panel style together; SURPRISE builds a random combination.",
+    "texture" to "Background texture and panel frame; they set the material feel of the gauge.",
+    "depth" to "Texture opacity, outer edge glow and the panel edge line.",
+    "range" to "Maximum RPM of the gauge and where the red zone starts. Pick it from the bike profile.",
+    "scalegeo" to "Arc width, rotation, direction and how often number labels appear.",
+    "band" to "RPM band thickness and how often a tick is emphasised.",
+    "arc" to "Ticks, RPM band, needle, red zone and number styles in one place.",
+    "needle" to "The needle hub cap and its thickness.",
+    "palette" to "One of 23 ready color packs. A pick sets the day/night background and the three accent colors together.",
+    "led" to "Geometry, count and start RPM of the shift warning LED strip.",
+    "ledbright" to "LED brightness and the gap between them.",
+    "core" to "Core widgets bound to the body: speed, gear, digital RPM and shift LEDs.",
+    "data" to "Fuel, temperature, range, trip, clock and performance cards. The ones you pick draw in the bottom panel or in free placement.",
+    "gearpod" to "Shell of the gear badge and the layout of the data cards below it.",
+    "speedtype" to "How the unit next to the speed reads: plain, slash, brackets or hidden.",
+    "card" to "Corner rounding of the data cards and the divider between them.",
+    "freeform" to "Drag widgets to move them; set scale, rotation, skew and opacity one by one.",
+    "geometry" to "Radius of the arc and ring, the start angle and the body center."
+)
+
+/** Katalogdan tek satır çeviri. */
+private fun tr(language: AppLanguage, key: StringKey): String =
+    LocalizationManager.getString(key, language)
+
+/** Bölüm açıklaması: TR metni Türkçe katalogdan, diğer diller İngilizce kopyadan gelir. */
+private fun sectionHelp(sectionId: String, language: AppLanguage): String? =
+    if (language == AppLanguage.TR) sectionHelpTr[sectionId] else sectionHelpEn[sectionId]
+
 /** Ayar açıklamasını çizer: soluk, küçük ve en fazla iki satır. */
 @Composable
 private fun BuilderHelpLine(text: String) {
@@ -2099,9 +2184,12 @@ private fun BuilderSliderRow(
 @Composable
 private fun BuilderSection(
     index: String,
-    title: String,
+    sectionId: String,
+    titleKey: StringKey,
+    language: AppLanguage,
     content: @Composable () -> Unit
 ) {
+    val title = tr(language, titleKey)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -2127,7 +2215,7 @@ private fun BuilderSection(
                     .background(CcColors.border)
             )
         }
-        builderHelp[title]?.let {
+        sectionHelp(sectionId, language)?.let {
             Spacer(Modifier.height(4.dp))
             BuilderHelpLine(it)
         }
@@ -2147,34 +2235,34 @@ private fun BuilderSection(
 private data class BuilderGroupSpec(
     val id: String,
     val ordinal: String,
-    val title: String,
-    val subtitle: String,
+    val titleKey: StringKey,
+    val subtitleKey: StringKey,
     val sections: List<String>
 )
 
 private val BUILDER_GROUPS: List<BuilderGroupSpec> = listOf(
     BuilderGroupSpec(
-        "kimlik", "I", "KİMLİK", "Ad, tipografi, görünüm",
+        "kimlik", "I", StringKey.BUILDER_GROUP_IDENTITY, StringKey.BUILDER_GROUP_IDENTITY_SUB,
         listOf("name", "typography", "fonts", "typescale", "view")
     ),
     BuilderGroupSpec(
-        "govde", "II", "GÖVDE", "Form, stil, doku, çerçeve",
+        "govde", "II", StringKey.BUILDER_GROUP_BODY, StringKey.BUILDER_GROUP_BODY_SUB,
         listOf("form", "style", "texture", "depth", "panel")
     ),
     BuilderGroupSpec(
-        "olcek", "III", "ÖLÇEK & İBRE", "Devir aralığı, geometri, iğne",
+        "olcek", "III", StringKey.BUILDER_GROUP_SCALE, StringKey.BUILDER_GROUP_SCALE_SUB,
         listOf("range", "scalegeo", "band", "arc", "needle", "tick")
     ),
     BuilderGroupSpec(
-        "renk", "IV", "RENK & IŞIK", "Palet, kanal renkleri, LED",
+        "renk", "IV", StringKey.BUILDER_GROUP_COLOR, StringKey.BUILDER_GROUP_COLOR_SUB,
         listOf("palette", "colorlab", "chanbody", "chandetail", "engine", "led", "ledbright", "ledpalette")
     ),
     BuilderGroupSpec(
-        "veri", "V", "VERİ", "Bileşenler, pod, veri kartı",
+        "veri", "V", StringKey.BUILDER_GROUP_DATA, StringKey.BUILDER_GROUP_DATA_SUB,
         listOf("core", "data", "gearpod", "speedtype", "card")
     ),
     BuilderGroupSpec(
-        "yerlesim", "VI", "YERLEŞİM", "Serbest konum, elle geometri",
+        "yerlesim", "VI", StringKey.BUILDER_GROUP_LAYOUT, StringKey.BUILDER_GROUP_LAYOUT_SUB,
         listOf("freeform", "geometry")
     )
 )
@@ -2206,6 +2294,7 @@ private fun BuilderSectionGate(
 @Composable
 private fun BuilderGroupStrip(
     groupId: String,
+    language: AppLanguage,
     simple: Boolean,
     open: Boolean,
     onToggle: () -> Unit
@@ -2234,7 +2323,7 @@ private fun BuilderGroupStrip(
                 modifier = Modifier.width(22.dp)
             )
             Text(
-                text = group.title,
+                text = tr(language, group.titleKey),
                 color = CcColors.text,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -2249,7 +2338,7 @@ private fun BuilderGroupStrip(
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            text = "${group.subtitle}  ·  $sectionCount bölüm",
+            text = "${tr(language, group.subtitleKey)}  ·  $sectionCount ${tr(language, StringKey.BUILDER_UNIT_SECTION_LC)}",
             color = CcColors.muted.copy(alpha = 0.7f),
             fontSize = 8.5.sp
         )
@@ -2260,6 +2349,7 @@ private fun BuilderGroupStrip(
 @Composable
 private fun BuilderModeBar(
     simple: Boolean,
+    language: AppLanguage,
     onModeChange: (Boolean) -> Unit
 ) {
     val total = BUILDER_GROUPS.sumOf { it.sections.size }
@@ -2271,7 +2361,7 @@ private fun BuilderModeBar(
             .padding(10.dp)
     ) {
         Text(
-            text = "ATÖLYE DÜZENİ",
+            text = tr(language, StringKey.BUILDER_MODE_TITLE),
             color = CcColors.muted,
             fontSize = 8.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -2280,13 +2370,15 @@ private fun BuilderModeBar(
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CcChip(
-                text = "BASİT · ${SIMPLE_BUILDER_SECTIONS.size} KONTROL",
+                text = "${tr(language, StringKey.BUILDER_MODE_SIMPLE)} · " +
+                    "${SIMPLE_BUILDER_SECTIONS.size} ${tr(language, StringKey.BUILDER_UNIT_CONTROL)}",
                 selected = simple,
                 onClick = { onModeChange(true) },
                 accent = CcColors.green
             )
             CcChip(
-                text = "UZMAN · $total BÖLÜM",
+                text = "${tr(language, StringKey.BUILDER_MODE_EXPERT)} · " +
+                    "$total ${tr(language, StringKey.BUILDER_UNIT_SECTION)}",
                 selected = !simple,
                 onClick = { onModeChange(false) },
                 accent = CcColors.orange
@@ -2294,11 +2386,10 @@ private fun BuilderModeBar(
         }
         Spacer(Modifier.height(5.dp))
         Text(
-            text = if (simple) {
-                "Yalnızca günlük kullanım: form, palet, bileşen, yerleşim."
-            } else {
-                "Altı grup; başlığa dokun, grubu aç veya kapat."
-            },
+            text = tr(
+                language,
+                if (simple) StringKey.BUILDER_MODE_SIMPLE_HINT else StringKey.BUILDER_MODE_EXPERT_HINT
+            ),
             color = CcColors.muted.copy(alpha = 0.75f),
             fontSize = 8.5.sp,
             lineHeight = 11.sp
