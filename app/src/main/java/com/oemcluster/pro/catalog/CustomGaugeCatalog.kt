@@ -2,7 +2,10 @@ package com.oemcluster.pro.catalog
 
 import kotlinx.serialization.Serializable
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Kullanıcının kendi göstergesini birleştirdiği yapısal formlar.
@@ -385,6 +388,66 @@ data class CustomGaugeConfig(
     fun withoutLayout(widget: CustomGaugeWidget): CustomGaugeConfig =
         copy(widgetLayouts = widgetLayouts.filterNot { it.widget == widget })
 
+    /**
+     * Gövde kapalıyken kadranda görünmeyecek çekirdek rakamlar.
+     *
+     * Uyarı metni bu listeden üretilir; böylece "gövdeyi çiz" kapalıyken hangi
+     * rakamın kaybolduğu tek bir yerde tanımlıdır ve yeni bir çekirdek bileşen
+     * eklendiğinde uyarı kendiliğinden kapsar.
+     */
+    val hiddenCoreReadouts: List<CustomGaugeWidget>
+        get() = CORE_WIDGETS.filterNot { shows(it) }
+
+    /**
+     * Serbest yerleşimde parmağın altındaki bileşen.
+     *
+     * `touchXPercent`/`touchYPercent` önizleme kutusuna göre 0..100'dür; yüzde
+     * koordinatları iki ekseni farklı ölçeklediği için mesafe ekran oranına çevrilir:
+     * `aspectRatio` = genişlik / yükseklik. Böylece 2.15:1 bir kadranda yatay %5 ile
+     * dikey %5 aynı görsel uzaklık sayılmaz.
+     *
+     * Önce bileşenin **isabet kutusu** denenir: hız rakamı, LED şeridi ve veri
+     * kartları farklı boyutlardadır, yalnızca merkez mesafesine bakmak geniş bir
+     * şeridin ucuna dokunan parmağı boş sayardı. Kutu bileşenin ölçeğiyle
+     * büyür/küçülür. Hiçbir kutu tutmazsa [maxDistance] yarıçapındaki en yakın
+     * merkez yedek olarak döner; böylece küçük bir rakama dokunmak da kolay kalır.
+     *
+     * Boş alana yapılan sürükleme `null` döner ve önceden seçili bileşeni yerinden
+     * oynatmaz. Kayıtlı yerleşimi olmayan bileşen otomatik ızgaradaki yerinde aranır.
+     */
+    fun nearestFreeformWidget(
+        touchXPercent: Float,
+        touchYPercent: Float,
+        aspectRatio: Float,
+        maxDistance: Float = 0.16f
+    ): CustomGaugeWidget? {
+        if (widgets.isEmpty()) return null
+        val defaults = defaultWidgetLayouts(form, widgets).associateBy { it.widget }
+        val aspect = aspectRatio.coerceAtLeast(0.1f)
+        val inside = mutableListOf<Pair<CustomGaugeWidget, Float>>()
+        val nearby = mutableListOf<Pair<CustomGaugeWidget, Float>>()
+
+        widgets.forEach { widget ->
+            val layout = (layoutFor(widget) ?: defaults[widget])?.sanitized()
+                ?: return@forEach
+            val dx = (layout.xPercent - touchXPercent) / 100f * aspect
+            val dy = (layout.yPercent - touchYPercent) / 100f
+            val scale = layout.scalePercent / 100f
+            val (halfWidthPercent, halfHeightPercent) = freeformHalfExtent(widget)
+            val halfW = halfWidthPercent / 100f * aspect * scale
+            val halfH = halfHeightPercent / 100f * scale
+            if (halfW > 0f && halfH > 0f && abs(dx) <= halfW && abs(dy) <= halfH) {
+                // Kutunun içinde: merkeze göre normalize edilmiş uzaklığı en küçük olan.
+                inside += widget to max(abs(dx) / halfW, abs(dy) / halfH)
+            } else {
+                nearby += widget to sqrt(dx * dx + dy * dy)
+            }
+        }
+
+        inside.minByOrNull { it.second }?.let { return it.first }
+        return nearby.filter { it.second <= maxDistance }.minByOrNull { it.second }?.first
+    }
+
     /** Seri hale getirmede sıra korunur; arayüzde de aynı sıra kullanılır. */
     companion object {
         val CORE_WIDGETS: List<CustomGaugeWidget> = listOf(
@@ -426,11 +489,35 @@ data class CustomGaugeConfig(
         )
 
         /**
+         * Serbest yerleşimde bir bileşenin isabet kutusunun yarı boyutu.
+         *
+         * Genişlik yüzdesi kadran genişliğine, yükseklik yüzdesi kadran yüksekliğine
+         * göredir. Değerler renderer'ın çizdiği yaklaşık alanı izler: hız rakamı
+         * 22u yüksekliğinde ve birim yazısıyla birlikte geniştir, LED şeridi
+         * kadranın %64'ünü kaplar, veri kartı 18% × 9u'dur. Değişen bir çizim
+         * boyutu bu tabloyu da güncellemeli; `CustomGaugeLayoutTest` her bileşenin
+         * pozitif bir kutusu olduğunu doğrular.
+         */
+        fun freeformHalfExtent(widget: CustomGaugeWidget): Pair<Float, Float> = when (widget) {
+            CustomGaugeWidget.SPEED -> 14f to 12f
+            CustomGaugeWidget.GEAR -> 8f to 10f
+            CustomGaugeWidget.RPM_DIGITAL -> 7f to 3f
+            CustomGaugeWidget.SHIFT_LEDS -> 33f to 3f
+            else -> 9f to 4.5f
+        }
+
+        /**
          * Serbest yerleşim için başlangıç ızgarası.
          *
          * Çekirdek bileşenler formun ailesine göre kabaca eski yerlerinde kalır;
          * veri bileşenleri alt bölgede eşit aralıklı bir ızgaraya dağıtılır.
          * Kullanıcı her birini sürükleyerek serbestçe taşıyabilir.
+         *
+         * Izgara yoğunlaştıkça kart ölçeği küçülür: 28 veri bileşeni seçildiğinde
+         * sabit boyutlu kartlar üst üste biniyordu. Ölçek, kartın gerçek çizim
+         * boyutundan (18% genişlik, 9u yükseklik) ve sütun/satır aralığından
+         * hesaplanır; böylece varsayılan yerleşim her zaman okunabilir kalır ve
+         * kullanıcının kendi kayıtlı ölçeğine dokunulmaz.
          */
         fun defaultWidgetLayouts(
             form: CustomGaugeForm,
@@ -445,16 +532,31 @@ data class CustomGaugeConfig(
                 else -> 6
             }
             val rows = if (data.isEmpty()) 1 else (data.size + columns - 1) / columns
+            val dataTop = 66f
+            val dataBottom = 94f
+            val rowPitch = (dataBottom - dataTop) / rows
+            val columnPitch = 100f / columns
+            // %94 / %86 doluluk: kartlar arasında dokunma ve okunabilirlik payı kalır.
+            val fitScale = minOf(
+                columnPitch / 18f * 0.94f,
+                rowPitch / 9f * 0.86f
+            ).coerceIn(0.4f, 1f)
+            val dataScale = (fitScale * 100f).roundToInt()
             val dataLayouts = data.mapIndexed { index, widget ->
                 val row = index / columns
                 val col = index % columns
-                val x = ((col + 0.5f) * 100f / columns).roundToInt()
+                val x = ((col + 0.5f) * columnPitch).roundToInt()
                 val y = if (rows == 1) {
                     82
                 } else {
-                    (70f + (row + 0.5f) * 23f / rows).roundToInt()
+                    (dataTop + (row + 0.5f) * rowPitch).roundToInt()
                 }
-                CustomWidgetLayout(widget = widget, xPercent = x, yPercent = y)
+                CustomWidgetLayout(
+                    widget = widget,
+                    xPercent = x,
+                    yPercent = y,
+                    scalePercent = dataScale
+                )
             }
 
             val speedY = when (form) {

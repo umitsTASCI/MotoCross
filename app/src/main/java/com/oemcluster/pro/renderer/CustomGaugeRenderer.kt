@@ -140,6 +140,13 @@ internal fun DrawScope.drawCustomGauge(ctxIn: GaugeContext) {
     if (cfg.freeformLayout) {
         drawCustomFreeformWidgets(ctx, cfg, accent, secondary, digits, labels, italic)
     } else {
+        // Gövde kapalıyken hız/vites/devir kaybolmaz: çekirdek rakamlar formun
+        // varsayılan yerlerinde çizilir, veri kartları alt iskelede kalır. Aksi
+        // hâlde "gövdeyi çiz" anahtarı, dock modunda kadranın en önemli üç
+        // rakamını sessizce siliyordu.
+        if (!cfg.showGaugeBody) {
+            drawCustomCoreReadouts(ctx, cfg, accent, secondary, digits, labels, italic)
+        }
         drawCustomDock(ctx, cfg, accent, digits, labels, dockTop, dockBottom)
     }
     drawStatusRail(ctx, RailStyle.TFT)
@@ -1605,7 +1612,6 @@ private fun DrawScope.drawCustomFreeformWidgets(
 ) {
     val w = ctx.w
     val h = ctx.h
-    val u = ctx.u
     val defaults = CustomGaugeConfig
         .defaultWidgetLayouts(cfg.form, cfg.widgets)
         .associateBy { it.widget }
@@ -1636,43 +1642,105 @@ private fun DrawScope.drawCustomFreeformWidgets(
         native.translate(-cx, -cy)
         if (alpha < 0.999f) native.saveLayerAlpha(null, (alpha * 255f).roundToInt())
 
-        when (widget) {
-            CustomGaugeWidget.SHIFT_LEDS ->
-                drawCustomShiftBar(ctx, cfg, accent, secondary, cx, cy, w * 0.64f)
-
-            CustomGaugeWidget.SPEED ->
-                customSpeed(ctx, cfg, cx, cy, u * 22.0f, digits, italic, force = true)
-
-            CustomGaugeWidget.GEAR ->
-                customGear(ctx, cfg, cx, cy, u * 13.5f, accent, digits, force = true)
-
-            CustomGaugeWidget.RPM_DIGITAL ->
-                customRpmText(
-                    ctx, cfg, cx, cy, u * 2.30f, accent, digits,
-                    Paint.Align.CENTER, force = true
-                )
-
-            else -> {
-                val tileW = w * 0.18f
-                val tileH = u * 9.0f
-                drawCustomTile(
-                    cx - tileW * 0.5f,
-                    cy - tileH * 0.5f,
-                    tileW,
-                    tileH,
-                    customWidgetReadout(ctx, widget, accent),
-                    cfg,
-                    cfg.detail.ink(cfg.detail.panelColorHex, ctx.palette.panel),
-                    ctx.palette.muted,
-                    accent,
-                    digits,
-                    labels
-                )
-            }
-        }
+        drawCustomWidget(ctx, cfg, widget, cx, cy, accent, secondary, digits, labels, italic)
 
         if (alpha < 0.999f) native.restore()
         native.restore()
+    }
+}
+
+/**
+ * Tek bir bileşeni verilen merkezde çizer.
+ *
+ * Serbest yerleşim katmanı, gövde kapalıyken çizilen çekirdek katman ve gelecekteki
+ * her yerleşim aynı yardımcıyı kullanır; böylece "hız bileşeni" iki yerde farklı
+ * görünemez.
+ */
+private fun DrawScope.drawCustomWidget(
+    ctx: GaugeContext,
+    cfg: CustomGaugeConfig,
+    widget: CustomGaugeWidget,
+    cx: Float,
+    cy: Float,
+    accent: Color,
+    secondary: Color,
+    digits: String,
+    labels: String,
+    italic: Boolean
+) {
+    val w = ctx.w
+    val u = ctx.u
+    when (widget) {
+        CustomGaugeWidget.SHIFT_LEDS ->
+            drawCustomShiftBar(ctx, cfg, accent, secondary, cx, cy, w * 0.64f)
+
+        CustomGaugeWidget.SPEED ->
+            customSpeed(ctx, cfg, cx, cy, u * 22.0f, digits, italic, force = true)
+
+        CustomGaugeWidget.GEAR ->
+            customGear(ctx, cfg, cx, cy, u * 13.5f, accent, digits, force = true)
+
+        CustomGaugeWidget.RPM_DIGITAL ->
+            customRpmText(
+                ctx, cfg, cx, cy, u * 2.30f, accent, digits,
+                Paint.Align.CENTER, force = true
+            )
+
+        else -> {
+            val tileW = w * 0.18f
+            val tileH = u * 9.0f
+            drawCustomTile(
+                cx - tileW * 0.5f,
+                cy - tileH * 0.5f,
+                tileW,
+                tileH,
+                customWidgetReadout(ctx, widget, accent),
+                cfg,
+                cfg.detail.ink(cfg.detail.panelColorHex, ctx.palette.panel),
+                ctx.palette.muted,
+                accent,
+                digits,
+                labels
+            )
+        }
+    }
+}
+
+/**
+ * Gövde kapalıyken çekirdek rakamlar (hız, vites, devir, LED şeridi).
+ *
+ * Dock modunda form gövdesi çizilmediğinde `customSpeed`/`customGear`/`customRpmText`
+ * hiç çağrılmıyordu; kullanıcı "gövdeyi çiz" anahtarını kapattığında kadranda hız
+ * kalmıyordu. Bu katman çekirdek bileşenleri [CustomGaugeConfig.defaultWidgetLayouts]
+ * ızgarasına yerleştirir — kullanıcı bir bileşeni listeden çıkardıysa yine çizilmez.
+ */
+private fun DrawScope.drawCustomCoreReadouts(
+    ctx: GaugeContext,
+    cfg: CustomGaugeConfig,
+    accent: Color,
+    secondary: Color,
+    digits: String,
+    labels: String,
+    italic: Boolean
+) {
+    val defaults = CustomGaugeConfig
+        .defaultWidgetLayouts(cfg.form, cfg.widgets)
+        .associateBy { it.widget }
+    CustomGaugeConfig.CORE_WIDGETS.forEach { widget ->
+        if (!cfg.shows(widget)) return@forEach
+        val layout = defaults[widget]?.sanitized() ?: return@forEach
+        drawCustomWidget(
+            ctx,
+            cfg,
+            widget,
+            ctx.w * layout.xPercent / 100f,
+            ctx.h * layout.yPercent / 100f,
+            accent,
+            secondary,
+            digits,
+            labels,
+            italic
+        )
     }
 }
 

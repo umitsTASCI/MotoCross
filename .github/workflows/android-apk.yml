@@ -39,6 +39,11 @@ jobs:
       - name: Unit Tests (catalog, gear guard, GPS, ride math, i18n quality)
         run: gradle test --stacktrace --no-daemon
 
+      # v5.9.7 shipped after clearing the last two lint errors; this step is what keeps
+      # them from coming back. Warnings do not fail the build, errors do.
+      - name: Android Lint Gate
+        run: gradle lintDebug --stacktrace --no-daemon
+
       - name: Decode Release Signing Key
         env:
           KEYSTORE_B64: ${{ secrets.MOTOCROSS_KEYSTORE_B64 }}
@@ -69,28 +74,39 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.6.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.7.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.6.apk
+          path: MotoCross-v5.9.7.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.9.6
-          name: "🏍️ MotoCross v5.9.6 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.7
+          name: "🏍️ MotoCross v5.9.7 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.6 — Ready-to-Install Android APK
-            **The control center now asks for a PIN · the cluster keeps showing speed and RPM while it is locked · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.7 — Ready-to-Install Android APK
+            **Switching the body off no longer hides speed, gear or RPM · the freeform drag follows your finger · 28 data cards fit one grid · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🔐 New in v5.9.6 — "Kilit" (Lock)
+            ### 🧩 New in v5.9.7 — "Yerleşim" (Layout)
+            - **"GÖVDEYİ ÇİZ" now hides only the body.** Switching it off removed the arc, ticks, needle and band **and** the speed, gear and RPM digits with them, leaving a data dashboard with no speed on it. `drawCustomCoreReadouts` now places the four core components on the form's default grid, so the switch does what its name says; a component you deselected is still not drawn.
+            - **A drag moves the component under your finger.** Freeform dragging used to move whichever component was selected last, so grabbing the speed digits could move the fuel card. `nearestFreeformWidget` tests each component's own hit box first — the speed digits, a 64 %-wide LED strip and an 18 % × 9u data card are very different targets — scaled by that component's `scalePercent`, then falls back to the nearest centre within 16 %. Empty space returns `null` and nothing moves.
+            - **28 data cards no longer pile up.** The default freeform grid used one fixed card size on three rows and overlapped once enough data components were selected. It now spans y 66–94 % in up to six columns and derives a card scale from the column/row pitch (`fitScale`, 40–100 %), so the default arrangement stays legible at any density. A saved layout is never rescaled.
+            - **The preview shows what you hold.** A crosshair marks the selected component's centre in the live preview, because the drag target now follows the finger rather than the selection.
+            - **The "off" warning covers every core readout.** `CustomGaugeConfig.hiddenCoreReadouts` lists all four core components, so turning gear off is reported too; before, only speed and RPM were named.
+            - **`CustomGaugeLayoutTest`** locks the three promises: every selected component gets exactly one grid slot, no two default data cards intersect on any of the 12 forms, and every component has a positive hit box (the LED strip is grabbable from its end).
+            - **`GaugeSpeedRpmContractTest`** walks the 12 OEM geometry entry points and fails the build if one of them reaches neither `speedValue` nor an RPM read — every cluster style has to show both.
+            - **Code health.** Two `StateFlow.value`-in-composition lint errors fixed with `remember`, `SDK_INT` guards that could never be false at minSdk 26 removed, five unused resources and an unused string deleted, `CcTextFieldColors` → `ccTextFieldColors`, and **`gradle lintDebug` now runs in CI** before the release build — a lint error blocks a publish instead of shipping.
+            - **Also in this build:** the v5.9.6 lock, v5.9.5 security audit, v5.9.4 radial axes and every release below.
+
+            ### 🔐 v5.9.6 — "Kilit" (Lock)
             - **A settings lock that leaves the cluster alone.** Pick a 4–8 digit PIN in Settings → USTLABS and the control center — garage, settings, odometer reset — asks for it, while the live speed/RPM cluster stays on screen. The lock re-arms whenever the app goes to the background, so a phone left on the mount does not hand over the garage.
             - **The PIN is never stored as text.** A 16-byte random salt and 120 000 rounds of PBKDF2-HMAC-SHA256 are kept in their own `motocross_lock_v1` preferences file, outside `cluster_document`: no schema bump, no PIN in a backup, and the diagnostics panel keeps its own separate lock. It is a steering lock, not a vault — the app says so, because root access or Android's clear-data always wins locally.
             - **Wrong attempts cost time.** Five failures wait 30 seconds, ten wait 5 minutes, fifteen wait 15 minutes, and a guess made during the wait never reaches the hash. The countdown is a language-neutral `mm:ss`.

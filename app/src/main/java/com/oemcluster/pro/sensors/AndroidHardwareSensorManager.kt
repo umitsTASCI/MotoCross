@@ -119,9 +119,7 @@ class AndroidHardwareSensorManager(
                 if (gpsEnabled && registerProviderUpdates(LocationManager.GPS_PROVIDER, 100L)) {
                     anyRegistered = true
                 }
-                if (fusedEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    registerProviderUpdates(LocationManager.FUSED_PROVIDER, 200L)
-                ) {
+                if (fusedEnabled && registerProviderUpdates(LocationManager.FUSED_PROVIDER, 200L)) {
                     anyRegistered = true
                 }
                 gnssStarted = anyRegistered
@@ -130,7 +128,7 @@ class AndroidHardwareSensorManager(
             // Uydu sayısı yalnızca gösterge amaçlıdır; bazı ROM'larda yalnızca
             // "yaklaşık konum" izniyle bu kayıt SecurityException atar. Bu yüzden
             // konum akışını asla etkilemeyecek şekilde ayrı ele alınır.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gnssStatusCallback == null) {
+            if (gnssStatusCallback == null) {
                 try {
                     val callback = object : GnssStatus.Callback() {
                         override fun onSatelliteStatusChanged(status: GnssStatus) {
@@ -358,7 +356,7 @@ class AndroidHardwareSensorManager(
         val horizAcc = if (location.hasAccuracy()) location.accuracy.toDouble() else 99.0
         lastGnssHorizontalAccuracyM = horizAcc
 
-        val hasSpeedAcc = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasSpeedAccuracy()
+        val hasSpeedAcc = location.hasSpeedAccuracy()
         val speedAcc = if (hasSpeedAcc) location.speedAccuracyMetersPerSecond.toDouble() else 0.0
 
         val sample = LocationFixSample(
@@ -375,9 +373,7 @@ class AndroidHardwareSensorManager(
             provider = location.provider ?: "",
             hasAltitude = location.hasAltitude(),
             altitudeM = if (location.hasAltitude()) location.altitude else 0.0,
-            verticalAccuracyM = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                location.hasVerticalAccuracy()
-            ) {
+            verticalAccuracyM = if (location.hasVerticalAccuracy()) {
                 location.verticalAccuracyMeters.toDouble()
             } else {
                 0.0

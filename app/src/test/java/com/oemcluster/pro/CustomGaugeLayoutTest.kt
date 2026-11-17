@@ -1,0 +1,208 @@
+package com.oemcluster.pro
+
+import com.oemcluster.pro.catalog.CustomGaugeConfig
+import com.oemcluster.pro.catalog.CustomGaugeForm
+import com.oemcluster.pro.catalog.CustomGaugeWidget
+import com.oemcluster.pro.catalog.CustomWidgetLayout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+/**
+ * Serbest yerleşimin iki sözü: her bileşenin bir yeri var ve parmak hangi
+ * bileşene değerse o taşınır.
+ *
+ * Bu testler [CustomGaugeConfig.nearestFreeformWidget] ile
+ * [CustomGaugeConfig.defaultWidgetLayouts] arasındaki sözleşmeyi kilitler.
+ * İkisi ayrı düşerse atölyede sürükleme yanlış bileşeni oynatır — kullanıcının
+ * "her bileşen her yere taşınabilmeli" şikâyetinin tam olarak düştüğü yer.
+ */
+class CustomGaugeLayoutTest {
+
+    private val aspect = 2.15f
+
+    private fun config(
+        widgets: List<CustomGaugeWidget> = listOf(
+            CustomGaugeWidget.SPEED,
+            CustomGaugeWidget.GEAR,
+            CustomGaugeWidget.RPM_DIGITAL,
+            CustomGaugeWidget.FUEL
+        ),
+        form: CustomGaugeForm = CustomGaugeForm.ARC_RIGHT,
+        layouts: List<CustomWidgetLayout> = emptyList()
+    ) = CustomGaugeConfig(
+        id = "layout-test",
+        name = "Layout test",
+        form = form,
+        widgets = widgets,
+        widgetLayouts = layouts
+    )
+
+    @Test
+    fun touchOnTheSpeedDigitsGrabsSpeed() {
+        assertEquals(
+            CustomGaugeWidget.SPEED,
+            config().nearestFreeformWidget(50f, 50f, aspect)
+        )
+    }
+
+    @Test
+    fun emptyAreaGrabsNothing() {
+        // Sol alt köşe: çekirdek rakamlar ortada, veri kartı %82'de. 16% yarıçapın
+        // dışında kalan bir dokunuş hiçbir bileşeni seçmemeli; aksi hâlde boş alana
+        // sürüklemek önceden seçili bileşeni yerinden oynatırdı.
+        assertNull(config().nearestFreeformWidget(1f, 99f, aspect))
+    }
+
+    @Test
+    fun closestWidgetWins() {
+        val cfg = config(
+            layouts = listOf(
+                CustomWidgetLayout(CustomGaugeWidget.SPEED, xPercent = 50, yPercent = 50),
+                CustomWidgetLayout(CustomGaugeWidget.GEAR, xPercent = 56, yPercent = 50)
+            )
+        )
+        assertEquals(CustomGaugeWidget.GEAR, cfg.nearestFreeformWidget(55f, 50f, aspect))
+        assertEquals(CustomGaugeWidget.SPEED, cfg.nearestFreeformWidget(51f, 50f, aspect))
+    }
+
+    @Test
+    fun savedLayoutOverridesTheDefaultGrid() {
+        val cfg = config(
+            layouts = listOf(
+                CustomWidgetLayout(CustomGaugeWidget.SPEED, xPercent = 20, yPercent = 20)
+            )
+        )
+        assertEquals(CustomGaugeWidget.SPEED, cfg.nearestFreeformWidget(20f, 20f, aspect))
+        // Eski varsayılan nokta artık boş: hız oraya taşındı.
+        assertNull(cfg.nearestFreeformWidget(50f, 50f, aspect))
+    }
+
+    @Test
+    fun deselectedWidgetCannotBeGrabbed() {
+        // Yakıt kartının kayıtlı yeri var ama bileşen listeden çıkarıldı: dokunuş
+        // onu değil, gerçekten çizilen en yakın bileşeni seçmeli.
+        val cfg = config(
+            widgets = listOf(CustomGaugeWidget.SPEED),
+            layouts = listOf(
+                CustomWidgetLayout(CustomGaugeWidget.SPEED, xPercent = 80, yPercent = 50),
+                CustomWidgetLayout(CustomGaugeWidget.FUEL, xPercent = 20, yPercent = 50)
+            )
+        )
+        assertNull(cfg.nearestFreeformWidget(20f, 50f, aspect))
+        assertEquals(CustomGaugeWidget.SPEED, cfg.nearestFreeformWidget(80f, 50f, aspect))
+    }
+
+    @Test
+    fun defaultGridPlacesEverySelectedWidget() {
+        val all = CustomGaugeConfig.CORE_WIDGETS + CustomGaugeConfig.DATA_WIDGETS
+        for (form in CustomGaugeForm.entries) {
+            val layouts = CustomGaugeConfig.defaultWidgetLayouts(form, all)
+            assertEquals("${form.name}: her bileşen bir kez yerleşmeli", all.size, layouts.size)
+            assertEquals(
+                "${form.name}: yinelenen bileşen",
+                all.toSet(),
+                layouts.map { it.widget }.toSet()
+            )
+            for (layout in layouts) {
+                assertTrue("${form.name}/${layout.widget}: X taştı", layout.xPercent in 0..100)
+                assertTrue("${form.name}/${layout.widget}: Y taştı", layout.yPercent in 0..100)
+            }
+            // Veri kartları alt iskelede kalır; çekirdek rakamlar gövdenin içinde.
+            layouts.filter { it.widget in CustomGaugeConfig.DATA_WIDGETS }.forEach {
+                assertTrue("${form.name}/${it.widget}: veri kartı gövdeye girdi", it.yPercent >= 64)
+            }
+        }
+    }
+
+    @Test
+    fun denseDefaultGridShrinksCardsInsteadOfOverlappingThem() {
+        val all = CustomGaugeConfig.CORE_WIDGETS + CustomGaugeConfig.DATA_WIDGETS
+        for (form in CustomGaugeForm.entries) {
+            val data = CustomGaugeConfig.defaultWidgetLayouts(form, all)
+                .filter { it.widget in CustomGaugeConfig.DATA_WIDGETS }
+                .map { it.sanitized() }
+            // Kart çizimi: genişlik %18 (kadran genişliği), yükseklik 9u (kadran
+            // yüksekliğinin %9'u). İki kartın kutuları kesişirse varsayılan ızgara
+            // okunamaz; 28 bileşende eski ızgara tam olarak bunu yapıyordu.
+            for (i in data.indices) {
+                for (j in i + 1 until data.size) {
+                    val a = data[i]
+                    val b = data[j]
+                    val dx = abs(a.xPercent - b.xPercent) / 100f * aspect
+                    val dy = abs(a.yPercent - b.yPercent) / 100f
+                    val widthA = 18f * a.scalePercent / 100f / 100f * aspect
+                    val widthB = 18f * b.scalePercent / 100f / 100f * aspect
+                    val heightA = 9f * a.scalePercent / 100f / 100f
+                    val heightB = 9f * b.scalePercent / 100f / 100f
+                    val overlaps = dx < (widthA + widthB) / 2f &&
+                        dy < (heightA + heightB) / 2f
+                    assertFalse(
+                        "${form.name}: ${a.widget} ile ${b.widget} üst üste biniyor " +
+                            "(dx=$dx, dy=$dy, kutu=${widthA}x$heightA / ${widthB}x$heightB)",
+                        overlaps
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun wideLedBarIsGrabbableFromItsEnd() {
+        val cfg = config(
+            widgets = listOf(CustomGaugeWidget.SHIFT_LEDS),
+            layouts = emptyList()
+        )
+        // Varsayılan LED şeridi x=%50, y=%15 ve kadranın %64'ünü kaplar. Eski
+        // merkez-mesafesi testi %80'deki parmağı boş sayıyordu.
+        assertEquals(
+            CustomGaugeWidget.SHIFT_LEDS,
+            cfg.nearestFreeformWidget(80f, 15f, aspect)
+        )
+    }
+
+    @Test
+    fun everyWidgetHasAPositiveHitBox() {
+        for (widget in CustomGaugeWidget.entries) {
+            val (halfWidth, halfHeight) = CustomGaugeConfig.freeformHalfExtent(widget)
+            assertTrue("$widget: genişlik kutusu yok", halfWidth > 0f)
+            assertTrue("$widget: yükseklik kutusu yok", halfHeight > 0f)
+        }
+    }
+
+    @Test
+    fun hiddenCoreReadoutsFollowTheSelectedWidgets() {
+        // `config()` varsayılanı hız, vites, devir ve yakıt seçer; LED şeridi yoktur.
+        val all = config()
+        assertEquals(listOf(CustomGaugeWidget.SHIFT_LEDS), all.hiddenCoreReadouts)
+
+        val withoutGear = config(
+            widgets = listOf(
+                CustomGaugeWidget.SPEED,
+                CustomGaugeWidget.RPM_DIGITAL,
+                CustomGaugeWidget.SHIFT_LEDS,
+                CustomGaugeWidget.FUEL
+            )
+        )
+        assertEquals(listOf(CustomGaugeWidget.GEAR), withoutGear.hiddenCoreReadouts)
+
+        val empty = config(widgets = emptyList())
+        assertEquals(CustomGaugeConfig.CORE_WIDGETS, empty.hiddenCoreReadouts)
+    }
+
+    @Test
+    fun defaultGridOnlyPlacesSelectedWidgets() {
+        val layouts = CustomGaugeConfig.defaultWidgetLayouts(
+            CustomGaugeForm.ARC_RIGHT,
+            listOf(CustomGaugeWidget.SPEED, CustomGaugeWidget.GEAR)
+        )
+        assertNotNull(layouts.firstOrNull { it.widget == CustomGaugeWidget.SPEED })
+        assertNotNull(layouts.firstOrNull { it.widget == CustomGaugeWidget.GEAR })
+        // Seçili olmayan çekirdek bileşen ızgaraya eklenmez.
+        assertNull(layouts.firstOrNull { it.widget == CustomGaugeWidget.RPM_DIGITAL })
+    }
+}

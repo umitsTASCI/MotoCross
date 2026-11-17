@@ -393,14 +393,23 @@ internal fun CustomGaugeBuilderDialog(
         widgetLayouts = widgetLayouts.filterNot { it.widget == widget } + next
     }
 
-    // Önizlemede parmak sürüklemesi: yüzde koordinatlarına çevrilir. `rememberUpdatedState`
-    // sayesinde pointerInput bloğu yeniden başlatılmadan güncel seçimi okur.
+    // Önizlemede doğrudan tutma: parmak hangi bileşene değerse o taşınır. Önceden
+    // seçili bileşeni taşımak, hız rakamının üstünde sürüklerken yakıt kartını
+    // oynatıyordu. `rememberUpdatedState` sayesinde pointerInput bloğu yeniden
+    // başlatılmadan güncel bileşen listesi ve yerleşimler okunur.
+    var dragWidget by remember { mutableStateOf<CustomGaugeWidget?>(null) }
+    val grabAt by rememberUpdatedState<(Float, Float) -> CustomGaugeWidget?> { x, y ->
+        draft.nearestFreeformWidget(x, y, BUILDER_PREVIEW_ASPECT)
+    }
     val onPreviewDrag by rememberUpdatedState<(Float, Float) -> Unit> { dx, dy ->
-        updateLayout(selectedLayoutWidget) { layout ->
-            layout.copy(
-                xPercent = (layout.xPercent + dx).roundToInt(),
-                yPercent = (layout.yPercent + dy).roundToInt()
-            )
+        val widget = dragWidget
+        if (widget != null) {
+            updateLayout(widget) { layout ->
+                layout.copy(
+                    xPercent = (layout.xPercent + dx).roundToInt(),
+                    yPercent = (layout.yPercent + dy).roundToInt()
+                )
+            }
         }
     }
 
@@ -1532,6 +1541,24 @@ internal fun CustomGaugeBuilderDialog(
                                 accent = CcColors.cyan,
                                 perRow = 4
                             )
+                            // Çekirdek bir rakam kapatıldığında kadranda ne kaybolduğunu
+                            // söyle: kilit yok, yalnızca bilgi. Kullanıcı bilerek kapattıysa
+                            // uyarıyı görüp devam eder; kazara kapattıysa geri açar.
+                            // Liste `CustomGaugeConfig.hiddenCoreReadouts` içinde: yeni bir
+                            // çekirdek bileşen eklendiğinde uyarı kendiliğinden kapsar.
+                            val missingReadouts = draft.hiddenCoreReadouts
+                            if (missingReadouts.isNotEmpty()) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "KAPALI: " +
+                                        missingReadouts.joinToString(" · ") { it.label } +
+                                        " — kadranda bu rakam görünmez.",
+                                    color = CcColors.orange.copy(alpha = 0.9f),
+                                    fontSize = 9.sp,
+                                    lineHeight = 13.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
                         }
                     }
 
@@ -1626,14 +1653,14 @@ internal fun CustomGaugeBuilderDialog(
                         BuilderSection("30", "freeform", StringKey.BUILDER_SECTION_30, language) {
                             CcSwitchRow(
                                 title = "SERBEST YERLEŞİM",
-                                description = "Formun hazır rakam iskelesini kapatır. Her bileşeni önizlemede sürükleyerek veya X/Y kaydırıcılarıyla istediğin yere koyarsın.",
+                                description = "Formun hazır rakam iskelesini kapatır. Önizlemede bir bileşene dokun ve sürükle: seçim parmağının altındaki bileşene geçer. X/Y kaydırıcıları ince ayar içindir.",
                                 checked = freeformLayout,
                                 onChange = { enabled -> freeformLayout = enabled }
                             )
                             Spacer(Modifier.height(6.dp))
                             CcSwitchRow(
                                 title = "GÖVDEYİ ÇİZ",
-                                description = "Yay, çentik, ibre ve devir bandını gizler. Serbest yerleşimde yalnızca bileşen katmanı kalır.",
+                                description = "Yay, çentik, ibre ve devir bandını gizler. Hız, vites ve devir rakamları kalır; onları VERİ bölümünden kapatabilirsin.",
                                 checked = showGaugeBody,
                                 onChange = { showGaugeBody = it }
                             )
@@ -1833,16 +1860,29 @@ internal fun CustomGaugeBuilderDialog(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(2.15f)
+                                .aspectRatio(BUILDER_PREVIEW_ASPECT)
                                 .onSizeChanged { previewSize = it }
-                                .pointerInput(freeformLayout, selectedLayoutWidget, previewSize) {
+                                .pointerInput(freeformLayout, previewSize) {
                                     if (!freeformLayout ||
                                         previewSize.width == 0 ||
                                         previewSize.height == 0
                                     ) {
                                         return@pointerInput
                                     }
-                                    detectDragGestures { change, dragAmount ->
+                                    detectDragGestures(
+                                        onDragStart = { offset ->
+                                            val hit = grabAt(
+                                                offset.x / previewSize.width * 100f,
+                                                offset.y / previewSize.height * 100f
+                                            )
+                                            dragWidget = hit
+                                            // Seçim parmağın altındaki bileşene geçer; kaydırıcılar
+                                            // ve alt bilgi satırı aynı bileşeni gösterir.
+                                            if (hit != null) selectedLayoutWidget = hit
+                                        },
+                                        onDragEnd = { dragWidget = null },
+                                        onDragCancel = { dragWidget = null }
+                                    ) { change, dragAmount ->
                                         change.consume()
                                         onPreviewDrag(
                                             dragAmount.x / previewSize.width * 100f,
@@ -1893,6 +1933,38 @@ internal fun CustomGaugeBuilderDialog(
                                 ),
                                 modifier = Modifier.fillMaxSize()
                             )
+                            // Serbest yerleşimde seçili bileşenin merkezini işaretle:
+                            // sürükleme artık parmağın altındaki bileşene geçtiği için
+                            // kullanıcı hangi bileşeni tuttuğunu önizlemede görmeli.
+                            if (freeformLayout) {
+                                val marker = layoutOrDefault(selectedLayoutWidget)
+                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                                    val cx = size.width * marker.xPercent / 100f
+                                    val cy = size.height * marker.yPercent / 100f
+                                    val radius = size.minDimension * 0.035f
+                                    val ink = CcColors.cyan.copy(alpha = 0.85f)
+                                    drawCircle(
+                                        color = ink,
+                                        radius = radius,
+                                        center = Offset(cx, cy),
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                            width = size.minDimension * 0.006f
+                                        )
+                                    )
+                                    drawLine(
+                                        ink,
+                                        Offset(cx - radius * 1.8f, cy),
+                                        Offset(cx + radius * 1.8f, cy),
+                                        strokeWidth = size.minDimension * 0.006f
+                                    )
+                                    drawLine(
+                                        ink,
+                                        Offset(cx, cy - radius * 1.8f),
+                                        Offset(cx, cy + radius * 1.8f),
+                                        strokeWidth = size.minDimension * 0.006f
+                                    )
+                                }
+                            }
                         }
                         Text(
                             text = "CANLI ÖNİZLEME",
@@ -2293,6 +2365,13 @@ private val BUILDER_GROUPS: List<BuilderGroupSpec> = listOf(
         listOf("freeform", "geometry")
     )
 )
+
+/**
+ * Önizleme kutusunun en-boy oranı. Hem çizim kutusu hem serbest yerleşim isabet
+ * testi aynı sayıyı kullanır; ayrı yazılsalardı dokunma noktası bileşenlerden
+ * kayardı.
+ */
+private const val BUILDER_PREVIEW_ASPECT = 2.15f
 
 /** Basit modda görünen bölümler: günlük kullanımın tamamı, ince ayarın hiçbiri. */
 private val SIMPLE_BUILDER_SECTIONS: Set<String> = setOf(

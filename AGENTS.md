@@ -91,7 +91,13 @@ CI installs Gradle 8.11.1 and calls it directly, so do the same locally:
 ```bash
 gradle assembleDebug   # APK + C++20 NDK (JDK 17, NDK 27.0.12077973, CMake 3.22.1)
 gradle test            # JVM unit tests (catalog audit, gear guard, GPS, ride math)
+gradle lintDebug       # Android lint; warnings pass, errors fail
 ```
+
+CI runs `test` **and** `lintDebug` before `assembleRelease`, so a failing test or a lint error
+stops a release instead of publishing it. The remaining lint warnings are deliberate — fixed
+orientation for a dashboard, `HIGH_SAMPLING_RATE_SENSORS`, pinned dependency versions — so fix
+what is real and do not silence the rest with a baseline or `abortOnError false`.
 
 The Golden Rule of the README still applies: `BikeMechanicalProfile` (My Garage) is the
 only mechanical source of truth, and the 307 catalog clusters are pure visual skins.
@@ -192,6 +198,30 @@ share one row.
   dropping one, fails the test until the table is updated — so never edit the table alone.
 - Every axis must be drawn by at least one family, and an axis missing from the table is
   treated as global (drawn by all).
+
+### Freeform layout contract
+
+`freeformLayout` + `widgetLayouts` place every component by its **centre** percentage. Three
+pieces share that contract and must not drift apart:
+
+- **`defaultWidgetLayouts(form, widgets)` is the only grid.** Core components keep the form
+  family's old positions; data cards fill a bottom band (y 66–94 %) in up to six columns, and
+  the card scale comes from the column/row pitch (`fitScale`, 40–100 %), so 28 selected data
+  components stay disjoint instead of piling up. A saved layout is never rescaled.
+- **`nearestFreeformWidget(x, y, aspect, maxDistance)` decides what a finger grabs.** It tests
+  each component's hit box from `freeformHalfExtent(widget)` first (multiplied by that
+  component's own `scalePercent`), then falls back to the closest centre within `maxDistance`.
+  A drag therefore moves the component under the finger, never the previously selected one, and
+  empty space returns `null`. A component whose drawing size changes needs a new row in
+  `freeformHalfExtent`; `CustomGaugeLayoutTest` fails when one is missing or non-positive.
+- **`drawCustomWidget` is the single drawing entry point.** The freeform layer, the body-off
+  core layer (`drawCustomCoreReadouts`) and any future layout call it, so "the speed component"
+  cannot look different in two places.
+
+`showGaugeBody = false` removes the arc, ticks, needle and band **only**: without a body the core
+readouts are drawn at their default grid positions. `hiddenCoreReadouts` is the list the builder
+warning prints, so a disabled core component is always named there — never hardcode that list in
+the UI.
 
 ### Localization contract
 

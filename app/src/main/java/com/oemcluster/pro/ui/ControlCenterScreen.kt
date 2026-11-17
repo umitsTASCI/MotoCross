@@ -3846,8 +3846,13 @@ private fun SimulatorTab(
         }
     }
     // Sekme açıkken 10 Hz canlı önizleme; kadranın aynısı, aynı telemetri.
+    // İlk değer `remember` içinde okunur: StateFlow.value doğrudan composition
+    // gövdesinde çağrılırsa `StateFlowValueCalledInComposition` lint hatası olur.
+    val initialPreviewTelemetry = remember {
+        NativeTelemetryEngineBridge.telemetryState.value
+    }
     val preview by produceState(
-        initialValue = NativeTelemetryEngineBridge.telemetryState.value,
+        initialValue = initialPreviewTelemetry,
         key1 = simulation.active
     ) {
         while (true) {
@@ -4742,13 +4747,13 @@ fun CcTextField(
             fontFamily = FontFamily.Monospace
         ),
         shape = RoundedCornerShape(7.dp),
-        colors = CcTextFieldColors(),
+        colors = ccTextFieldColors(),
         modifier = modifier.height(46.dp)
     )
 }
 
 @Composable
-fun CcTextFieldColors() = OutlinedTextFieldDefaults.colors(
+fun ccTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = CcColors.orange,
     unfocusedBorderColor = CcColors.border,
     focusedContainerColor = CcColors.panel2,

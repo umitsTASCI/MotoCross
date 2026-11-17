@@ -501,7 +501,16 @@ class BikeAndGaugeAuditTest {
             layouts.forEach { layout ->
                 assertTrue("${form.name}/${layout.widget}: X sınırda", layout.xPercent in 0..100)
                 assertTrue("${form.name}/${layout.widget}: Y sınırda", layout.yPercent in 0..100)
-                assertEquals(100, layout.scalePercent)
+                if (layout.widget in CustomGaugeConfig.CORE_WIDGETS) {
+                    assertEquals("${form.name}/${layout.widget}: çekirdek ölçek", 100, layout.scalePercent)
+                } else {
+                    // Yoğun ızgarada kartlar üst üste binmesin diye varsayılan ölçek
+                    // küçülebilir; sınırlar `CustomWidgetLayout.sanitized()` ile aynı.
+                    assertTrue(
+                        "${form.name}/${layout.widget}: veri kartı ölçeği ${layout.scalePercent}",
+                        layout.scalePercent in 40..100
+                    )
+                }
                 assertEquals(0, layout.rotationDeg)
                 assertEquals(0, layout.skewDeg)
                 assertEquals(100, layout.opacityPercent)
@@ -517,7 +526,7 @@ class BikeAndGaugeAuditTest {
         CustomGaugeConfig
             .defaultWidgetLayouts(CustomGaugeForm.ARC_LEFT, allWidgets)
             .filter { it.widget in CustomGaugeConfig.DATA_WIDGETS }
-            .forEach { assertTrue("${it.widget}: veri kartı alt bölgede", it.yPercent in 70..93) }
+            .forEach { assertTrue("${it.widget}: veri kartı alt bölgede", it.yPercent in 64..94) }
 
         // Aşırı değerler güvenli aralığa kırpılır.
         val clamped = CustomWidgetLayout(

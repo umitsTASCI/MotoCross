@@ -653,9 +653,14 @@ fun MotoCrossClusterApp(
         }
     }
 
-    // Kontrol merkezi açıkken canlı telemetriyi 4 Hz'e seyrelt.
+    // Kontrol merkezi açıkken canlı telemetriyi 4 Hz'e seyrelt. İlk değer
+    // `remember` içinde bir kez okunur; doğrudan composable gövdesinde
+    // `StateFlow.value` okumak derleme zamanı lint kapısına takılır.
+    val initialControlCenterTelemetry = remember {
+        NativeTelemetryEngineBridge.telemetryState.value
+    }
     val controlCenterTelemetry by produceState(
-        initialValue = NativeTelemetryEngineBridge.telemetryState.value,
+        initialValue = initialControlCenterTelemetry,
         key1 = controlCenterOpen
     ) {
         while (true) {
