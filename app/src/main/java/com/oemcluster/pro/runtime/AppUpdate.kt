@@ -2,7 +2,7 @@ package com.oemcluster.pro.runtime
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 
 /**
  * MotoCross güncelleme kanalı.
@@ -20,7 +20,7 @@ object AppUpdate {
 
     /** Sürüm sayfasını açar; cihazda tarayıcı yoksa false döner. */
     fun openLatestRelease(context: Context): Boolean = runCatching {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL))
+        val intent = Intent(Intent.ACTION_VIEW, RELEASES_URL.toUri())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
         true

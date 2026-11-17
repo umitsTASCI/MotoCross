@@ -86,7 +86,7 @@ Invoke-RestMethod -Uri 'https://api.exa.ai/search' -Method Post `
 ## Build
 
 No Gradle wrapper scripts are committed (only `gradle/wrapper/gradle-wrapper.properties`).
-CI installs Gradle 8.11.1 and calls it directly, so do the same locally:
+CI installs Gradle 8.13 and calls it directly, so do the same locally:
 
 ```bash
 gradle assembleDebug   # APK + C++20 NDK (JDK 17, NDK 27.0.12077973, CMake 3.22.1)
@@ -96,8 +96,10 @@ gradle lintDebug       # Android lint; warnings pass, errors fail
 
 CI runs `test` **and** `lintDebug` before `assembleRelease`, so a failing test or a lint error
 stops a release instead of publishing it. The remaining lint warnings are deliberate — fixed
-orientation for a dashboard, `HIGH_SAMPLING_RATE_SENSORS`, pinned dependency versions — so fix
-what is real and do not silence the rest with a baseline or `abortOnError false`.
+orientation for a dashboard, `HIGH_SAMPLING_RATE_SENSORS`, pinned dependency versions, the
+`mipmap-anydpi-v26` qualifier adaptive icons need, and two KTX hints in the debug audit
+activity and the renderer's canvas transform — so fix what is real and do not silence the
+rest with a baseline or `abortOnError false`.
 
 The Golden Rule of the README still applies: `BikeMechanicalProfile` (My Garage) is the
 only mechanical source of truth, and the 307 catalog clusters are pure visual skins.

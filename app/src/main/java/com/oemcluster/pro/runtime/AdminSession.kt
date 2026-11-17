@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 
 /**
  * Admin (teşhis) panelinin kilidi.
@@ -32,13 +33,13 @@ class AdminSession(context: Context) {
 
     fun unlock() {
         if (isUnlocked) return
-        prefs.edit().putBoolean(KEY_UNLOCKED, true).apply()
+        prefs.edit { putBoolean(KEY_UNLOCKED, true) }
         isUnlocked = true
     }
 
     fun lock() {
         if (!isUnlocked) return
-        prefs.edit().putBoolean(KEY_UNLOCKED, false).apply()
+        prefs.edit { putBoolean(KEY_UNLOCKED, false) }
         isUnlocked = false
     }
 

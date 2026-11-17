@@ -2,6 +2,7 @@ package com.oemcluster.pro.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -180,27 +181,27 @@ object BikeDatabaseRepository {
         if (!initialized) return
         runCatching {
             val payload = overrides.values.toList()
-            prefs.edit()
-                .putString(
+            prefs.edit {
+                putString(
                     KEY_CUSTOM_PROFILES,
                     json.encodeToString(
                         kotlinx.serialization.builtins.ListSerializer(BikeMechanicalProfile.serializer()),
                         payload
                     )
                 )
-                .putString(
+                putString(
                     KEY_HIDDEN_FACTORY,
                     json.encodeToString(
                         ListSerializer(String.serializer()),
                         hiddenFactoryIds.toList()
                     )
                 )
-                .apply()
+            }
         }
     }
 
     private fun persistActive() {
         if (!initialized) return
-        prefs.edit().putString(KEY_ACTIVE_PROFILE, _activeBikeProfile.value.profileId).apply()
+        prefs.edit { putString(KEY_ACTIVE_PROFILE, _activeBikeProfile.value.profileId) }
     }
 }

@@ -31,6 +31,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -126,31 +129,31 @@ internal fun CustomGaugeBuilderDialog(
         mutableStateOf(initialPreset?.name)
     }
     var dayBg by remember(initial) {
-        mutableStateOf(initial?.dayBgColorHex ?: defaultPreset.dayBgColorHex)
+        mutableLongStateOf(initial?.dayBgColorHex ?: defaultPreset.dayBgColorHex)
     }
     var dayFg by remember(initial) {
-        mutableStateOf(initial?.dayPrimaryColorHex ?: defaultPreset.dayPrimaryColorHex)
+        mutableLongStateOf(initial?.dayPrimaryColorHex ?: defaultPreset.dayPrimaryColorHex)
     }
     var nightBg by remember(initial) {
-        mutableStateOf(initial?.nightBgColorHex ?: defaultPreset.nightBgColorHex)
+        mutableLongStateOf(initial?.nightBgColorHex ?: defaultPreset.nightBgColorHex)
     }
     var nightFg by remember(initial) {
-        mutableStateOf(initial?.nightPrimaryColorHex ?: defaultPreset.nightPrimaryColorHex)
+        mutableLongStateOf(initial?.nightPrimaryColorHex ?: defaultPreset.nightPrimaryColorHex)
     }
     var accent by remember(initial) {
-        mutableStateOf(initial?.accentColorHex ?: defaultPreset.accentColorHex)
+        mutableLongStateOf(initial?.accentColorHex ?: defaultPreset.accentColorHex)
     }
     var secondary by remember(initial) {
-        mutableStateOf(initial?.secondaryColorHex ?: defaultPreset.secondaryColorHex)
+        mutableLongStateOf(initial?.secondaryColorHex ?: defaultPreset.secondaryColorHex)
     }
     var tertiary by remember(initial) {
-        mutableStateOf(initial?.tertiaryColorHex ?: defaultPreset.tertiaryColorHex)
+        mutableLongStateOf(initial?.tertiaryColorHex ?: defaultPreset.tertiaryColorHex)
     }
     var maxRpm by remember(initial) {
-        mutableStateOf(initial?.gaugeMaxRpm ?: 13000.0)
+        mutableDoubleStateOf(initial?.gaugeMaxRpm ?: 13000.0)
     }
     var redlineRpm by remember(initial) {
-        mutableStateOf(initial?.gaugeRedlineRpm ?: 11000.0)
+        mutableDoubleStateOf(initial?.gaugeRedlineRpm ?: 11000.0)
     }
     var widgets by remember(initial) {
         mutableStateOf((initial?.widgets ?: DEFAULT_CUSTOM_WIDGETS).toSet())
@@ -180,10 +183,10 @@ internal fun CustomGaugeBuilderDialog(
         mutableStateOf(initial?.shiftLedShape ?: CustomGaugeShiftLedShape.BAR)
     }
     var shiftLedCount by remember(initial) {
-        mutableStateOf(initial?.shiftLedCount ?: 13)
+        mutableIntStateOf(initial?.shiftLedCount ?: 13)
     }
     var shiftLedStart by remember(initial) {
-        mutableStateOf(initial?.shiftLedStartPercent ?: 60)
+        mutableIntStateOf(initial?.shiftLedStartPercent ?: 60)
     }
     var gearPod by remember(initial) {
         mutableStateOf(initial?.gearPod ?: CustomGaugeGearPod.NONE)
@@ -192,13 +195,13 @@ internal fun CustomGaugeBuilderDialog(
         mutableStateOf(initial?.dockStyle ?: CustomGaugeDockStyle.FLAT)
     }
     var dockColumns by remember(initial) {
-        mutableStateOf(initial?.dockColumns ?: 0)
+        mutableIntStateOf(initial?.dockColumns ?: 0)
     }
     var glowPercent by remember(initial) {
-        mutableStateOf(initial?.glowPercent ?: 40)
+        mutableIntStateOf(initial?.glowPercent ?: 40)
     }
     var fontScalePercent by remember(initial) {
-        mutableStateOf(initial?.fontScalePercent ?: 100)
+        mutableIntStateOf(initial?.fontScalePercent ?: 100)
     }
     var showEmblem by remember(initial) {
         mutableStateOf(initial?.showEmblem ?: true)
@@ -219,34 +222,34 @@ internal fun CustomGaugeBuilderDialog(
         mutableStateOf(initial?.showPeakMarker ?: true)
     }
     var dialSweepDeg by remember(initial) {
-        mutableStateOf(initial?.dialSweepDeg ?: 0)
+        mutableIntStateOf(initial?.dialSweepDeg ?: 0)
     }
     var dialRotationDeg by remember(initial) {
-        mutableStateOf(initial?.dialRotationDeg ?: 0)
+        mutableIntStateOf(initial?.dialRotationDeg ?: 0)
     }
     var dialDirection by remember(initial) {
         mutableStateOf(initial?.dialDirection ?: CustomGaugeDialDirection.CLOCKWISE)
     }
     var tickLabelStepRpm by remember(initial) {
-        mutableStateOf(initial?.tickLabelStepRpm ?: 0)
+        mutableIntStateOf(initial?.tickLabelStepRpm ?: 0)
     }
     var needleCap by remember(initial) {
         mutableStateOf(initial?.needleCap ?: CustomGaugeNeedleCap.NONE)
     }
     var needleWidthPercent by remember(initial) {
-        mutableStateOf(initial?.needleWidthPercent ?: 100)
+        mutableIntStateOf(initial?.needleWidthPercent ?: 100)
     }
     var trackThicknessPercent by remember(initial) {
-        mutableStateOf(initial?.trackThicknessPercent ?: 100)
+        mutableIntStateOf(initial?.trackThicknessPercent ?: 100)
     }
     var accentTickEvery by remember(initial) {
-        mutableStateOf(initial?.accentTickEvery ?: 0)
+        mutableIntStateOf(initial?.accentTickEvery ?: 0)
     }
     var backdropOpacityPercent by remember(initial) {
-        mutableStateOf(initial?.backdropOpacityPercent ?: 100)
+        mutableIntStateOf(initial?.backdropOpacityPercent ?: 100)
     }
     var edgeGlowPercent by remember(initial) {
-        mutableStateOf(initial?.edgeGlowPercent ?: 0)
+        mutableIntStateOf(initial?.edgeGlowPercent ?: 0)
     }
     var panelEdge by remember(initial) {
         mutableStateOf(initial?.panelEdge ?: CustomGaugePanelEdge.NONE)
@@ -255,16 +258,16 @@ internal fun CustomGaugeBuilderDialog(
         mutableStateOf(initial?.unitStyle ?: CustomGaugeUnitStyle.LETTERS)
     }
     var ledBrightnessPercent by remember(initial) {
-        mutableStateOf(initial?.ledBrightnessPercent ?: 100)
+        mutableIntStateOf(initial?.ledBrightnessPercent ?: 100)
     }
     var ledSpacingPercent by remember(initial) {
-        mutableStateOf(initial?.shiftLedSpacingPercent ?: 100)
+        mutableIntStateOf(initial?.shiftLedSpacingPercent ?: 100)
     }
     var dockDivider by remember(initial) {
         mutableStateOf(initial?.dockDivider ?: CustomGaugeDockDivider.NONE)
     }
     var dockCornerPercent by remember(initial) {
-        mutableStateOf(initial?.dockCornerPercent ?: 100)
+        mutableIntStateOf(initial?.dockCornerPercent ?: 100)
     }
     // İnce ayar katmanı tek bir nesne olarak tutulur: 40+ yeni eksen ayrı ayrı
     // `var` olsaydı hem durum listesi hem kaydetme bloğu okunamaz hâle gelirdi.
@@ -284,16 +287,16 @@ internal fun CustomGaugeBuilderDialog(
         mutableStateOf(initial?.showGaugeBody ?: true)
     }
     var dialCenterXPercent by remember(initial) {
-        mutableStateOf(initial?.dialCenterXPercent ?: 0)
+        mutableIntStateOf(initial?.dialCenterXPercent ?: 0)
     }
     var dialCenterYPercent by remember(initial) {
-        mutableStateOf(initial?.dialCenterYPercent ?: 0)
+        mutableIntStateOf(initial?.dialCenterYPercent ?: 0)
     }
     var dialRadiusPercent by remember(initial) {
-        mutableStateOf(initial?.dialRadiusPercent ?: 100)
+        mutableIntStateOf(initial?.dialRadiusPercent ?: 100)
     }
     var dialStartAngleDeg by remember(initial) {
-        mutableStateOf(initial?.dialStartAngleDeg ?: -1)
+        mutableIntStateOf(initial?.dialStartAngleDeg ?: -1)
     }
     var previewSize by remember { mutableStateOf(IntSize.Zero) }
 

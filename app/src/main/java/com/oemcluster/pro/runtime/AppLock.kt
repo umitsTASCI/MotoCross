@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -68,14 +69,14 @@ class AppLock private constructor(context: Context) {
         // kilit dosyasını yarım yazmasını engeller (require ile çökmek yerine).
         if (!isValidPin(pin)) return
         val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
-        prefs.edit()
-            .putBoolean(KEY_ENABLED, true)
-            .putString(KEY_SALT, salt.toHex())
-            .putString(KEY_HASH, hash(pin, salt, ITERATIONS).toHex())
-            .putInt(KEY_ITERATIONS, ITERATIONS)
-            .putInt(KEY_FAILED, 0)
-            .putLong(KEY_LOCKOUT_UNTIL, 0L)
-            .apply()
+        prefs.edit {
+            putBoolean(KEY_ENABLED, true)
+            putString(KEY_SALT, salt.toHex())
+            putString(KEY_HASH, hash(pin, salt, ITERATIONS).toHex())
+            putInt(KEY_ITERATIONS, ITERATIONS)
+            putInt(KEY_FAILED, 0)
+            putLong(KEY_LOCKOUT_UNTIL, 0L)
+        }
         failedAttempts = 0
         lockoutUntil = 0L
         enabled = true
@@ -84,7 +85,7 @@ class AppLock private constructor(context: Context) {
 
     /** Kilit kaldırılır ve saklanan tuz/hash silinir. PIN sormaz; çağıran doğrular. */
     fun disable() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
         failedAttempts = 0
         lockoutUntil = 0L
         enabled = false
@@ -111,7 +112,10 @@ class AppLock private constructor(context: Context) {
             MessageDigest.isEqual(expected, actual)
         }.getOrDefault(false)
         if (matches) {
-            prefs.edit().putInt(KEY_FAILED, 0).putLong(KEY_LOCKOUT_UNTIL, 0L).apply()
+            prefs.edit {
+                putInt(KEY_FAILED, 0)
+                putLong(KEY_LOCKOUT_UNTIL, 0L)
+            }
             failedAttempts = 0
             lockoutUntil = 0L
             unlocked = true
@@ -120,10 +124,10 @@ class AppLock private constructor(context: Context) {
         val attempts = (failedAttempts + 1).coerceAtMost(MAX_TRACKED_ATTEMPTS)
         val waitMs = lockoutFor(attempts)
         val until = if (waitMs > 0L) android.os.SystemClock.elapsedRealtime() + waitMs else 0L
-        prefs.edit()
-            .putInt(KEY_FAILED, attempts)
-            .putLong(KEY_LOCKOUT_UNTIL, until)
-            .apply()
+        prefs.edit {
+            putInt(KEY_FAILED, attempts)
+            putLong(KEY_LOCKOUT_UNTIL, until)
+        }
         failedAttempts = attempts
         lockoutUntil = until
         return false

@@ -2,6 +2,7 @@ package com.oemcluster.pro.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.domain.DriveShiftWindow
 import com.oemcluster.pro.domain.RideTelemetrySensitivity
@@ -258,7 +259,7 @@ object AppPreferencesRepository {
     /** Ham belgeyi ilk hâliyle saklar; dolu anahtarın üzerine yazmaz. */
     private fun backupRaw(key: String, raw: String): String {
         if (!prefs.contains(key)) {
-            prefs.edit().putString(key, raw).apply()
+            prefs.edit { putString(key, raw) }
         }
         return key
     }
@@ -290,7 +291,9 @@ object AppPreferencesRepository {
     private fun write(value: ClusterPreferences) {
         if (!initialized || !writable) return
         runCatching {
-            prefs.edit().putString(KEY_DOCUMENT, json.encodeToString(ClusterPreferences.serializer(), value)).apply()
+            prefs.edit {
+                putString(KEY_DOCUMENT, json.encodeToString(ClusterPreferences.serializer(), value))
+            }
         }
     }
 

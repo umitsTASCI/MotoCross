@@ -17,6 +17,15 @@
 
 ---
 
+## 🧰 v5.9.9 — Maintenance Without a Behaviour Change
+
+- **The gauge builder stops boxing its numbers.** All 28 numeric and colour state fields use `mutableIntStateOf` / `mutableLongStateOf`, and the two RPM doubles use `mutableDoubleStateOf`. The old `mutableStateOf(0)` allocated a boxed value on every slider move; the saved design and the rendered result are unchanged.
+- **SharedPreferences writes go through the KTX editor.** Ten `edit().putX().apply()` chains in `AppLock`, `AdminSession`, `AppPreferencesRepository` and `BikeDatabaseRepository` became `edit { }` blocks with the same asynchronous apply semantics, and the update deep link uses `String.toUri()`.
+- **CI pins the Gradle version this repository is verified with.** Wrapper and workflow move from 8.11.1 to 8.13, `actions/upload-artifact@v7` and `softprops/action-gh-release@v3` replace the last two Node 20 actions, and the signed build, lint gate and release-asset assertion stay as they are.
+- **No schema change.** The persisted document, its keys and the backup rules remain compatible with v5.9.8, so an in-place update keeps the garage, odometers and records.
+
+---
+
 ## 🎚️ v5.9.8 — Precision in the Drag and Above the Dock
 
 - **A slow drag is no longer rounded to zero.** Each pointer event moved the layout by `roundToInt(delta)`; a 120 Hz touch stream delivers fractions of a percent, so eight 0.25 % events produced eight zeros and the component never moved. `CustomGaugeConfig.freeformDragStep` now rounds the visible step and carries the leftover into the next event — slow movement accumulates, fast drags keep the same snap, and the remainder resets on every drag start, end and cancel.

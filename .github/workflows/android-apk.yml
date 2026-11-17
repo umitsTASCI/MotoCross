@@ -34,7 +34,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '8.13'
 
       - name: Unit Tests (catalog, gear guard, GPS, ride math, i18n quality)
         run: gradle test --stacktrace --no-daemon
@@ -75,28 +75,35 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.8.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.9.apk
 
       - name: Upload MotoCross APK Artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.8.apk
+          path: MotoCross-v5.9.9.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: v5.9.8
-          name: "🏍️ MotoCross v5.9.8 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.9
+          name: "🏍️ MotoCross v5.9.9 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.8 — Ready-to-Install Android APK
-            **Every slow drag moves the widget · body-off readouts clear the dock · CI runs on Node 24 · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.9 — Ready-to-Install Android APK
+            **Unboxed builder state · KTX preference writes · Gradle 8.13 and Node 24 in CI · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🎚️ New in v5.9.8 — "Hassasiyet" (Precision)
+            ### 🧰 New in v5.9.9 — "Bakım" (Maintenance)
+            - **The gauge builder stops boxing its numbers.** All 28 numeric and colour state fields in `CustomGaugeBuilder` now use `mutableIntStateOf` / `mutableLongStateOf`, and the two RPM doubles use `mutableDoubleStateOf`. The old `mutableStateOf(0)` allocated a boxed value on every slider move; nothing about the saved design or the rendered result changes.
+            - **SharedPreferences writes go through the KTX editor.** Ten `edit().putX().apply()` chains in `AppLock`, `AdminSession`, `AppPreferencesRepository` and `BikeDatabaseRepository` became `edit { }` blocks with the same asynchronous apply semantics, and the update deep link uses `String.toUri()`.
+            - **CI pins the Gradle version this repository is verified with.** The wrapper and workflow move from 8.11.1 to 8.13, `actions/upload-artifact@v7` and `softprops/action-gh-release@v3` replace the last two Node 20 actions, and the signed build, lint gate and release-asset assertion are unchanged.
+            - **No schema change.** The persisted document, its keys and the backup rules are byte-for-byte compatible with v5.9.8; an in-place update keeps garage, odometers and records.
+            - **Also in this build:** the v5.9.8 drag precision and dock clearance, v5.9.7 layout work, the v5.9.6 lock and every release below.
+
+            ### 🎚️ v5.9.8 — "Hassasiyet" (Precision)
             - **A slow drag is no longer rounded to zero.** Each pointer event moved the layout by `roundToInt(delta)`, and a 120 Hz touch stream delivers fractions of a percent: eight 0.25 % events produced eight zeros and the component stayed put. `CustomGaugeConfig.freeformDragStep` now rounds the visible step and carries the leftover into the next event, so slow movement accumulates, fast drags still snap exactly as before, and the remainder is reset at every drag start, end and cancel.
             - **Body-off core readouts no longer sit under the dock.** With the body off, the gear digit on the bar forms was placed at y = 64 % with a 10 %-tall box — bottom 74 %, while the data dock starts between 70 % and 72.8 % depending on `dockHeightFactor`. `coreReadoutLayouts` now pulls each core component up by its own drawn half-height and scale until its box ends above the dock, and leaves the default grid alone when no data cards draw a dock at all.
             - **The layout tests cover both fixes.** `CustomGaugeLayoutTest` asserts that all four core readouts clear the dock on all 12 forms at 70 % and 72.8 %, that no dock means no movement, and that 8 × 0.25 % drags produce 2 % of motion in both directions while a fast 7.6 % drag still lands on 8.
