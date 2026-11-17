@@ -280,6 +280,17 @@ enum class StringKey {
     BUILDER_LAYOUT_SHIFT_Y,
     BUILDER_LAYOUT_GEOMETRY_NOTE,
 
+    // Gövde etiketleri (v5.9.13)
+    BUILDER_BODY_BACKDROP,
+    BUILDER_BODY_BEZEL,
+    BUILDER_BODY_TEXTURE_OPACITY,
+    BUILDER_BODY_EDGE_GLOW,
+    BUILDER_BODY_PANEL_EDGE,
+    BUILDER_BODY_FRAME_WIDTH,
+    BUILDER_BODY_HEADER_BLOCK,
+    BUILDER_BODY_DOCK_HEIGHT,
+    BUILDER_BODY_CARD_GAP,
+
     // Ayar kilidi (v5.9.6)
     LOCK_TITLE,
     LOCK_HINT,
@@ -574,6 +585,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "DİKEY MERKEZ KAYMASI",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "Bu değerler yay ve halka formlarında tüm gövdeyi birlikte taşır; serbest yerleşimdeki bileşenler etkilenmez.",
+            StringKey.BUILDER_BODY_BACKDROP to "ARKA PLAN DOKUSU",
+            StringKey.BUILDER_BODY_BEZEL to "PANEL ÇERÇEVESİ",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "DOKU OPAKLIK",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "KENAR IŞIĞI",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "PANEL KENAR ÇİZGİSİ",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "ÇERÇEVE KALINLIĞI",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "BAŞLIK BLOĞU",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "ALT PANEL YÜKSEKLİĞİ",
+            StringKey.BUILDER_BODY_CARD_GAP to "KARTLAR ARASI BOŞLUK",
 
             StringKey.LOCK_TITLE to "AYAR KİLİDİ",
             StringKey.LOCK_HINT to "Kontrol merkezini açmak için PIN gir",
@@ -846,6 +866,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "VERTICAL CENTER SHIFT",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "These values move the whole body together on arc and ring forms; free-placed components are not affected.",
+            StringKey.BUILDER_BODY_BACKDROP to "BACKGROUND TEXTURE",
+            StringKey.BUILDER_BODY_BEZEL to "PANEL BEZEL",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "TEXTURE OPACITY",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "EDGE GLOW",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "PANEL EDGE LINE",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "FRAME THICKNESS",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "HEADER BLOCK",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "BOTTOM PANEL HEIGHT",
+            StringKey.BUILDER_BODY_CARD_GAP to "CARD SPACING",
 
             StringKey.LOCK_TITLE to "SETTINGS LOCK",
             StringKey.LOCK_HINT to "Enter the PIN to open the control center",
@@ -1118,6 +1147,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "VERTIKALE MITTE VERSCHIEBEN",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "Diese Werte verschieben bei Bogen- und Ringformen den gesamten Körper; frei platzierte Elemente bleiben unberührt.",
+            StringKey.BUILDER_BODY_BACKDROP to "HINTERGRUNDTEXTUR",
+            StringKey.BUILDER_BODY_BEZEL to "PANELRAHMEN",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "TEXTURDECKKRAFT",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "KANTENLICHT",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "PANELKANTENLINIE",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "RAHMENSTÄRKE",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "KOPFBEREICH",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "UNTERER PANELBEREICH",
+            StringKey.BUILDER_BODY_CARD_GAP to "KARTENABSTAND",
 
             StringKey.LOCK_TITLE to "EINSTELLUNGSSPERRE",
             StringKey.LOCK_HINT to "PIN eingeben, um das Kontrollzentrum zu öffnen",
@@ -1390,6 +1428,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "SPOSTAMENTO VERTICALE",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "Questi valori spostano insieme tutto il corpo nelle forme ad arco e ad anello; i componenti posizionati liberamente non vengono toccati.",
+            StringKey.BUILDER_BODY_BACKDROP to "TEXTURE SFONDO",
+            StringKey.BUILDER_BODY_BEZEL to "CORNICE PANNELLO",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "OPACITÀ TEXTURE",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "BAGLIORE BORDI",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "LINEA BORDO PANNELLO",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "SPESSORE CORNICE",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "BLOCCO INTESTAZIONE",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "ALTEZZA PANNELLO INFERIORE",
+            StringKey.BUILDER_BODY_CARD_GAP to "SPAZIO TRA SCHEDE",
 
             StringKey.LOCK_TITLE to "BLOCCO IMPOSTAZIONI",
             StringKey.LOCK_HINT to "Inserisci il PIN per aprire il centro di controllo",
@@ -1662,6 +1709,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "DESPLAZAMIENTO VERTICAL DEL CENTRO",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "Estos valores desplazan todo el cuerpo a la vez en las formas de arco y anillo; los componentes de posicionamiento libre no se ven afectados.",
+            StringKey.BUILDER_BODY_BACKDROP to "TEXTURA DE FONDO",
+            StringKey.BUILDER_BODY_BEZEL to "MARCO DEL PANEL",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "OPACIDAD DE TEXTURA",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "BRILLO DE BORDES",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "LÍNEA DE BORDE DEL PANEL",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "GROSOR DEL MARCO",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "BLOQUE DE CABECERA",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "ALTURA DEL PANEL INFERIOR",
+            StringKey.BUILDER_BODY_CARD_GAP to "ESPACIO ENTRE TARJETAS",
 
             StringKey.LOCK_TITLE to "BLOQUEO DE AJUSTES",
             StringKey.LOCK_HINT to "Introduce el PIN para abrir el centro de control",
@@ -1934,6 +1990,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "DÉCALAGE VERTICAL DU CENTRE",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "Ces valeurs déplacent l'ensemble du corps sur les formes en arc et en anneau ; les composants placés librement ne sont pas concernés.",
+            StringKey.BUILDER_BODY_BACKDROP to "TEXTURE DE FOND",
+            StringKey.BUILDER_BODY_BEZEL to "CADRE DU PANNEAU",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "OPACITÉ DE LA TEXTURE",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "LUEUR DES BORDS",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "LIGNE DE BORD DU PANNEAU",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "ÉPAISSEUR DU CADRE",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "BLOC D'EN-TÊTE",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "HAUTEUR DU PANNEAU INFÉRIEUR",
+            StringKey.BUILDER_BODY_CARD_GAP to "ESPACEMENT DES CARTES",
 
             StringKey.LOCK_TITLE to "VERROUILLAGE DES RÉGLAGES",
             StringKey.LOCK_HINT to "Saisis le code PIN pour ouvrir le centre de contrôle",
@@ -2206,6 +2271,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "垂直中心のずれ",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "これらの値は円弧形状とリング形状で本体全体をまとめて動かします。自由配置したコンポーネントには影響しません。",
+            StringKey.BUILDER_BODY_BACKDROP to "背景テクスチャ",
+            StringKey.BUILDER_BODY_BEZEL to "パネルベゼル",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "テクスチャの不透明度",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "エッジの発光",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "パネルエッジ線",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "フレームの太さ",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "ヘッダーブロック",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "下部パネルの高さ",
+            StringKey.BUILDER_BODY_CARD_GAP to "カード間隔",
 
             StringKey.LOCK_TITLE to "設定ロック",
             StringKey.LOCK_HINT to "PINを入力してコントロールセンターを開く",
@@ -2478,6 +2552,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "DESLOCAMENTO VERTICAL DO CENTRO",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "Estes valores deslocam o corpo inteiro em conjunto nas formas de arco e anel; os componentes de posicionamento livre não são afetados.",
+            StringKey.BUILDER_BODY_BACKDROP to "TEXTURA DE FUNDO",
+            StringKey.BUILDER_BODY_BEZEL to "MOLDURA DO PAINEL",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "OPACIDADE DA TEXTURA",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "BRILHO DAS BORDAS",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "LINHA DE BORDA DO PAINEL",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "ESPESSURA DA MOLDURA",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "BLOCO DE CABEÇALHO",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "ALTURA DO PAINEL INFERIOR",
+            StringKey.BUILDER_BODY_CARD_GAP to "ESPAÇO ENTRE CARTÕES",
 
             StringKey.LOCK_TITLE to "BLOQUEIO DE AJUSTES",
             StringKey.LOCK_HINT to "Introduz o PIN para abrir o centro de controlo",
@@ -2750,6 +2833,15 @@ object LocalizationManager {
             StringKey.BUILDER_LAYOUT_SHIFT_Y to "ВЕРТИКАЛЬНЫЙ СДВИГ ЦЕНТРА",
             StringKey.BUILDER_LAYOUT_GEOMETRY_NOTE to
                 "Эти значения сдвигают весь корпус целиком у дуговых и кольцевых форм; свободно размещённые компоненты не затрагиваются.",
+            StringKey.BUILDER_BODY_BACKDROP to "ТЕКСТУРА ФОНА",
+            StringKey.BUILDER_BODY_BEZEL to "РАМКА ПАНЕЛИ",
+            StringKey.BUILDER_BODY_TEXTURE_OPACITY to "НЕПРОЗРАЧНОСТЬ ТЕКСТУРЫ",
+            StringKey.BUILDER_BODY_EDGE_GLOW to "СВЕЧЕНИЕ КРАЁВ",
+            StringKey.BUILDER_BODY_PANEL_EDGE to "ЛИНИЯ КРАЯ ПАНЕЛИ",
+            StringKey.BUILDER_BODY_FRAME_WIDTH to "ТОЛЩИНА РАМКИ",
+            StringKey.BUILDER_BODY_HEADER_BLOCK to "БЛОК ЗАГОЛОВКА",
+            StringKey.BUILDER_BODY_DOCK_HEIGHT to "ВЫСОТА НИЖНЕЙ ПАНЕЛИ",
+            StringKey.BUILDER_BODY_CARD_GAP to "ОТСТУП МЕЖДУ КАРТОЧКАМИ",
 
             StringKey.LOCK_TITLE to "БЛОКИРОВКА НАСТРОЕК",
             StringKey.LOCK_HINT to "Введите PIN, чтобы открыть центр управления",

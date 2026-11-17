@@ -17,6 +17,14 @@
 
 ---
 
+## 🧱 v5.9.13 — The Body Controls Speak Nine Languages
+
+- **The texture, depth and panel controls are translated.** "Background texture", "panel bezel", "texture opacity", "edge glow", "panel edge line", "frame thickness", "header block", "bottom panel height" and "card spacing" now come from nine new `BUILDER_BODY_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. Every Turkish string is byte-identical to v5.9.12, and the Turkish help lines still appear because they are keyed by the unchanged Turkish label.
+- **The chip values stay as they are.** Backdrop, bezel and panel-edge options are drawn from their enum short labels, so only the control titles needed translating; no saved design, palette or layout changes.
+- **`LocalizationQualityTest` checks all nine keys** in every language: no missing key, no silent Turkish reuse and no Turkish-only letters.
+
+---
+
 ## 🧭 v5.9.12 — Help That Survives Translation
 
 - **A translated label no longer loses its explanation.** The builder's help lines are keyed by the Turkish label, so once the free-placement controls were translated the lookup stopped matching outside Türkçe and the paragraph vanished. The eleven catalogued controls now read `layoutHelp(key, language)`: the Turkish copy in TR (byte-identical to v5.9.11) and an English `layoutHelpEn` entry in the other eight languages.

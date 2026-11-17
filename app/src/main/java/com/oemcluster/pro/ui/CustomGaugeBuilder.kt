@@ -821,7 +821,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("govde", "texture", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("08", "texture", StringKey.BUILDER_SECTION_08, language) {
                             BuilderChoiceGroup(
-                                title = "ARKA PLAN DOKUSU",
+                                title = tr(language, StringKey.BUILDER_BODY_BACKDROP),
                                 items = CustomGaugeBackdrop.entries.map { it to it.shortLabel },
                                 isSelected = { it == backdrop },
                                 onSelect = { backdrop = it },
@@ -830,7 +830,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChoiceGroup(
-                                title = "PANEL ÇERÇEVESİ",
+                                title = tr(language, StringKey.BUILDER_BODY_BEZEL),
                                 items = CustomGaugeBezel.entries.map { it to it.shortLabel },
                                 isSelected = { it == bezel },
                                 onSelect = { bezel = it },
@@ -843,7 +843,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("govde", "depth", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("09", "depth", StringKey.BUILDER_SECTION_09, language) {
                             BuilderSliderRow(
-                                title = "DOKU OPAKLIK",
+                                title = tr(language, StringKey.BUILDER_BODY_TEXTURE_OPACITY),
                                 valueLabel = "${backdropOpacityPercent}%",
                                 value = backdropOpacityPercent.toFloat(),
                                 range = 0f..100f,
@@ -851,7 +851,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "KENAR IŞIĞI",
+                                title = tr(language, StringKey.BUILDER_BODY_EDGE_GLOW),
                                 valueLabel = "${edgeGlowPercent}%",
                                 value = edgeGlowPercent.toFloat(),
                                 range = 0f..100f,
@@ -859,7 +859,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderChoiceGroup(
-                                title = "PANEL KENAR ÇİZGİSİ",
+                                title = tr(language, StringKey.BUILDER_BODY_PANEL_EDGE),
                                 items = CustomGaugePanelEdge.entries.map { it to it.shortLabel },
                                 isSelected = { it == panelEdge },
                                 onSelect = { panelEdge = it },
@@ -872,7 +872,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("govde", "panel", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("10", "panel", StringKey.BUILDER_SECTION_10, language) {
                             BuilderSliderRow(
-                                title = "ÇERÇEVE KALINLIĞI",
+                                title = tr(language, StringKey.BUILDER_BODY_FRAME_WIDTH),
                                 valueLabel = "${detail.bezelWidthPercent}%",
                                 value = detail.bezelWidthPercent.toFloat(),
                                 range = 40f..260f,
@@ -880,7 +880,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "BAŞLIK BLOĞU",
+                                title = tr(language, StringKey.BUILDER_BODY_HEADER_BLOCK),
                                 valueLabel = "${detail.headerScalePercent}%",
                                 value = detail.headerScalePercent.toFloat(),
                                 range = 70f..140f,
@@ -888,7 +888,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "ALT PANEL YÜKSEKLİĞİ",
+                                title = tr(language, StringKey.BUILDER_BODY_DOCK_HEIGHT),
                                 valueLabel = "${detail.dockHeightPercent}%",
                                 value = detail.dockHeightPercent.toFloat(),
                                 range = 60f..150f,
@@ -896,7 +896,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "KARTLAR ARASI BOŞLUK",
+                                title = tr(language, StringKey.BUILDER_BODY_CARD_GAP),
                                 valueLabel = "${detail.dockGapPercent}%",
                                 value = detail.dockGapPercent.toFloat(),
                                 range = 0f..250f,
