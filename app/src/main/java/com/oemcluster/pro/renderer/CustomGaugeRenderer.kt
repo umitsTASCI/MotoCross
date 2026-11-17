@@ -145,7 +145,19 @@ internal fun DrawScope.drawCustomGauge(ctxIn: GaugeContext) {
         // hâlde "gövdeyi çiz" anahtarı, dock modunda kadranın en önemli üç
         // rakamını sessizce siliyordu.
         if (!cfg.showGaugeBody) {
-            drawCustomCoreReadouts(ctx, cfg, accent, secondary, digits, labels, italic)
+            // Veri kartı varsa alt panel çizilir; çekirdek rakamlar onun üst
+            // kenarını aşmamalı. Panel yoksa varsayılan yerler korunur.
+            val dockDrawn = cfg.widgets.any { it in CustomGaugeConfig.DATA_WIDGETS }
+            drawCustomCoreReadouts(
+                ctx,
+                cfg,
+                accent,
+                secondary,
+                digits,
+                labels,
+                italic,
+                dockTopPercent = if (dockDrawn) dockTop / h * 100f else 100f
+            )
         }
         drawCustomDock(ctx, cfg, accent, digits, labels, dockTop, dockBottom)
     }
@@ -1721,14 +1733,15 @@ private fun DrawScope.drawCustomCoreReadouts(
     secondary: Color,
     digits: String,
     labels: String,
-    italic: Boolean
+    italic: Boolean,
+    dockTopPercent: Float
 ) {
-    val defaults = CustomGaugeConfig
-        .defaultWidgetLayouts(cfg.form, cfg.widgets)
+    val layouts = CustomGaugeConfig
+        .coreReadoutLayouts(cfg.form, cfg.widgets, dockTopPercent)
         .associateBy { it.widget }
     CustomGaugeConfig.CORE_WIDGETS.forEach { widget ->
         if (!cfg.shows(widget)) return@forEach
-        val layout = defaults[widget]?.sanitized() ?: return@forEach
+        val layout = layouts[widget]?.sanitized() ?: return@forEach
         drawCustomWidget(
             ctx,
             cfg,

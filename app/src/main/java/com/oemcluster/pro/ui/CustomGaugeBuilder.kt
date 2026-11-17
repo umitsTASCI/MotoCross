@@ -398,17 +398,27 @@ internal fun CustomGaugeBuilderDialog(
     // oynatıyordu. `rememberUpdatedState` sayesinde pointerInput bloğu yeniden
     // başlatılmadan güncel bileşen listesi ve yerleşimler okunur.
     var dragWidget by remember { mutableStateOf<CustomGaugeWidget?>(null) }
+    // Sürükleme artığı: yerleşim yüzdeleri tam sayı olduğu için her olayda
+    // kırpılan ondalık kısım burada birikir. Dizi `remember` ile sabit kaldığı
+    // için `pointerInput` bloğu yeniden başlatılmadan güncellenir.
+    val dragRemainder = remember { FloatArray(2) }
     val grabAt by rememberUpdatedState<(Float, Float) -> CustomGaugeWidget?> { x, y ->
         draft.nearestFreeformWidget(x, y, BUILDER_PREVIEW_ASPECT)
     }
     val onPreviewDrag by rememberUpdatedState<(Float, Float) -> Unit> { dx, dy ->
         val widget = dragWidget
         if (widget != null) {
-            updateLayout(widget) { layout ->
-                layout.copy(
-                    xPercent = (layout.xPercent + dx).roundToInt(),
-                    yPercent = (layout.yPercent + dy).roundToInt()
-                )
+            val stepX = CustomGaugeConfig.freeformDragStep(dx, dragRemainder[0])
+            val stepY = CustomGaugeConfig.freeformDragStep(dy, dragRemainder[1])
+            dragRemainder[0] = stepX.remainder
+            dragRemainder[1] = stepY.remainder
+            if (stepX.wholePercent != 0 || stepY.wholePercent != 0) {
+                updateLayout(widget) { layout ->
+                    layout.copy(
+                        xPercent = layout.xPercent + stepX.wholePercent,
+                        yPercent = layout.yPercent + stepY.wholePercent
+                    )
+                }
             }
         }
     }
@@ -1871,6 +1881,10 @@ internal fun CustomGaugeBuilderDialog(
                                     }
                                     detectDragGestures(
                                         onDragStart = { offset ->
+                                            // Artık önceki sürüklemeden taşınmaz:
+                                            // yeni dokunuş her zaman sıfırdan sayar.
+                                            dragRemainder[0] = 0f
+                                            dragRemainder[1] = 0f
                                             val hit = grabAt(
                                                 offset.x / previewSize.width * 100f,
                                                 offset.y / previewSize.height * 100f
@@ -1880,8 +1894,16 @@ internal fun CustomGaugeBuilderDialog(
                                             // ve alt bilgi satırı aynı bileşeni gösterir.
                                             if (hit != null) selectedLayoutWidget = hit
                                         },
-                                        onDragEnd = { dragWidget = null },
-                                        onDragCancel = { dragWidget = null }
+                                        onDragEnd = {
+                                            dragWidget = null
+                                            dragRemainder[0] = 0f
+                                            dragRemainder[1] = 0f
+                                        },
+                                        onDragCancel = {
+                                            dragWidget = null
+                                            dragRemainder[0] = 0f
+                                            dragRemainder[1] = 0f
+                                        }
                                     ) { change, dragAmount ->
                                         change.consume()
                                         onPreviewDrag(

@@ -18,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -32,15 +32,16 @@ jobs:
           ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.11.1'
 
       - name: Unit Tests (catalog, gear guard, GPS, ride math, i18n quality)
         run: gradle test --stacktrace --no-daemon
 
-      # v5.9.7 shipped after clearing the last two lint errors; this step is what keeps
-      # them from coming back. Warnings do not fail the build, errors do.
+      # The lint gate landed in v5.9.7 after the last two lint errors were cleared;
+      # it is what keeps them from coming back. Warnings do not fail the build,
+      # errors do.
       - name: Android Lint Gate
         run: gradle lintDebug --stacktrace --no-daemon
 
@@ -74,28 +75,35 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.7.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.8.apk
 
       - name: Upload MotoCross APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.7.apk
+          path: MotoCross-v5.9.8.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.9.7
-          name: "🏍️ MotoCross v5.9.7 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.8
+          name: "🏍️ MotoCross v5.9.8 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.7 — Ready-to-Install Android APK
-            **Switching the body off no longer hides speed, gear or RPM · the freeform drag follows your finger · 28 data cards fit one grid · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.8 — Ready-to-Install Android APK
+            **Every slow drag moves the widget · body-off readouts clear the dock · CI runs on Node 24 · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🧩 New in v5.9.7 — "Yerleşim" (Layout)
+            ### 🎚️ New in v5.9.8 — "Hassasiyet" (Precision)
+            - **A slow drag is no longer rounded to zero.** Each pointer event moved the layout by `roundToInt(delta)`, and a 120 Hz touch stream delivers fractions of a percent: eight 0.25 % events produced eight zeros and the component stayed put. `CustomGaugeConfig.freeformDragStep` now rounds the visible step and carries the leftover into the next event, so slow movement accumulates, fast drags still snap exactly as before, and the remainder is reset at every drag start, end and cancel.
+            - **Body-off core readouts no longer sit under the dock.** With the body off, the gear digit on the bar forms was placed at y = 64 % with a 10 %-tall box — bottom 74 %, while the data dock starts between 70 % and 72.8 % depending on `dockHeightFactor`. `coreReadoutLayouts` now pulls each core component up by its own drawn half-height and scale until its box ends above the dock, and leaves the default grid alone when no data cards draw a dock at all.
+            - **The layout tests cover both fixes.** `CustomGaugeLayoutTest` asserts that all four core readouts clear the dock on all 12 forms at 70 % and 72.8 %, that no dock means no movement, and that 8 × 0.25 % drags produce 2 % of motion in both directions while a fast 7.6 % drag still lands on 8.
+            - **CI moves to Node 24.** `actions/checkout@v5`, `actions/setup-java@v5`, `gradle/actions/setup-gradle@v6` and `actions/upload-artifact@v5` replace the deprecated Node 20 tags; the pinned Gradle 8.11.1, the lint gate and every APK signature check are unchanged.
+            - **Also in this build:** the v5.9.7 body-off readouts and per-widget hit boxes, v5.9.6 lock, v5.9.5 security audit, v5.9.4 radial axes and every release below.
+
+            ### 🧩 v5.9.7 — "Yerleşim" (Layout)
             - **"GÖVDEYİ ÇİZ" now hides only the body.** Switching it off removed the arc, ticks, needle and band **and** the speed, gear and RPM digits with them, leaving a data dashboard with no speed on it. `drawCustomCoreReadouts` now places the four core components on the form's default grid, so the switch does what its name says; a component you deselected is still not drawn.
             - **A drag moves the component under your finger.** Freeform dragging used to move whichever component was selected last, so grabbing the speed digits could move the fuel card. `nearestFreeformWidget` tests each component's own hit box first — the speed digits, a 64 %-wide LED strip and an 18 % × 9u data card are very different targets — scaled by that component's `scalePercent`, then falls back to the nearest centre within 16 %. Empty space returns `null` and nothing moves.
             - **28 data cards no longer pile up.** The default freeform grid used one fixed card size on three rows and overlapped once enough data components were selected. It now spans y 66–94 % in up to six columns and derives a card scale from the column/row pitch (`fitScale`, 40–100 %), so the default arrangement stays legible at any density. A saved layout is never rescaled.
@@ -103,7 +111,7 @@ jobs:
             - **The "off" warning covers every core readout.** `CustomGaugeConfig.hiddenCoreReadouts` lists all four core components, so turning gear off is reported too; before, only speed and RPM were named.
             - **`CustomGaugeLayoutTest`** locks the three promises: every selected component gets exactly one grid slot, no two default data cards intersect on any of the 12 forms, and every component has a positive hit box (the LED strip is grabbable from its end).
             - **`GaugeSpeedRpmContractTest`** walks the 12 OEM geometry entry points and fails the build if one of them reaches neither `speedValue` nor an RPM read — every cluster style has to show both.
-            - **Code health.** Two `StateFlow.value`-in-composition lint errors fixed with `remember`, `SDK_INT` guards that could never be false at minSdk 26 removed, five unused resources and an unused string deleted, `CcTextFieldColors` → `ccTextFieldColors`, and **`gradle lintDebug` now runs in CI** before the release build — a lint error blocks a publish instead of shipping.
+            - **Code health.** Two `StateFlow.value`-in-composition lint errors fixed with `remember`, `SDK_INT` guards that could never be false at minSdk 26 removed, four unused colours and an unused string deleted, `CcTextFieldColors` → `ccTextFieldColors`, and **`gradle lintDebug` now runs in CI** before the release build — a lint error blocks a publish instead of shipping.
             - **Also in this build:** the v5.9.6 lock, v5.9.5 security audit, v5.9.4 radial axes and every release below.
 
             ### 🔐 v5.9.6 — "Kilit" (Lock)

@@ -17,6 +17,15 @@
 
 ---
 
+## 🎚️ v5.9.8 — Precision in the Drag and Above the Dock
+
+- **A slow drag is no longer rounded to zero.** Each pointer event moved the layout by `roundToInt(delta)`; a 120 Hz touch stream delivers fractions of a percent, so eight 0.25 % events produced eight zeros and the component never moved. `CustomGaugeConfig.freeformDragStep` now rounds the visible step and carries the leftover into the next event — slow movement accumulates, fast drags keep the same snap, and the remainder resets on every drag start, end and cancel.
+- **Body-off core readouts no longer hide under the dock.** With the body off, the gear digit on the bar forms sat at y = 64 % with a 10 %-tall box (bottom 74 %) while the data dock starts at 70–72.8 % depending on `dockHeightFactor`. `coreReadoutLayouts` pulls each core component up by its own drawn half-height and scale until its box ends above the dock, and leaves the default grid untouched when no data cards draw a dock.
+- **The contract tests cover both.** `CustomGaugeLayoutTest` checks all four core readouts on all 12 forms at 70 % and 72.8 %, a missing dock meaning no movement, 8 × 0.25 % drags producing 2 % in both directions, and a fast 7.6 % drag still landing on 8.
+- **CI moves off Node 20.** `actions/checkout@v5`, `actions/setup-java@v5`, `gradle/actions/setup-gradle@v6` and `actions/upload-artifact@v5` replace the deprecated tags; Gradle 8.11.1, the lint gate and the APK signature checks are unchanged.
+
+---
+
 ## 🧩 v5.9.7 — The Body Switches Off, the Readouts Stay
 
 - **"GÖVDEYİ ÇİZ" now hides only the body.** Turning it off removed the arc, ticks, needle and band **and** the speed, gear and RPM digits with them, leaving a data dashboard with no speed on it. `drawCustomCoreReadouts` now places the four core components on the form's default grid, so the switch does exactly what its name says; a component you deselected is still not drawn.
@@ -26,7 +35,7 @@
 - **The "off" warning covers every core readout.** `CustomGaugeConfig.hiddenCoreReadouts` lists all four core components; before, turning gear off was silent while only speed and RPM were named.
 - **`CustomGaugeLayoutTest`** locks the three promises: every selected component gets exactly one grid slot, no two default data cards intersect on any of the 12 forms, and every component has a positive hit box (the LED strip is grabbable from its end).
 - **`GaugeSpeedRpmContractTest`** walks the 12 OEM geometry entry points and fails the build if one of them reaches neither `speedValue` nor an RPM read — every cluster style has to show both.
-- **Code health.** Two `StateFlow.value`-in-composition lint errors fixed with `remember`, `SDK_INT` guards that could never be false at minSdk 26 removed, five unused resources and an unused string deleted, `CcTextFieldColors` → `ccTextFieldColors`, and **`gradle lintDebug` now runs in CI** before the release build — a lint error blocks a publish instead of shipping.
+- **Code health.** Two `StateFlow.value`-in-composition lint errors fixed with `remember`, `SDK_INT` guards that could never be false at minSdk 26 removed, four unused colours and an unused string deleted, `CcTextFieldColors` → `ccTextFieldColors`, and **`gradle lintDebug` now runs in CI** before the release build — a lint error blocks a publish instead of shipping.
 
 ---
 

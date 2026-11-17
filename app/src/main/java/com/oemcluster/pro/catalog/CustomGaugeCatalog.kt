@@ -3,6 +3,7 @@ package com.oemcluster.pro.catalog
 import kotlinx.serialization.Serializable
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -93,6 +94,18 @@ data class CustomWidgetLayout(
         opacityPercent = opacityPercent.coerceIn(15, 100)
     )
 }
+
+/**
+ * Tek bir sürükleme olayının tam yüzde adımı ve sonraki olaya taşınan artığı.
+ *
+ * Yerleşim yüzdeleri tam sayı olduğu için küçük parmak hareketleri her olayda
+ * kırpılırsa hiç yer değiştirmez. [remainder] bu kırpmayı biriktirir; böylece
+ * yavaş bir sürükleme de eninde sonunda bir tam adım üretir.
+ */
+data class FreeformDragStep(
+    val wholePercent: Int,
+    val remainder: Float
+)
 
 /** Rakam ve etiket tipografisi. */
 @Serializable
@@ -589,6 +602,51 @@ data class CustomGaugeConfig(
                 }
             }
             return core + dataLayouts
+        }
+
+        /**
+         * Bir sürükleme olayını tam yüzde adımına çevirir.
+         *
+         * Önizlemede her `dragAmount` birkaç ondalık yüzde kadardır; doğrudan
+         * `roundToInt()` uygulamak 0,5'in altındaki yavaş hareketleri tamamen
+         * yutuyordu (parmak kayıyor, bileşen kımıldamıyordu). Burada en yakın
+         * tam sayı seçilir, kalan [FreeformDragStep.remainder] sonraki olaya
+         * eklenir; böylece kayıp birikmez, hızlı sürüklemede de eski yuvarlama
+         * hissi korunur.
+         */
+        fun freeformDragStep(deltaPercent: Float, remainder: Float): FreeformDragStep {
+            val total = deltaPercent + remainder
+            val whole = total.roundToInt()
+            return FreeformDragStep(whole, total - whole)
+        }
+
+        /**
+         * Gövde kapalıyken çekirdek rakamların yerleşimi.
+         *
+         * Varsayılan ızgarada vites rakamı BAR formlarında y=%64'tedir; alt panel
+         * (dock) y=%70'ten başlayınca rakam panelin altında kalıyordu. Burada her
+         * çekirdek bileşenin **çizim yüksekliği** ([freeformHalfExtent], ölçekle
+         * büyür) alt panelin üst kenarını aşmayacak şekilde yukarı çekilir.
+         * `dockTopPercent` = 100 ise panel yoktur ve varsayılan yer korunur.
+         */
+        fun coreReadoutLayouts(
+            form: CustomGaugeForm,
+            widgets: Collection<CustomGaugeWidget>,
+            dockTopPercent: Float = 100f
+        ): List<CustomWidgetLayout> {
+            val dockTop = dockTopPercent.coerceIn(0f, 100f)
+            return defaultWidgetLayouts(form, widgets).map { layout ->
+                if (layout.widget !in CORE_WIDGETS) return@map layout.sanitized()
+                val (_, halfHeight) = freeformHalfExtent(layout.widget)
+                val maxY = dockTop - halfHeight * layout.scalePercent / 100f
+                if (layout.yPercent <= maxY) {
+                    layout.sanitized()
+                } else {
+                    // Taban: kutunun altı dock'un üstünü aşmasın; yarım yüzdenin
+                    // altına inmemek için aşağı yuvarlanır.
+                    layout.copy(yPercent = floor(maxY).toInt()).sanitized()
+                }
+            }
         }
     }
 }

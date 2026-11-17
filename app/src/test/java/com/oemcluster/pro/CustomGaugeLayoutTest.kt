@@ -205,4 +205,76 @@ class CustomGaugeLayoutTest {
         // Seçili olmayan çekirdek bileşen ızgaraya eklenmez.
         assertNull(layouts.firstOrNull { it.widget == CustomGaugeWidget.RPM_DIGITAL })
     }
+
+    @Test
+    fun bodyOffCoreReadoutsClearTheDock() {
+        // Dock üst kenarı gövde açıkken %70..%72,8 aralığında kalır; gövde
+        // kapalıyken çekirdek rakamlar bu bandın üstünde bitmeli. BAR
+        // formlarında vites varsayılanı y=%64 + yükseklik %10 = %74, yani
+        // panelin altında kalıyordu.
+        val core = CustomGaugeConfig.CORE_WIDGETS
+        for (form in CustomGaugeForm.entries) {
+            for (dockTop in listOf(70f, 72.8f)) {
+                val layouts = CustomGaugeConfig
+                    .coreReadoutLayouts(form, core, dockTopPercent = dockTop)
+                    .associateBy { it.widget }
+                for (widget in core) {
+                    val layout = layouts.getValue(widget)
+                    val (_, halfHeight) = CustomGaugeConfig.freeformHalfExtent(widget)
+                    val bottom = layout.yPercent + halfHeight * layout.scalePercent / 100f
+                    assertTrue(
+                        "${form.name}/$widget: taban $bottom, dock $dockTop",
+                        bottom <= dockTop
+                    )
+                    assertTrue("${form.name}/$widget: Y taştı", layout.yPercent in 0..100)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun coreReadoutsKeepTheirDefaultPlaceWithoutADock() {
+        val form = CustomGaugeForm.BAR_BOTTOM
+        val core = CustomGaugeConfig.CORE_WIDGETS
+        assertEquals(
+            CustomGaugeConfig.defaultWidgetLayouts(form, core),
+            CustomGaugeConfig.coreReadoutLayouts(form, core, dockTopPercent = 100f)
+        )
+    }
+
+    @Test
+    fun slowDragsStillProduceWholePercentSteps() {
+        // 0,25%'lik sekiz olay toplam 2% etmeli: eski `roundToInt()` her olayı
+        // sıfıra yuvarlıyor, parmak kayarken bileşen hiç kımıldamıyordu.
+        var remainder = 0f
+        var total = 0
+        repeat(8) {
+            val step = CustomGaugeConfig.freeformDragStep(0.25f, remainder)
+            remainder = step.remainder
+            total += step.wholePercent
+        }
+        assertEquals(2, total)
+
+        remainder = 0f
+        total = 0
+        repeat(8) {
+            val step = CustomGaugeConfig.freeformDragStep(-0.25f, remainder)
+            remainder = step.remainder
+            total += step.wholePercent
+        }
+        assertEquals(-2, total)
+    }
+
+    @Test
+    fun fastDragKeepsTheNearestWholeStep() {
+        // Hızlı sürüklemede eski yuvarlama hissi korunur; artık negatif olarak
+        // taşınır, böylece toplam hareket yine tam 7,6 olur.
+        val step = CustomGaugeConfig.freeformDragStep(7.6f, 0f)
+        assertEquals(8, step.wholePercent)
+        assertEquals(7.6f, step.wholePercent + step.remainder, 0.0001f)
+        // Art arda gelen artıklar toplamı da bozmaz.
+        val next = CustomGaugeConfig.freeformDragStep(0f, step.remainder)
+        assertEquals(0, next.wholePercent)
+        assertEquals(7.6f, step.wholePercent + next.wholePercent + next.remainder, 0.0001f)
+    }
 }
