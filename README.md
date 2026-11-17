@@ -17,6 +17,16 @@
 
 ---
 
+## 🔐 v5.9.6 — The Control Center Asks for a PIN
+
+- **The settings lock leaves the cluster alone.** Pick a 4–8 digit PIN in Settings → USTLABS; the control center — garage, settings, odometer reset — asks for it, while the live speed/RPM cluster stays on screen. The lock re-arms whenever the app goes to the background.
+- **The PIN is never stored as text.** A 16-byte random salt and 120 000 rounds of PBKDF2-HMAC-SHA256 live in their own `motocross_lock_v1` preferences file, outside `cluster_document`: no schema bump, no PIN in a backup, and the diagnostics panel keeps its own lock. It is a steering lock, not a vault — root access or Android's clear-data always wins locally, and the app says so.
+- **Wrong attempts cost time.** Five failures wait 30 seconds, ten wait 5 minutes, fifteen wait 15 minutes; a guess made during the wait never reaches the hash.
+- **"I forgot the PIN" does not wipe your garage.** It asks the device's own screen lock and only then removes the lock; without a device screen lock the app points at Android's clear-data screen rather than inventing a weaker path.
+- **`AppLockPolicyTest`** locks the PIN format, the three lockout steps, the `mm:ss` countdown, the reboot-stale deadline and the private prefs file name; `AppLock` reads its numbers from the same object.
+
+---
+
 ## 🛡️ v5.9.5 — The No-Network Promise Is Now a Failing Test
 
 - **`SecurityAuditTest` enforces what the README claimed.** It parses `AndroidManifest.xml` and fails when a network permission appears, when a permission outside the five sensor/GPS/audio/wake-lock ones is declared, when a second exported component is added, or when `java.net.*`, okhttp or a WebView shows up in the source. The release workflow runs `gradle test` before it builds, so none of those can reach an APK.

@@ -226,6 +226,32 @@ taps would toggle the simulation seven times. `ui/AdminPanel.kt` is read-only ap
 and the clipboard copy and never touches the network: the "no `INTERNET` permission" promise
 depends on that.
 
+## Settings lock
+
+`runtime/AppLock.kt` is the only PIN store. The lock gates the **control center**, not the
+cluster: speed and RPM must keep drawing while the phone sits on the mount, so `MainActivity`
+shows `AppLockScreen` in place of `ControlCenterScreen`, and `onStop()` calls
+`AppLock.get(context).relock()` — leaving the app re-arms it.
+
+- **Own file, no schema bump.** `motocross_lock_v1` sits outside `cluster_document` and is
+  excluded by both backup rule files. The PIN is a 16-byte `SecureRandom` salt plus PBKDF2
+  (`PBKDF2WithHmacSHA256`, `AppLock.ITERATIONS` = 120 000). Salt and round count are stored,
+  so raising the round count later still verifies existing PINs.
+- **The numbers live in `AppLockPolicy`, not in the UI.** PIN format (4–8 digits), lockout
+  steps (5 → 30 s, 10 → 5 min, 15 → 15 min) and the `mm:ss` countdown are pure functions with
+  `AppLockPolicyTest`; the screen and the store read the same object, so they cannot drift.
+- **Attempts during the wait never reach the hash**, which is what makes the cooldown a real
+  cost rather than a delay.
+- **Recovery is the device credential, never a data wipe.** "I forgot the PIN" runs
+  `KeyguardManager.createConfirmDeviceCredentialIntent`; on success the lock is removed and the
+  garage is kept. A device without a screen lock gets a pointer to Android's clear-data screen —
+  a "reset" button in the app would make the lock decorative.
+- **Say what it is.** This is a steering lock: it stops someone holding the unlocked phone from
+  changing settings or wiping the garage, not an attacker with root or `pm clear`. The UI copy
+  says so and the code must not imply more.
+- A new secrets file belongs in `res/xml/backup_rules.xml` **and**
+  `res/xml/data_extraction_rules.xml`.
+
 ## Security contract
 
 The app advertises "no `INTERNET` permission" and it has to stay true without a reviewer

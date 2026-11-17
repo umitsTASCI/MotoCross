@@ -69,28 +69,37 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.5.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.6.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.5.apk
+          path: MotoCross-v5.9.6.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.9.5
-          name: "🏍️ MotoCross v5.9.5 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.6
+          name: "🏍️ MotoCross v5.9.6 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.5 — Ready-to-Install Android APK
-            **The no-network promise is now a failing test · the diagnostics unlock stays out of backups · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.6 — Ready-to-Install Android APK
+            **The control center now asks for a PIN · the cluster keeps showing speed and RPM while it is locked · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🛡️ New in v5.9.5 — "Güvenlik" (Security)
+            ### 🔐 New in v5.9.6 — "Kilit" (Lock)
+            - **A settings lock that leaves the cluster alone.** Pick a 4–8 digit PIN in Settings → USTLABS and the control center — garage, settings, odometer reset — asks for it, while the live speed/RPM cluster stays on screen. The lock re-arms whenever the app goes to the background, so a phone left on the mount does not hand over the garage.
+            - **The PIN is never stored as text.** A 16-byte random salt and 120 000 rounds of PBKDF2-HMAC-SHA256 are kept in their own `motocross_lock_v1` preferences file, outside `cluster_document`: no schema bump, no PIN in a backup, and the diagnostics panel keeps its own separate lock. It is a steering lock, not a vault — the app says so, because root access or Android's clear-data always wins locally.
+            - **Wrong attempts cost time.** Five failures wait 30 seconds, ten wait 5 minutes, fifteen wait 15 minutes, and a guess made during the wait never reaches the hash. The countdown is a language-neutral `mm:ss`.
+            - **"I forgot the PIN" does not wipe your garage.** It asks the device's own screen lock and only then removes the lock; on a phone with no screen lock the app refuses to invent a weaker path and points at Android's clear-data screen instead.
+            - **Five new JVM tests** (`AppLockPolicyTest`) lock the PIN format, the three lockout steps, the countdown, the reboot-stale deadline and the private prefs file name; `AppLock` reads its numbers from the same `AppLockPolicy` object.
+            - **Small fix:** the ignition animation said `v1.0.5-PRO` since the first build; it now reads `BuildConfig.VERSION_NAME`, so it cannot drift again.
+            - **Also in this build:** the v5.9.5 security audit, v5.9.4 radial axes, v5.9.3 studio audit, v5.9.2 health work and v5.9.1 translations below.
+
+            ### 🛡️ v5.9.5 — "Güvenlik" (Security)
             - **"No network" is enforced, not just claimed.** `SecurityAuditTest` parses `AndroidManifest.xml` and fails when a network permission appears, when a permission outside the five sensor/GPS/audio/wake-lock ones is declared, when a second exported component is added, or when `java.net.*`, okhttp or a WebView shows up in the source. All four gates run in the release workflow before the APK is built.
             - **The diagnostics unlock no longer travels in a backup.** `backup_rules.xml` (Android 11 and older) and `data_extraction_rules.xml` (Android 12+) keep `motocross_admin_v1` and the reserved `motocross_lock_v1` out of cloud backup and device-to-device transfer, while `cluster_document` — garage, odometers, trips, records — is still backed up and restored.
             - **Settings prints the permissions the installed APK actually declares**, read from `PackageManager` instead of a hardcoded sentence, next to the reminder that the diagnostics and app locks never enter a backup.

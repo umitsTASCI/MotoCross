@@ -84,6 +84,7 @@ import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import com.oemcluster.pro.runtime.AppUpdate
+import com.oemcluster.pro.runtime.AppLock
 import com.oemcluster.pro.runtime.DeviceStatus
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.RideSessionState
@@ -94,6 +95,7 @@ import com.oemcluster.pro.sensors.AndroidHardwareSensorManager
 import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import com.oemcluster.pro.ui.ControlCenterScreen
+import com.oemcluster.pro.ui.AppLockScreen
 import com.oemcluster.pro.ui.LaunchSequenceOverlay
 import com.oemcluster.pro.ui.UpdateRequiredScreen
 import kotlinx.coroutines.delay
@@ -266,6 +268,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        // Kontrol merkezi kilidi uygulama arka plana inince kapanır: telefonu eline
+        // alan biri, sürüşten kalan açık bir ayar ekranı bulamaz. Kadran etkilenmez.
+        // Yapılandırma değişimi (ekranı bölme, katlama) arka plana inmek değildir.
+        if (!isChangingConfigurations) AppLock.get(this).relock()
         RideSessionStateHolder.current?.pushToPrefs()
         AppPreferencesRepository.flush()
         super.onStop()
@@ -369,6 +375,8 @@ fun MotoCrossClusterApp(
     }
     LaunchedEffect(session) { RideSessionStateHolder.current = session }
     val simulation = remember { SimulationController() }
+    // Ayar kilidi: kontrol merkezi PIN ister, kadran sürüşte açık kalır.
+    val appLock = com.oemcluster.pro.runtime.rememberAppLock()
 
     var controlCenterOpen by rememberSaveable { mutableStateOf(false) }
     var launchVisible by rememberSaveable { mutableStateOf(prefs.launchAnimationEnabled) }
@@ -661,7 +669,13 @@ fun MotoCrossClusterApp(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        if (controlCenterOpen) {
+        if (controlCenterOpen && appLock.enabled && !appLock.unlocked) {
+            AppLockScreen(
+                language = language,
+                lock = appLock,
+                onClose = { controlCenterOpen = false }
+            )
+        } else if (controlCenterOpen) {
             ControlCenterScreen(
                 prefs = prefs,
                 onPrefsChange = { transform ->
@@ -722,7 +736,7 @@ fun MotoCrossClusterApp(
 
         if (launchVisible) {
             LaunchSequenceOverlay(
-                versionLabel = "v1.0.5-PRO  //  USTLABS",
+                versionLabel = "v${BuildConfig.VERSION_NAME}  //  USTLABS",
                 onFinished = { launchVisible = false }
             )
         }

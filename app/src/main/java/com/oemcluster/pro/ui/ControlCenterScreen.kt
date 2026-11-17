@@ -114,6 +114,7 @@ import com.oemcluster.pro.runtime.DeviceStatus
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.AppUpdate
 import com.oemcluster.pro.runtime.rememberAdminSession
+import com.oemcluster.pro.runtime.rememberAppLock
 import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.GpsSpeedMonitor
@@ -1859,6 +1860,26 @@ private fun SettingsTab(
     var confirmTripsReset by remember { mutableStateOf(false) }
     var confirmDragPeaksReset by remember { mutableStateOf(false) }
     var pendingDriveMode by remember { mutableStateOf<DriveMode?>(null) }
+    // Ayar kilidi durumu kartın dışında tutulur: LazyColumn kartı geri dönüştürdüğünde
+    // açık PIN penceresi kapanmasın.
+    val appLock = rememberAppLock()
+    var pinMode by remember { mutableStateOf<PinSetupMode?>(null) }
+    var lockNotice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(lockNotice) {
+        if (lockNotice != null) {
+            delay(4000)
+            lockNotice = null
+        }
+    }
+    pinMode?.let { mode ->
+        PinSetupDialog(
+            language = language,
+            lock = appLock,
+            mode = mode,
+            onDismiss = { pinMode = null },
+            onResult = { message -> lockNotice = message }
+        )
+    }
     var odoInputText by remember(session.odometerKm, useMph) {
         mutableStateOf(DistanceFormatter.numeric(session.odometerKm, useMph, 1))
     }
@@ -2604,7 +2625,7 @@ private fun SettingsTab(
             item { CcSectionLabel("03", "UYGULAMA VE BAKIM", "APP · GARAGE · DATA") }
         }
 
-        settingsItem(visible = matchesQuery(query, "uygulama app ustlabs ust labs launch acilis acilis animasyon boot oyna replay surum version guncelleme update apk github")) {
+        settingsItem(visible = matchesQuery(query, "uygulama app ustlabs ust labs launch acilis acilis animasyon boot oyna replay surum version guncelleme update apk github kilit lock pin sifre password guvenlik security izin permission")) {
             CcPanel(
                 title = "🏷  USTLABS / UYGULAMA",
                 subtitle = "Açılış sekansı, geliştirici ve sürüm bilgisi"
@@ -2616,6 +2637,42 @@ private fun SettingsTab(
                         checked = prefs.launchAnimationEnabled,
                         onChange = { v -> onPrefsChange { it.copy(launchAnimationEnabled = v) } }
                     )
+                    // Ayar kilidi: anahtar bir tercih değil, PIN kurulumunun/kaldırmanın
+                    // kapısıdır. Kullanıcı pencereyi kapatırsa anahtar eski konumunda kalır,
+                    // çünkü durum doğrudan AppLock'tan okunur ve burada yazılmaz.
+                    CcSwitchRow(
+                        title = LocalizationManager.getString(StringKey.LOCK_ROW_TITLE, language),
+                        description = LocalizationManager.getString(StringKey.LOCK_ROW_DESC, language),
+                        checked = appLock.enabled,
+                        onChange = { enable ->
+                            pinMode = if (enable) PinSetupMode.SET else PinSetupMode.REMOVE
+                        }
+                    )
+                    if (appLock.enabled) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { pinMode = PinSetupMode.CHANGE },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10202A)),
+                                border = BorderStroke(1.dp, CcColors.cyan.copy(alpha = 0.55f)),
+                                shape = RoundedCornerShape(7.dp)
+                            ) {
+                                Text(
+                                    LocalizationManager.getString(StringKey.LOCK_CHANGE, language),
+                                    color = CcColors.cyan,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                    if (lockNotice != null) {
+                        Text(
+                            text = lockNotice.orEmpty(),
+                            color = CcColors.green,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Button(
                         onClick = onReplayLaunch,
                         colors = ButtonDefaults.buttonColors(containerColor = CcColors.orange),
