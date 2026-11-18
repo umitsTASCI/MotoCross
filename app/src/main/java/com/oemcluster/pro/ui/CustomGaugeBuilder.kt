@@ -1226,7 +1226,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("renk", "colorlab", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("18", "colorlab", StringKey.BUILDER_SECTION_18, language) {
                             Text(
-                                text = "Her paletin 3 aksan rengi vardır. Kanalları ayrı ayrı karıştır veya hex kodu doğrudan yaz.",
+                                text = tr(language, StringKey.BUILDER_NOTE_PALETTE),
                                 color = CcColors.muted.copy(alpha = 0.8f),
                                 fontSize = 9.sp,
                                 lineHeight = 13.sp
@@ -1258,7 +1258,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("renk", "chanbody", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("19", "chanbody", StringKey.BUILDER_SECTION_19, language) {
                             Text(
-                                text = "Her kanal bağımsızdır. OTO seçiliyken renk paletten/aksandan gelir; sabitlediğinde palet değişse bile kanal korunur.",
+                                text = tr(language, StringKey.BUILDER_NOTE_CHANNELS),
                                 color = CcColors.muted.copy(alpha = 0.8f),
                                 fontSize = 9.sp,
                                 lineHeight = 13.sp
@@ -1381,7 +1381,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("renk", "engine", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("21", "engine", StringKey.BUILDER_SECTION_21, language) {
                             Text(
-                                text = "Ton kaydırması yalnızca aksan renklerine (bant, çentik, ibre, LED alt/orta bandı) uygulanır; sabitlediğin kanal renkleri korunur.",
+                                text = tr(language, StringKey.BUILDER_NOTE_HUE_SHIFT),
                                 color = CcColors.muted.copy(alpha = 0.8f),
                                 fontSize = 9.sp,
                                 lineHeight = 13.sp
@@ -1882,7 +1882,7 @@ internal fun CustomGaugeBuilderDialog(
 
 
                     Text(
-                        text = "Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez. Yalnızca kendi kaydettiğin tasarımlar galeriden silinebilir.",
+                        text = tr(language, StringKey.BUILDER_NOTE_GALLERY),
                         color = CcColors.muted.copy(alpha = 0.75f),
                         fontSize = 9.sp,
                         lineHeight = 13.sp
@@ -2021,7 +2021,7 @@ internal fun CustomGaugeBuilderDialog(
                             }
                         }
                         Text(
-                            text = "CANLI ÖNİZLEME",
+                            text = tr(language, StringKey.BUILDER_PREVIEW_LIVE),
                             color = CcColors.green.copy(alpha = 0.9f),
                             fontSize = 9.sp,
                             fontFamily = FontFamily.Monospace,
@@ -2053,7 +2053,7 @@ internal fun CustomGaugeBuilderDialog(
                         }
                         Spacer(Modifier.weight(1f))
                         Text(
-                            text = "Yerleşim, gerçek kadranla aynı oranda (2.15:1) çizilir.",
+                            text = tr(language, StringKey.BUILDER_PREVIEW_ASPECT),
                             color = CcColors.muted.copy(alpha = 0.7f),
                             fontSize = 8.sp,
                             fontFamily = FontFamily.Monospace
@@ -2076,7 +2076,7 @@ internal fun CustomGaugeBuilderDialog(
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onDismiss) {
-                        Text("VAZGEÇ", color = CcColors.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(tr(language, StringKey.BUILDER_ACTION_CANCEL), color = CcColors.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                     Button(
                         onClick = { onSave(draft) },
@@ -2090,7 +2090,8 @@ internal fun CustomGaugeBuilderDialog(
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            text = if (initial == null) "KAYDET VE SEÇ" else "GÜNCELLE",
+                            text = if (initial == null) tr(language, StringKey.BUILDER_ACTION_SAVE_SELECT)
+                            else tr(language, StringKey.BUILDER_ACTION_UPDATE),
                             fontWeight = FontWeight.Black,
                             fontSize = 11.sp
                         )

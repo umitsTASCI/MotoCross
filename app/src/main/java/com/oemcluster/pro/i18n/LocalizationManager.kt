@@ -299,6 +299,19 @@ enum class StringKey {
     BUILDER_BAND_THICKNESS,
     BUILDER_BAND_ACCENT_TICK,
 
+    // Atölye açıklama notları (v5.9.17)
+    BUILDER_NOTE_PALETTE,
+    BUILDER_NOTE_CHANNELS,
+    BUILDER_NOTE_HUE_SHIFT,
+    BUILDER_NOTE_GALLERY,
+
+    // Atölye eylem düğmeleri ve önizleme başlıkları (v5.9.18)
+    BUILDER_ACTION_CANCEL,
+    BUILDER_ACTION_SAVE_SELECT,
+    BUILDER_ACTION_UPDATE,
+    BUILDER_PREVIEW_LIVE,
+    BUILDER_PREVIEW_ASPECT,
+
     // Ayar kilidi (v5.9.6)
     LOCK_TITLE,
     LOCK_HINT,
@@ -608,6 +621,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "RAKAM ETİKET ADIMI",
             StringKey.BUILDER_BAND_THICKNESS to "DEVİR BANDI KALINLIĞI",
             StringKey.BUILDER_BAND_ACCENT_TICK to "VURGULU ÇENTİK",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "Her paletin 3 aksan rengi vardır. Kanalları ayrı ayrı karıştır veya hex kodu doğrudan yaz.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Her kanal bağımsızdır. OTO seçiliyken renk paletten/aksandan gelir; sabitlediğinde palet değişse bile kanal korunur.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "Ton kaydırması yalnızca aksan renklerine (bant, çentik, ibre, LED alt/orta bandı) uygulanır; sabitlediğin kanal renkleri korunur.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez. Yalnızca kendi kaydettiğin tasarımlar galeriden silinebilir.",
+            StringKey.BUILDER_ACTION_CANCEL to "VAZGEÇ",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "KAYDET VE SEÇ",
+            StringKey.BUILDER_ACTION_UPDATE to "GÜNCELLE",
+            StringKey.BUILDER_PREVIEW_LIVE to "CANLI ÖNİZLEME",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "Yerleşim, gerçek kadranla aynı oranda (2.15:1) çizilir.",
 
             StringKey.LOCK_TITLE to "AYAR KİLİDİ",
             StringKey.LOCK_HINT to "Kontrol merkezini açmak için PIN gir",
@@ -895,6 +922,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "LABEL STEP",
             StringKey.BUILDER_BAND_THICKNESS to "BAND THICKNESS",
             StringKey.BUILDER_BAND_ACCENT_TICK to "ACCENT TICK",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "Every palette has 3 accent colours. Mix the channels separately or type a hex code directly.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Every channel is independent. With AUTO the colour comes from the palette/accent; once you pin it, the channel survives a palette change.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "Hue shift applies only to accent colours (band, ticks, needle, lower/middle LED band); pinned channel colours are kept.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "The 8 built-in CUSTOM examples and the 307 OEM clusters cannot be deleted. Only designs you saved yourself can be removed from the gallery.",
+            StringKey.BUILDER_ACTION_CANCEL to "CANCEL",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "SAVE AND SELECT",
+            StringKey.BUILDER_ACTION_UPDATE to "UPDATE",
+            StringKey.BUILDER_PREVIEW_LIVE to "LIVE PREVIEW",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "The layout is drawn at the same ratio as the real cluster (2.15:1).",
 
             StringKey.LOCK_TITLE to "SETTINGS LOCK",
             StringKey.LOCK_HINT to "Enter the PIN to open the control center",
@@ -1182,6 +1223,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "ZAHLENSCHRITT",
             StringKey.BUILDER_BAND_THICKNESS to "BANDSTÄRKE",
             StringKey.BUILDER_BAND_ACCENT_TICK to "AKZENT-TICK",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "Jede Palette hat 3 Akzentfarben. Mische die Kanäle einzeln oder gib den Hex-Code direkt ein.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Jeder Kanal ist unabhängig. Bei AUTO kommt die Farbe aus Palette/Akzent; einmal fixiert übersteht der Kanal einen Palettenwechsel.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "Die Farbtonverschiebung gilt nur für Akzentfarben (Band, Ticks, Nadel, unteres/mittleres LED-Band); fixierte Kanalfarben bleiben erhalten.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "Die 8 mitgelieferten CUSTOM-Beispiele und die 307 OEM-Kadranten lassen sich nicht löschen. Nur selbst gespeicherte Designs können aus der Galerie entfernt werden.",
+            StringKey.BUILDER_ACTION_CANCEL to "ABBRECHEN",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "SPEICHERN UND WÄHLEN",
+            StringKey.BUILDER_ACTION_UPDATE to "AKTUALISIEREN",
+            StringKey.BUILDER_PREVIEW_LIVE to "LIVE-VORSCHAU",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "Das Layout wird im gleichen Verhältnis wie der echte Tacho gezeichnet (2,15:1).",
 
             StringKey.LOCK_TITLE to "EINSTELLUNGSSPERRE",
             StringKey.LOCK_HINT to "PIN eingeben, um das Kontrollzentrum zu öffnen",
@@ -1469,6 +1524,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "PASSO ETICHETTE",
             StringKey.BUILDER_BAND_THICKNESS to "SPESSORE BANDA",
             StringKey.BUILDER_BAND_ACCENT_TICK to "TACCA IN RISALTO",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "Ogni palette ha 3 colori d'accento. Mescola i canali separatamente o digita il codice hex.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Ogni canale è indipendente. Con AUTO il colore viene dalla palette/accento; una volta fissato, il canale resta anche se la palette cambia.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "Lo spostamento di tonalità si applica solo ai colori d'accento (banda, tacche, lancetta, banda LED inferiore/centrale); i colori dei canali fissati restano invariati.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "Gli 8 esempi CUSTOM incorporati e i 307 quadranti OEM non si possono eliminare. Solo i design salvati da te possono essere rimossi dalla galleria.",
+            StringKey.BUILDER_ACTION_CANCEL to "ANNULLA",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "SALVA E SELEZIONA",
+            StringKey.BUILDER_ACTION_UPDATE to "AGGIORNA",
+            StringKey.BUILDER_PREVIEW_LIVE to "ANTEPRIMA LIVE",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "Il layout è disegnato con lo stesso rapporto del quadrante reale (2,15:1).",
 
             StringKey.LOCK_TITLE to "BLOCCO IMPOSTAZIONI",
             StringKey.LOCK_HINT to "Inserisci il PIN per aprire il centro di controllo",
@@ -1756,6 +1825,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "PASO DE ETIQUETA",
             StringKey.BUILDER_BAND_THICKNESS to "GROSOR DE BANDA",
             StringKey.BUILDER_BAND_ACCENT_TICK to "MARCA DESTACADA",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "Cada paleta tiene 3 colores de acento. Mezcla los canales por separado o escribe el código hex directamente.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Cada canal es independiente. Con AUTO el color viene de la paleta/acento; al fijarlo, el canal se conserva aunque cambie la paleta.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "El desplazamiento de tono solo se aplica a los colores de acento (banda, marcas, aguja, banda LED inferior/central); los colores de canal fijados se mantienen.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "Los 8 ejemplos CUSTOM incluidos y los 307 cuadrantes OEM no se pueden eliminar. Solo los diseños que guardaste tú se pueden quitar de la galería.",
+            StringKey.BUILDER_ACTION_CANCEL to "CANCELAR",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "GUARDAR Y ELEGIR",
+            StringKey.BUILDER_ACTION_UPDATE to "ACTUALIZAR",
+            StringKey.BUILDER_PREVIEW_LIVE to "VISTA PREVIA EN VIVO",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "El diseño se dibuja con la misma proporción que el cuadro real (2,15:1).",
 
             StringKey.LOCK_TITLE to "BLOQUEO DE AJUSTES",
             StringKey.LOCK_HINT to "Introduce el PIN para abrir el centro de control",
@@ -2043,6 +2126,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "PAS DES LIBELLÉS",
             StringKey.BUILDER_BAND_THICKNESS to "ÉPAISSEUR DE BANDE",
             StringKey.BUILDER_BAND_ACCENT_TICK to "GRADUATION ACCENTUÉE",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "Chaque palette a 3 couleurs d'accent. Mélange les canaux séparément ou saisis le code hexadécimal.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Chaque canal est indépendant. En AUTO, la couleur vient de la palette/de l'accent ; une fois épinglé, le canal survit à un changement de palette.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "Le décalage de teinte ne s'applique qu'aux couleurs d'accent (bande, graduations, aiguille, bande LED inférieure/centrale) ; les couleurs épinglées sont conservées.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "Les 8 exemples CUSTOM fournis et les 307 cadrans OEM ne peuvent pas être supprimés. Seuls les designs que tu as enregistrés peuvent être retirés de la galerie.",
+            StringKey.BUILDER_ACTION_CANCEL to "ANNULER",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "ENREGISTRER ET CHOISIR",
+            StringKey.BUILDER_ACTION_UPDATE to "METTRE À JOUR",
+            StringKey.BUILDER_PREVIEW_LIVE to "APERÇU EN DIRECT",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "La disposition est dessinée au même rapport que le combiné réel (2,15:1).",
 
             StringKey.LOCK_TITLE to "VERROUILLAGE DES RÉGLAGES",
             StringKey.LOCK_HINT to "Saisis le code PIN pour ouvrir le centre de contrôle",
@@ -2330,6 +2427,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "数字ラベルの間隔",
             StringKey.BUILDER_BAND_THICKNESS to "バンドの太さ",
             StringKey.BUILDER_BAND_ACCENT_TICK to "強調目盛り",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "各パレットには3つのアクセントカラーがあります。チャンネルを個別に混ぜるか、16進コードを直接入力してください。",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "各チャンネルは独立しています。AUTOでは色はパレット／アクセントから取得され、固定するとパレットを変えてもチャンネルの色は保持されます。",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "色相シフトはアクセントカラー（バンド、目盛り、針、LEDの下段／中段）にのみ適用されます。固定したチャンネルの色は保持されます。",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "付属の8つのCUSTOMサンプルと307のOEMメーターは削除できません。削除できるのは自分で保存したデザインだけです。",
+            StringKey.BUILDER_ACTION_CANCEL to "キャンセル",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "保存して選択",
+            StringKey.BUILDER_ACTION_UPDATE to "更新",
+            StringKey.BUILDER_PREVIEW_LIVE to "ライブプレビュー",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "レイアウトは実際のメーターと同じ比率（2.15:1）で描画されます。",
 
             StringKey.LOCK_TITLE to "設定ロック",
             StringKey.LOCK_HINT to "PINを入力してコントロールセンターを開く",
@@ -2617,6 +2728,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "PASSO DOS RÓTULOS",
             StringKey.BUILDER_BAND_THICKNESS to "ESPESSURA DA FAIXA",
             StringKey.BUILDER_BAND_ACCENT_TICK to "MARCA DESTACADA",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "Cada paleta tem 3 cores de destaque. Misture os canais separadamente ou digite o código hex.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Cada canal é independente. Em AUTO a cor vem da paleta/destaque; ao fixar, o canal é mantido mesmo que a paleta mude.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "O deslocamento de matiz aplica-se apenas às cores de destaque (faixa, marcações, ponteiro, faixa LED inferior/central); as cores fixadas dos canais são mantidas.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "Os 8 exemplos CUSTOM incluídos e os 307 quadrantes OEM não podem ser apagados. Apenas os designs que você salvou podem ser removidos da galeria.",
+            StringKey.BUILDER_ACTION_CANCEL to "CANCELAR",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "SALVAR E SELECIONAR",
+            StringKey.BUILDER_ACTION_UPDATE to "ATUALIZAR",
+            StringKey.BUILDER_PREVIEW_LIVE to "PRÉVIA AO VIVO",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "O layout é desenhado na mesma proporção do painel real (2,15:1).",
 
             StringKey.LOCK_TITLE to "BLOQUEIO DE AJUSTES",
             StringKey.LOCK_HINT to "Introduz o PIN para abrir o centro de controlo",
@@ -2904,6 +3029,20 @@ object LocalizationManager {
             StringKey.BUILDER_SCALE_LABEL_STEP to "ШАГ ПОДПИСЕЙ",
             StringKey.BUILDER_BAND_THICKNESS to "ТОЛЩИНА ПОЛОСЫ",
             StringKey.BUILDER_BAND_ACCENT_TICK to "АКЦЕНТНАЯ РИСКА",
+            StringKey.BUILDER_NOTE_PALETTE to
+                "В каждой палитре 3 акцентных цвета. Смешивайте каналы по отдельности или вводите hex-код напрямую.",
+            StringKey.BUILDER_NOTE_CHANNELS to
+                "Каждый канал независим. При AUTO цвет берётся из палитры/акцента; после фиксации канал сохраняется даже при смене палитры.",
+            StringKey.BUILDER_NOTE_HUE_SHIFT to
+                "Сдвиг оттенка применяется только к акцентным цветам (полоса, риски, стрелка, нижняя/средняя полоса LED); зафиксированные цвета каналов сохраняются.",
+            StringKey.BUILDER_NOTE_GALLERY to
+                "8 встроенных примеров CUSTOM и 307 OEM-панелей удалить нельзя. Из галереи можно удалить только собственные сохранённые дизайны.",
+            StringKey.BUILDER_ACTION_CANCEL to "ОТМЕНА",
+            StringKey.BUILDER_ACTION_SAVE_SELECT to "СОХРАНИТЬ И ВЫБРАТЬ",
+            StringKey.BUILDER_ACTION_UPDATE to "ОБНОВИТЬ",
+            StringKey.BUILDER_PREVIEW_LIVE to "ЖИВОЙ ПРОСМОТР",
+            StringKey.BUILDER_PREVIEW_ASPECT to
+                "Макет рисуется в той же пропорции, что и реальная панель (2,15:1).",
 
             StringKey.LOCK_TITLE to "БЛОКИРОВКА НАСТРОЕК",
             StringKey.LOCK_HINT to "Введите PIN, чтобы открыть центр управления",

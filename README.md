@@ -17,6 +17,16 @@
 
 ---
 
+## 📝 v5.9.17 — The Studio's Text Speaks Nine Languages
+
+- **The studio's prose now speaks nine languages.** Four explanatory notes — the palette introduction, the channel rule (AUTO follows the palette, a pinned channel survives), the hue-shift scope (accents only) and the gallery deletion rule — come from four `BUILDER_NOTE_*` keys in all nine languages.
+- **The preview header and the dialog buttons follow.** "Live preview", the "drawn at 2.15:1" aspect line, "Cancel", "Save and select" and "Update" are catalogued as `BUILDER_PREVIEW_*` / `BUILDER_ACTION_*`, so the builder dialog no longer mixes translated controls with Turkish actions.
+- **Türkçe is byte-identical.** Every TR value is the exact string v5.9.16 showed, so the reference screen did not move; the other eight languages read their own copy.
+- **`BuilderLocalizationCoverageTest` counts the new keys too.** A catalogued `BUILDER_NOTE_*`, `BUILDER_PREVIEW_*` or `BUILDER_ACTION_*` key that the builder never reads fails `gradle test` before the release.
+- **No rendering, layout or data change.** These are compiled labels; the garage, odometers and saved designs are untouched.
+
+---
+
 ## 📐 v5.9.16 — Scale and Band Controls in Nine Languages
 
 - **The scale-geometry and band controls are translated.** "Arc width", "scale rotation", "direction", "label step", "band thickness" and "accent tick" now come from six new `BUILDER_SCALE_*` / `BUILDER_BAND_*` keys in all nine languages. Every Turkish string is byte-identical to v5.9.15, so the TR screen did not move.
