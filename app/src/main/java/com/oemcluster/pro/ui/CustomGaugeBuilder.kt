@@ -943,7 +943,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("olcek", "scalegeo", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("12", "scalegeo", StringKey.BUILDER_SECTION_12, language) {
                             BuilderChoiceGroup(
-                                title = "YAY GENİŞLİĞİ",
+                                title = tr(language, StringKey.BUILDER_SCALE_SWEEP),
                                 items = listOf(0, 90, 130, 170, 200, 236, 270, 300, 330).map {
                                     it to if (it == 0) "OTO" else "$it°"
                                 },
@@ -951,30 +951,33 @@ internal fun CustomGaugeBuilderDialog(
                                 onSelect = { dialSweepDeg = it },
                                 accent = CcColors.orange,
                                 perRow = 5,
-                                note = axisNote(form, GaugeAxis.DIAL_SWEEP, language)
+                                note = axisNote(form, GaugeAxis.DIAL_SWEEP, language),
+                                help = layoutHelp(StringKey.BUILDER_SCALE_SWEEP, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderSliderRow(
-                                title = "ÖLÇEK DÖNÜŞÜ",
+                                title = tr(language, StringKey.BUILDER_SCALE_ROTATION),
                                 valueLabel = if (dialRotationDeg == 0) "0°" else "${dialRotationDeg}°",
                                 value = dialRotationDeg.toFloat(),
                                 range = -60f..60f,
                                 onChange = { dialRotationDeg = it.roundToInt() },
-                                note = axisNote(form, GaugeAxis.DIAL_ROTATION, language)
+                                note = axisNote(form, GaugeAxis.DIAL_ROTATION, language),
+                                help = layoutHelp(StringKey.BUILDER_SCALE_ROTATION, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderChoiceGroup(
-                                title = "DÖNÜŞ YÖNÜ",
+                                title = tr(language, StringKey.BUILDER_SCALE_DIRECTION),
                                 items = CustomGaugeDialDirection.entries.map { it to it.shortLabel },
                                 isSelected = { it == dialDirection },
                                 onSelect = { dialDirection = it },
                                 accent = CcColors.orange,
                                 perRow = 2,
-                                note = axisNote(form, GaugeAxis.DIAL_DIRECTION, language)
+                                note = axisNote(form, GaugeAxis.DIAL_DIRECTION, language),
+                                help = layoutHelp(StringKey.BUILDER_SCALE_DIRECTION, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderChoiceGroup(
-                                title = "RAKAM ETİKET ADIMI",
+                                title = tr(language, StringKey.BUILDER_SCALE_LABEL_STEP),
                                 items = listOf(0, 500, 1000, 1500, 2000, 2500, 3000, 4000).map {
                                     it to when {
                                         it == 0 -> "OTO"
@@ -985,7 +988,8 @@ internal fun CustomGaugeBuilderDialog(
                                 isSelected = { it == tickLabelStepRpm },
                                 onSelect = { tickLabelStepRpm = it },
                                 accent = CcColors.orange,
-                                perRow = 4
+                                perRow = 4,
+                                help = layoutHelp(StringKey.BUILDER_SCALE_LABEL_STEP, language)
                             )
                             val arcOrRing = form == CustomGaugeForm.ARC_LEFT ||
                                 form == CustomGaugeForm.ARC_RIGHT ||
@@ -1006,22 +1010,24 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("olcek", "band", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("13", "band", StringKey.BUILDER_SECTION_13, language) {
                             BuilderSliderRow(
-                                title = "DEVİR BANDI KALINLIĞI",
+                                title = tr(language, StringKey.BUILDER_BAND_THICKNESS),
                                 valueLabel = "${trackThicknessPercent}%",
                                 value = trackThicknessPercent.toFloat(),
                                 range = 50f..220f,
-                                onChange = { trackThicknessPercent = (it / 5f).roundToInt() * 5 }
+                                onChange = { trackThicknessPercent = (it / 5f).roundToInt() * 5 },
+                                help = layoutHelp(StringKey.BUILDER_BAND_THICKNESS, language)
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderChoiceGroup(
-                                title = "VURGULU ÇENTİK",
+                                title = tr(language, StringKey.BUILDER_BAND_ACCENT_TICK),
                                 items = listOf(0, 2, 3, 4, 5, 6, 8, 12).map {
                                     it to if (it == 0) "KAPALI" else "1/$it"
                                 },
                                 isSelected = { it == accentTickEvery },
                                 onSelect = { accentTickEvery = it },
                                 accent = CcColors.orange,
-                                perRow = 4
+                                perRow = 4,
+                                help = layoutHelp(StringKey.BUILDER_BAND_ACCENT_TICK, language)
                             )
                         }
                     }
@@ -2247,7 +2253,19 @@ private val layoutHelpEn: Map<StringKey, String> = mapOf(
     StringKey.BUILDER_LAYOUT_SHIFT_X to
         "Shifts the whole body horizontally. Free-placed components are not affected.",
     StringKey.BUILDER_LAYOUT_SHIFT_Y to
-        "Shifts the whole body vertically. Free-placed components are not affected."
+        "Shifts the whole body vertically. Free-placed components are not affected.",
+    StringKey.BUILDER_SCALE_SWEEP to
+        "How many degrees the arc opens. AUTO uses the form's own width.",
+    StringKey.BUILDER_SCALE_ROTATION to
+        "Rotates the whole scale clockwise or counter-clockwise; start and end move together.",
+    StringKey.BUILDER_SCALE_DIRECTION to
+        "Whether the needle and the fill advance clockwise or counter-clockwise.",
+    StringKey.BUILDER_SCALE_LABEL_STEP to
+        "Every how many RPM a number is printed on the scale. AUTO derives it from the tick density.",
+    StringKey.BUILDER_BAND_THICKNESS to
+        "Thickness of the RPM band. As it grows the needle sits fuller inside the band.",
+    StringKey.BUILDER_BAND_ACCENT_TICK to
+        "Every how many ticks a long, accented tick is drawn; OFF leaves them all equal."
 )
 
 /** Türkçe yardımı Türkçe katalogdan, diğer dillerde İngilizce kopyadan okur. */

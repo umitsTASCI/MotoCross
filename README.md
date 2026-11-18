@@ -17,6 +17,15 @@
 
 ---
 
+## 📐 v5.9.16 — Scale and Band Controls in Nine Languages
+
+- **The scale-geometry and band controls are translated.** "Arc width", "scale rotation", "direction", "label step", "band thickness" and "accent tick" now come from six new `BUILDER_SCALE_*` / `BUILDER_BAND_*` keys in all nine languages. Every Turkish string is byte-identical to v5.9.15, so the TR screen did not move.
+- **Their help lines survive the translation.** All six controls read `layoutHelp(key, language)`: the Turkish paragraph in TR (unchanged, still from `builderHelp`) and an English `layoutHelpEn` entry in the other eight languages — the same contract as the layout and body panels.
+- **`BuilderLocalizationCoverageTest` now guards the new keys.** It fails the build if a `BUILDER_SCALE_*` / `BUILDER_BAND_*` key is catalogued but never read, if a `layoutHelp` key has no English copy, or if a Turkish help label went missing.
+- **No rendering, layout or data change.** These are compiled labels; the garage, odometers and saved designs are untouched.
+
+---
+
 ## 🔍 v5.9.15 — The Grab Box Follows the Digits
 
 - **A large speed digit is grabbable along its whole width.** The free-placement hit box came from the component's `scalePercent` only, while `fontScalePercent` draws the speed and digital-RPM digits up to 150 % and the gear badge by +17.5 %. Touching the visible edge of an enlarged digit grabbed nothing, and the drag died on empty space.

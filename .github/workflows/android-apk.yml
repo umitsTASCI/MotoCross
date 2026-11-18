@@ -75,28 +75,35 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.15.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.16.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v7
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.15.apk
+          path: MotoCross-v5.9.16.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v5.9.15
-          name: "🏍️ MotoCross v5.9.15 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.16
+          name: "🏍️ MotoCross v5.9.16 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.15 — Ready-to-Install Android APK
-            **The grab box follows the digits · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.16 — Ready-to-Install Android APK
+            **Scale and band controls in nine languages · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🔍 New in v5.9.15 — "İsabet" (Hit)
+            ### 📐 New in v5.9.16 — "Ölçek" (Scale)
+            - **The scale-geometry and band controls are translated.** "Arc width", "scale rotation", "direction", "label step", "band thickness" and "accent tick" now come from six new `BUILDER_SCALE_*` / `BUILDER_BAND_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский. Every Turkish string is byte-identical to v5.9.15, so the TR screen did not move.
+            - **Their help lines survive the translation.** All six controls read `layoutHelp(key, language)`: the Turkish paragraph in TR (unchanged, still from `builderHelp`) and an English `layoutHelpEn` entry in the other eight languages — the same contract as the layout and body panels.
+            - **`BuilderLocalizationCoverageTest` now guards the new keys.** It fails the build if a `BUILDER_SCALE_*` / `BUILDER_BAND_*` key is catalogued but never read, if a `layoutHelp` key has no English copy, or if a Turkish help label went missing.
+            - **No rendering, layout or data change.** These are compiled labels; `cluster_document`, the garage, odometers, trips, saved designs and the 400 Hz engine are untouched.
+            - **Also in this build:** the v5.9.15 hit-box fix, v5.9.14 haptic grip and translation gate, v5.9.13 body labels, v5.9.12 help fix, v5.9.11 catalogued geometry panel and every release below.
+
+            ### 🔍 v5.9.15 — "İsabet" (Hit)
             - **A large speed digit is grabbable along its whole width.** The free-placement hit box was derived only from the component's `scalePercent`, while `fontScalePercent` draws the speed and digital-RPM digits up to 150 % and the gear badge by +17.5 %. Touching the visible edge of an enlarged digit therefore grabbed nothing, and the drag died on empty space.
             - **The box now grows exactly as the glyphs do.** `nearestFreeformWidget` multiplies the half extents by the same factor for `SPEED` and `RPM_DIGITAL` and by 35 % of the increase for `GEAR`; fuel, temperature and every other card keeps its box, so a bigger digit cannot steal a neighbouring card's touch.
             - **`digitHitBoxesFollowTheFontScale` is the gate.** The new test proves a touch just outside the 100 % box grabs the widget at 150 %, for all three digit widgets, and still returns `null` for a data card. Reverting the multiplier fails the test.

@@ -18,7 +18,8 @@ import org.junit.Test
  * 2. Türkçe yardım metni `builderHelp` haritasında yoksa, `TR` ekranı v5.9.12'den
  *    beri gösterdiği paragrafı kaybeder.
  * 3. Kataloğa eklenen ama atölyede hiç okunmayan bir `BUILDER_LAYOUT_*` /
- *    `BUILDER_BODY_*` anahtarı ölü çeviri olarak kalır.
+ *    `BUILDER_BODY_*` / `BUILDER_SCALE_*` / `BUILDER_BAND_*` anahtarı ölü çeviri
+ *    olarak kalır.
  *
  * Kaynak metni okunur çünkü yardım haritaları `private` ve `@Composable` gövdenin
  * içinde; çalışma zamanında yansımayla görünmezler.
@@ -64,7 +65,10 @@ class BuilderLocalizationCoverageTest {
     fun everyCataloguedBuilderLabelIsUsed() {
         val source = builderSource ?: return
         val labels = StringKey.entries.filter {
-            it.name.startsWith("BUILDER_LAYOUT_") || it.name.startsWith("BUILDER_BODY_")
+            it.name.startsWith("BUILDER_LAYOUT_") ||
+                it.name.startsWith("BUILDER_BODY_") ||
+                it.name.startsWith("BUILDER_SCALE_") ||
+                it.name.startsWith("BUILDER_BAND_")
         }
         assertTrue("atölye etiketleri bulunamadı", labels.isNotEmpty())
         for (key in labels) {
