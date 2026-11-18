@@ -75,28 +75,36 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.17.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.18.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v7
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.17.apk
+          path: MotoCross-v5.9.18.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v5.9.17
-          name: "🏍️ MotoCross v5.9.17 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.18
+          name: "🏍️ MotoCross v5.9.18 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.17 — Ready-to-Install Android APK
-            **The studio's colour notes speak nine languages · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.18 — Ready-to-Install Android APK
+            **Every component name in nine languages · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 📝 New in v5.9.17 — "Metin" (Text)
+            ### 🧩 New in v5.9.18 — "Bileşen" (Component)
+            - **All 32 component names are translated.** Core readouts and data cards — "Speed", "Gear", "Digital RPM", "Shift LED", "Fuel", "Temp", "Range", "Odometer", "Trip A", "Clock", "Lean", "Battery", "Ride time", the 0-100 sprint, averages, peaks, power, torque, acceleration, wheelie timers and the GPS cards — come from thirty-two `BUILDER_WIDGET_*` keys in all nine languages.
+            - **The whole studio uses them.** The core and data component pickers, the free-placement selector, the body-off missing-readout warning and the drag readout all read `CustomGaugeWidget.localizedLabel(language)`, so no screen mixes translated controls with Turkish component names.
+            - **Türkçe is byte-identical.** Every TR value is the exact string the catalog's `label` returned in v5.9.17; the catalog keeps that Turkish label for internal use and the UI reads the catalogued one.
+            - **`BuilderLocalizationCoverageTest` counts the names too.** A `BUILDER_WIDGET_*` key that the builder never reads fails `gradle test`, and `LocalizationQualityTest` adds the international `TRIP A` / `TRIP B` / `0-100` labels to its shared-term allowlist rather than letting them read as untranslated Turkish.
+            - **No rendering, layout or data change.** These are compiled labels; `cluster_document`, the garage, odometers, trips, saved designs and the 400 Hz engine are untouched.
+            - **Also in this build:** the v5.9.17 studio notes and dialog actions, v5.9.16 scale-band labels, v5.9.15 hit-box fix, v5.9.14 haptic grip and translation gate and every release below.
+
+            ### 📝 v5.9.17 — "Metin" (Text)
             - **The studio's prose now speaks nine languages.** Four explanatory notes — the palette introduction, the channel rule (AUTO follows the palette, a pinned channel survives), the hue-shift scope (accents only) and the gallery deletion rule — come from four `BUILDER_NOTE_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский.
             - **The preview header and the dialog buttons follow.** "Live preview", the "drawn at 2.15:1" aspect line, "Cancel", "Save and select" and "Update" are catalogued as `BUILDER_PREVIEW_*` / `BUILDER_ACTION_*`, so the builder dialog no longer mixes translated controls with Turkish actions.
             - **Türkçe is byte-identical.** Every TR value is the exact string v5.9.16 showed, so the reference screen did not move; the other eight languages read their own copy instead of Turkish prose.

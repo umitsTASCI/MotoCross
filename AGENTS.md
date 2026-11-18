@@ -249,8 +249,9 @@ The studio's navigation is catalogued, not literal: `BUILDER_GROUP_*` (6 titles 
 `BUILDER_SECTION_01`–`31`, `BUILDER_MODE_*`, `BUILDER_UNIT_*`, `BUILDER_HEADER_*`, the
 twenty-one `BUILDER_LAYOUT_*` labels, the nine `BUILDER_BODY_*` labels, the six
 `BUILDER_SCALE_*` / `BUILDER_BAND_*` scale-band labels, the four `BUILDER_NOTE_*` help notes, the
-two `BUILDER_PREVIEW_*` headers and the three `BUILDER_ACTION_*` dialog actions live in
-`i18n/LocalizationManager.kt` and are read through `tr(language, key)` in `CustomGaugeBuilder`.
+two `BUILDER_PREVIEW_*` headers, the three `BUILDER_ACTION_*` dialog actions and the
+thirty-two `BUILDER_WIDGET_*` component names live in `i18n/LocalizationManager.kt` and are read
+through `tr(language, key)` in `CustomGaugeBuilder`.
 
 - **Turkish is the reference render.** Every `TR` value is the exact string the screen showed
   before the catalog existed; a new key must not change TR output. `CustomGaugeBuilderDialog`
@@ -272,8 +273,8 @@ two `BUILDER_PREVIEW_*` headers and the three `BUILDER_ACTION_*` dialog actions 
   `BuilderLocalizationCoverageTest` is the second gate: every `layoutHelp` key needs both the
   English `layoutHelpEn` entry and the unchanged Turkish `builderHelp` label, and every
   catalogued `BUILDER_LAYOUT_*` / `BUILDER_BODY_*` / `BUILDER_SCALE_*` / `BUILDER_BAND_*` /
-  `BUILDER_NOTE_*` / `BUILDER_PREVIEW_*` / `BUILDER_ACTION_*` key must actually be read by the
-  builder.
+  `BUILDER_NOTE_*` / `BUILDER_PREVIEW_*` / `BUILDER_ACTION_*` / `BUILDER_WIDGET_*` key must
+  actually be read by the builder.
   `.github/workflows/android-apk.yml` runs `gradle test` **before** `assembleRelease`, so a
   broken catalog blocks the release. A new catalog entry is compiled, not persisted, so it moves
   no schema version; only stored fields do.

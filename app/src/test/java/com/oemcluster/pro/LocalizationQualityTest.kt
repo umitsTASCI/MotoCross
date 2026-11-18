@@ -30,7 +30,11 @@ class LocalizationQualityTest {
         "LAUNCH",
         "SHIFT LED",
         "Modern TFT",
-        "Core Screen 3 (Lap Timer)"
+        "Core Screen 3 (Lap Timer)",
+        // Uluslararası kısaltmalar ve sayısal etiketler: Türkçe metin değil.
+        "TRIP A",
+        "TRIP B",
+        "0-100"
     )
 
     private val turkishOnlyLetters = Regex("[ığşİĞŞ]")

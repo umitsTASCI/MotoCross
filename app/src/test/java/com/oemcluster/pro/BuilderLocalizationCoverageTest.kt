@@ -71,7 +71,8 @@ class BuilderLocalizationCoverageTest {
                 it.name.startsWith("BUILDER_BAND_") ||
                 it.name.startsWith("BUILDER_NOTE_") ||
                 it.name.startsWith("BUILDER_ACTION_") ||
-                it.name.startsWith("BUILDER_PREVIEW_")
+                it.name.startsWith("BUILDER_PREVIEW_") ||
+                it.name.startsWith("BUILDER_WIDGET_")
         }
         assertTrue("atölye etiketleri bulunamadı", labels.isNotEmpty())
         for (key in labels) {

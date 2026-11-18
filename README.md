@@ -17,6 +17,16 @@
 
 ---
 
+## 🧩 v5.9.18 — Every Component Name in Nine Languages
+
+- **All 32 component names are translated.** Core readouts and data cards — "Speed", "Gear", "Digital RPM", "Shift LED", "Fuel", "Temp", "Range", "Odometer", "Trip A", "Clock", "Lean", "Battery", "Ride time", the 0-100 sprint, averages, peaks, power, torque, acceleration, wheelie timers and the GPS cards — come from thirty-two `BUILDER_WIDGET_*` keys in all nine languages.
+- **The whole studio uses them.** The core and data component pickers, the free-placement selector, the body-off missing-readout warning and the drag readout all read `CustomGaugeWidget.localizedLabel(language)`, so no screen mixes translated controls with Turkish component names.
+- **Türkçe is byte-identical.** Every TR value is the exact string the catalog's `label` returned in v5.9.17; the catalog keeps that Turkish label for internal use and the UI reads the catalogued one.
+- **`BuilderLocalizationCoverageTest` counts the names too.** A `BUILDER_WIDGET_*` key that the builder never reads fails `gradle test`; `LocalizationQualityTest` treats `TRIP A`, `TRIP B` and `0-100` as international labels.
+- **No rendering, layout or data change.** These are compiled labels; the garage, odometers and saved designs are untouched.
+
+---
+
 ## 📝 v5.9.17 — The Studio's Text Speaks Nine Languages
 
 - **The studio's prose now speaks nine languages.** Four explanatory notes — the palette introduction, the channel rule (AUTO follows the palette, a pinned channel survives), the hue-shift scope (accents only) and the gallery deletion rule — come from four `BUILDER_NOTE_*` keys in all nine languages.

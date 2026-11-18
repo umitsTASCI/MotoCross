@@ -1559,7 +1559,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("veri", "core", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("25", "core", StringKey.BUILDER_SECTION_25, language) {
                             ChipRows(
-                                items = CustomGaugeConfig.CORE_WIDGETS.map { it to it.label },
+                                items = CustomGaugeConfig.CORE_WIDGETS.map { it to it.localizedLabel(language) },
                                 isSelected = { it in widgets },
                                 onSelect = { widget -> widgets = widgets.toggle(widget) },
                                 accent = CcColors.cyan,
@@ -1575,7 +1575,7 @@ internal fun CustomGaugeBuilderDialog(
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = "KAPALI: " +
-                                        missingReadouts.joinToString(" · ") { it.label } +
+                                        missingReadouts.joinToString(" · ") { it.localizedLabel(language) } +
                                         " — kadranda bu rakam görünmez.",
                                     color = CcColors.orange.copy(alpha = 0.9f),
                                     fontSize = 9.sp,
@@ -1589,7 +1589,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("veri", "data", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("26", "data", StringKey.BUILDER_SECTION_26, language) {
                             ChipRows(
-                                items = CustomGaugeConfig.DATA_WIDGETS.map { it to it.label },
+                                items = CustomGaugeConfig.DATA_WIDGETS.map { it to it.localizedLabel(language) },
                                 isSelected = { it in widgets },
                                 onSelect = { widget -> widgets = widgets.toggle(widget) },
                                 accent = CcColors.gold,
@@ -1694,7 +1694,7 @@ internal fun CustomGaugeBuilderDialog(
                                 BuilderChoiceGroup(
                                     title = tr(language, StringKey.BUILDER_LAYOUT_EDIT_WIDGET),
                                     help = layoutHelp(StringKey.BUILDER_LAYOUT_EDIT_WIDGET, language),
-                                    items = widgets.map { it to it.label },
+                                    items = widgets.map { it to it.localizedLabel(language) },
                                     isSelected = { it == selectedLayoutWidget },
                                     onSelect = { selectedLayoutWidget = it },
                                     accent = CcColors.cyan,
@@ -2043,7 +2043,7 @@ internal fun CustomGaugeBuilderDialog(
                         if (freeformLayout) {
                             val previewLayout = layoutOrDefault(selectedLayoutWidget)
                             Text(
-                                text = "SÜRÜKLE: ${selectedLayoutWidget.label}  ·  X ${previewLayout.xPercent}%  ·  Y ${previewLayout.yPercent}%  ·  ${previewLayout.rotationDeg}°  ·  EĞİK ${previewLayout.skewDeg}°",
+                                text = "SÜRÜKLE: ${selectedLayoutWidget.localizedLabel(language)}  ·  X ${previewLayout.xPercent}%  ·  Y ${previewLayout.yPercent}%  ·  ${previewLayout.rotationDeg}°  ·  EĞİK ${previewLayout.skewDeg}°",
                                 color = CcColors.cyan.copy(alpha = 0.9f),
                                 fontSize = 9.sp,
                                 fontFamily = FontFamily.Monospace,
@@ -2101,6 +2101,53 @@ internal fun CustomGaugeBuilderDialog(
         }
     }
 }
+
+/**
+ * Bileşen adının ekran dili karşılığı.
+ *
+ * `CustomGaugeWidget.label` katalogda Türkçe kalır (kayıt değil, yalnızca görünüm);
+ * seçim çipleri, eksik bileşen uyarısı ve sürükleme satırı bu yardımcıyı okur, böylece
+ * ad ekran diline döner. `BuilderLocalizationCoverageTest` her `BUILDER_WIDGET_*`
+ * anahtarının atölyede okunduğunu doğrular.
+ */
+private fun CustomGaugeWidget.localizedLabel(language: AppLanguage): String =
+    tr(
+        language,
+        when (this) {
+            CustomGaugeWidget.SPEED -> StringKey.BUILDER_WIDGET_SPEED
+            CustomGaugeWidget.GEAR -> StringKey.BUILDER_WIDGET_GEAR
+            CustomGaugeWidget.RPM_DIGITAL -> StringKey.BUILDER_WIDGET_RPM_DIGITAL
+            CustomGaugeWidget.SHIFT_LEDS -> StringKey.BUILDER_WIDGET_SHIFT_LEDS
+            CustomGaugeWidget.FUEL -> StringKey.BUILDER_WIDGET_FUEL
+            CustomGaugeWidget.TEMP -> StringKey.BUILDER_WIDGET_TEMP
+            CustomGaugeWidget.RANGE -> StringKey.BUILDER_WIDGET_RANGE
+            CustomGaugeWidget.ODO -> StringKey.BUILDER_WIDGET_ODO
+            CustomGaugeWidget.TRIP -> StringKey.BUILDER_WIDGET_TRIP
+            CustomGaugeWidget.CLOCK -> StringKey.BUILDER_WIDGET_CLOCK
+            CustomGaugeWidget.LEAN -> StringKey.BUILDER_WIDGET_LEAN
+            CustomGaugeWidget.VOLTAGE -> StringKey.BUILDER_WIDGET_VOLTAGE
+            CustomGaugeWidget.RIDE_TIME -> StringKey.BUILDER_WIDGET_RIDE_TIME
+            CustomGaugeWidget.BEST_0_100 -> StringKey.BUILDER_WIDGET_BEST_0_100
+            CustomGaugeWidget.AVG_SPEED -> StringKey.BUILDER_WIDGET_AVG_SPEED
+            CustomGaugeWidget.PEAK_RPM -> StringKey.BUILDER_WIDGET_PEAK_RPM
+            CustomGaugeWidget.INSTANT_FUEL -> StringKey.BUILDER_WIDGET_INSTANT_FUEL
+            CustomGaugeWidget.AVG_FUEL -> StringKey.BUILDER_WIDGET_AVG_FUEL
+            CustomGaugeWidget.TRIP_B -> StringKey.BUILDER_WIDGET_TRIP_B
+            CustomGaugeWidget.SESSION -> StringKey.BUILDER_WIDGET_SESSION
+            CustomGaugeWidget.PEAK_SPEED -> StringKey.BUILDER_WIDGET_PEAK_SPEED
+            CustomGaugeWidget.PEAK_LEAN -> StringKey.BUILDER_WIDGET_PEAK_LEAN
+            CustomGaugeWidget.POWER_HP -> StringKey.BUILDER_WIDGET_POWER_HP
+            CustomGaugeWidget.TORQUE_NM -> StringKey.BUILDER_WIDGET_TORQUE_NM
+            CustomGaugeWidget.ACCEL_G -> StringKey.BUILDER_WIDGET_ACCEL_G
+            CustomGaugeWidget.SHIFT_HINT -> StringKey.BUILDER_WIDGET_SHIFT_HINT
+            CustomGaugeWidget.WHEELIE_TIME -> StringKey.BUILDER_WIDGET_WHEELIE_TIME
+            CustomGaugeWidget.WHEELIE_MAX -> StringKey.BUILDER_WIDGET_WHEELIE_MAX
+            CustomGaugeWidget.FUEL_BAR -> StringKey.BUILDER_WIDGET_FUEL_BAR
+            CustomGaugeWidget.GPS_ACCURACY -> StringKey.BUILDER_WIDGET_GPS_ACCURACY
+            CustomGaugeWidget.SATELLITES -> StringKey.BUILDER_WIDGET_SATELLITES
+            CustomGaugeWidget.HEADING -> StringKey.BUILDER_WIDGET_HEADING
+        }
+    )
 
 /**
  * Atölyedeki her ayarın tek satırlık açıklaması.
