@@ -33,13 +33,15 @@ class CustomGaugeLayoutTest {
             CustomGaugeWidget.FUEL
         ),
         form: CustomGaugeForm = CustomGaugeForm.ARC_RIGHT,
-        layouts: List<CustomWidgetLayout> = emptyList()
+        layouts: List<CustomWidgetLayout> = emptyList(),
+        fontScalePercent: Int = 100
     ) = CustomGaugeConfig(
         id = "layout-test",
         name = "Layout test",
         form = form,
         widgets = widgets,
-        widgetLayouts = layouts
+        widgetLayouts = layouts,
+        fontScalePercent = fontScalePercent
     )
 
     @Test
@@ -172,6 +174,44 @@ class CustomGaugeLayoutTest {
             assertTrue("$widget: genişlik kutusu yok", halfWidth > 0f)
             assertTrue("$widget: yükseklik kutusu yok", halfHeight > 0f)
         }
+    }
+
+    @Test
+    fun digitHitBoxesFollowTheFontScale() {
+        // Hız ve dijital devir rakamları `fontScalePercent` ile tam büyür, vites
+        // rozeti %35'i kadar. İsabet kutusu çizilen boyutu izlemezse 150% yazı
+        // ölçeğinde rakamın görünen kenarına dokunmak bileşeni tutmazdı.
+        val cases = listOf(
+            CustomGaugeWidget.SPEED to 1.20f,
+            CustomGaugeWidget.RPM_DIGITAL to 1.20f,
+            CustomGaugeWidget.GEAR to 1.10f
+        )
+        for ((widget, factor) in cases) {
+            val (halfWidth, _) = CustomGaugeConfig.freeformHalfExtent(widget)
+            val cfg = config(
+                widgets = listOf(widget),
+                layouts = listOf(CustomWidgetLayout(widget, xPercent = 50, yPercent = 50))
+            )
+            // Kutunun `factor` katı uzaklık: %100'de dışarıda, %150'de içeride.
+            val touchX = 50f + halfWidth * factor * cfg.widgetLayouts.first().scalePercent / 100f
+            assertNull(
+                "$widget: %100 ölçekte kutu dışına dokunuş bileşeni tutmamalı",
+                cfg.nearestFreeformWidget(touchX, 50f, aspect)
+            )
+            assertEquals(
+                "$widget: %150 ölçekte kutu büyümeli",
+                widget,
+                cfg.copy(fontScalePercent = 150).nearestFreeformWidget(touchX, 50f, aspect)
+            )
+        }
+        // Rakam olmayan bileşenler yazı ölçeğinden etkilenmez.
+        val (fuelWidth, _) = CustomGaugeConfig.freeformHalfExtent(CustomGaugeWidget.FUEL)
+        val fuel = config(
+            widgets = listOf(CustomGaugeWidget.FUEL),
+            layouts = listOf(CustomWidgetLayout(CustomGaugeWidget.FUEL, xPercent = 50, yPercent = 50))
+        )
+        val fuelTouch = 50f + fuelWidth * 1.2f
+        assertNull(fuel.copy(fontScalePercent = 150).nearestFreeformWidget(fuelTouch, 50f, aspect))
     }
 
     @Test

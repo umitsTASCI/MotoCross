@@ -437,6 +437,11 @@ data class CustomGaugeConfig(
         if (widgets.isEmpty()) return null
         val defaults = defaultWidgetLayouts(form, widgets).associateBy { it.widget }
         val aspect = aspectRatio.coerceAtLeast(0.1f)
+        // Hız ve dijital devir rakamları `fontScalePercent` ile tam, vites rozeti
+        // %35'i kadar büyür (customSpeed / customRpmText / customGear). İsabet
+        // kutusu çizilen boyutu izlemezse 150% yazı ölçeğinde rakamın kenarına
+        // dokunmak bileşeni tutmaz; kutu ölçek kadar büyümeli.
+        val fontFactor = fontScalePercent.coerceIn(60, 150) / 100f
         val inside = mutableListOf<Pair<CustomGaugeWidget, Float>>()
         val nearby = mutableListOf<Pair<CustomGaugeWidget, Float>>()
 
@@ -446,9 +451,14 @@ data class CustomGaugeConfig(
             val dx = (layout.xPercent - touchXPercent) / 100f * aspect
             val dy = (layout.yPercent - touchYPercent) / 100f
             val scale = layout.scalePercent / 100f
+            val glyph = when (widget) {
+                CustomGaugeWidget.SPEED, CustomGaugeWidget.RPM_DIGITAL -> fontFactor
+                CustomGaugeWidget.GEAR -> 1f + (fontFactor - 1f) * 0.35f
+                else -> 1f
+            }
             val (halfWidthPercent, halfHeightPercent) = freeformHalfExtent(widget)
-            val halfW = halfWidthPercent / 100f * aspect * scale
-            val halfH = halfHeightPercent / 100f * scale
+            val halfW = halfWidthPercent / 100f * aspect * scale * glyph
+            val halfH = halfHeightPercent / 100f * scale * glyph
             if (halfW > 0f && halfH > 0f && abs(dx) <= halfW && abs(dy) <= halfH) {
                 // Kutunun içinde: merkeze göre normalize edilmiş uzaklığı en küçük olan.
                 inside += widget to max(abs(dx) / halfW, abs(dy) / halfH)

@@ -17,6 +17,15 @@
 
 ---
 
+## 🔍 v5.9.15 — The Grab Box Follows the Digits
+
+- **A large speed digit is grabbable along its whole width.** The free-placement hit box came from the component's `scalePercent` only, while `fontScalePercent` draws the speed and digital-RPM digits up to 150 % and the gear badge by +17.5 %. Touching the visible edge of an enlarged digit grabbed nothing, and the drag died on empty space.
+- **The box grows exactly as the glyphs do.** `nearestFreeformWidget` multiplies the half extents by the same factor for `SPEED` and `RPM_DIGITAL` and by 35 % of the increase for `GEAR`; every data card keeps its box, so a bigger digit cannot steal a neighbouring card's touch.
+- **`digitHitBoxesFollowTheFontScale` is the gate.** The test proves a touch just outside the 100 % box grabs the widget at 150 % for all three digit widgets, and still returns `null` for a data card.
+- **No rendering, layout or data change.** Only the touch geometry moved; saved layouts, `CustomGaugeDetail`, the garage and odometers are untouched.
+
+---
+
 ## ✋ v5.9.14 — A Haptic Grip and a Translation Gate
 
 - **The studio answers when your finger grabs a component.** Dragging a component in the free-placement preview now fires one short haptic tick as the selection moves to the component under your finger. Empty space stays silent, so the tick also explains why nothing moves.

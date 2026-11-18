@@ -216,6 +216,10 @@ pieces share that contract and must not drift apart:
   A drag therefore moves the component under the finger, never the previously selected one, and
   empty space returns `null`. A component whose drawing size changes needs a new row in
   `freeformHalfExtent`; `CustomGaugeLayoutTest` fails when one is missing or non-positive.
+- **Digits grow their hit box with `fontScalePercent`.** `customSpeed` and `customRpmText` scale
+  fully and `customGear` by 35 %, so the grab box multiplies the half extents by the same
+  `fontFactor` (60–150 %). Without it a 150 % speed digit could be touched at its visible edge
+  and nothing moved; `digitHitBoxesFollowTheFontScale` covers all three plus one non-digit card.
 - **`freeformDragStep(deltaPercent, remainder)` is how a drag becomes a whole percent.** Pointer
   events deliver fractions of a percent, so rounding each delta alone swallows slow movement.
   The builder keeps one float remainder per axis, adds it to the next event and resets both at
