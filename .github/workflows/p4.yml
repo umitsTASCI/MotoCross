@@ -1,0 +1,103 @@
+name: P4
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Publish probe
+        if: false
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v5.10.0
+          body: |
+            - **No rendering, layout or data change.** These are compiled labels; `cluster_document`, the garage, odometers, trips, saved designs and the 400 Hz engine are untouched.
+            - **Also in this build:** the v5.9.15 hit-box fix, v5.9.14 haptic grip and translation gate, v5.9.13 body labels, v5.9.12 help fix, v5.9.11 catalogued geometry panel and every release below.
+
+            ### 🔍 v5.9.15 — "İsabet" (Hit)
+            - **A large speed digit is grabbable along its whole width.** The free-placement hit box was derived only from the component's `scalePercent`, while `fontScalePercent` draws the speed and digital-RPM digits up to 150 % and the gear badge by +17.5 %. Touching the visible edge of an enlarged digit therefore grabbed nothing, and the drag died on empty space.
+            - **The box now grows exactly as the glyphs do.** `nearestFreeformWidget` multiplies the half extents by the same factor for `SPEED` and `RPM_DIGITAL` and by 35 % of the increase for `GEAR`; fuel, temperature and every other card keeps its box, so a bigger digit cannot steal a neighbouring card's touch.
+            - **`digitHitBoxesFollowTheFontScale` is the gate.** The new test proves a touch just outside the 100 % box grabs the widget at 150 %, for all three digit widgets, and still returns `null` for a data card. Reverting the multiplier fails the test.
+            - **No rendering, layout or data change.** Only the touch geometry moved; saved layouts, `CustomGaugeDetail`, the garage, odometers and the 400 Hz engine are untouched.
+            - **Also in this build:** the v5.9.14 haptic grip and translation gate, v5.9.13 body labels, v5.9.12 help fix, v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix and every release below.
+
+            ### ✋ v5.9.14 — "Dokunma" (Touch)
+            - **The studio answers when your finger grabs a component.** Dragging a component in the free-placement preview now fires one short haptic tick as the selection moves to the component under your finger. Empty space stays silent, so the tick also tells you why nothing moves.
+            - **A new test locks the translation surface.** `BuilderLocalizationCoverageTest` reads `CustomGaugeBuilder.kt`: every `layoutHelp` key must have its English `layoutHelpEn` copy and its Turkish `builderHelp` label, and every catalogued `BUILDER_LAYOUT_*` / `BUILDER_BODY_*` key must actually be read by the builder. A forgotten copy or an orphaned key now fails `gradle test` before the release, not after.
+            - **Nothing else moves.** No persisted field, no renderer path, no cluster or engine change; the tick is the only runtime behaviour difference and the Turkish screen is otherwise identical.
+            - **Also in this build:** the v5.9.13 body labels, v5.9.12 help fix, v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance and every release below.
+
+            ### 🧱 v5.9.13 — "Gövde" (Body)
+            - **The texture, depth and panel controls are translated.** "Background texture", "panel bezel", "texture opacity", "edge glow", "panel edge line", "frame thickness", "header block", "bottom panel height" and "card spacing" now come from nine new `BUILDER_BODY_*` keys in all nine languages. Every Turkish string is byte-identical to v5.9.12, and the Turkish help lines still appear because those are keyed by the unchanged Turkish label.
+            - **The chip values stay as they are.** Backdrop, bezel and panel-edge options are drawn from their enum short labels, so only the control titles needed translating; no saved design, palette or layout changes.
+            - **`LocalizationQualityTest` checks all nine keys** in every language: no missing key, no silent Turkish reuse and no Turkish-only letters.
+            - **No schema change.** These are compiled constants; the garage, odometers, trips and ride records are untouched by an in-place update.
+            - **Also in this build:** the v5.9.12 help fix, v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance and every release below.
+
+            ### 🧭 v5.9.12 — "Yardım" (Help)
+            - **A translated label no longer loses its explanation.** The builder's help lines are keyed by the Turkish label, so once the free-placement controls were translated the lookup stopped matching outside Türkçe and the paragraph vanished. The eleven catalogued controls now read `layoutHelp(key, language)`: the Turkish copy in TR (byte-identical to v5.9.11) and an English `layoutHelpEn` entry in the other eight languages.
+            - **The rule matches section help.** `sectionHelpEn` already served English copy until translated help exists; control help now follows the same contract, so a translated label never sits above a Turkish paragraph and the English text can be translated key by key later.
+            - **No rendering or data change.** The help lines are builder-only text: `CustomGaugeDetail`, the persisted document, the 307 clusters and the 400 Hz engine are untouched, and the `TR` screen is exactly the previous build.
+            - **Also in this build:** the v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
+
+            ### 🗂️ v5.9.11 — "Katalog" (Catalog)
+            - **The free-placement and geometry sections now read from the catalog.** The two switches of section 30 ("free placement" and "draw the body"), their descriptions, the manual start-angle switch, start angle, arc/ring radius, horizontal and vertical centre shift, and the footnote under them are now `BUILDER_LAYOUT_*` keys in all nine languages. Eleven new keys; every Turkish string is byte-identical to the previous build.
+            - **Turkish help lines are unchanged.** `builderHelp` is still keyed by the Turkish label, so the Turkish help paragraph under each slider appears exactly as before; in the other eight languages the translated label is shown without a Turkish paragraph under it.
+            - **`LocalizationQualityTest` guards the new keys** in all nine languages — no missing key, no silent Turkish reuse, no Turkish-only letters.
+            - **No schema change.** Translation keys are compiled constants, not persisted fields; an in-place update keeps garage, odometers, trips and records.
+            - **Also in this build:** the v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
+
+            ### 🌍 v5.9.10 — "Yerelleştirme" (Localization)
+            - **The freeform layout panel is translated.** "Edited component", the drag hint, horizontal/vertical position, scale, rotation, skew, opacity and both reset buttons now come from the translation catalog in all nine languages. These were the last hardcoded Turkish labels in the freeform layout block; the Turkish strings are byte-identical to the previous build.
+            - **"Place all automatically" now really resets.** It used to copy the current default grid into `widgetLayouts`, freezing that snapshot into the design. It now clears the saved placements, so every component falls back to the live `defaultWidgetLayouts` — the same contract the per-widget reset always had — and later grid improvements reach existing designs.
+            - **`LocalizationQualityTest` covers the ten new keys** in every language, with no Turkish fallback and no Turkish-only letters. The 31 section titles and 29 navigation keys it already guarded are unchanged.
+            - **No schema change.** Placements are still the same persisted `widgetLayouts` list; clearing it is a normal edit, and an in-place update keeps garage, odometers and records.
+            - **Also in this build:** the v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
+
+            ### 🧰 v5.9.9 — "Bakım" (Maintenance)
+            - **The gauge builder stops boxing its numbers.** All 28 numeric and colour state fields in `CustomGaugeBuilder` now use `mutableIntStateOf` / `mutableLongStateOf`, and the two RPM doubles use `mutableDoubleStateOf`. The old `mutableStateOf(0)` allocated a boxed value on every slider move; nothing about the saved design or the rendered result changes.
+            - **SharedPreferences writes go through the KTX editor.** Ten `edit().putX().apply()` chains in `AppLock`, `AdminSession`, `AppPreferencesRepository` and `BikeDatabaseRepository` became `edit { }` blocks with the same asynchronous apply semantics, and the update deep link uses `String.toUri()`.
+            - **CI pins the Gradle version this repository is verified with.** The wrapper and workflow move from 8.11.1 to 8.13, `actions/upload-artifact@v7` and `softprops/action-gh-release@v3` replace the last two Node 20 actions, and the signed build, lint gate and release-asset assertion are unchanged.
+            - **No schema change.** The persisted document, its keys and the backup rules are byte-for-byte compatible with v5.9.8; an in-place update keeps garage, odometers and records.
+            - **Also in this build:** the v5.9.8 drag precision and dock clearance, v5.9.7 layout work, the v5.9.6 lock and every release below.
+
+            ### 🎚️ v5.9.8 — "Hassasiyet" (Precision)
+            - **A slow drag is no longer rounded to zero.** Each pointer event moved the layout by `roundToInt(delta)`, and a 120 Hz touch stream delivers fractions of a percent: eight 0.25 % events produced eight zeros and the component stayed put. `CustomGaugeConfig.freeformDragStep` now rounds the visible step and carries the leftover into the next event, so slow movement accumulates, fast drags still snap exactly as before, and the remainder is reset at every drag start, end and cancel.
+            - **Body-off core readouts no longer sit under the dock.** With the body off, the gear digit on the bar forms was placed at y = 64 % with a 10 %-tall box — bottom 74 %, while the data dock starts between 70 % and 72.8 % depending on `dockHeightFactor`. `coreReadoutLayouts` now pulls each core component up by its own drawn half-height and scale until its box ends above the dock, and leaves the default grid alone when no data cards draw a dock at all.
+            - **The layout tests cover both fixes.** `CustomGaugeLayoutTest` asserts that all four core readouts clear the dock on all 12 forms at 70 % and 72.8 %, that no dock means no movement, and that 8 × 0.25 % drags produce 2 % of motion in both directions while a fast 7.6 % drag still lands on 8.
+            - **CI moves to Node 24.** `actions/checkout@v5`, `actions/setup-java@v5`, `gradle/actions/setup-gradle@v6` and `actions/upload-artifact@v5` replace the deprecated Node 20 tags; the pinned Gradle 8.11.1, the lint gate and every APK signature check are unchanged.
+            - **Also in this build:** the v5.9.7 body-off readouts and per-widget hit boxes, v5.9.6 lock, v5.9.5 security audit, v5.9.4 radial axes and every release below.
+
+            ### 🧩 v5.9.7 — "Yerleşim" (Layout)
+            - **"GÖVDEYİ ÇİZ" now hides only the body.** Switching it off removed the arc, ticks, needle and band **and** the speed, gear and RPM digits with them, leaving a data dashboard with no speed on it. `drawCustomCoreReadouts` now places the four core components on the form's default grid, so the switch does what its name says; a component you deselected is still not drawn.
+            - **A drag moves the component under your finger.** Freeform dragging used to move whichever component was selected last, so grabbing the speed digits could move the fuel card. `nearestFreeformWidget` tests each component's own hit box first — the speed digits, a 64 %-wide LED strip and an 18 % × 9u data card are very different targets — scaled by that component's `scalePercent`, then falls back to the nearest centre within 16 %. Empty space returns `null` and nothing moves.
+            - **28 data cards no longer pile up.** The default freeform grid used one fixed card size on three rows and overlapped once enough data components were selected. It now spans y 66–94 % in up to six columns and derives a card scale from the column/row pitch (`fitScale`, 40–100 %), so the default arrangement stays legible at any density. A saved layout is never rescaled.
+            - **The preview shows what you hold.** A crosshair marks the selected component's centre in the live preview, because the drag target now follows the finger rather than the selection.
+            - **The "off" warning covers every core readout.** `CustomGaugeConfig.hiddenCoreReadouts` lists all four core components, so turning gear off is reported too; before, only speed and RPM were named.
+            - **`CustomGaugeLayoutTest`** locks the three promises: every selected component gets exactly one grid slot, no two default data cards intersect on any of the 12 forms, and every component has a positive hit box (the LED strip is grabbable from its end).
+            - **`GaugeSpeedRpmContractTest`** walks the 12 OEM geometry entry points and fails the build if one of them reaches neither `speedValue` nor an RPM read — every cluster style has to show both.
+            - **Code health.** Two `StateFlow.value`-in-composition lint errors fixed with `remember`, `SDK_INT` guards that could never be false at minSdk 26 removed, four unused colours and an unused string deleted, `CcTextFieldColors` → `ccTextFieldColors`, and **`gradle lintDebug` now runs in CI** before the release build — a lint error blocks a publish instead of shipping.
+            - **Also in this build:** the v5.9.6 lock, v5.9.5 security audit, v5.9.4 radial axes and every release below.
+
+            ### 🔐 v5.9.6 — "Kilit" (Lock)
+            - **A settings lock that leaves the cluster alone.** Pick a 4–8 digit PIN in Settings → USTLABS and the control center — garage, settings, odometer reset — asks for it, while the live speed/RPM cluster stays on screen. The lock re-arms whenever the app goes to the background, so a phone left on the mount does not hand over the garage.
+            - **The PIN is never stored as text.** A 16-byte random salt and 120 000 rounds of PBKDF2-HMAC-SHA256 are kept in their own `motocross_lock_v1` preferences file, outside `cluster_document`: no schema bump, no PIN in a backup, and the diagnostics panel keeps its own separate lock. It is a steering lock, not a vault — the app says so, because root access or Android's clear-data always wins locally.
+            - **Wrong attempts cost time.** Five failures wait 30 seconds, ten wait 5 minutes, fifteen wait 15 minutes, and a guess made during the wait never reaches the hash. The countdown is a language-neutral `mm:ss`.
+            - **"I forgot the PIN" does not wipe your garage.** It asks the device's own screen lock and only then removes the lock; on a phone with no screen lock the app refuses to invent a weaker path and points at Android's clear-data screen instead.
+            - **Five new JVM tests** (`AppLockPolicyTest`) lock the PIN format, the three lockout steps, the countdown, the reboot-stale deadline and the private prefs file name; `AppLock` reads its numbers from the same `AppLockPolicy` object.
+            - **Small fix:** the ignition animation said `v1.0.5-PRO` since the first build; it now reads `BuildConfig.VERSION_NAME`, so it cannot drift again.
+            - **Also in this build:** the v5.9.5 security audit, v5.9.4 radial axes, v5.9.3 studio audit, v5.9.2 health work and v5.9.1 translations below.
+
+            ### 🛡️ v5.9.5 — "Güvenlik" (Security)
+            - **"No network" is enforced, not just claimed.** `SecurityAuditTest` parses `AndroidManifest.xml` and fails when a network permission appears, when a permission outside the five sensor/GPS/audio/wake-lock ones is declared, when a second exported component is added, or when `java.net.*`, okhttp or a WebView shows up in the source. All four gates run in the release workflow before the APK is built.
+            - **The diagnostics unlock no longer travels in a backup.** `backup_rules.xml` (Android 11 and older) and `data_extraction_rules.xml` (Android 12+) keep `motocross_admin_v1` and the reserved `motocross_lock_v1` out of cloud backup and device-to-device transfer, while `cluster_document` — garage, odometers, trips, records — is still backed up and restored.
+            - **Settings prints the permissions the installed APK actually declares**, read from `PackageManager` instead of a hardcoded sentence, next to the reminder that the diagnostics and app locks never enter a backup.
+            - **Also in this build:** the v5.9.4 radial-axis audit, v5.9.3 studio audit, v5.9.2 health work and v5.9.1 translations below.
+
+            ### 🎡 v5.9.4 — "Yay" (Arc)
