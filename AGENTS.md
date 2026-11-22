@@ -111,8 +111,17 @@ only mechanical source of truth, and the 307 catalog clusters are pure visual sk
 **derived** from `app/build.gradle.kts` by the `Read and verify app version` step, so a release
 is one edit: `versionCode` and `versionName`. The step refuses a `versionCode` that is not
 `major*10000 + minor*100 + patch` (5.10.0 → 51000) and refuses a `v*` tag that disagrees with
-`versionName`; the release body is still written by hand in the workflow, so add the new
-section there in the same commit.
+`versionName`; the release body is written by hand in **`.github/release-notes.md`**, so add the
+new section there in the same commit.
+
+**The release body is a file, not a YAML block scalar.** v5.10.0 shipped a workflow that GitHub
+refused to start — the run had zero jobs and was listed under its file path — and the only
+difference from the working v5.9.19 file was that the ~160-line release body had grown inside
+`body: |`. Each quarter of the same text parsed on its own, the whole text did not, and the same
+body as plain filler of the same size did, so the cause is that block scalar, not the workflow.
+The body therefore lives in `.github/release-notes.md` and is read through `body_path` after
+`Render Release Notes` replaces its `__VERSION__` token — expressions are **not** expanded inside
+a `body_path` file, which is why the token exists. Do not paste the notes back into the workflow.
 
 **The upload glob is not a version to bump.** `files: MotoCross-v*.apk` deliberately carries
 no version number: v5.9.3 was published with an empty asset list because that line still named

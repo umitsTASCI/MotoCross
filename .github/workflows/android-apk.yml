@@ -142,13 +142,15 @@ jobs:
 
       # A release that carries no APK looks successful in the UI and leaves users with
       # nothing to install. The upload step only warns when its file list is empty, so the
-      # workflow has to assert the asset exists.
+      # workflow has to assert the asset exists — on the release this run published, not on
+      # whatever release happens to be newest, or a failed publish would inspect the
+      # previous release and pass.
       - name: Verify Release Asset
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ steps.version.outputs.version }}
         run: |
-          TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
           COUNT=$(gh release view "$TAG" --json assets --jq '.assets | length')
           if [ "$COUNT" -lt 1 ]; then
             echo "::error::Release $TAG was published without an APK asset."
