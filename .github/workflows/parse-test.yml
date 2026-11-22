@@ -8,6 +8,9 @@ jobs:
   parse:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
       - name: Read and verify app version
         id: version
         run: |
@@ -32,3 +35,24 @@ jobs:
         env:
           APK_NAME: ${{ steps.version.outputs.apk_name }}
         run: echo "$APK_NAME"
+
+      - name: Publish probe
+        if: false
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: "🏍️ MotoCross v${{ steps.version.outputs.version }} (OEM-Cluster Pro) — Official Android APK"
+          body: |
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v${{ steps.version.outputs.version }} — Ready-to-Install Android APK
+            **Nine-language boot sequence · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+
+            ---
+
+            ### 🚀 New in v5.10.0 — "Kontak" (Ignition)
+            - **The cold-start sequence speaks every language the app does.** The USTlabs ignition animation — its tagline, the "TORQUE CURVE · GEAR · SHIFT-LIGHT" line, the cluster/brand counters, "IGNITION SEQUENCE", "SYSTEM CHECK n%", "SYSTEM READY" and "TAP TO SKIP" — now comes from seven `LAUNCH_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский instead of hardcoded English and Turkish.
+            - **`%d` counters are formatted, not concatenated.** The cluster and brand counts and the system-check percentage go through `String.format(Locale.US, …)`.
+            - **The C++20 engine builds warning-free.** Four `-Wall -Wextra` warnings are gone.
+          files: MotoCross-v*.apk
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
