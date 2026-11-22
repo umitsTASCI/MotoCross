@@ -809,11 +809,12 @@ internal fun CustomGaugeBuilderDialog(
                                     ),
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("SÜRPRİZ TASARLA", fontWeight = FontWeight.Black, fontSize = 10.sp)
+                                    Text(tr(language, StringKey.BUILDER_ACTION_SURPRISE), fontWeight = FontWeight.Black, fontSize = 10.sp)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    text = "≈ ${CustomGaugeCatalog.variationSpaceLabel()} kombinasyon",
+                                    text = "≈ " + tr(language, StringKey.BUILDER_COUNT_COMBINATIONS)
+                                        .replace("%d", CustomGaugeCatalog.variationSpaceLabel()),
                                     color = CcColors.muted,
                                     fontSize = 9.sp,
                                     fontFamily = FontFamily.Monospace,
@@ -1265,6 +1266,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "BÜYÜK RAKAMLAR",
                                 value = detail.valueColorHex,
                                 fallback = dayFg,
@@ -1272,6 +1274,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "ETİKET · BİRİM",
                                 value = detail.labelColorHex,
                                 fallback = accent,
@@ -1279,6 +1282,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "ÇENTİKLER",
                                 value = detail.tickColorHex,
                                 fallback = accent,
@@ -1287,6 +1291,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "İBRE",
                                 value = detail.needleColorHex,
                                 fallback = accent,
@@ -1295,6 +1300,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "BANT DOLGUSU",
                                 value = detail.trackColorHex,
                                 fallback = accent,
@@ -1302,6 +1308,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "BOŞ BANT",
                                 value = detail.trackEmptyColorHex,
                                 fallback = tertiary,
@@ -1313,6 +1320,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("renk", "chandetail", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("20", "chandetail", StringKey.BUILDER_SECTION_20, language) {
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "KIRMIZI BÖLGE RENGİ",
                                 value = detail.redlineColorHex,
                                 fallback = 0xFFFF3D2E,
@@ -1320,6 +1328,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "TEPE İŞARETİ",
                                 value = detail.peakMarkerColorHex,
                                 fallback = accent,
@@ -1328,6 +1337,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "VİTES PODU",
                                 value = detail.gearPodColorHex,
                                 fallback = accent,
@@ -1335,6 +1345,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "VİTES RAKAMI",
                                 value = detail.gearTextColorHex,
                                 fallback = dayFg,
@@ -1342,6 +1353,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "VERİ KARTI ZEMİNİ",
                                 value = detail.panelColorHex,
                                 fallback = nightBg,
@@ -1349,6 +1361,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "ÇERÇEVE",
                                 value = detail.bezelColorHex,
                                 fallback = accent,
@@ -1356,6 +1369,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "DOKU TONU",
                                 value = detail.backdropTintColorHex,
                                 fallback = accent,
@@ -1363,6 +1377,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "IŞIMA · HALO",
                                 value = detail.glowColorHex,
                                 fallback = accent,
@@ -1370,6 +1385,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "AMBLEM",
                                 value = detail.emblemColorHex,
                                 fallback = accent,
@@ -1421,7 +1437,7 @@ internal fun CustomGaugeBuilderDialog(
                                     shape = RoundedCornerShape(7.dp)
                                 ) {
                                     Text(
-                                        "KANALLARI SIFIRLA",
+                                        tr(language, StringKey.BUILDER_ACTION_RESET_CHANNELS),
                                         color = CcColors.muted,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
@@ -1483,6 +1499,7 @@ internal fun CustomGaugeBuilderDialog(
                     BuilderSectionGate("renk", "ledpalette", expandedBuilderGroups, simpleBuilder) {
                         BuilderSection("24", "ledpalette", StringKey.BUILDER_SECTION_24, language) {
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "SÖNÜK LED",
                                 value = detail.ledIdleColorHex,
                                 fallback = accent,
@@ -1490,6 +1507,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "ALT BANT LED",
                                 value = detail.ledLowColorHex,
                                 fallback = accent,
@@ -1497,6 +1515,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "ORTA BANT LED",
                                 value = detail.ledMidColorHex,
                                 fallback = secondary,
@@ -1504,6 +1523,7 @@ internal fun CustomGaugeBuilderDialog(
                             )
                             Spacer(Modifier.height(8.dp))
                             BuilderChannelColorRow(
+                                language = language,
                                 label = "KIRMIZI BANT LED",
                                 value = detail.ledHighColorHex,
                                 fallback = 0xFFFF3D2E,
@@ -1537,7 +1557,7 @@ internal fun CustomGaugeBuilderDialog(
                             Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 CcChip(
-                                    text = "KIRMIZIDA YANIP SÖNSÜN",
+                                    text = tr(language, StringKey.BUILDER_LED_BLINK_LIMIT),
                                     selected = detail.ledBlinkAtLimit,
                                     onClick = {
                                         detail = detail.copy(ledBlinkAtLimit = !detail.ledBlinkAtLimit)
@@ -1574,9 +1594,12 @@ internal fun CustomGaugeBuilderDialog(
                             if (missingReadouts.isNotEmpty()) {
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "KAPALI: " +
-                                        missingReadouts.joinToString(" · ") { it.localizedLabel(language) } +
-                                        " — kadranda bu rakam görünmez.",
+                                    text = tr(language, StringKey.BUILDER_HIDDEN_READOUTS).replace(
+                                        "%s",
+                                        missingReadouts.joinToString(" · ") {
+                                            it.localizedLabel(language)
+                                        }
+                                    ),
                                     color = CcColors.orange.copy(alpha = 0.9f),
                                     fontSize = 9.sp,
                                     lineHeight = 13.sp,
@@ -2035,7 +2058,9 @@ internal fun CustomGaugeBuilderDialog(
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
-                            text = "${(maxRpm / 1000).toInt()}K / ${(redlineRpm / 1000).toInt()}K  ·  ${widgets.size} bileşen seçili",
+                            text = "${(maxRpm / 1000).toInt()}K / ${(redlineRpm / 1000).toInt()}K  ·  " +
+                                tr(language, StringKey.BUILDER_COUNT_READOUTS)
+                                    .replace("%d", widgets.size.toString()),
                             color = CcColors.muted,
                             fontSize = 9.sp,
                             fontFamily = FontFamily.Monospace
@@ -2043,7 +2068,7 @@ internal fun CustomGaugeBuilderDialog(
                         if (freeformLayout) {
                             val previewLayout = layoutOrDefault(selectedLayoutWidget)
                             Text(
-                                text = "SÜRÜKLE: ${selectedLayoutWidget.localizedLabel(language)}  ·  X ${previewLayout.xPercent}%  ·  Y ${previewLayout.yPercent}%  ·  ${previewLayout.rotationDeg}°  ·  EĞİK ${previewLayout.skewDeg}°",
+                                text = "${tr(language, StringKey.BUILDER_DRAG_PREFIX)}: ${selectedLayoutWidget.localizedLabel(language)}  ·  X ${previewLayout.xPercent}%  ·  Y ${previewLayout.yPercent}%  ·  ${previewLayout.rotationDeg}°  ·  ${tr(language, StringKey.BUILDER_DRAG_SKEW)} ${previewLayout.skewDeg}°",
                                 color = CcColors.cyan.copy(alpha = 0.9f),
                                 fontSize = 9.sp,
                                 fontFamily = FontFamily.Monospace,
@@ -2069,7 +2094,8 @@ internal fun CustomGaugeBuilderDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${widgets.size} BİLEŞEN SEÇİLİ",
+                        text = tr(language, StringKey.BUILDER_COUNT_READOUTS_UPPER)
+                            .replace("%d", widgets.size.toString()),
                         color = CcColors.muted,
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace,
@@ -2848,6 +2874,7 @@ private val builderInkSwatches: List<Long> = (
  */
 @Composable
 private fun BuilderChannelColorRow(
+    language: AppLanguage,
     label: String,
     value: Long?,
     fallback: Long,
@@ -2863,7 +2890,7 @@ private fun BuilderChannelColorRow(
                 accent = CcColors.green
             )
             CcChip(
-                text = "SABİT",
+                text = tr(language, StringKey.BUILDER_CHANNEL_PINNED),
                 selected = value != null,
                 onClick = { onChange(fallback) },
                 accent = CcColors.orange

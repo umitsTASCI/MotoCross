@@ -75,28 +75,37 @@ jobs:
 
       - name: Prepare APK Package
         run: |
-          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.18.apk
+          cp app/build/outputs/apk/release/app-release.apk MotoCross-v5.9.19.apk
 
       - name: Upload MotoCross APK Artifact
         uses: actions/upload-artifact@v7
         with:
           name: MotoCross-APK
-          path: MotoCross-v5.9.18.apk
+          path: MotoCross-v5.9.19.apk
           retention-days: 90
 
       - name: Publish Automatic GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v5.9.18
-          name: "🏍️ MotoCross v5.9.18 (OEM-Cluster Pro) — Official Android APK"
+          tag_name: v5.9.19
+          name: "🏍️ MotoCross v5.9.19 (OEM-Cluster Pro) — Official Android APK"
           body: |
-            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.18 — Ready-to-Install Android APK
-            **Every component name in nine languages · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+            ## 🏍️ MotoCross (`OEM-Cluster Pro`) v5.9.19 — Ready-to-Install Android APK
+            **The studio's last Turkish-only labels now speak nine languages · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
 
             ---
 
-            ### 🧩 New in v5.9.18 — "Bileşen" (Component)
+            ### 🏷️ New in v5.9.19 — "Etiket" (Label)
+            - **The last Turkish-only controls in the studio are translated.** The drag readout ("SÜRÜKLE … EĞİK"), the "KIRMIZIDA YANIP SÖNSÜN" LED chip, the "SÜRPRİZ TASARLA" button, the "KANALLARI SIFIRLA" action, the "SABİT" channel pin and the gallery counters ("≈ N kombinasyon", "N bileşen seçili", the preview footer count) now come from ten new keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский.
+            - **The body-off warning is one sentence with a hole in it.** `BUILDER_HIDDEN_READOUTS` carries a `%s` placeholder and the missing-readout list is formatted into it, so every language controls its own word order instead of gluing a translated list onto a Turkish prefix.
+            - **`everyPlaceholderSurvivesTranslation` is the new gate.** It compares every `%d` / `%s` in every key with the Turkish reference across all nine languages; a translation that drops a placeholder fails `gradle test` before the release, so no language shows a bare number or a dangling word.
+            - **Türkçe is byte-identical.** Every TR value is the exact string v5.9.18 showed, so the reference screen did not move; the other eight languages read their own copy.
+            - **`BuilderLocalizationCoverageTest` covers the new families.** A `BUILDER_DRAG_*`, `BUILDER_LED_*`, `BUILDER_COUNT_*`, `BUILDER_HIDDEN_*` or `BUILDER_CHANNEL_*` key that the builder never reads fails the build.
+            - **No rendering, layout or data change.** These are compiled labels; `cluster_document`, the garage, odometers, trips, saved designs and the 400 Hz engine are untouched.
+            - **Also in this build:** the v5.9.18 component names, v5.9.17 studio notes and dialog actions, v5.9.16 scale-band labels and every release below.
+
+            ### 🧩 v5.9.18 — "Bileşen" (Component)
             - **All 32 component names are translated.** Core readouts and data cards — "Speed", "Gear", "Digital RPM", "Shift LED", "Fuel", "Temp", "Range", "Odometer", "Trip A", "Clock", "Lean", "Battery", "Ride time", the 0-100 sprint, averages, peaks, power, torque, acceleration, wheelie timers and the GPS cards — come from thirty-two `BUILDER_WIDGET_*` keys in all nine languages.
             - **The whole studio uses them.** The core and data component pickers, the free-placement selector, the body-off missing-readout warning and the drag readout all read `CustomGaugeWidget.localizedLabel(language)`, so no screen mixes translated controls with Turkish component names.
             - **Türkçe is byte-identical.** Every TR value is the exact string the catalog's `label` returned in v5.9.17; the catalog keeps that Turkish label for internal use and the UI reads the catalogued one.

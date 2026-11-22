@@ -59,6 +59,39 @@ class LocalizationQualityTest {
         )
     }
 
+    /**
+     * Sayı veya ad taşıyan her cümle bir yer tutucu içerir (`%d`, `%s`). Çeviri yer
+     * tutucuyu düşürürse cümle sessizce eksik kalır: "kombinasyon" sayısız, "KAPALI:"
+     * listesiz görünür. Bu kapı her dilin Türkçeyle aynı yer tutucu kümesini taşımasını
+     * ister; biçimlendirilmiş yeni bir metin kendiliğinden kapsanır.
+     */
+    @Test
+    fun everyPlaceholderSurvivesTranslation() {
+        val placeholder = Regex("%[ds]")
+        val problems = mutableListOf<String>()
+        for (key in StringKey.entries) {
+            val turkish = placeholder
+                .findAll(LocalizationManager.getString(key, AppLanguage.TR))
+                .map { it.value }
+                .toSet()
+            if (turkish.isEmpty()) continue
+            for (language in AppLanguage.entries) {
+                if (language == AppLanguage.TR) continue
+                val translated = placeholder
+                    .findAll(LocalizationManager.getString(key, language))
+                    .map { it.value }
+                    .toSet()
+                if (translated != turkish) {
+                    problems += "${language.code}.${key.name}: $turkish -> $translated"
+                }
+            }
+        }
+        assertTrue(
+            "Yer tutucusu değişen ${problems.size} kayıt:\n" + problems.joinToString("\n"),
+            problems.isEmpty()
+        )
+    }
+
     @Test
     fun noLanguageSilentlyFallsBackToTurkish() {
         val problems = mutableListOf<String>()
