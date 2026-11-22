@@ -1,0 +1,61 @@
+name: Chunk 2
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Publish probe
+        if: false
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v5.10.0
+          body: |
+            - **No rendering, layout or data change.** These are compiled labels; `cluster_document`, the garage, odometers, trips, saved designs and the 400 Hz engine are untouched.
+            - **Also in this build:** the v5.9.15 hit-box fix, v5.9.14 haptic grip and translation gate, v5.9.13 body labels, v5.9.12 help fix, v5.9.11 catalogued geometry panel and every release below.
+
+            ### 🔍 v5.9.15 — "İsabet" (Hit)
+            - **A large speed digit is grabbable along its whole width.** The free-placement hit box was derived only from the component's `scalePercent`, while `fontScalePercent` draws the speed and digital-RPM digits up to 150 % and the gear badge by +17.5 %. Touching the visible edge of an enlarged digit therefore grabbed nothing, and the drag died on empty space.
+            - **The box now grows exactly as the glyphs do.** `nearestFreeformWidget` multiplies the half extents by the same factor for `SPEED` and `RPM_DIGITAL` and by 35 % of the increase for `GEAR`; fuel, temperature and every other card keeps its box, so a bigger digit cannot steal a neighbouring card's touch.
+            - **`digitHitBoxesFollowTheFontScale` is the gate.** The new test proves a touch just outside the 100 % box grabs the widget at 150 %, for all three digit widgets, and still returns `null` for a data card. Reverting the multiplier fails the test.
+            - **No rendering, layout or data change.** Only the touch geometry moved; saved layouts, `CustomGaugeDetail`, the garage, odometers and the 400 Hz engine are untouched.
+            - **Also in this build:** the v5.9.14 haptic grip and translation gate, v5.9.13 body labels, v5.9.12 help fix, v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix and every release below.
+
+            ### ✋ v5.9.14 — "Dokunma" (Touch)
+            - **The studio answers when your finger grabs a component.** Dragging a component in the free-placement preview now fires one short haptic tick as the selection moves to the component under your finger. Empty space stays silent, so the tick also tells you why nothing moves.
+            - **A new test locks the translation surface.** `BuilderLocalizationCoverageTest` reads `CustomGaugeBuilder.kt`: every `layoutHelp` key must have its English `layoutHelpEn` copy and its Turkish `builderHelp` label, and every catalogued `BUILDER_LAYOUT_*` / `BUILDER_BODY_*` key must actually be read by the builder. A forgotten copy or an orphaned key now fails `gradle test` before the release, not after.
+            - **Nothing else moves.** No persisted field, no renderer path, no cluster or engine change; the tick is the only runtime behaviour difference and the Turkish screen is otherwise identical.
+            - **Also in this build:** the v5.9.13 body labels, v5.9.12 help fix, v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance and every release below.
+
+            ### 🧱 v5.9.13 — "Gövde" (Body)
+            - **The texture, depth and panel controls are translated.** "Background texture", "panel bezel", "texture opacity", "edge glow", "panel edge line", "frame thickness", "header block", "bottom panel height" and "card spacing" now come from nine new `BUILDER_BODY_*` keys in all nine languages. Every Turkish string is byte-identical to v5.9.12, and the Turkish help lines still appear because those are keyed by the unchanged Turkish label.
+            - **The chip values stay as they are.** Backdrop, bezel and panel-edge options are drawn from their enum short labels, so only the control titles needed translating; no saved design, palette or layout changes.
+            - **`LocalizationQualityTest` checks all nine keys** in every language: no missing key, no silent Turkish reuse and no Turkish-only letters.
+            - **No schema change.** These are compiled constants; the garage, odometers, trips and ride records are untouched by an in-place update.
+            - **Also in this build:** the v5.9.12 help fix, v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance and every release below.
+
+            ### 🧭 v5.9.12 — "Yardım" (Help)
+            - **A translated label no longer loses its explanation.** The builder's help lines are keyed by the Turkish label, so once the free-placement controls were translated the lookup stopped matching outside Türkçe and the paragraph vanished. The eleven catalogued controls now read `layoutHelp(key, language)`: the Turkish copy in TR (byte-identical to v5.9.11) and an English `layoutHelpEn` entry in the other eight languages.
+            - **The rule matches section help.** `sectionHelpEn` already served English copy until translated help exists; control help now follows the same contract, so a translated label never sits above a Turkish paragraph and the English text can be translated key by key later.
+            - **No rendering or data change.** The help lines are builder-only text: `CustomGaugeDetail`, the persisted document, the 307 clusters and the 400 Hz engine are untouched, and the `TR` screen is exactly the previous build.
+            - **Also in this build:** the v5.9.11 catalogued geometry panel, v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
+
+            ### 🗂️ v5.9.11 — "Katalog" (Catalog)
+            - **The free-placement and geometry sections now read from the catalog.** The two switches of section 30 ("free placement" and "draw the body"), their descriptions, the manual start-angle switch, start angle, arc/ring radius, horizontal and vertical centre shift, and the footnote under them are now `BUILDER_LAYOUT_*` keys in all nine languages. Eleven new keys; every Turkish string is byte-identical to the previous build.
+            - **Turkish help lines are unchanged.** `builderHelp` is still keyed by the Turkish label, so the Turkish help paragraph under each slider appears exactly as before; in the other eight languages the translated label is shown without a Turkish paragraph under it.
+            - **`LocalizationQualityTest` guards the new keys** in all nine languages — no missing key, no silent Turkish reuse, no Turkish-only letters.
+            - **No schema change.** Translation keys are compiled constants, not persisted fields; an in-place update keeps garage, odometers, trips and records.
+            - **Also in this build:** the v5.9.10 layout translation and reset fix, v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
+
+            ### 🌍 v5.9.10 — "Yerelleştirme" (Localization)
+            - **The freeform layout panel is translated.** "Edited component", the drag hint, horizontal/vertical position, scale, rotation, skew, opacity and both reset buttons now come from the translation catalog in all nine languages. These were the last hardcoded Turkish labels in the freeform layout block; the Turkish strings are byte-identical to the previous build.
+            - **"Place all automatically" now really resets.** It used to copy the current default grid into `widgetLayouts`, freezing that snapshot into the design. It now clears the saved placements, so every component falls back to the live `defaultWidgetLayouts` — the same contract the per-widget reset always had — and later grid improvements reach existing designs.
+            - **`LocalizationQualityTest` covers the ten new keys** in every language, with no Turkish fallback and no Turkish-only letters. The 31 section titles and 29 navigation keys it already guarded are unchanged.
+            - **No schema change.** Placements are still the same persisted `widgetLayouts` list; clearing it is a normal edit, and an in-place update keeps garage, odometers and records.
+            - **Also in this build:** the v5.9.9 maintenance pass, v5.9.8 drag precision and dock clearance, v5.9.7 layout work and every release below.
