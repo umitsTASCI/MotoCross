@@ -379,6 +379,15 @@ enum class StringKey {
     LOCK_REMOVED,
     LOCK_SAVED,
     LOCK_OK,
+
+    // Açılış sekansı (LaunchSequence)
+    LAUNCH_TAGLINE,
+    LAUNCH_VIRTUAL_ECU_DETAIL,
+    LAUNCH_LIBRARY_DETAIL,
+    LAUNCH_IGNITION_SEQUENCE,
+    LAUNCH_SYSTEM_READY,
+    LAUNCH_SYSTEM_CHECK,
+    LAUNCH_TAP_TO_SKIP,
 }
 
 object LocalizationManager {
@@ -745,6 +754,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Kilit kaldırıldı",
             StringKey.LOCK_SAVED to "PIN kaydedildi",
             StringKey.LOCK_OK to "AÇ",
+
+            StringKey.LAUNCH_TAGLINE to "Gerçek motosiklet göstergesi. Sanal ECU. 400 Hz sensör füzyonu.\nKendi motorunuz — istediğiniz OEM kadran.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "TORK EĞRİSİ · VİTES · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d GÖSTERGE · %d MARKA",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "ATEŞLEME SEKANSI",
+            StringKey.LAUNCH_SYSTEM_READY to "SİSTEM HAZIR",
+            StringKey.LAUNCH_SYSTEM_CHECK to "SİSTEM KONTROLÜ %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "ATLAMAK İÇİN DOKUN",
         ),
 
         // =====================================================================
@@ -1089,6 +1106,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Lock removed",
             StringKey.LOCK_SAVED to "PIN saved",
             StringKey.LOCK_OK to "OPEN",
+
+            StringKey.LAUNCH_TAGLINE to "A real motorcycle instrument cluster. Virtual ECU. 400 Hz sensor fusion.\nYour bike — any OEM dashboard.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "TORQUE CURVE · GEAR · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d CLUSTERS · %d BRANDS",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "IGNITION SEQUENCE",
+            StringKey.LAUNCH_SYSTEM_READY to "SYSTEM READY",
+            StringKey.LAUNCH_SYSTEM_CHECK to "SYSTEM CHECK %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "TAP TO SKIP",
         ),
 
         // =====================================================================
@@ -1433,6 +1458,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Sperre entfernt",
             StringKey.LOCK_SAVED to "PIN gespeichert",
             StringKey.LOCK_OK to "ÖFFNEN",
+
+            StringKey.LAUNCH_TAGLINE to "Ein echtes Motorrad-Cockpit. Virtuelle ECU. 400-Hz-Sensorfusion.\nDein Motorrad — jedes OEM-Dashboard.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "DREHMOMENTKURVE · GANG · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d COCKPITS · %d MARKEN",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "ZÜNDSEQUENZ",
+            StringKey.LAUNCH_SYSTEM_READY to "SYSTEM BEREIT",
+            StringKey.LAUNCH_SYSTEM_CHECK to "SYSTEMCHECK %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "ZUM ÜBERSPRINGEN TIPPEN",
         ),
 
         // =====================================================================
@@ -1777,6 +1810,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Blocco rimosso",
             StringKey.LOCK_SAVED to "PIN salvato",
             StringKey.LOCK_OK to "APRI",
+
+            StringKey.LAUNCH_TAGLINE to "Un vero cruscotto moto. ECU virtuale. Fusione sensori a 400 Hz.\nLa tua moto — qualsiasi cruscotto OEM.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "CURVA DI COPPIA · MARCE · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d CRUSCOTTI · %d MARCHE",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "SEQUENZA DI ACCENSIONE",
+            StringKey.LAUNCH_SYSTEM_READY to "SISTEMA PRONTO",
+            StringKey.LAUNCH_SYSTEM_CHECK to "CONTROLLO SISTEMA %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "TOCCA PER SALTARE",
         ),
 
         // =====================================================================
@@ -2121,6 +2162,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Bloqueo eliminado",
             StringKey.LOCK_SAVED to "PIN guardado",
             StringKey.LOCK_OK to "ABRIR",
+
+            StringKey.LAUNCH_TAGLINE to "Un verdadero cuadro de moto. ECU virtual. Fusión de sensores a 400 Hz.\nTu moto — cualquier cuadro OEM.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "CURVA DE PAR · MARCHAS · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d CUADROS · %d MARCAS",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "SECUENCIA DE ENCENDIDO",
+            StringKey.LAUNCH_SYSTEM_READY to "SISTEMA LISTO",
+            StringKey.LAUNCH_SYSTEM_CHECK to "COMPROBACIÓN DEL SISTEMA %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "TOCA PARA SALTAR",
         ),
 
         // =====================================================================
@@ -2465,6 +2514,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Verrouillage retiré",
             StringKey.LOCK_SAVED to "Code PIN enregistré",
             StringKey.LOCK_OK to "OUVRIR",
+
+            StringKey.LAUNCH_TAGLINE to "Un vrai tableau de bord de moto. ECU virtuel. Fusion de capteurs à 400 Hz.\nVotre moto — n'importe quel tableau de bord OEM.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "COURBE DE COUPLE · RAPPORTS · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d TABLEAUX · %d MARQUES",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "SÉQUENCE D'ALLUMAGE",
+            StringKey.LAUNCH_SYSTEM_READY to "SYSTÈME PRÊT",
+            StringKey.LAUNCH_SYSTEM_CHECK to "CONTRÔLE SYSTÈME %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "TOUCHEZ POUR PASSER",
         ),
 
         // =====================================================================
@@ -2809,6 +2866,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "ロックを解除しました",
             StringKey.LOCK_SAVED to "PINを保存しました",
             StringKey.LOCK_OK to "開く",
+
+            StringKey.LAUNCH_TAGLINE to "本物のバイク用メーター。バーチャルECU。400Hzセンサーフュージョン。\nあなたのバイクに、好きなOEMメーターを。",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "トルクカーブ · ギア · シフトライト",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d メーター · %d ブランド",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "イグニッションシーケンス",
+            StringKey.LAUNCH_SYSTEM_READY to "システム準備完了",
+            StringKey.LAUNCH_SYSTEM_CHECK to "システムチェック %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "タップしてスキップ",
         ),
 
         // =====================================================================
@@ -3153,6 +3218,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Bloqueio removido",
             StringKey.LOCK_SAVED to "PIN guardado",
             StringKey.LOCK_OK to "ABRIR",
+
+            StringKey.LAUNCH_TAGLINE to "Um verdadeiro painel de moto. ECU virtual. Fusão de sensores a 400 Hz.\nA sua moto — qualquer painel OEM.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "CURVA DE BINÁRIO · MUDANÇAS · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d PAINÉIS · %d MARCAS",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "SEQUÊNCIA DE IGNIÇÃO",
+            StringKey.LAUNCH_SYSTEM_READY to "SISTEMA PRONTO",
+            StringKey.LAUNCH_SYSTEM_CHECK to "VERIFICAÇÃO DO SISTEMA %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "TOQUE PARA SALTAR",
         ),
 
         // =====================================================================
@@ -3497,6 +3570,14 @@ object LocalizationManager {
             StringKey.LOCK_REMOVED to "Блокировка снята",
             StringKey.LOCK_SAVED to "PIN сохранён",
             StringKey.LOCK_OK to "ОТКРЫТЬ",
+
+            StringKey.LAUNCH_TAGLINE to "Настоящая приборная панель мотоцикла. Виртуальный ECU. Сенсорное слияние 400 Гц.\nВаш мотоцикл — любая OEM-панель.",
+            StringKey.LAUNCH_VIRTUAL_ECU_DETAIL to "КРИВАЯ КРУТЯЩЕГО МОМЕНТА · ПЕРЕДАЧИ · SHIFT-LIGHT",
+            StringKey.LAUNCH_LIBRARY_DETAIL to "%d ПАНЕЛЕЙ · %d БРЕНДОВ",
+            StringKey.LAUNCH_IGNITION_SEQUENCE to "ПОСЛЕДОВАТЕЛЬНОСТЬ ЗАЖИГАНИЯ",
+            StringKey.LAUNCH_SYSTEM_READY to "СИСТЕМА ГОТОВА",
+            StringKey.LAUNCH_SYSTEM_CHECK to "ПРОВЕРКА СИСТЕМЫ %d%%",
+            StringKey.LAUNCH_TAP_TO_SKIP to "НАЖМИТЕ, ЧТОБЫ ПРОПУСТИТЬ",
         )
     )
 }

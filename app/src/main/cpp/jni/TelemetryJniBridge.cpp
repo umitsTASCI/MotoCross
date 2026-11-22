@@ -382,7 +382,6 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeStepAndReadTel
         dtSec,
         trueSpeedMs,
         axTrueMs2,
-        jerkXMs3,
         leanRad,
         pitchRad,
         g_engine.acousticRpm.load(std::memory_order_relaxed),

@@ -378,7 +378,6 @@ VirtualEcuTelemetryOutput VirtualEcuPhysicsEngine::stepPhysics120Hz(
     double dtSec,
     double trueSpeedMs,
     double longitudinalAccelMs2,
-    double longitudinalJerkMs3,
     double leanAngleRad,
     double pitchAngleRad,
     double acousticRpm,

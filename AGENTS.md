@@ -107,9 +107,12 @@ only mechanical source of truth, and the 307 catalog clusters are pure visual sk
 ## Release
 
 `.github/workflows/android-apk.yml` publishes a GitHub Release on every push to `main`
-(and on `v*` tags), with the tag, APK filename and release body hardcoded. Bump all of
-them in the same commit as `versionCode`/`versionName` in `app/build.gradle.kts`, or a
-main push will publish the new APK under the previous tag.
+(and on `v*` tags). The tag, the release title, the artifact name and the APK filename are
+**derived** from `app/build.gradle.kts` by the `Read and verify app version` step, so a release
+is one edit: `versionCode` and `versionName`. The step refuses a `versionCode` that is not
+`major*10000 + minor*100 + patch` (5.10.0 → 51000) and refuses a `v*` tag that disagrees with
+`versionName`; the release body is still written by hand in the workflow, so add the new
+section there in the same commit.
 
 **The upload glob is not a version to bump.** `files: MotoCross-v*.apk` deliberately carries
 no version number: v5.9.3 was published with an empty asset list because that line still named

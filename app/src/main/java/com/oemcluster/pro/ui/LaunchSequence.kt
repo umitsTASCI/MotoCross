@@ -1,6 +1,9 @@
 package com.oemcluster.pro.ui
 
 import com.oemcluster.pro.catalog.OemGaugeCatalog
+import com.oemcluster.pro.i18n.AppLanguage
+import com.oemcluster.pro.i18n.LocalizationManager
+import com.oemcluster.pro.i18n.StringKey
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -47,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -63,6 +67,7 @@ import kotlin.math.sin
 fun LaunchSequenceOverlay(
     onFinished: () -> Unit,
     versionLabel: String,
+    language: AppLanguage,
     modifier: Modifier = Modifier
 ) {
     var elapsed by remember { mutableFloatStateOf(0f) }
@@ -103,8 +108,13 @@ fun LaunchSequenceOverlay(
     val speed = (revProgress * 299f).toInt().coerceIn(0, 299)
     val rpm = (revProgress * 14000f).toInt().coerceIn(0, 14000)
     val systemProgress = smoothstep(0.35f, 2.95f, elapsed)
-    val sequence = if (elapsed < 2.55f) "IGNITION SEQUENCE" else "SYSTEM READY"
     val bootDone = elapsed >= 2.95f
+    val tachReady = elapsed >= 2.55f
+    val sequence = if (tachReady) {
+        LocalizationManager.getString(StringKey.LAUNCH_SYSTEM_READY, language)
+    } else {
+        LocalizationManager.getString(StringKey.LAUNCH_IGNITION_SEQUENCE, language)
+    }
 
     Box(
         modifier = modifier
@@ -238,8 +248,7 @@ fun LaunchSequenceOverlay(
                         if (!compact) {
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "Gerçek motosiklet göstergesi. Sanal ECU. 400 Hz sensör füzyonu.\n" +
-                                    "Kendi motorunuz — istediğiniz OEM kadran.",
+                                text = LocalizationManager.getString(StringKey.LAUNCH_TAGLINE, language),
                                 color = LaunchMuted.copy(alpha = 0.86f),
                                 fontSize = 12.sp,
                                 lineHeight = 18.sp
@@ -257,14 +266,19 @@ fun LaunchSequenceOverlay(
                         )
                         LaunchStatusLine(
                             label = "VIRTUAL ECU",
-                            detail = "TORK EĞRİSİ · VİTES · SHIFT-LIGHT",
+                            detail = LocalizationManager.getString(StringKey.LAUNCH_VIRTUAL_ECU_DETAIL, language),
                             activeAt = 0.95f,
                             elapsed = elapsed,
                             dark = bootDone
                         )
                         LaunchStatusLine(
                             label = "OEM SKIN LIBRARY",
-                            detail = "${OemGaugeCatalog.allModels.size} GÖSTERGE · ${OemGaugeCatalog.allBrands.size} MARKA",
+                            detail = String.format(
+                                Locale.US,
+                                LocalizationManager.getString(StringKey.LAUNCH_LIBRARY_DETAIL, language),
+                                OemGaugeCatalog.allModels.size,
+                                OemGaugeCatalog.allBrands.size
+                            ),
                             activeAt = 1.35f,
                             elapsed = elapsed,
                             dark = bootDone
@@ -275,7 +289,15 @@ fun LaunchSequenceOverlay(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (bootDone) "SYSTEM READY" else "SYSTEM CHECK ${(systemProgress * 100).toInt()}%",
+                                text = if (bootDone) {
+                                    LocalizationManager.getString(StringKey.LAUNCH_SYSTEM_READY, language)
+                                } else {
+                                    String.format(
+                                        Locale.US,
+                                        LocalizationManager.getString(StringKey.LAUNCH_SYSTEM_CHECK, language),
+                                        (systemProgress * 100).toInt()
+                                    )
+                                },
                                 color = if (bootDone) LaunchGreen else LaunchMuted,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
@@ -284,7 +306,7 @@ fun LaunchSequenceOverlay(
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
-                                text = "TAP TO SKIP",
+                                text = LocalizationManager.getString(StringKey.LAUNCH_TAP_TO_SKIP, language),
                                 color = LaunchMuted.copy(alpha = 0.62f),
                                 fontSize = 8.sp,
                                 letterSpacing = 1.2.sp,
@@ -325,6 +347,7 @@ fun LaunchSequenceOverlay(
                         speedKmh = speed,
                         rpm = rpm,
                         sequence = sequence,
+                        ready = tachReady,
                         modifier = dialModifier
                     )
                 }
@@ -588,6 +611,7 @@ private fun LaunchTachometer(
     speedKmh: Int,
     rpm: Int,
     sequence: String,
+    ready: Boolean,
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -797,7 +821,7 @@ private fun LaunchTachometer(
 
         Text(
             text = sequence,
-            color = if (sequence == "SYSTEM READY") LaunchGreen else LaunchMuted,
+            color = if (ready) LaunchGreen else LaunchMuted,
             fontSize = 8.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.8.sp,

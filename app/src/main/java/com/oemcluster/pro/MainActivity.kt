@@ -742,6 +742,7 @@ fun MotoCrossClusterApp(
         if (launchVisible) {
             LaunchSequenceOverlay(
                 versionLabel = "v${BuildConfig.VERSION_NAME}  //  USTLABS",
+                language = language,
                 onFinished = { launchVisible = false }
             )
         }

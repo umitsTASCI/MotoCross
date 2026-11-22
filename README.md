@@ -17,6 +17,17 @@
 
 ---
 
+## 🚀 v5.10.0 — The Cold Start Speaks Every Language
+
+- **The ignition sequence is translated.** The USTlabs cold-start animation — its tagline, the "TORQUE CURVE · GEAR · SHIFT-LIGHT" line, the cluster/brand counters, "IGNITION SEQUENCE", "SYSTEM CHECK n%", "SYSTEM READY" and "TAP TO SKIP" — now comes from seven `LAUNCH_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский instead of hardcoded English and Turkish.
+- **The tachometer's green "ready" colour no longer compares a string.** It used to test the text against the literal `"SYSTEM READY"`, which would have silently stopped matching the moment that text was translated; the dial now takes a `ready` flag, so wording and colour cannot drift apart.
+- **Counters are formatted, not concatenated.** The cluster and brand counts and the system-check percentage go through `String.format(Locale.US, …)`; `LocalizationQualityTest.everyPlaceholderSurvivesTranslation` fails the build if any language drops a `%d`.
+- **The C++20 engine builds warning-free.** Four `-Wall -Wextra` warnings are gone: the unused `longitudinalJerkMs3` parameter and its JNI argument, the now-unused `jerkXMs3` local, and three dead fields (`upshiftDipDetected_`, `upshiftDipElapsedSec_`, `lastSpeedMs_`). No behaviour change — the shift detector still runs on `shiftCooldownSec_`.
+- **The release tag and APK filename are derived from the build.** CI reads `versionCode`/`versionName`, refuses a `versionCode` that is not `major*10000+minor*100+patch`, refuses a `v*` tag that disagrees with `versionName`, and feeds the tag, release title, artifact name and APK filename — a version bump is one edit instead of four literals that can drift.
+- **No schema change.** The persisted document, its keys and the backup rules are compatible with v5.9.19, so an in-place update keeps the garage, odometers, trips and records.
+
+---
+
 ## 🧩 v5.9.18 — Every Component Name in Nine Languages
 
 - **All 32 component names are translated.** Core readouts and data cards — "Speed", "Gear", "Digital RPM", "Shift LED", "Fuel", "Temp", "Range", "Odometer", "Trip A", "Clock", "Lean", "Battery", "Ride time", the 0-100 sprint, averages, peaks, power, torque, acceleration, wheelie timers and the GPS cards — come from thirty-two `BUILDER_WIDGET_*` keys in all nine languages.

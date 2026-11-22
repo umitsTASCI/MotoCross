@@ -151,7 +151,6 @@ public:
         double dtSec,
         double trueSpeedMs,
         double longitudinalAccelMs2,
-        double longitudinalJerkMs3,
         double leanAngleRad,
         double pitchAngleRad,
         double acousticRpm,
@@ -204,14 +203,11 @@ private:
     double revLimiterBounceAmpRpm_{0.0};
 
     // Vites geçiş algılayıcı (Katman 2 Jerk Durum Makinesi)
-    bool upshiftDipDetected_{false};
-    double upshiftDipElapsedSec_{0.0};
     double shiftCooldownSec_{0.0};
     double shiftStateHoldSec_{0.0}; // UPSHIFT/DOWNSHIFT durum kodunun renderer'a görünür kalma süresi
     double prevAccelMs2_{0.0};
     float gearShiftAnimProgress_{1.0f};
     double gearConfidence_{0.65};
-    double lastSpeedMs_{0.0};
     double cruiseTimerSec_{0.0};
     double shiftConfirmSec_{0.0};
     int pendingGear_{0};
