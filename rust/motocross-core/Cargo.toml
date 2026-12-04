@@ -1,0 +1,17 @@
+[package]
+name = "motocross-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Deterministic motorcycle instrument-cluster core: tire model, virtual ECU, needle physics, shift light, wheelie analyzer."
+license = "proprietary"
+
+[dependencies]
+
+[lib]
+name = "motocross_core"
+path = "src/lib.rs"
+
+[[example]]
+name = "replay"
+path = "examples/replay.rs"
