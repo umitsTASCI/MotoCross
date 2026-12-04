@@ -97,7 +97,7 @@ internal fun DrawScope.drawBmwMTrackRibbonTft(ctx: GaugeContext) {
     }
 
     if (ctx.wide) {
-        drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.50f, ctx.h * 0.49f, u * 19.5f, if (t.isQuickshifterActive()) RL_CYAN else mRed, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.49f, u * 19.5f, if (t.isQuickshifterActive()) RL_CYAN else mRed, p.fg, ctx.type.digits)
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.22f, ctx.h * 0.57f, u * 19.0f, p.fg, p.muted, ctx.type.digits)
 
         val leanCx = ctx.w * 0.19f
@@ -116,7 +116,7 @@ internal fun DrawScope.drawBmwMTrackRibbonTft(ctx: GaugeContext) {
         gText("BRAKE   ${if (t.isAbsLampOn()) "ABS PRO ACT" else "RACE PRO"}", rx + u * 2.0f, ctx.h * 0.755f, u * 1.65f, if (t.isAbsLampOn()) mRed else p.fg, Paint.Align.LEFT, ctx.type.label, true)
     } else {
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.45f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.50f, ctx.h * 0.63f, u * 15.0f, mRed, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.63f, u * 15.0f, mRed, p.fg, ctx.type.digits)
         gText("LEAN ${abs(t.leanAngleDeg).roundToInt()}°  •  0-100 ${ctx.formatBest0to100()}  •  VMAX ${ctx.formatPeakSpeed()}", ctx.w * 0.50f, ctx.h * 0.78f, u * 1.75f, mCyan, Paint.Align.CENTER, ctx.type.digits, true)
     }
 
@@ -144,7 +144,7 @@ internal fun DrawScope.drawDucatiMultistradaTouringTft(ctx: GaugeContext) {
         val r = min(ctx.w * 0.21f, ctx.h * 0.36f)
         drawSegmentedArc(cx, cy, r, 138f, 264f, 44, ctx.rpmRatio, u * 3.6f, ducRed, p.track, ctx.redlineRatio, RL_RED, ctx.peakRatio, Color.White, 1.0f)
         drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 15.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, cx, cy + r * 0.58f, u * 10.5f, ducRed, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, cx, cy + r * 0.58f, u * 10.5f, ducRed, p.fg, ctx.type.digits)
 
         val mx = ctx.w * 0.52f
         val mw = ctx.w * 0.45f
@@ -329,7 +329,7 @@ internal fun DrawScope.drawHusqvarnaRoundPuckTft(ctx: GaugeContext) {
 
     drawBrandMark(ctx.spec, p, cx, cy - r * 0.52f, u * 4.0f, u, hqvYellow)
     drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.0f, u * 16.5f, Color.White, Color(0xFF9AA4B2), ctx.type.digits)
-    drawGearBadge(ctx.gearText, ctx.isNeutral, cx, cy + r * 0.56f, u * 11.5f, hqvYellow, Color.White, ctx.type.digits)
+    drawGearBadge(ctx, cx, cy + r * 0.56f, u * 11.5f, hqvYellow, Color.White, ctx.type.digits)
 
     if (ctx.wide) {
         val rx = ctx.w * 0.76f
@@ -428,7 +428,7 @@ internal fun DrawScope.drawMvAgustaTurismoRingTft(ctx: GaugeContext) {
 
     drawSegmentedArc(cx, cy, r, 135f, 270f, 50, ctx.rpmRatio, u * 3.8f, mvRed, p.track, ctx.redlineRatio, mvGold, ctx.peakRatio, Color.White, 1.0f)
     drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 17.5f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx.gearText, ctx.isNeutral, cx, cy + r * 0.58f, u * 11.5f, mvGold, p.fg, ctx.type.digits)
+    drawGearBadge(ctx, cx, cy + r * 0.58f, u * 11.5f, mvGold, p.fg, ctx.type.digits)
 
     if (ctx.wide) {
         drawPanel(ctx.w * 0.025f, ctx.h * 0.26f, ctx.w * 0.19f, ctx.h * 0.48f, p, accentEdge = true)
@@ -475,7 +475,7 @@ internal fun DrawScope.drawTriumphRocket3TwinPodTft(ctx: GaugeContext) {
 
         drawDialFace(rightCx, cy, r, p, chrome = true, cream = false, u = u)
         drawSpeed(ctx.speedValue, ctx.speedUnit, rightCx, cy + u * 2.0f, u * 15.5f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, rightCx, cy + r * 0.52f, u * 10.5f, triGold, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, rightCx, cy + r * 0.52f, u * 10.5f, triGold, p.fg, ctx.type.digits)
 
         gText("TORQUE ${t.estimatedWheelTorqueNm.roundToInt()} Nm   •   0-60 ${ctx.formatBest0to60()}   •   RANGE ${ctx.formatRange()}", ctx.w * 0.50f, ctx.h * 0.86f, u * 1.75f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
     } else {

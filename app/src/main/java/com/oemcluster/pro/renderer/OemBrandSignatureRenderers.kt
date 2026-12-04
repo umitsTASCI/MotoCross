@@ -398,7 +398,7 @@ internal fun DrawScope.drawBmwMotorrad65Tft(ctx: GaugeContext) {
 
     if (ctx.wide) {
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.37f, ctx.h * 0.56f, u * 21.5f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.63f, ctx.h * 0.49f, u * 15.5f, mCyan, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, ctx.w * 0.63f, ctx.h * 0.49f, u * 15.5f, mCyan, p.fg, ctx.type.digits)
 
         val leanCx = ctx.w * 0.835f
         val leanCy = ctx.h * 0.48f
@@ -413,7 +413,7 @@ internal fun DrawScope.drawBmwMotorrad65Tft(ctx: GaugeContext) {
         gText("RANGE  ${ctx.formatRange()}   •   CONS  ${ctx.formatInstantFuel()}   •   BAT  ${ctx.formatBattery()}", ctx.w * 0.14f, ctx.h * 0.76f, u * 1.75f, p.fg.copy(alpha = 0.88f), Paint.Align.LEFT, ctx.type.label, true)
     } else {
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.49f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.50f, ctx.h * 0.66f, u * 13.5f, mCyan, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.66f, u * 13.5f, mCyan, p.fg, ctx.type.digits)
         gText("LEAN ${abs(t.leanAngleDeg).roundToInt()}°  •  RANGE ${ctx.formatRange()}  •  ${ctx.formatInstantFuel()}", ctx.w * 0.50f, ctx.h * 0.79f, u * 1.8f, p.fg, Paint.Align.CENTER, ctx.type.label, true)
     }
 
@@ -543,7 +543,7 @@ internal fun DrawScope.drawHondaRoadSync5Tft(ctx: GaugeContext) {
     }
 
     drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 16.5f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx.gearText, ctx.isNeutral, cx, cy + r * 0.58f, u * 11.5f, gold, p.fg, ctx.type.digits)
+    drawGearBadge(ctx, cx, cy + r * 0.58f, u * 11.5f, gold, p.fg, ctx.type.digits)
 
     if (ctx.wide) {
         val lx = ctx.w * 0.025f

@@ -3018,7 +3018,7 @@ private fun DrawScope.customGear(
     val scaled = size * (1f + (cfg.fontFactor - 1f) * 0.35f)
     when (cfg.gearPod) {
         CustomGaugeGearPod.NONE ->
-            drawGearBadge(ctx.gearText, ctx.isNeutral, x, y, scaled, podInk, detail.ink(detail.gearTextColorHex, p.fg), digits)
+            drawGearBadge(ctx, x, y, scaled, podInk, detail.ink(detail.gearTextColorHex, p.fg), digits)
 
         CustomGaugeGearPod.HEX ->
             drawGearPod(x, y, scaled * 1.50f, podPalette, ctx.telemetry, ctx.isNeutral, u, digits, GearPodShape.HEX)
@@ -3120,8 +3120,15 @@ private fun DrawScope.drawCustomGearShield(
     }
     drawPath(path, podFill)
     drawPath(path, accent.copy(alpha = 0.92f), style = Stroke(width = u * 0.48f))
-    val textColor = textInk ?: if (ctx.isNeutral) RL_GREEN else accent
-    gTextCenter(ctx.gearText, x, y - size * 0.06f, size * 0.74f, textColor, digits)
+    val clutchBlank = ctx.gearIsClutchedIn
+    val baseInk = textInk ?: if (ctx.isNeutral) RL_GREEN else accent
+    val textColor = if (clutchBlank) baseInk.copy(alpha = GEAR_CLUTCH_BLANK_ALPHA) else baseInk
+    val digitSize = if (clutchBlank) {
+        size * 0.74f
+    } else {
+        size * 0.74f * gearShiftPopScale(ctx.telemetry.gearShiftAnimationProgress)
+    }
+    gTextCenter(ctx.gearText, x, y - size * 0.06f, digitSize, textColor, digits)
     gText(
         "GEAR",
         x,

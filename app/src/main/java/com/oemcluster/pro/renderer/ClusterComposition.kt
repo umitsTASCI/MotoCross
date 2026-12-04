@@ -127,7 +127,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
                 rpm += if (ctx.maxRpm <= 11000.0) 2000 else 2000
             }
             drawSpeed(ctx.speedValue, ctx.speedUnit, w * (if (mirrored) 0.60f else 0.40f), h * 0.615f, u * 22.0f, p.fg, p.muted, digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, w * (if (mirrored) 0.26f else 0.76f), h * 0.535f, u * 14.5f, accent, p.fg, digits)
+            drawGearBadge(ctx, w * (if (mirrored) 0.26f else 0.76f), h * 0.535f, u * 14.5f, accent, p.fg, digits)
             gText(
                 text = "RANGE ${ctx.formatRange()}  •  ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}",
                 x = w * (if (mirrored) 0.96f else 0.04f),
@@ -177,7 +177,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
             }
             val speedY = if (barBottom) h * 0.395f else h * 0.560f
             drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.42f, speedY, u * 21.0f, p.fg, p.muted, digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, w * 0.77f, speedY - u * 2.0f, u * 14.5f, accent, p.fg, digits)
+            drawGearBadge(ctx, w * 0.77f, speedY - u * 2.0f, u * 14.5f, accent, p.fg, digits)
             gText("x1000 r/min", w * 0.955f, barY - u * 1.6f, u * 1.35f, p.muted, Paint.Align.RIGHT, labels, true, spacing = 0.06f)
             drawSubModeChip(ctx, w * 0.04f, bottom, small = true)
         }
@@ -206,7 +206,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
             }
             gText("RPM", if (rightSide) barX - u * 1.0f else barX + u * 1.0f, barTop - u * 2.2f, u * 1.3f, p.muted, Paint.Align.CENTER, labels, true, spacing = 0.10f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, w * (if (rightSide) 0.42f else 0.55f), h * 0.455f, u * 22.0f, p.fg, p.muted, digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, w * (if (rightSide) 0.42f else 0.55f), h * 0.650f, u * 14.0f, accent, p.fg, digits)
+            drawGearBadge(ctx, w * (if (rightSide) 0.42f else 0.55f), h * 0.650f, u * 14.0f, accent, p.fg, digits)
             gText(
                 text = "ODO ${ctx.formatOdometer()}  •  ${ctx.formatTrip()}",
                 x = w * (if (rightSide) 0.90f else 0.055f),
@@ -235,7 +235,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
             gText("E", w * 0.885f + barW * 0.5f, barTop + barH + u * 3.4f, u * 1.4f, if (t.isLowFuelReserve()) RL_RED else p.muted, Paint.Align.CENTER, labels, true)
             gText(formatTemp(t.coolantTempCelsius, ctx.useFahrenheit), w * 0.885f + barW * 0.5f, barTop + barH + u * 6.4f, u * 1.35f, if (t.isOverheating()) RL_RED else p.muted, Paint.Align.CENTER, labels, true)
             drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.50f, h * 0.430f, u * 23.0f, p.fg, p.muted, digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, w * 0.50f, h * 0.610f, u * 14.0f, accent, p.fg, digits)
+            drawGearBadge(ctx, w * 0.50f, h * 0.610f, u * 14.0f, accent, p.fg, digits)
             drawSubModeChip(ctx, w * 0.50f, bottom, alignCenter = true, small = true)
         }
 
@@ -257,7 +257,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
             gText("x1000 r/min", cx, cy + r * 0.58f, u * 1.25f, p.muted, Paint.Align.CENTER, labels, true, spacing = 0.07f)
             val sideX = if (rightSide) w * 0.06f else w * 0.94f
             val sideAlign = if (rightSide) Paint.Align.LEFT else Paint.Align.RIGHT
-            drawGearBadge(ctx.gearText, ctx.isNeutral, sideX + (if (rightSide) u * 5.4f else -u * 5.4f), h * 0.360f, u * 15.0f, accent, p.fg, digits)
+            drawGearBadge(ctx, sideX + (if (rightSide) u * 5.4f else -u * 5.4f), h * 0.360f, u * 15.0f, accent, p.fg, digits)
             gText("${ctx.mappedRpm.roundToInt()}", sideX, h * 0.505f, u * 6.4f, accent, sideAlign, digits, true)
             gText("r/min", sideX, h * 0.545f, u * 1.35f, p.muted, sideAlign, labels, true)
             gText("RANGE ${ctx.formatRange()}", sideX, h * 0.625f, u * 1.75f, p.fg, sideAlign, digits, true)
@@ -267,7 +267,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
 
         LcdForm.STAIRCASE -> {
             drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.46f, h * 0.375f, u * 23.0f, p.fg, p.muted, digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, w * 0.80f, h * 0.335f, u * 14.0f, accent, p.fg, digits)
+            drawGearBadge(ctx, w * 0.80f, h * 0.335f, u * 14.0f, accent, p.fg, digits)
             val left = w * 0.055f
             val right = w * 0.945f
             val baseline = h * 0.745f
@@ -310,7 +310,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
             gText(formatTemp(t.coolantTempCelsius, ctx.useFahrenheit), rx, colTop + u * 16.0f, u * 2.0f, if (t.isOverheating()) RL_RED else p.muted, Paint.Align.RIGHT, digits, true)
             // Merkez: hız + vites
             drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.50f, h * 0.445f, u * 24.0f, p.fg, p.muted, digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, w * 0.50f, h * 0.625f, u * 14.5f, accent, p.fg, digits)
+            drawGearBadge(ctx, w * 0.50f, h * 0.625f, u * 14.5f, accent, p.fg, digits)
             drawSubModeChip(ctx, w * 0.50f, bottom, alignCenter = true, small = true)
         }
 
@@ -339,7 +339,7 @@ internal fun DrawScope.drawLcdForm(ctx: GaugeContext, form: LcdForm, accent: Col
             }
             gText("x1000 r/min", cx + blockW / 2f, blockTop - u * 1.6f, u * 1.3f, p.muted, Paint.Align.RIGHT, labels, true, spacing = 0.06f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, blockTop + blockH + u * 10.0f, u * 22.0f, p.fg, p.muted, digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, w * 0.185f, blockTop + blockH + u * 6.0f, u * 14.0f, accent, p.fg, digits)
+            drawGearBadge(ctx, w * 0.185f, blockTop + blockH + u * 6.0f, u * 14.0f, accent, p.fg, digits)
             gText("${ctx.mappedRpm.roundToInt()}", w * 0.815f, blockTop + blockH + u * 5.0f, u * 3.6f, accent, Paint.Align.CENTER, digits, true)
             gText("RPM", w * 0.815f, blockTop + blockH + u * 8.4f, u * 1.25f, p.muted, Paint.Align.CENTER, labels, true, spacing = 0.10f)
             drawSubModeChip(ctx, w * 0.04f, bottom, small = true)

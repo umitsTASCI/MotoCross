@@ -61,7 +61,7 @@ internal fun DrawScope.drawYamahaMt09Gen4MultiThemeTftReal(ctx: GaugeContext) {
             }
             drawPolylineBar(curve, 44, ctx.rpmRatio, u * 4.2f, yamBlue, p.track, ctx.redlineRatio, ctx.peakRatio, u)
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.44f else 0.50f), ctx.h * 0.50f, u * 20.5f, p.fg, p.muted, ctx.type.digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * (if (ctx.wide) 0.76f else 0.50f), ctx.h * (if (ctx.wide) 0.48f else 0.67f), u * 16.0f, yamBlue, p.fg, ctx.type.digits)
+            drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.76f else 0.50f), ctx.h * (if (ctx.wide) 0.48f else 0.67f), u * 16.0f, yamBlue, p.fg, ctx.type.digits)
         }
         1 -> {
             val cx = ctx.w * 0.50f
@@ -69,12 +69,12 @@ internal fun DrawScope.drawYamahaMt09Gen4MultiThemeTftReal(ctx: GaugeContext) {
             val r = min(ctx.w * 0.34f, (ctx.h - railH) * 0.39f)
             drawSegmentedArc(cx, cy, r, 138f, 264f, 44, ctx.rpmRatio, u * 3.8f, yamBlue, p.track, ctx.redlineRatio, RL_RED, ctx.peakRatio, Color.White, 1.0f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 16.5f, p.fg, p.muted, ctx.type.digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, cx, cy + r * 0.58f, u * 11.5f, yamBlue, p.fg, ctx.type.digits)
+            drawGearBadge(ctx, cx, cy + r * 0.58f, u * 11.5f, yamBlue, p.fg, ctx.type.digits)
         }
         2 -> {
             drawLinearBar(ctx.w * 0.06f, ctx.h * 0.17f, ctx.w * 0.88f, u * 2.8f, ctx.rpmRatio, Color.White, p.track, ctx.redlineRatio, RL_RED, u * 0.5f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.46f, u * 24.5f, Color.White, p.muted, ctx.type.digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.50f, ctx.h * 0.67f, u * 14.0f, yamBlue, Color.White, ctx.type.digits)
+            drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.67f, u * 14.0f, yamBlue, Color.White, ctx.type.digits)
         }
         else -> {
             val barCount = 26
@@ -98,7 +98,7 @@ internal fun DrawScope.drawYamahaMt09Gen4MultiThemeTftReal(ctx: GaugeContext) {
                 drawRoundRect(col, Offset(bx, baseLine - keyH), Size(keyW, keyH), CornerRadius(u * 0.4f, u * 0.4f))
             }
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.40f else 0.50f), ctx.h * 0.62f, u * 18.5f, Color.White, p.muted, ctx.type.digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * (if (ctx.wide) 0.72f else 0.50f), ctx.h * (if (ctx.wide) 0.62f else 0.78f), u * 13.0f, Color(0xFF00E5FF), Color.White, ctx.type.digits)
+            drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.72f else 0.50f), ctx.h * (if (ctx.wide) 0.62f else 0.78f), u * 13.0f, Color(0xFF00E5FF), Color.White, ctx.type.digits)
         }
     }
 
@@ -124,7 +124,7 @@ internal fun DrawScope.drawYamahaTenereRaidTft(ctx: GaugeContext) {
 
     drawLinearBar(ctx.w * 0.045f, ctx.h * 0.18f, ctx.w * 0.91f, u * 3.4f, ctx.rpmRatio, yamBlue, p.track, ctx.redlineRatio, RL_RED, u * 0.6f)
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.34f else 0.50f), ctx.h * 0.45f, u * 19.0f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * (if (ctx.wide) 0.58f else 0.50f), ctx.h * (if (ctx.wide) 0.45f else 0.62f), u * 14.0f, yamBlue, p.fg, ctx.type.digits)
+    drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.58f else 0.50f), ctx.h * (if (ctx.wide) 0.45f else 0.62f), u * 14.0f, yamBlue, p.fg, ctx.type.digits)
 
     val rbX = if (ctx.wide) ctx.w * 0.68f else ctx.w * 0.05f
     val rbY = if (ctx.wide) ctx.h * 0.27f else ctx.h * 0.69f
@@ -156,7 +156,7 @@ internal fun DrawScope.drawYamahaTracerTwinTft(ctx: GaugeContext) {
 
         drawLinearBar(ctx.w * 0.035f, ctx.h * 0.14f, midX - ctx.w * 0.07f, u * 3.4f, ctx.rpmRatio, blue, p.track, ctx.redlineRatio, RL_RED, u * 0.6f)
         drawSpeed(ctx.speedValue, ctx.speedUnit, midX * 0.42f, ctx.h * 0.52f, u * 18.5f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, midX * 0.80f, ctx.h * 0.52f, u * 14.0f, blue, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, midX * 0.80f, ctx.h * 0.52f, u * 14.0f, blue, p.fg, ctx.type.digits)
 
         val rightX = midX + ctx.w * 0.04f
         drawBrandMark(ctx.spec, p, ctx.w * 0.94f, ctx.h * 0.12f, u * 3.8f, u, blue)
@@ -167,7 +167,7 @@ internal fun DrawScope.drawYamahaTracerTwinTft(ctx: GaugeContext) {
         gText("${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}  •  ${ctx.formatBattery()}", rightX, ctx.h * 0.68f, u * 1.95f, if (t.isOverheating()) RL_RED else p.muted, Paint.Align.LEFT, ctx.type.digits, true)
     } else {
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.42f, u * 19.5f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.50f, ctx.h * 0.60f, u * 15.0f, blue, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.60f, u * 15.0f, blue, p.fg, ctx.type.digits)
         gText("RANGE ${ctx.formatRange()}  •  TRIP ${ctx.formatTrip()}", ctx.w * 0.50f, ctx.h * 0.75f, u * 1.95f, p.fg, Paint.Align.CENTER, ctx.type.label, true)
     }
     drawStatusRail(ctx, RailStyle.TFT)
@@ -244,7 +244,7 @@ internal fun DrawScope.drawHonda2024CircleBarSimpleTft(ctx: GaugeContext) {
             val r = min(ctx.w * (if (ctx.wide) 0.26f else 0.38f), (ctx.h - railH) * 0.40f)
             drawSegmentedArc(cx, cy, r, 138f, 264f, 44, ctx.rpmRatio, u * 3.8f, hrcBlue, p.track, ctx.redlineRatio, hrcRed, ctx.peakRatio, Color.White, 1.0f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 16.5f, p.fg, p.muted, ctx.type.digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, cx, cy + r * 0.58f, u * 11.0f, hrcRed, p.fg, ctx.type.digits)
+            drawGearBadge(ctx, cx, cy + r * 0.58f, u * 11.0f, hrcRed, p.fg, ctx.type.digits)
             if (ctx.wide) {
                 val tx = ctx.w * 0.67f
                 drawPanel(tx, ctx.h * 0.22f, ctx.w * 0.29f, ctx.h * 0.56f, lerp(p.bg, Color.Black, 0.24f), hrcBlue.copy(alpha = 0.45f), u * 1.6f)
@@ -258,12 +258,12 @@ internal fun DrawScope.drawHonda2024CircleBarSimpleTft(ctx: GaugeContext) {
         1 -> {
             drawLinearBar(ctx.w * 0.045f, ctx.h * 0.16f, ctx.w * 0.91f, u * 4.5f, ctx.rpmRatio, hrcBlue, p.track, ctx.redlineRatio, hrcRed, u * 0.8f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.40f else 0.50f), ctx.h * 0.49f, u * 20.5f, p.fg, p.muted, ctx.type.digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * (if (ctx.wide) 0.74f else 0.50f), ctx.h * (if (ctx.wide) 0.49f else 0.66f), u * 16.0f, hrcRed, p.fg, ctx.type.digits)
+            drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.74f else 0.50f), ctx.h * (if (ctx.wide) 0.49f else 0.66f), u * 16.0f, hrcRed, p.fg, ctx.type.digits)
             gText("BAR VIEW  •  RANGE ${ctx.formatRange()}  •  ${ctx.formatBattery()}", ctx.w * 0.50f, ctx.h * 0.78f, u * 1.85f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
         }
         else -> {
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.45f, u * 23.5f, p.fg, p.muted, ctx.type.digits)
-            drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.50f, ctx.h * 0.66f, u * 13.5f, hrcRed, p.fg, ctx.type.digits)
+            drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.66f, u * 13.5f, hrcRed, p.fg, ctx.type.digits)
             gText("SIMPLE  •  RANGE ${ctx.formatRange()}", ctx.w * 0.50f, ctx.h * 0.79f, u * 1.85f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
         }
     }
@@ -293,7 +293,7 @@ internal fun DrawScope.drawHondaAfricaTwinDualTft(ctx: GaugeContext) {
     drawLine(hrcRed.copy(alpha = 0.55f), Offset(0f, lcdTop), Offset(ctx.w, lcdTop), u * 0.35f)
     drawRect(Color(0xFF070A0F), Offset(0f, lcdTop), Size(ctx.w, lcdH))
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.38f, lcdTop + lcdH * 0.68f, min(u * 13.5f, lcdH * 0.62f), Color.White, Color(0xFF8C96A8), "monospace")
-    drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.74f, lcdTop + lcdH * 0.50f, min(u * 10.5f, lcdH * 0.72f), hrcRed, Color.White, "monospace")
+    drawGearBadge(ctx, ctx.w * 0.74f, lcdTop + lcdH * 0.50f, min(u * 10.5f, lcdH * 0.72f), hrcRed, Color.White, "monospace")
     drawStatusRail(ctx, RailStyle.TFT)
 }
 
@@ -313,7 +313,7 @@ internal fun DrawScope.drawHondaGoldWingCockpit(ctx: GaugeContext) {
         drawPanel(midX - midW * 0.5f, top, midW, midH, Color(0xFF0B0E16), gold.copy(alpha = 0.55f), u * 1.6f)
         drawBrandMark(ctx.spec, p, midX, top + u * 4.5f, u * 4.0f, u, hrcRed)
         drawCompassStrip(ctx, top + u * 8.0f, u * 3.6f)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, midX, top + midH * 0.52f, u * 13.0f, gold, Color.White, ctx.type.digits)
+        drawGearBadge(ctx, midX, top + midH * 0.52f, u * 13.0f, gold, Color.White, ctx.type.digits)
         gText("DCT  •  RANGE ${ctx.formatRange()}", midX, top + midH * 0.78f, u * 1.75f, Color.White, Paint.Align.CENTER, ctx.type.label, true)
         gText("${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}  •  ${ctx.formatBattery()}", midX, top + midH * 0.90f, u * 1.65f, p.muted, Paint.Align.CENTER, ctx.type.digits, true)
 
@@ -337,7 +337,7 @@ internal fun DrawScope.drawHondaGoldWingCockpit(ctx: GaugeContext) {
         gText("x1000 RPM", rightCx, spdCy + u * 5.0f, u * 1.45f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
     } else {
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.40f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.50f, ctx.h * 0.59f, u * 15.0f, gold, p.fg, ctx.type.digits)
+        drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.59f, u * 15.0f, gold, p.fg, ctx.type.digits)
         gText("GOLD WING DCT  •  RANGE ${ctx.formatRange()}", ctx.w * 0.50f, ctx.h * 0.74f, u * 1.85f, gold, Paint.Align.CENTER, ctx.type.label, true)
     }
     drawStatusRail(ctx, RailStyle.CLASSIC)
@@ -367,7 +367,7 @@ internal fun DrawScope.drawKawasakiStreetType1TftReal(ctx: GaugeContext) {
     drawPolylineBar(pts, 46, ctx.rpmRatio, u * 4.2f, krtGreen, p.track, ctx.redlineRatio, ctx.peakRatio, u)
 
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.42f else 0.50f), ctx.h * 0.50f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * (if (ctx.wide) 0.75f else 0.50f), ctx.h * (if (ctx.wide) 0.48f else 0.67f), u * 16.0f, krtGreen, p.fg, ctx.type.digits)
+    drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.75f else 0.50f), ctx.h * (if (ctx.wide) 0.48f else 0.67f), u * 16.0f, krtGreen, p.fg, ctx.type.digits)
     gText("KTRC ${if (t.isTcLampFlashing()) "ACT" else "ON"}  •  LEAN ${abs(t.leanAngleDeg).roundToInt()}°  •  RANGE ${ctx.formatRange()}", ctx.w * 0.50f, ctx.h * 0.78f, u * 1.85f, if (t.isTcLampFlashing()) RL_AMBER else p.fg, Paint.Align.CENTER, ctx.type.label, true)
     drawSubModeChip(ctx, ctx.w * 0.05f, ctx.h - railH - u * 3.0f)
     drawStatusRail(ctx, RailStyle.TFT)
@@ -421,7 +421,7 @@ internal fun DrawScope.drawKawasakiZx10rLedArchLcd(ctx: GaugeContext) {
     }
 
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.38f, ctx.h * 0.58f, u * 19.5f, Color.White, Color(0xFF8C96A5), "monospace")
-    drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * 0.74f, ctx.h * 0.54f, u * 15.5f, krtGreen, Color.White, "monospace")
+    drawGearBadge(ctx, ctx.w * 0.74f, ctx.h * 0.54f, u * 15.5f, krtGreen, Color.White, "monospace")
     gText("S-KTRC ${if (t.isTcLampFlashing()) "ACT" else "1"}  •  KEBC  •  0-100 ${ctx.formatBest0to100()}", ctx.w * 0.50f, ctx.h - railH - u * 3.0f, u * 1.75f, krtGreen, Paint.Align.CENTER, "monospace", true)
     drawStatusRail(ctx, RailStyle.LCD)
 }
@@ -452,7 +452,7 @@ internal fun DrawScope.drawKawasakiH2ChronographBoostReal(ctx: GaugeContext) {
     val panelH = if (ctx.wide) ctx.h * 0.66f else ctx.h * 0.22f
     drawPanel(panelX, panelY, panelW, panelH, Color(0xFF0B0E14), h2Green.copy(alpha = 0.5f), u * 1.6f)
     drawSpeed(ctx.speedValue, ctx.speedUnit, panelX + panelW * 0.38f, panelY + panelH * 0.44f, u * 14.0f, Color.White, p.muted, ctx.type.digits)
-    drawGearBadge(ctx.gearText, ctx.isNeutral, panelX + panelW * 0.80f, panelY + panelH * 0.38f, u * 11.5f, h2Green, Color.White, ctx.type.digits)
+    drawGearBadge(ctx, panelX + panelW * 0.80f, panelY + panelH * 0.38f, u * 11.5f, h2Green, Color.White, ctx.type.digits)
 
     val boostRatio = ((ctx.rpmRatio * 0.72f + (t.wheelieAngleDeg / 35.0).toFloat() * 0.28f)).coerceIn(0f, 1f)
     gText("SUPERCHARGER LOAD", panelX + u * 2.0f, panelY + panelH * 0.72f, u * 1.45f, h2Green, Paint.Align.LEFT, ctx.type.label, true)
@@ -471,7 +471,7 @@ internal fun DrawScope.drawKawasakiZ900CRingLcdReal(ctx: GaugeContext) {
 
     drawSegmentedArc(cx, cy, r, 150f, 240f, 36, ctx.rpmRatio, u * 4.4f, zGreen, Color(0xFF1D2428), ctx.redlineRatio, RL_RED, ctx.peakRatio, Color.White, 1.0f)
     drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 1.5f, u * 18.0f, Color.White, Color(0xFF90A4AE), "monospace")
-    drawGearBadge(ctx.gearText, ctx.isNeutral, cx, cy + r * 0.58f, u * 12.5f, zGreen, Color.White, "monospace")
+    drawGearBadge(ctx, cx, cy + r * 0.58f, u * 12.5f, zGreen, Color.White, "monospace")
     gText("RANGE ${ctx.formatRange()}  •  ${ctx.formatBattery()}", cx, ctx.h - railH - u * 3.5f, u * 1.8f, p.muted, Paint.Align.CENTER, "monospace", true)
     drawStatusRail(ctx, RailStyle.LCD)
 }
@@ -502,7 +502,7 @@ internal fun DrawScope.drawSuzukiGsx8sGtTft(ctx: GaugeContext) {
 
     drawLinearBar(ctx.w * 0.045f, ctx.h * 0.155f, ctx.w * 0.91f, u * 4.0f, ctx.rpmRatio, suzBlue, p.track, ctx.redlineRatio, RL_RED, u * 0.7f)
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.42f else 0.50f), ctx.h * 0.49f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx.gearText, ctx.isNeutral, ctx.w * (if (ctx.wide) 0.74f else 0.50f), ctx.h * (if (ctx.wide) 0.49f else 0.67f), u * 15.5f, suzBlue, p.fg, ctx.type.digits)
+    drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.74f else 0.50f), ctx.h * (if (ctx.wide) 0.49f else 0.67f), u * 15.5f, suzBlue, p.fg, ctx.type.digits)
     gText("STCS ${if (t.isTcLampFlashing()) "ACT" else "ON"}  •  RANGE ${ctx.formatRange()}  •  ${ctx.formatAvgFuel()}", ctx.w * 0.50f, ctx.h * 0.78f, u * 1.8f, if (t.isTcLampFlashing()) RL_AMBER else p.fg, Paint.Align.CENTER, ctx.type.label, true)
     drawSubModeChip(ctx, ctx.w * 0.05f, ctx.h - railH - u * 3.0f)
     drawStatusRail(ctx, RailStyle.TFT)

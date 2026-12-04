@@ -418,14 +418,15 @@ private fun DrawScope.drawBondedTachEvo(ctx: GaugeContext) {
     }
     gText("x1000 rpm", x1, yTop + band * 0.5f + ctx.u * 3.0f, ctx.u * 1.50f, p.muted, Paint.Align.RIGHT, ctx.type.label, true, spacing = 0.10f)
 
-    val gearText = if (ctx.isNeutral) "N" else t.gearDisplayString
+    val clutchBlank = !ctx.isNeutral && t.isClutchPulled
+    val gearText = gearDisplayText(t.currentGear, ctx.isNeutral, t.isClutchPulled)
     val gearColor = when {
         t.isQuickshifterActive() -> RL_CYAN
         ctx.isNeutral -> RL_GREEN
         t.shiftLightState != ShiftLightState.NORMAL && t.shiftFlashPhaseOn -> RL_RED
         else -> p.fg
     }
-    gText(gearText, ctx.w * 0.910f, ctx.h * 0.255f, ctx.u * 21.0f, gearColor, Paint.Align.CENTER, ctx.type.label, true)
+    gText(gearText, ctx.w * 0.910f, ctx.h * 0.255f, ctx.u * 21.0f, if (clutchBlank) gearColor.copy(alpha = GEAR_CLUTCH_BLANK_ALPHA) else gearColor, Paint.Align.CENTER, ctx.type.label, true)
     gText(if (t.isQuickshifterActive()) "QS+" else "GEAR", ctx.w * 0.910f, ctx.h * 0.312f, ctx.u * 1.55f, if (t.isQuickshifterActive()) RL_CYAN else p.muted, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.22f)
 
     val pillH = ctx.u * 6.4f
@@ -533,14 +534,15 @@ private fun DrawScope.drawHorizontalEvo(ctx: GaugeContext) {
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.470f, ctx.h * 0.668f, ctx.u * 31.0f, p.fg, p.muted, ctx.type.digits)
     gText("RANGE ${ctx.formatRange()}", ctx.w * 0.470f, ctx.h * 0.748f, ctx.u * 2.0f, p.accent, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.10f)
 
-    val gearText = if (ctx.isNeutral) "N" else t.gearDisplayString
+    val clutchBlank = !ctx.isNeutral && t.isClutchPulled
+    val gearText = gearDisplayText(t.currentGear, ctx.isNeutral, t.isClutchPulled)
     val gearColor = when {
         t.isQuickshifterActive() -> RL_CYAN
         ctx.isNeutral -> RL_GREEN
         t.shiftLightState != ShiftLightState.NORMAL && t.shiftFlashPhaseOn -> RL_RED
         else -> p.fg
     }
-    gText(gearText, ctx.w * 0.800f, ctx.h * 0.540f, ctx.u * 21.0f, gearColor, Paint.Align.CENTER, ctx.type.label, true)
+    gText(gearText, ctx.w * 0.800f, ctx.h * 0.540f, ctx.u * 21.0f, if (clutchBlank) gearColor.copy(alpha = GEAR_CLUTCH_BLANK_ALPHA) else gearColor, Paint.Align.CENTER, ctx.type.label, true)
     gText(if (t.isQuickshifterActive()) "QS ACTIVE" else "GEAR", ctx.w * 0.800f, ctx.h * 0.606f, ctx.u * 1.50f, if (t.isQuickshifterActive()) RL_CYAN else p.muted, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.22f)
 
     gText("TC ${if (t.isTcLampFlashing()) "ACT" else "ON"}  •  WHL ${t.wheelieAngleDeg.roundToInt()}°  •  ${ctx.formatBattery()}", ctx.w * 0.800f, ctx.h * 0.678f, ctx.u * 1.55f, if (t.isTcLampFlashing()) RL_AMBER else p.fg.copy(alpha = 0.75f), Paint.Align.CENTER, ctx.type.label, true, spacing = 0.06f)
@@ -992,13 +994,23 @@ private fun DrawScope.drawF1Staircase(ctx: GaugeContext) {
 private fun DrawScope.drawF1GearColumn(ctx: GaugeContext, cx: Float, cy: Float) {
     val p = ctx.palette
     val t = ctx.telemetry
+    val clutchBlank = !ctx.isNeutral && t.isClutchPulled
     val gearColor = when {
         t.isQuickshifterActive() -> RL_CYAN
         ctx.isNeutral -> RL_GREEN
         t.shiftLightState != ShiftLightState.NORMAL && t.shiftFlashPhaseOn -> RL_RED
         else -> p.fg
     }
-    gText(if (ctx.isNeutral) "N" else t.gearDisplayString, cx, cy, ctx.u * 15.5f, gearColor, Paint.Align.CENTER, "monospace", true)
+    gText(
+        gearDisplayText(t.currentGear, ctx.isNeutral, t.isClutchPulled),
+        cx,
+        cy,
+        ctx.u * 15.5f,
+        if (clutchBlank) gearColor.copy(alpha = GEAR_CLUTCH_BLANK_ALPHA) else gearColor,
+        Paint.Align.CENTER,
+        "monospace",
+        true
+    )
     gText("GEAR", cx, cy + ctx.u * 6.6f, ctx.u * 1.45f, p.muted, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.22f)
 }
 

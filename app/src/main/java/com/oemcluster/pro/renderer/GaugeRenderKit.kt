@@ -652,7 +652,8 @@ internal fun DrawScope.drawGearPod(
     family: String = "sans-serif-condensed",
     shape: GearPodShape = GearPodShape.HEX
 ) {
-    val gearText = if (isNeutral) "N" else telemetry.gearDisplayString
+    val clutchBlank = !isNeutral && telemetry.isClutchPulled
+    val gearText = gearDisplayText(telemetry.currentGear, isNeutral, telemetry.isClutchPulled)
     val shiftHot = telemetry.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW ||
         telemetry.shiftLightState == ShiftLightState.OVER_REV_LIMITER
     val qsActive = telemetry.isQuickshifterActive()
@@ -717,8 +718,8 @@ internal fun DrawScope.drawGearPod(
         text = gearText,
         x = cx,
         y = cy,
-        size = size * 0.74f * popScale,
-        color = textCol,
+        size = size * 0.74f * popScale * (if (clutchBlank) 1f else gearShiftPopScale(telemetry.gearShiftAnimationProgress)),
+        color = if (clutchBlank) textCol.copy(alpha = GEAR_CLUTCH_BLANK_ALPHA) else textCol,
         family = family,
         bold = true
     )
@@ -1460,11 +1461,13 @@ internal fun GaugeContext.formatBattery(): String {
 }
 
 internal val GaugeContext.gearText: String
-    get() = if (isNeutral) "N" else telemetry.gearDisplayString
+    get() = gearDisplayText(telemetry.currentGear, isNeutral, isClutchPulled)
+
+internal val GaugeContext.gearIsClutchedIn: Boolean
+    get() = !isNeutral && isClutchPulled
 
 internal fun DrawScope.drawGearBadge(
-    gear: String,
-    isNeutral: Boolean,
+    ctx: GaugeContext,
     x: Float,
     y: Float,
     size: Float,
@@ -1472,10 +1475,17 @@ internal fun DrawScope.drawGearBadge(
     fg: Color,
     family: String = "sans-serif-condensed"
 ) {
-    val col = if (isNeutral) RL_GREEN else accent
+    val clutchBlank = ctx.gearIsClutchedIn
+    val col = when {
+        ctx.isNeutral -> RL_GREEN
+        clutchBlank -> accent.copy(alpha = GEAR_CLUTCH_BLANK_ALPHA)
+        else -> accent
+    }
+    // Vites değişimi sırasında rakam kısa bir pop yapar; pod konumu sabittir.
+    val digitSize = if (clutchBlank) size else size * gearShiftPopScale(ctx.telemetry.gearShiftAnimationProgress)
     // 3D derinlik gölgesi
-    gTextCenter(gear, x + size * 0.03f, y + size * 0.035f, size, Color.Black.copy(alpha = 0.38f), family = family, bold = true)
-    gTextCenter(gear, x, y, size, col, family = family, bold = true)
+    gTextCenter(ctx.gearText, x + size * 0.03f, y + size * 0.035f, digitSize, Color.Black.copy(alpha = 0.38f), family = family, bold = true)
+    gTextCenter(ctx.gearText, x, y, digitSize, col, family = family, bold = true)
     gText(
         "GEAR",
         x,
