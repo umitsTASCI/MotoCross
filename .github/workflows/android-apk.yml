@@ -1,4 +1,4 @@
-name: MotoCross Android APK & C++20 NDK Build
+name: MotoCross Android APK & Rust Core Build
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build MotoCross APK (Kotlin + C++20 NDK)
+    name: Build MotoCross APK (Kotlin + Rust core)
     runs-on: ubuntu-latest
 
     steps:
@@ -57,15 +57,32 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Accept Android SDK Licenses & Ensure NDK/CMake
+      # The telemetry/ECU core is Rust (rust/crates/*). Gradle invokes
+      # `cargo build` for each Android ABI from `preBuild`, so the toolchain and
+      # the three cross targets have to exist before any Gradle task runs.
+      # Without this step `assembleRelease` fails with "can't find crate for
+      # `core`" and the release job stops before signing.
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Accept Android SDK Licenses & Ensure NDK
         run: |
           yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.13'
+
+      # The Rust workspace carries the physics, EKF, ECU and acoustic parity
+      # tests. Gradle's `test` only runs the JVM suite, so without this step a
+      # broken Rust core would ship as long as Kotlin still compiled.
+      - name: Rust Core Tests (physics, EKF, ECU, acoustic parity)
+        working-directory: rust
+        run: cargo test --workspace --locked
 
       - name: Unit Tests (catalog, gear guard, GPS, ride math, i18n quality)
         run: gradle test --stacktrace --no-daemon
@@ -88,7 +105,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signing/motocross-release.jks"
           echo "MOTOCROSS_KEYSTORE_PATH=$RUNNER_TEMP/signing/motocross-release.jks" >> "$GITHUB_ENV"
 
-      - name: Build Signed Release APK (307 Clusters + Drive Modes + 6-Group Gauge Studio + C++20 400Hz EKF Engine)
+      - name: Build Signed Release APK (307 Clusters + Drive Modes + 6-Group Gauge Studio + Rust 400Hz EKF Engine)
         env:
           MOTOCROSS_KEYSTORE_PASSWORD: ${{ secrets.MOTOCROSS_KEYSTORE_PASSWORD }}
           MOTOCROSS_KEY_ALIAS: ${{ secrets.MOTOCROSS_KEY_ALIAS }}
@@ -103,6 +120,17 @@ jobs:
             exit 1
           fi
           ${ANDROID_HOME}/build-tools/35.0.0/apksigner verify --print-certs "$APK"
+
+          # The Kotlin bridge silently falls back to the simulator when
+          # System.loadLibrary fails, so a missing .so looks like a healthy
+          # app. Assert the Rust core is actually inside the APK for every ABI.
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            if ! unzip -l "$APK" | grep -q "lib/$ABI/liboemcluster_native.so"; then
+              echo "::error::APK is missing lib/$ABI/liboemcluster_native.so; the Rust core would be replaced by the Kotlin fallback."
+              exit 1
+            fi
+          done
+          echo "Rust core present for arm64-v8a, armeabi-v7a, x86_64."
 
       - name: Prepare APK Package
         env:

@@ -158,6 +158,26 @@ data class CustomGaugeDetail(
     /** Kırmızı bölgede tüm LED'ler yanıp sönsün mü. */
     val ledBlinkAtLimit: Boolean = false,
 
+    // --- Atmosfer / cam katmanı ---------------------------------------------------
+    // Hepsi 0 (veya 100) varsayılanında hiçbir şey çizmez; eski tasarımlar
+    // piksel piksel aynı kalır. Değerler yüzdedir, 0..100 aralığına çekilir.
+    /** Cam üzerindeki çapraz yansıma şeridi (0 = kapalı). */
+    val glassSheenPercent: Int = 0,
+    /** Kenarlara doğru kararan vinyet (0 = kapalı). */
+    val vignettePercent: Int = 0,
+    /** LCD tarama çizgileri (0 = kapalı). */
+    val scanlinePercent: Int = 0,
+    /** İnce film greni (0 = kapalı). */
+    val grainPercent: Int = 0,
+    /** Veri kartlarının köşe yuvarlaklığı (0 = mevcut dock köşesi). */
+    val panelCornerPercent: Int = 0,
+    /** Veri kartlarının altına düşen gölge (0 = kapalı). */
+    val panelShadowPercent: Int = 0,
+    /** Lit LED halesinin çarpanı (100 = bugünkü ışıma). */
+    val ledBloomPercent: Int = 100,
+    /** Başlık altındaki aksan çizgisinin ışıması (0 = kapalı). */
+    val headerGlowPercent: Int = 0,
+
     // --- Renk motoru -------------------------------------------------------------
     /** Tüm aksan renklerine uygulanan renk tonu kaydırması (-180..180). */
     val hueShiftDeg: Int = 0,
@@ -203,6 +223,14 @@ data class CustomGaugeDetail(
         dockGapPercent = dockGapPercent.coerceIn(0, 250),
         ledHeightPercent = ledHeightPercent.coerceIn(50, 200),
         ledUnlitOpacityPercent = ledUnlitOpacityPercent.coerceIn(5, 60),
+        glassSheenPercent = glassSheenPercent.coerceIn(0, 100),
+        vignettePercent = vignettePercent.coerceIn(0, 100),
+        scanlinePercent = scanlinePercent.coerceIn(0, 100),
+        grainPercent = grainPercent.coerceIn(0, 100),
+        panelCornerPercent = panelCornerPercent.coerceIn(0, 100),
+        panelShadowPercent = panelShadowPercent.coerceIn(0, 100),
+        ledBloomPercent = ledBloomPercent.coerceIn(0, 250),
+        headerGlowPercent = headerGlowPercent.coerceIn(0, 100),
         hueShiftDeg = hueShiftDeg.coerceIn(-180, 180),
         saturationPercent = saturationPercent.coerceIn(40, 200),
         brightnessPercent = brightnessPercent.coerceIn(50, 180)
@@ -211,4 +239,105 @@ data class CustomGaugeDetail(
     /** Renk motoru hiçbir şeyi değiştirmiyor mu? (Çizimde hızlı yol.) */
     val colorEngineIdle: Boolean
         get() = hueShiftDeg == 0 && saturationPercent == 100 && brightnessPercent == 100
+
+    /** Atmosfer katmanı tamamen kapalı mı? (Çizimde katmanı atlamak için.) */
+    val atmosphereIdle: Boolean
+        get() = glassSheenPercent == 0 &&
+            vignettePercent == 0 &&
+            scanlinePercent == 0 &&
+            grainPercent == 0 &&
+            headerGlowPercent == 0
+
+    /** Lit LED halesi çarpanı; 1.0 bugünkü ışımayı birebir verir. */
+    val ledBloomFactor: Float
+        get() = ledBloomPercent.coerceIn(0, 250) / 100f
+
+    /** Veri kartı köşe yuvarlaklığı; 0 mevcut dock köşesini korur. */
+    val panelCornerFraction: Float
+        get() = panelCornerPercent.coerceIn(0, 100) / 100f
+
+    /** Veri kartı gölge şiddeti; 0 gölge çizmez. */
+    val panelShadowFraction: Float
+        get() = panelShadowPercent.coerceIn(0, 100) / 100f
+}
+
+/**
+ * Tek dokunuşla uygulanan atmosfer reçeteleri.
+ *
+ * Reçeteler yalnızca [CustomGaugeDetail] alanlarını yazar; kalıcı bir "seçili
+ * kit" alanı yoktur. Böylece kullanıcı kiti uyguladıktan sonra tek tek
+ * kaydırıcılarla değiştirebilir ve belgeye yeni bir durum alanı eklenmez.
+ */
+enum class CustomGaugeStyleKit(val label: String) {
+    OEM_TFT("OEM TFT"),
+    RACE("RACE"),
+    RETRO("RETRO"),
+    CYBER("CYBER"),
+    GLASS("GLASS"),
+    MINIMAL("MINIMAL");
+
+    fun applyTo(base: CustomGaugeDetail): CustomGaugeDetail = when (this) {
+        OEM_TFT -> base.copy(
+            glassSheenPercent = 0,
+            vignettePercent = 0,
+            scanlinePercent = 0,
+            grainPercent = 0,
+            panelCornerPercent = 0,
+            panelShadowPercent = 0,
+            ledBloomPercent = 100,
+            headerGlowPercent = 0,
+            ledUnlitOpacityPercent = 15
+        )
+        RACE -> base.copy(
+            glassSheenPercent = 0,
+            vignettePercent = 30,
+            scanlinePercent = 0,
+            grainPercent = 8,
+            panelCornerPercent = 35,
+            panelShadowPercent = 60,
+            ledBloomPercent = 170,
+            headerGlowPercent = 45
+        )
+        RETRO -> base.copy(
+            glassSheenPercent = 28,
+            vignettePercent = 40,
+            scanlinePercent = 0,
+            grainPercent = 22,
+            panelCornerPercent = 18,
+            panelShadowPercent = 30,
+            ledBloomPercent = 90,
+            headerGlowPercent = 20
+        )
+        CYBER -> base.copy(
+            glassSheenPercent = 10,
+            vignettePercent = 45,
+            scanlinePercent = 35,
+            grainPercent = 6,
+            panelCornerPercent = 0,
+            panelShadowPercent = 50,
+            ledBloomPercent = 210,
+            headerGlowPercent = 70
+        )
+        GLASS -> base.copy(
+            glassSheenPercent = 55,
+            vignettePercent = 28,
+            scanlinePercent = 0,
+            grainPercent = 4,
+            panelCornerPercent = 70,
+            panelShadowPercent = 55,
+            ledBloomPercent = 120,
+            headerGlowPercent = 30
+        )
+        MINIMAL -> base.copy(
+            glassSheenPercent = 0,
+            vignettePercent = 0,
+            scanlinePercent = 0,
+            grainPercent = 0,
+            panelCornerPercent = 0,
+            panelShadowPercent = 0,
+            ledBloomPercent = 100,
+            headerGlowPercent = 0,
+            ledUnlitOpacityPercent = 8
+        )
+    }.sanitized()
 }

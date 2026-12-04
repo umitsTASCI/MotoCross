@@ -22,12 +22,21 @@ release/
 build/
 app/build/
 
-# C++ NDK / CMake build outputs
+# Native build outputs (CMake leftovers and the Rust workspace target dir)
 .cxx/
 app/.cxx/
 *.o
+*.obj
 *.so
 *.a
+*.exe
+*.pdb
+rust/target/
+
+# The canonical Rust sources are rust/crates/*; these two trees are the
+# superseded first drafts and must not be committed.
+rust/motocross-core/
+rust/motocross-jni/
 
 # Local configuration file (sdk path, etc)
 local.properties
@@ -57,3 +66,4 @@ Desktop.ini
 
 # Local build logs
 build-*.log
+*.log

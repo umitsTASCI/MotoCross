@@ -89,9 +89,19 @@ No Gradle wrapper scripts are committed (only `gradle/wrapper/gradle-wrapper.pro
 CI installs Gradle 8.13 and calls it directly, so do the same locally:
 
 ```bash
-gradle assembleDebug   # APK + C++20 NDK (JDK 17, NDK 27.0.12077973, CMake 3.22.1)
+gradle assembleDebug   # APK + Rust core (JDK 17, NDK 27.0.12077973; Gradle runs cargo)
 gradle test            # JVM unit tests (catalog audit, gear guard, GPS, ride math)
 gradle lintDebug       # Android lint; warnings pass, errors fail
+cd rust && cargo test --workspace   # physics, EKF, ECU and acoustic parity
+```
+
+The telemetry/ECU core is Rust (`rust/crates/motocross-core`, `motocross-jni`), not C++. Gradle
+invokes `cargo build --release` for `arm64-v8a`, `armeabi-v7a` and `x86_64` from `preBuild` and
+packages `liboemcluster_native.so`; the NDK still supplies the cross linkers. A fresh machine
+therefore needs the three targets before the first Android build:
+
+```bash
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 ```
 
 CI runs `test` **and** `lintDebug` before `assembleRelease`, so a failing test or a lint error
@@ -158,6 +168,44 @@ path.
 - The Control Center header reads the same flows (`batteryPercent`, `charging`); do not add
   a second battery poller.
 
+## Vehicle systems
+
+`domain/VehicleSystemsModel` owns the values a real cluster derives from the machine, not
+from the sensors: coolant temperature, battery voltage, oil pressure, fuel level and the
+damped speed needle. Before it, every gauge showed a constant 88 °C and 12.6 V, and the
+temperature gauge never moved.
+
+- **One model, both paths.** `NativeTelemetryEngineBridge.tick120HzFrame` (Rust engine) and
+  `publishSimulationFrame` (Kotlin simulator) advance the same `VehicleSystemsModel.shared`,
+  so switching between simulation and a real ride does not reset the tank or the engine
+  temperature. `resetVehicleSystems()` is the only reset, and it belongs to a bike change.
+- **Fuel has one owner per path.** On a real ride the Rust ECU owns the tank and `b[57]` is a
+  measurement (`fuelExternallyOwned = true`); in the simulator the driver's slider is a command
+  and this model burns the tank. Treating a measurement as a command reset the tank every frame
+  and bypassed the 2 s gauge damping, and the needle would have shown the ECU level with no lag.
+- **Wall-clock, not frame count.** `dt` is the real frame interval clamped to
+  `0.001..0.25 s`; a backgrounded app cannot drain the tank or overheat the engine in one
+  step. Thermal mass, thermostat opening, heat soak and fuel flow are physical units
+  (J/K, W, L/h), so the numbers can be checked against a service manual instead of tuned
+  to look nice.
+- **The gauge is damped, the model is not.** `displayedSpeedKmh` is a spring-damper, the
+  fuel gauge follows the tank through a 2 s low-pass, and the temperature display lags the
+  coolant by 1.2 s. Draw the sample the model returns; never feed `displayedSpeedKmh` back
+  in as the target of a second filter.
+- **The radiator has a real duty cycle.** Conductance is `(25 + 8 * v_m/s + 100 * fan) * thermostat`
+  W/K, so 20 hp at a standstill cycles the fan between 103 °C and 96 °C instead of pegging the
+  135 °C clamp. The fan latch is state, not a per-frame comparison; without it the needle
+  flickers at the threshold.
+- **Warnings are derived, not hardcoded.** `isLowBatteryVoltage()` / `isLowOilPressure()`
+  in `GaugeRenderKit.kt` read the model fields, and the thresholds (`LOW_CHARGE_VOLTAGE`,
+  `LOW_OIL_PRESSURE_BAR`, `OVERHEAT_CELSIUS`) exist once in `VehicleSystemsModel.Companion`
+  so the lamp and the model cannot disagree. The simulation reports a healthy charging system
+  whenever the engine runs — a motorcycle stator turns with the crank — so those helpers are
+  guards for real telemetry, not fault generators. The oil lamp lights below 450 rpm, during
+  the self-check sweep, and on a genuine sub-0.85 bar reading (0.0 included).
+- `VehicleSystemsModelTest` is the gate: warm-up, fan switching, charging, oil pressure,
+  needle lag, fuel burn, driver refill, reserve states and hostile (NaN/infinite) input.
+
 ## Custom gauge studio
 
 `CustomGaugeConfig` carries layout, palette and the 28 effect axes. Anything finer —
@@ -175,20 +223,68 @@ edited in the builder with one `detail = detail.copy(...)`.
   (`DUAL_VERTICAL`, `STAIRCASE`, `SPLIT_COLUMNS`, `DOT_MATRIX`, and their own 5-label rows)
   keep five labels by design.
 - `CustomGaugeDetail` is persisted inside `customGauges`, so adding it needed
-  `PREFERENCES_SCHEMA_VERSION` 4 → 5: with `ignoreUnknownKeys = true` an older APK would
-  otherwise decode the document happily and silently drop the whole detail layer. Bump the
+  `PREFERENCES_SCHEMA_VERSION` 4 → 5, and the atmosphere axes moved it 5 → 6: with
+  `ignoreUnknownKeys = true` an older APK would otherwise decode the document happily and
+  silently drop the whole detail layer. Bump the
   constant for any nested persisted model, not only for top-level fields.
 - `detail.sanitized()` is the only clamp; the renderer may re-clamp defensively but must not
   introduce ranges the model does not document.
 
+### Atmosphere contract
+
+Eight axes (`glassSheenPercent`, `vignettePercent`, `scanlinePercent`, `grainPercent`,
+`panelCornerPercent`, `panelShadowPercent`, `ledBloomPercent`, `headerGlowPercent`) form the
+"glass over the panel" layer. They are global: every form draws them, so they need no
+`GaugeAxis` row.
+
+- **Defaults are exact no-ops.** Sheen/vignette/scan/grain/header glow default to 0, panel corner
+  and shadow to 0, and LED bloom to 100 (`ledBloomFactor` 1.0). `drawCustomAtmosphere` returns
+  before its first draw call when the four screen-space axes are 0; the tile shadow and corner
+  and the LED halo multiply by their default factor. `CustomGaugeDetailTest` pins this.
+- **The layer is drawn last**, after the dock and before `drawStatusRail`, so it sits on top of
+  the digits the way real cover glass does. It stops at the status rail (`ctx.showStatusRail`),
+  never over it, and its opacities stay low enough that text remains readable at 100 %.
+- **Grain is deterministic, not random.** The dot positions come from a fixed LCG seed, so the
+  pattern does not shimmer between frames and a screenshot is reproducible.
+- **Kits are recipes, not state.** `CustomGaugeStyleKit.applyTo(base)` writes only atmosphere
+  fields and returns `sanitized()`; no "selected kit" field is persisted. A kit never touches
+  palette, tick interval, needle length or the colour engine — `CustomGaugeDetailTest` enforces
+  that — so applying a kit cannot silently undo a user's identity choices.
+- `GaugeDesignAdvisor` is a pure readability check (redline vs scale, empty canvas, WCAG
+  contrast, needle/track collision, heavy atmosphere). It reads `CustomGaugeConfig` only and
+  never draws; its notes are TR/EN, and the builder shows the matching one.
+
+### Design library contract
+
+`catalog/CustomGaugeDesignLibrary.kt` holds the 40 curated showcase designs that bring the
+built-in CUSTOM block from 8 to 48 (6×); `CustomGaugePalettes.kt` is the single colour table that
+both the studio picker (`CustomGaugeCatalog.palettePresets`) and the library read by name.
+
+- **The library is data, not a renderer branch.** Every design is a `CustomGaugeConfig` built
+  from the 12 forms, 32 widgets and the existing effect/detail axes, so adding a design cannot
+  change the drawing contract. Three mood presets (`TRACK`, `TOURING`, `RETRO`) supply the
+  defaults and each design overrides only the axes that make it distinct.
+- **Built-ins are immutable; "KOPYALA" forks them.** The gallery opens the builder with
+  `forkForEditing(newCustomForkId(...))`, which returns a `user_<millis>` id, a "… KOPYA" name
+  and `isBuiltIn = false`. Saving therefore creates an editable/deletable user design and never
+  mutates the catalogue; `newCustomForkId` adds `_2`, `_3` … when two copies land in the same
+  millisecond.
+- **48 built-ins occupy model numbers 308–355**, user designs start at
+  `CUSTOM_USER_MODEL_NUMBER_BASE` (1000). Append new designs at the end of `designs`: the order
+  feeds `builtInSpecs`, while a saved selection is resolved by `skinId`, not by index.
+- `CustomGaugeDesignLibraryTest` is the gate: 40 new + 8 originals, unique ids/names, every form
+  at least three designs, distinct visual signatures, axes inside builder ranges,
+  `detail.sanitized()` a no-op, palette equality and a persisted-document round trip. The
+  catalogue audit test counts 48 built-ins and 356 entries with one user design.
+
 ### Builder navigation contract
 
-`CustomGaugeBuilder` renders **31 sections in 6 collapsible groups** (`BUILDER_GROUPS`), ordered
+`CustomGaugeBuilder` renders **32 sections in 6 collapsible groups** (`BUILDER_GROUPS`), ordered
 KİMLİK, GÖVDE, ÖLÇEK & İBRE, RENK & IŞIK, VERİ, YERLEŞİM. Every section is wrapped in
 `BuilderSectionGate(group, section, expandedBuilderGroups, simpleBuilder)`, which is the only
 place that decides visibility. A new section therefore has to be added to `BUILDER_GROUPS` (and
 to `SIMPLE_BUILDER_SECTIONS` when it belongs in Simple mode) or it never renders. Section labels
-01–31 are display numbers, not identities: the stable identity is the gate's `section` string,
+01–32 are display numbers, not identities: the stable identity is the gate's `section` string,
 and the group header, the section count and the Simple/Expert row all derive from
 `BUILDER_GROUPS`. Reordering means moving a chunk inside that list — do not renumber by hand.
 
@@ -258,7 +354,7 @@ the UI.
 ### Localization contract
 
 The studio's navigation is catalogued, not literal: `BUILDER_GROUP_*` (6 titles + 6 subtitles),
-`BUILDER_SECTION_01`–`31`, `BUILDER_MODE_*`, `BUILDER_UNIT_*`, `BUILDER_HEADER_*`, the
+`BUILDER_SECTION_01`–`32`, `BUILDER_MODE_*`, `BUILDER_UNIT_*`, `BUILDER_HEADER_*`, the
 twenty-one `BUILDER_LAYOUT_*` labels, the nine `BUILDER_BODY_*` labels, the six
 `BUILDER_SCALE_*` / `BUILDER_BAND_*` scale-band labels, the four `BUILDER_NOTE_*` help notes, the
 two `BUILDER_PREVIEW_*` headers, the three `BUILDER_ACTION_*` dialog actions and the
@@ -281,7 +377,7 @@ through `tr(language, key)` in `CustomGaugeBuilder`.
   exists; do not fall back to Turkish prose under a translated header.
 - `LocalizationQualityTest` is the gate: all keys in all 9 languages, no silent Turkish reuse
   (shared terms such as `N`, `TC`, `LAUNCH`, `SHIFT LED` are allowlisted), no Turkish-only
-  letters (`ı ğ ş İ`) in other languages, and exactly 31 section + 29 navigation keys.
+  letters (`ı ğ ş İ`) in other languages, and exactly 32 section + 29 navigation keys.
   `BuilderLocalizationCoverageTest` is the second gate: every `layoutHelp` key needs both the
   English `layoutHelpEn` entry and the unchanged Turkish `builderHelp` label, and every
   catalogued `BUILDER_LAYOUT_*` / `BUILDER_BODY_*` / `BUILDER_SCALE_*` / `BUILDER_BAND_*` /

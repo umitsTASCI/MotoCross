@@ -73,11 +73,14 @@ import com.oemcluster.pro.catalog.CustomGaugeNumberStyle
 import com.oemcluster.pro.catalog.CustomGaugePanelEdge
 import com.oemcluster.pro.catalog.CustomGaugeRedlineStyle
 import com.oemcluster.pro.catalog.CustomGaugeShiftLedShape
+import com.oemcluster.pro.catalog.CustomGaugeStyleKit
 import com.oemcluster.pro.catalog.CustomGaugeTickStyle
 import com.oemcluster.pro.catalog.CustomGaugeTrackStyle
 import com.oemcluster.pro.catalog.CustomGaugeTypography
 import com.oemcluster.pro.catalog.CustomGaugeUnitStyle
 import com.oemcluster.pro.catalog.CustomGaugeWidget
+import com.oemcluster.pro.catalog.GaugeAdvisorSeverity
+import com.oemcluster.pro.catalog.GaugeDesignAdvisor
 import com.oemcluster.pro.catalog.CustomWidgetLayout
 import com.oemcluster.pro.catalog.DEFAULT_CUSTOM_WIDGETS
 import com.oemcluster.pro.catalog.GaugeAxis
@@ -302,7 +305,7 @@ internal fun CustomGaugeBuilderDialog(
     }
     var previewSize by remember { mutableStateOf(IntSize.Zero) }
 
-    // Atölye gezinmesi: 31 bölüm altı grupta, varsayılan olarak ilk iki grup
+    // Atölye gezinmesi: 32 bölüm altı grupta, varsayılan olarak ilk iki grup
     // açık. Basit moda geçince bütün gruplar açılır; yoksa 11 kontrolden
     // bazıları kapalı gruplarda görünmez olurdu.
     var simpleBuilder by remember { mutableStateOf(false) }
@@ -1568,6 +1571,113 @@ internal fun CustomGaugeBuilderDialog(
                         }
                     }
 
+                    BuilderSectionGate("renk", "atmosfer", expandedBuilderGroups, simpleBuilder) {
+                        BuilderSection("32", "atmosfer", StringKey.BUILDER_SECTION_32, language) {
+                            BuilderChoiceGroup(
+                                title = "STİL KİTİ",
+                                items = CustomGaugeStyleKit.entries.map { it to it.label },
+                                isSelected = { false },
+                                onSelect = { kit -> detail = kit.applyTo(detail) },
+                                accent = CcColors.cyan,
+                                perRow = 3,
+                                note = "Kit, aşağıdaki atmosfer değerlerini tek dokunuşla yazar; sonra elle ince ayar yapabilirsin."
+                            )
+                            val advisorNotes = GaugeDesignAdvisor.analyze(draft)
+                            if (advisorNotes.isNotEmpty()) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = "TASARIM DANIŞMANI",
+                                    color = CcColors.muted.copy(alpha = 0.9f),
+                                    fontSize = 9.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    letterSpacing = 0.5.sp
+                                )
+                                advisorNotes.forEach { note ->
+                                    val tone = when (note.severity) {
+                                        GaugeAdvisorSeverity.CRITICAL -> CcColors.red
+                                        GaugeAdvisorSeverity.WARNING -> CcColors.orange
+                                        GaugeAdvisorSeverity.INFO -> CcColors.cyan
+                                    }
+                                    Text(
+                                        text = "• " + if (language == AppLanguage.TR) {
+                                            note.messageTr
+                                        } else {
+                                            note.messageEn
+                                        },
+                                        color = tone,
+                                        fontSize = 9.sp,
+                                        lineHeight = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            BuilderSliderRow(
+                                title = "CAM YANSIMASI",
+                                valueLabel = "%${detail.glassSheenPercent}",
+                                value = detail.glassSheenPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { detail = detail.copy(glassSheenPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "VİNYET",
+                                valueLabel = "%${detail.vignettePercent}",
+                                value = detail.vignettePercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { detail = detail.copy(vignettePercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "TARAMA ÇİZGİLERİ",
+                                valueLabel = "%${detail.scanlinePercent}",
+                                value = detail.scanlinePercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { detail = detail.copy(scanlinePercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "FİLM GRENİ",
+                                valueLabel = "%${detail.grainPercent}",
+                                value = detail.grainPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { detail = detail.copy(grainPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "KART KÖŞESİ",
+                                valueLabel = "%${detail.panelCornerPercent}",
+                                value = detail.panelCornerPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { detail = detail.copy(panelCornerPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "KART GÖLGESİ",
+                                valueLabel = "%${detail.panelShadowPercent}",
+                                value = detail.panelShadowPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { detail = detail.copy(panelShadowPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "LED HALESİ",
+                                valueLabel = "%${detail.ledBloomPercent}",
+                                value = detail.ledBloomPercent.toFloat(),
+                                range = 0f..250f,
+                                onChange = { detail = detail.copy(ledBloomPercent = it.roundToInt()) }
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            BuilderSliderRow(
+                                title = "BAŞLIK IŞIMASI",
+                                valueLabel = "%${detail.headerGlowPercent}",
+                                value = detail.headerGlowPercent.toFloat(),
+                                range = 0f..100f,
+                                onChange = { detail = detail.copy(headerGlowPercent = it.roundToInt()) }
+                            )
+                        }
+                    }
+
                     BuilderGroupStrip(
                         groupId = "veri",
                         language = language,
@@ -2530,7 +2640,7 @@ private val BUILDER_GROUPS: List<BuilderGroupSpec> = listOf(
     ),
     BuilderGroupSpec(
         "renk", "IV", StringKey.BUILDER_GROUP_COLOR, StringKey.BUILDER_GROUP_COLOR_SUB,
-        listOf("palette", "colorlab", "chanbody", "chandetail", "engine", "led", "ledbright", "ledpalette")
+        listOf("palette", "colorlab", "chanbody", "chandetail", "engine", "led", "ledbright", "ledpalette", "atmosfer")
     ),
     BuilderGroupSpec(
         "veri", "V", StringKey.BUILDER_GROUP_DATA, StringKey.BUILDER_GROUP_DATA_SUB,
@@ -2627,7 +2737,7 @@ private fun BuilderGroupStrip(
     }
 }
 
-/** Basit / Uzman anahtarı: 11 kontrol ile 31 bölüm arasında geçiş. */
+/** Basit / Uzman anahtarı: 11 kontrol ile 32 bölüm arasında geçiş. */
 @Composable
 private fun BuilderModeBar(
     simple: Boolean,

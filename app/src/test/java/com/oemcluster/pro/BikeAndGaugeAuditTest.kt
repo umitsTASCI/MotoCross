@@ -353,8 +353,8 @@ class BikeAndGaugeAuditTest {
     @Test
     fun auditCustomGaugeCatalogIntegrity() {
         val builtIns = CustomGaugeCatalog.builtInGauges
-        assertEquals("Expected 8 built-in CUSTOM showcase gauges", 8, builtIns.size)
-        assertEquals("Built-in CUSTOM ids must be unique", 8, builtIns.map { it.id }.distinct().size)
+        assertEquals("Expected 48 built-in CUSTOM showcase gauges (8 originals + 40 design library)", 48, builtIns.size)
+        assertEquals("Built-in CUSTOM ids must be unique", 48, builtIns.map { it.id }.distinct().size)
         builtIns.forEach { config ->
             assertTrue("Built-in CUSTOM must be immutable flag: ${config.id}", config.isBuiltIn)
             assertTrue("Empty CUSTOM name: ${config.id}", config.name.isNotBlank())
@@ -366,7 +366,7 @@ class BikeAndGaugeAuditTest {
         }
 
         val builtInSpecs = CustomGaugeCatalog.builtInSpecs
-        assertEquals(8, builtInSpecs.size)
+        assertEquals(48, builtInSpecs.size)
         assertTrue(
             "Built-in CUSTOM specs must carry CUSTOM category and builtIn flag",
             builtInSpecs.all {
@@ -382,7 +382,7 @@ class BikeAndGaugeAuditTest {
 
         val userGauge = CustomGaugeConfig(id = "user_test", name = "TEST RIG", isBuiltIn = false)
         val catalog = OemGaugeCatalog.fullCatalog(listOf(userGauge))
-        assertEquals("307 OEM + 8 built-in CUSTOM + 1 user CUSTOM", 316, catalog.size)
+        assertEquals("307 OEM + 48 built-in CUSTOM + 1 user CUSTOM", 356, catalog.size)
         assertEquals("OEM block must stay first", 307, catalog.indexOfFirst { it.displayCategory == GaugeDisplayCategory.CUSTOM })
         assertTrue(
             "All catalog skin ids must be unique",

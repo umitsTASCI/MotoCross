@@ -27,7 +27,7 @@ import kotlinx.serialization.json.Json
  * bu alanı bilmeyen bir v5.7 APK belgeyi okur ama `detail`'i sessizce düşürürdü;
  * sürüm artırılınca o APK güncelleme ekranında durur ve ince ayarlar korunur.
  */
-const val PREFERENCES_SCHEMA_VERSION = 5
+const val PREFERENCES_SCHEMA_VERSION = 6
 
 /**
  * Uygulamanın kalıcı ayar ve seans kaydı.
