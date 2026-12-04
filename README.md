@@ -3,12 +3,12 @@
 <img src="docs/motocross-banner.svg" alt="MotoCross — OEM-Cluster Pro Banner" width="100%" />
 
 # 🏍️ MotoCross (`OEM-Cluster Pro`)
-### 100% Authentic Motorcycle Instrument Cluster Simulator (307 Models · 48 Custom Designs), Rust 400 Hz Sensor Fusion, Virtual ECU Telemetry Engine & Wheelie Analyzer
+### 100% Authentic Motorcycle Instrument Cluster Simulator (307 Models), 400 Hz C++20 NDK Sensor Fusion, Virtual ECU Telemetry Engine & Wheelie Analyzer
 
 [![Android APK Build](https://img.shields.io/github/actions/workflow/status/umitsTASCI/MotoCross/android-apk.yml?branch=main&style=for-the-badge&logo=android&label=APK%20BUILD&color=00E676)](https://github.com/umitsTASCI/MotoCross/actions)
 [![Download Latest APK](https://img.shields.io/github/v/release/umitsTASCI/MotoCross?style=for-the-badge&logo=github&label=DOWNLOAD%20APK&color=FF6600)](https://github.com/umitsTASCI/MotoCross/releases/latest)
 [![Platform](https://img.shields.io/badge/ANDROID-8.0%20--%2015%2B%20(API%2026--36)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#)
-[![Engine](https://img.shields.io/badge/RUST%20CORE-400%20Hz%20%E2%80%A2%2015--STATE%20EKF-00E5FF?style=for-the-badge&logo=rust&logoColor=white)](#)
+[![Engine](https://img.shields.io/badge/NDK%20CORE-C%2B%2B20%20%E2%80%A2%20400%20Hz%20EKF-00E5FF?style=for-the-badge&logo=cplusplus&logoColor=white)](#)
 [![Render](https://img.shields.io/badge/RENDER-120%20FPS%20CANVAS-FFD600?style=for-the-badge)](#)
 [![Models](https://img.shields.io/badge/OEM%20CLUSTERS-307%20MODELS%20%E2%80%A2%2032%20BRANDS-FF1744?style=for-the-badge)](#)
 [![Developer](https://img.shields.io/badge/DEVELOPER-USTLABS-FF6A00?style=for-the-badge)](#)
@@ -17,27 +17,12 @@
 
 ---
 
-## 🚀 v6.0.0 — "Çekirdek" (Core)
-
-- **The telemetry core is Rust.** `rust/crates/motocross-core` owns the 400 Hz 15-state EKF, the virtual ECU, shift logic, 48 kHz acoustics, wheelie analysis and the gauge math; `motocross-jni` exports the same `Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_*` symbols the Kotlin bridge already called, so no caller changed.
-- **The release proves the core.** Gradle runs `cargo build --release` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and CI runs the Rust physics/ECU/acoustic parity suite before signing, then checks that every ABI's `liboemcluster_native.so` is inside the APK.
-- **107 measured fields instead of UI constants.** Engine load, throttle, oil/intake/exhaust/gearbox temperatures, fuel pressure, MAP, lambda, tire and brake temperatures, clutch/chain/pad wear, service countdown, trip/odometer/engine hours and performance records come from the engine; the first 46 slots stay frozen so an older APK still reads a valid pack.
-- **A physical cooling, fuel and electrical model.** `VehicleSystemsModel` simulates thermal mass, thermostat opening, radiator-fan hysteresis, heat soak, fuel burn with a 2 s gauge lag, battery voltage with alternator cut-in, oil pressure and a spring-damped speed needle. The Rust path and the simulator advance the same instance, so switching between a ride and the simulator no longer resets the tank or the engine temperature.
-- **Warnings are derived, not hardcoded.** Overheat, low charge and low oil pressure read one set of thresholds, and the oil lamp also catches a genuine 0.0 bar reading. All 307 OEM clusters gained moving temperature, voltmeter and fuel gauges without a renderer edit.
-- **The CUSTOM studio grew 6×.** 48 built-in designs (40 new, every one of the 12 forms covered) and 23 palettes; built-ins are immutable and **KOPYALA** forks a design into an editable user record.
-- **A glass atmosphere layer, six style kits and a design advisor.** Sheen, vignette, scanlines, film grain, card corner/shadow, LED bloom and header glow draw last over the digits and are exact no-ops at their defaults; kits write only atmosphere fields, and the advisor flags redline, contrast, needle and clutter problems in Turkish and English.
-- **32 builder sections in 6 collapsible groups** with a Simple/Expert switch, so the studio opens as a preview instead of a thirty-block wall.
-- **Schema v6, no silent data loss.** Older documents are backed up and migrated with defaults; a document from a newer APK still blocks the app instead of being overwritten.
-- **Security is unchanged.** No `INTERNET` permission, exactly five reviewed permissions, one exported launcher, and `SecurityAuditTest` fails the build on a network API, an extra permission or a second exported component.
-
----
-
 ## 🚀 v5.10.0 — The Cold Start Speaks Every Language
 
 - **The ignition sequence is translated.** The USTlabs cold-start animation — its tagline, the "TORQUE CURVE · GEAR · SHIFT-LIGHT" line, the cluster/brand counters, "IGNITION SEQUENCE", "SYSTEM CHECK n%", "SYSTEM READY" and "TAP TO SKIP" — now comes from seven `LAUNCH_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский instead of hardcoded English and Turkish.
 - **The tachometer's green "ready" colour no longer compares a string.** It used to test the text against the literal `"SYSTEM READY"`, which would have silently stopped matching the moment that text was translated; the dial now takes a `ready` flag, so wording and colour cannot drift apart.
 - **Counters are formatted, not concatenated.** The cluster and brand counts and the system-check percentage go through `String.format(Locale.US, …)`; `LocalizationQualityTest.everyPlaceholderSurvivesTranslation` fails the build if any language drops a `%d`.
-- **The Rust core builds warning-free.** `cargo clippy --workspace --all-targets -- -D warnings` is part of the release gate, so a dead field or an unused JNI argument cannot accumulate in the engine. The C++20 sources and their `CMakeLists.txt` were removed in v6.0.0; the JNI symbol names and the first 46 telemetry slots stayed identical.
+- **The C++20 engine builds warning-free.** Four `-Wall -Wextra` warnings are gone: the unused `longitudinalJerkMs3` parameter and its JNI argument, the now-unused `jerkXMs3` local, and three dead fields (`upshiftDipDetected_`, `upshiftDipElapsedSec_`, `lastSpeedMs_`). No behaviour change — the shift detector still runs on `shiftCooldownSec_`.
 - **The release tag and APK filename are derived from the build.** CI reads `versionCode`/`versionName`, refuses a `versionCode` that is not `major*10000+minor*100+patch`, refuses a `v*` tag that disagrees with `versionName`, and feeds the tag, release title, artifact name and APK filename — a version bump is one edit instead of four literals that can drift.
 - **No schema change.** The persisted document, its keys and the backup rules are compatible with v5.9.19, so an in-place update keeps the garage, odometers, trips and records.
 
@@ -209,7 +194,7 @@
 - **31 builder sections → 6 collapsible groups.** `KİMLİK` (name, typography, both font axes, type scale/glow, view switches) · `GÖVDE` (form, style package, texture, depth/edge glow, panel and header scale) · `ÖLÇEK & İBRE` (RPM range, scale geometry/direction, band thickness, arc/band/needle, needle physics, tick geometry) · `RENK & IŞIK` (palette, colour lab, the 19 channel colours, colour engine, shift-LED shape/brightness/palette) · `VERİ` (core and data components, gear pod, speed-unit typography, card corners) · `YERLEŞİM` (free placement, manual geometry). Section numbers run **01 → 31 in the same order as the groups**, so one feature's controls are adjacent instead of scattered across three unrelated places.
 - **`BASİT` / `UZMAN` switch.** Simple keeps 11 controls — name, typography, view switches, form, style package, RPM range, palette, shift LED, core components, data components, free placement — and hides the fine-tuning. Expert shows all 31 sections. Nothing is deleted, no saved design changes and **no schema bump**: v5.9.0 still reads and writes schema **v5**.
 - **Groups collapse.** Tapping a group header opens or closes it; the first two start open, so the builder no longer opens as a thirty-block wall that hides the live preview.
-- **Hidden admin / diagnostics panel.** Tap the **`Simülatörü etkinleştir`** label **seven times within six seconds** (Control Center → Simulator) and an `ADMIN` tab joins the navigation. It reports build + ABI + device, battery level / temperature / charging, Android thermal status, heap, GNSS fix age / accuracy / satellites, whether the Rust core loaded, document size / schema / backup keys, missing translations, and the raw `cluster_document` JSON with copy-to-clipboard. Every value is read from the device — the app still has **no `INTERNET` permission**.
+- **Hidden admin / diagnostics panel.** Tap the **`Simülatörü etkinleştir`** label **seven times within six seconds** (Control Center → Simulator) and an `ADMIN` tab joins the navigation. It reports build + ABI + device, battery level / temperature / charging, Android thermal status, heap, GNSS fix age / accuracy / satellites, whether the C++20 engine loaded, document size / schema / backup keys, missing translations, and the raw `cluster_document` JSON with copy-to-clipboard. Every value is read from the device — the app still has **no `INTERNET` permission**.
 - **The admin lock is its own preferences file** (`motocross_admin_v1`), so it never enters the vehicle document, the schema version does not move and no backup carries it. `PANELİ KİLİTLE` closes it and removes the tab.
 
 ---
@@ -238,8 +223,8 @@
 ## 🎯 v5.7.0 — Lean & Wheelie On/Off + Sensitivity, Version Gate and Data-Safe Updates
 
 - **Eğimölçer (lean) aç/kapa + hassasiyet:** a master switch and three sensitivity levels (`Düşük` ±4.0°, `Normal` ±1.5°, `Yüksek` 0° deadband) in **Settings → Eğim ve Teker Analizörü**. The deadband kills sensor twitch at a standstill while a real corner still reads live; switching the pod off publishes 0° to every gauge and stops new lean records without touching the ones already stored.
-- **Teker ölçer (wheelie) aç/kapa + hassasiyet:** the master switch now gates the whole analyzer — off ends a running wheelie immediately, stops new records and keeps the old ones. Sensitivity drives the Rust state machine's enter/exit thresholds (`8.0/6.5°`, `5.0/3.8°`, `3.0/2.2°`) with hysteresis instead of the old fixed `5.0/3.8°` pair. Display mode (smart auto / always on / hidden OEM) moved next to these controls and stays a pure visibility choice.
-- **One gate, three consumers:** `withRideTelemetrySettings` + `RideTelemetrySensitivity` feed the renderers, the ride-session records and the native analyzer with the same numbers, so the gauge, the record book and the Rust engine cannot disagree.
+- **Teker ölçer (wheelie) aç/kapa + hassasiyet:** the master switch now gates the whole analyzer — off ends a running wheelie immediately, stops new records and keeps the old ones. Sensitivity drives the C++ state machine's enter/exit thresholds (`8.0/6.5°`, `5.0/3.8°`, `3.0/2.2°`) with hysteresis instead of the old fixed `5.0/3.8°` pair. Display mode (smart auto / always on / hidden OEM) moved next to these controls and stays a pure visibility choice.
+- **One gate, three consumers:** `withRideTelemetrySettings` + `RideTelemetrySensitivity` feed the renderers, the ride-session records and the native analyzer with the same numbers, so the gauge, the record book and the C++ engine cannot disagree.
 - **Version gate (no downgrade damage):** the settings/garage document carries **schema v4**. On the first launch after an update the old document is backed up as `cluster_document_backup_v<n>` and then upgraded in place; an unreadable document is backed up instead of overwritten. If the stored document was written by a **newer** MotoCross than the installed APK, the app does not open the cluster at all: a blocking screen explains it, shows both schema versions, links to the official GitHub Releases page, and exits without writing a byte — the garage, odometers, trips and records stay exactly as they were.
 - **Update path inside the app:** **Settings → USTlabs / Application** shows the live version and data schema with a one-tap update page link. The app itself still has no `INTERNET` permission; the browser downloads the APK, which installs over `com.oemcluster.pro`, so Android keeps all app data.
 
@@ -249,7 +234,7 @@
 
 - **Four automatic shift strategies in Advanced Settings:** `ECO` upshifts around the torque peak and clamps full throttle to the economy band; `URBAN` (default) uses the mechanical wheel-torque crossover as its ceiling; `SPORT` holds the power band with late upshifts, early downshifts and a redline ceiling; `CUSTOM` exposes the light-throttle upshift, full-throttle ceiling, downshift threshold and throttle aggression as sliders. Live tiles show the resulting upshift RPM, Stage 1 warning and current gear for the active garage profile.
 - **Downshifts fixed:** the old threshold was a fixed 15 % of the usable RPM span behind an over-tight anti-hunt ceiling, so in practice the box only dropped a gear near walking pace. Each mode now sets its own base threshold plus throttle, braking and a new coast/engine-brake term; the anti-hunt ceiling is derived from that mode's own full-throttle target, so a fresh downshift can never immediately upshift back.
-- **One shift window for gearbox and light:** both read `driveModeUpshiftTargetRpm(gear, throttle)` in Rust, so the displayed shift point and the actual upshift cannot disagree; in the last gear the light tracks the redline instead of a mode target, and manual shift-light mode keeps your Stage 1/2 values as a hard cap.
+- **One shift window for gearbox and light:** both read `driveModeUpshiftTargetRpm(gear, throttle)` in C++, so the displayed shift point and the actual upshift cannot disagree; in the last gear the light tracks the redline instead of a mode target, and manual shift-light mode keeps your Stage 1/2 values as a hard cap.
 - **Legal notice:** a permanent notice sits in the drive-mode panel and any non-`URBAN` mode asks for a one-time confirmation. The modes only change the virtual gear and shift-light computation — the app never commands the motorcycle's throttle, ignition or gearbox.
 
 ---
@@ -261,7 +246,7 @@
 - **Help on every setting:** every numbered section, choice group, slider and colour channel carries a one-line explanation in the builder, so no axis is left undocumented. *(v5.9.0 regroups those sections into six labelled groups and adds the Simple/Expert switch.)*
 - **Studio 2 (v5.4.0):** 12 structural layouts, **23 palettes**, **32 components** and **28 effect axes** — sweep width/rotation/direction, label step, needle width and hub cap, band thickness, accent ticks, backdrop opacity, edge glow, panel edge, speed-unit typography, LED brightness/spacing, dock corner radius and card dividers. Every axis is applied by `CustomGaugeRenderer`; **v5.8.0 adds 37 more** (19 colour channels, 2 font-family axes, 9 geometry axes, 4 LED behaviours and a 3-axis colour engine).
 - **8 built-in showcase designs** — NEBULA 9000, SAKURA SPRINT, CARBON RONIN, TITAN RALLY, MIDNIGHT VOLT, SOLARIS HUD, ONYX RING and SAKURA PETAL. They ship with the app and are structurally undeletable, like the 307 OEM clusters; only designs you save can be edited or deleted.
-- **Sequential gearbox invariant:** the Rust ECU can only move N→1 or ±1 gear per shift, and `GearSequenceGuard` enforces the same rule at display level (N→1 only, ±1 per change, 90 ms hold), so the readout can never jump 1→3.
+- **Sequential gearbox invariant:** the C++ ECU can only move N→1 or ±1 gear per shift, and `GearSequenceGuard` enforces the same rule at display level (N→1 only, ±1 per change, 90 ms hold), so the readout can never jump 1→3.
 - **One-block settings console:** Settings, Ride Data, Garage and Simulator render as a single inline console instead of stacked cards, and the simulator uses one narrow-layout scroll with a fixed preview plus a gear rocker.
 - **Separate composition engine:** custom gauges go through `CustomGaugeRenderer`/`ClusterComposition`, not through the OEM renderers, so no factory layout can regress. A JVM integrity test locks catalog order, ids, palettes, widget coverage, freeform layouts and the no-delete invariant.
 
@@ -273,14 +258,14 @@
 - **KTM 390 Duke Gen 3 (5" bonded TFT) redrawn 1:1** against the factory dash: large gear indicator top-left with clock and coolant temperature beside it, the thin diagonal tach sweep with white fill and red 10 000 zone, the ride-mode square top-right, and the five-cell `KTM LAUNCH · ABS · MTC · TIMER · DTC` row with hairline separators.
 - **Analog needle calibration fixed for every hybrid dial:** needle and redline ratios now divide by the *last labeled tick* instead of the raw catalog maximum, so a 300 km/h dial labeled to 320 no longer overshoots by ~7 % and a 12 500 rpm tach no longer drifts against its own numbers.
 - **Cluster layouts are no longer hash-random:** dual-analog dashes are limited to the models that actually have two dials (FJR1300, F4 750 Oro, ZX-12R, TL1000R, K 1300 R, RSV Mille); every sportbike in the family renders the real single-tach + LCD layout (BMW S1000RR K46 included).
-- **Simulation mode now shares the native needle physics:** the same ωn = 42 / ζ = 0.88 spring-damper, the same ±150 rpm @ 14 Hz rev-limiter and the same idle-relative shift-light thresholds as the Rust engine — no more divergence between "real" and "simulated" readings.
+- **Simulation mode now shares the native needle physics:** the same ωn = 42 / ζ = 0.88 spring-damper, the same ±150 rpm @ 14 Hz rev-limiter and the same idle-relative shift-light thresholds as the C++ engine — no more divergence between "real" and "simulated" readings.
 - **Settings completed:** 12/24-hour clock, L/100 km · km/L · MPG fuel units, explicit screen-orientation mapping (auto / fixed landscape / fixed portrait) and a **persistent odometer card** with ODO write, trip A/B reset, drag-peak reset and a double-confirmed ODO reset.
 
 ---
 
 ## 🎯 Vision & Core Engineering Philosophy
 
-**MotoCross (`OEM-Cluster Pro`)** is **not** a basic windshield HUD projection app. It is a pixel-perfect **Real Motorcycle Instrument Cluster & Virtual ECU Telemetry Engine** that transforms any handlebar-mounted Android smartphone or tablet into the factory original instrument cluster of **307 iconic motorcycle models** (*OEM TFT displays, Negative Black LCDs, Positive Transflective LCDs, and Analog-Digital Hybrid Tachometers*), powered by a **Rust 400 Hz Strapdown Inertial Navigation Engine** and **48 kHz Acoustic DSP**.
+**MotoCross (`OEM-Cluster Pro`)** is **not** a basic windshield HUD projection app. It is a pixel-perfect **Real Motorcycle Instrument Cluster & Virtual ECU Telemetry Engine** that transforms any handlebar-mounted Android smartphone or tablet into the factory original instrument cluster of **307 iconic motorcycle models** (*OEM TFT displays, Negative Black LCDs, Positive Transflective LCDs, and Analog-Digital Hybrid Tachometers*), powered by a **400 Hz C++20 NDK Strapdown Inertial Navigation Engine** and **48 kHz Acoustic DSP**.
 
 > [!IMPORTANT]
 > ### 🏆 THE GOLDEN RULE: Strict Separation of Mechanical Bike Profile vs. Visual Gauge Skin
@@ -302,7 +287,7 @@ Pre-built, ready-to-install `.apk` packages are published directly in this repos
    * Open **[Releases](https://github.com/umitsTASCI/MotoCross/releases/latest)** on your Android phone (or click the orange **`DOWNLOAD APK`** badge at the top of this page).
    * Under **Assets**, tap **`MotoCross-v1.0.0.apk`** to download it directly to your device.
 2. **Alternative Download via GitHub Actions Artifacts:**
-   * Go to the **[Actions](https://github.com/umitsTASCI/MotoCross/actions)** tab, select the latest green **`MotoCross Android APK & Rust Core Build`** workflow run, and download the **`MotoCross-APK`** artifact bundle at the bottom of the page.
+   * Go to the **[Actions](https://github.com/umitsTASCI/MotoCross/actions)** tab, select the latest green **`MotoCross Android APK & C++20 NDK Build`** workflow run, and download the **`MotoCross-APK`** artifact bundle at the bottom of the page.
 3. **Install on Android:**
    * Tap the downloaded **`MotoCross-v1.0.0.apk`** file in your phone's notification bar or **Downloads** folder.
    * If prompted with *"For your security, your phone currently isn't allowed to install unknown apps from this source"*, tap **Settings → Allow from this source**, navigate back, and tap **Install**.
@@ -312,16 +297,13 @@ Pre-built, ready-to-install `.apk` packages are published directly in this repos
 
 ### 💻 Method 2: One-Click Build & Install via Android Studio
 
-If you want to build from source or customize the Rust core / Kotlin codebase:
+If you want to build from source or customize the C++20 NDK / Kotlin codebase:
 
 1. Install **[Android Studio](https://developer.android.com/studio)** (Ladybug / Meerkat or newer).
 2. Open **SDK Manager → SDK Tools** and ensure the following components are installed:
    * `Android SDK Platform 36`
-   * `NDK (Side by side)` — supplies the Android cross linkers
-   * Rust stable with the three Android targets:
-     ```bash
-     rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-     ```
+   * `NDK (Side by side)`
+   * `CMake (3.22.1+)`
 3. Clone this repository and open it in Android Studio:
    ```bash
    git clone https://github.com/umitsTASCI/MotoCross.git
@@ -341,11 +323,8 @@ You can compile the APK and install it directly from your terminal:
 git clone https://github.com/umitsTASCI/MotoCross.git
 cd MotoCross
 
-# 2. Add the Android Rust targets once
-rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-
-# 3. Build the Debug APK (Gradle invokes cargo)
-gradle assembleDebug
+# 2. Build the Debug APK
+./gradlew assembleDebug
 ```
 
 The compiled APK will be generated at:
@@ -379,7 +358,7 @@ flowchart LR
         LUX["Ambient Light (Lux)\n(Day / Night / Tunnel Hysteresis)"]
     end
 
-    subgraph RUST["2. Rust Core Engine (motocross-core)"]
+    subgraph NDK["2. C++20 NDK Core Engine"]
         CAL["3D Mount Calibrator\n(Static Gravity + Dynamic PCA)"]
         EKF["15-State Extended Kalman Filter\n(512-Slot OOSM Ring Buffer)"]
         FFT["4096-Pt Radix-2 FFT\n+ 4-Harmonic Product Spectrum"]
@@ -387,7 +366,7 @@ flowchart LR
     end
 
     subgraph UI["3. 120 FPS Jetpack Compose & Canvas"]
-        STATE["UnifiedTelemetryState\n(107-Double Zero-GC JNI Buffer)"]
+        STATE["UnifiedTelemetryState\n(39-Double Zero-GC JNI Buffer)"]
         SKINS["307 OEM Cluster Skins\n(32 Brands • 13 Geometry Families)"]
     end
 
@@ -407,7 +386,7 @@ flowchart LR
 
 Every cold start is signed by **USTlabs**. The native splash (Android 12+ `windowSplashScreenAnimatedIcon`) hands over to a Compose launch sequence: the USTlabs emblem draws itself inside the 270° OEM tachometer ring, the system-check bus ticks through *15-State EKF → Virtual ECU → OEM Skin Library*, and the needle performs a full welcome sweep (**0 → 299 km/h → 0**, **0 → 14 000 RPM → 0**) before the live cluster fades in. The sequence is skippable with a tap and can be toggled or replayed from **Settings → USTlabs / App**.
 
-### 1. Zero-Latency Velocity, True Lean Angle & 15-State EKF (`400 Hz Rust Core`)
+### 1. Zero-Latency Velocity, True Lean Angle & 15-State EKF (`400 Hz C++20 NDK`)
 * **Automatic 3D Handlebar Mount Alignment (`MountCalibrator`):** Aligns arbitrary phone mounting angles $(X_p, Y_p, Z_p)$ to the motorcycle chassis frame $(X_b \text{ [Forward]}, Y_b \text{ [Left]}, Z_b \text{ [Up]})$ using static gravity normalization for $\mathbf{Z}_b$ and **Principal Component Analysis (PCA)** on initial forward acceleration vectors for $\mathbf{X}_b$.
 * **15-State Extended Kalman Filter with 512-Slot OOSM Ring Buffer (`StrapdownINS15StateEKF`):** Eliminates the 150–400 ms lag of standard 1–10 Hz GPS receivers by integrating pitch-compensated forward acceleration every 2.5 ms (400 Hz). When a delayed GNSS 3D Doppler velocity measurement arrives, the filter rewinds to the historical ring-buffer slot ($t_k - \delta t_{\text{lag}}$), applies the Kalman innovation, and replays all intermediate 400 Hz IMU frames up to the present timestamp.
 * **ECE-R39 Factory Bias vs. Pure GPS Speed & 299 km/h Japanese Lock:** Switchable between **100% True GPS Speed** and **OEM Factory Calibration (`+4.5%` to `+5.5%` + `1.5 km/h`)**, complete with the iconic **`299 km/h`** digital readout lock on post-2000 Japanese superbikes.
@@ -442,7 +421,7 @@ Every number the app shows is recomputed from the garage profile instead of bein
 
 * **Trapezoidal distance integration:** trip A/B, session and odometer integrate $d = \tfrac{1}{2}(v_{k-1}+v_k)\Delta t$. The old rectangle rule under-read distance while accelerating and over-read while braking; the quarter-mile distance uses the same rule.
 * **Launch back-compensation:** a launch is only detectable at ~1.8 km/h, so the first $v/a$ seconds and $v^2/2a$ metres are added back (bounded to 0.35 s / 3 m), keeping 0–60 / 0–100 / 0–200 honest.
-* **One optimal-shift algorithm everywhere:** the Rust `motocross-core` ECU and Kotlin `BikeMechanicalProfile` search the real wheel-torque crossover $T(\text{RPM})\cdot i_n = T(\text{RPM}\cdot i_{n+1}/i_n)\cdot i_{n+1}$ from just above idle, so the shift-light, the gear table and the UI all quote the same RPM.
+* **One optimal-shift algorithm everywhere:** the C++ `VirtualEcuPhysicsEngine` and Kotlin `BikeMechanicalProfile` search the real wheel-torque crossover $T(\text{RPM})\cdot i_n = T(\text{RPM}\cdot i_{n+1}/i_n)\cdot i_{n+1}$ from just above idle, so the shift-light, the gear table and the UI all quote the same RPM.
 * **DYNO panel (`PerformanceCalculator`):** power-to-weight, peak wheel torque and the gear it occurs in, mean piston speed at redline, full-tank range, per-gear theoretical speed and optimal shift RPM.
 * **Acceleration prediction (`AccelerationModel`):** a deterministic 2 ms longitudinal simulation with the torque curve, gear ratios, final drive, loaded tire radius, mass, $C_dA$, rolling resistance, tire traction limit, clutch slip at launch and the transmission's real shift time. It reports 0–60 / 0–100 / 0–200, quarter-mile time and trap speed, and the power-limited top speed (labelled `aero` or `vites`), which is compared live against the best measured 0–100 in the ride computer.
 * **Fuel model (`RideSessionState.updateFuel`):** no fuel-flow sensor exists, so the ride computer integrates an estimate: idle flow $0.22 + 0.00055\cdot\text{cc}$ L/h plus $P_{\text{crank}}/0.88 \times 0.40$ L/kWh (wheel hp → crank kW, drivetrain 88 %, petrol BSFC ≈ 295 g/kWh). Consumption and remaining range are only counted after the session has moved at least once, so leaving the app open does not burn virtual fuel. The panel shows session and instant consumption in the unit chosen under Settings → Units (L/100 km, km/L or mpg, independent of the speed unit), factory consumption, tank level, remaining fuel and range.
@@ -500,13 +479,17 @@ MotoCross/
 ├── .github/workflows/
 │   └── android-apk.yml                  # Automated CI/CD APK build & GitHub Release publisher
 ├── app/
-│   ├── build.gradle.kts                 # Android + Rust core (cargo) configuration
+│   ├── build.gradle.kts                 # Android + C++20 NDK / CMake configuration
 │   └── src/main/
 │       ├── AndroidManifest.xml          # 400 Hz Sensor, GNSS, Audio permissions & MotoCross setup
-│       ├── rust/                        # Rust workspace — the real telemetry core
-│       │   ├── crates/motocross-core/   # 400 Hz EKF, Virtual ECU, acoustics, gauge & vehicle math
-│       │   ├── crates/motocross-jni/    # JNI exports for NativeTelemetryEngineBridge
-│       │   └── crates/motocross-sim/    # Desktop simulator harness
+│       ├── cpp/                         # C++20 NDK Real-Time Telemetry Core
+│       │   ├── CMakeLists.txt
+│       │   ├── math/Matrix3x3.*         # 3x3 Matrix algebra & Jacobi eigensolver (PCA)
+│       │   ├── kalman/MountCalibrator.* # Automatic 3D handlebar mount alignment
+│       │   ├── kalman/StrapdownINS15StateEKF.* # 400 Hz 15-State EKF + 512-Slot OOSM Ring Buffer
+│       │   ├── acoustic/AcousticFftRpmDetector.* # 48 kHz 4096-Pt Radix-2 FFT + 4-Harmonic HPS
+│       │   ├── physics/VirtualEcuPhysicsEngine.* # 120 Hz Virtual ECU, Gear/Clutch & Wheelie Analyzer
+│       │   └── jni/TelemetryJniBridge.cpp        # Lock-Free 39-Double Zero-Allocation JNI Bridge
 │       ├── java/com/oemcluster/pro/
 │       │   ├── MainActivity.kt                   # 120 FPS Main Host, Live Simulator & 4-Tab Control Center
 │       │   ├── catalog/OemGaugeCatalog.kt         # Declarative catalog of 307 OEM clusters across 32 brands
