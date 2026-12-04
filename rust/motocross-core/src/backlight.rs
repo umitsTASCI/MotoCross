@@ -14,9 +14,10 @@ pub const FADE_SEC: f32 = 0.5;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BacklightFrame {
-    /// 0 = full night, 1 = full day theme (same semantics as `night_mode_factor`
-    /// in `TelemetryFrame`, so the renderer can use either).
-    pub day_factor: f32,
+    /// 0 = full day, 1 = full night. Same sign as `night_mode_factor` in
+    /// `TelemetryFrame`; naming it `night_*` avoids the inversion bug that a
+    /// `day_factor` invites when it reaches the renderer.
+    pub night_factor: f32,
     /// Panel brightness, 0.25..1.0. Never fully dark: the rider must still read
     /// the cluster at night.
     pub brightness: f32,
@@ -29,7 +30,7 @@ pub struct BacklightFrame {
 pub struct BacklightModel {
     /// Low-passed lux.
     pub lux: f32,
-    pub day_factor: f32,
+    pub night_factor: f32,
     pub is_night: bool,
     /// Time constant of the light sensor filter.
     pub sensor_tau_sec: f32,
@@ -39,7 +40,7 @@ impl Default for BacklightModel {
     fn default() -> Self {
         Self {
             lux: 500.0,
-            day_factor: 1.0,
+            night_factor: 0.0,
             is_night: false,
             sensor_tau_sec: 0.25,
         }
@@ -49,10 +50,11 @@ impl Default for BacklightModel {
 impl BacklightModel {
     pub fn new(lux: f32) -> Self {
         let lux = sanitize_lux(lux);
+        let night = lux < NIGHT_LUX;
         Self {
             lux,
-            day_factor: if lux < NIGHT_LUX { 0.0 } else { 1.0 },
-            is_night: lux < NIGHT_LUX,
+            night_factor: if night { 1.0 } else { 0.0 },
+            is_night: night,
             ..Default::default()
         }
     }
@@ -88,12 +90,12 @@ impl BacklightModel {
             self.is_night = true;
         }
 
-        let target = if self.is_night { 0.0 } else { 1.0 };
+        let target = if self.is_night { 1.0 } else { 0.0 };
         let fade_step = dt / FADE_SEC;
-        if self.day_factor < target {
-            self.day_factor = (self.day_factor + fade_step).min(target);
-        } else if self.day_factor > target {
-            self.day_factor = (self.day_factor - fade_step).max(target);
+        if self.night_factor < target {
+            self.night_factor = (self.night_factor + fade_step).min(target);
+        } else if self.night_factor > target {
+            self.night_factor = (self.night_factor - fade_step).max(target);
         }
 
         // Blend the panel brightness between its day and night curves by the
@@ -101,10 +103,10 @@ impl BacklightModel {
         let day_brightness = Self::brightness_for(self.lux);
         let night_brightness =
             (0.28 + 0.22 * (self.lux / NIGHT_LUX).clamp(0.0, 1.0)).clamp(0.25, 0.5);
-        let brightness = night_brightness + (day_brightness - night_brightness) * self.day_factor;
+        let brightness = day_brightness + (night_brightness - day_brightness) * self.night_factor;
 
         BacklightFrame {
-            day_factor: self.day_factor,
+            night_factor: self.night_factor,
             brightness,
             lux: self.lux,
             is_night: self.is_night,
@@ -132,14 +134,14 @@ mod tests {
         for _ in 0..20 {
             frame = model.step(0.05, 10.0);
         }
-        assert!((frame.day_factor - 0.0).abs() < 1e-6);
+        assert!((frame.night_factor - 1.0).abs() < 1e-6);
         assert!(frame.brightness >= 0.25 && frame.brightness <= 0.5);
 
         for _ in 0..20 {
             frame = model.step(0.05, 800.0);
         }
         assert!(!frame.is_night);
-        assert!((frame.day_factor - 1.0).abs() < 1e-6);
+        assert!((frame.night_factor - 0.0).abs() < 1e-6);
         assert!(frame.brightness > 0.7);
     }
 
@@ -162,11 +164,11 @@ mod tests {
     fn the_cross_fade_takes_half_a_second() {
         let mut model = BacklightModel::new(500.0);
         let mut frame = model.step(0.05, 0.0); // start the fade
-        assert!((frame.day_factor - 0.9).abs() < 0.11);
+        assert!((frame.night_factor - 0.1).abs() < 0.11);
         for _ in 0..9 {
             frame = model.step(0.05, 0.0);
         }
-        assert!((frame.day_factor - 0.0).abs() < 1e-6);
+        assert!((frame.night_factor - 1.0).abs() < 1e-6);
     }
 
     #[test]
@@ -185,6 +187,6 @@ mod tests {
         let mut model = BacklightModel::new(f32::NAN);
         let frame = model.step(f32::INFINITY, f32::NEG_INFINITY);
         assert!(frame.brightness.is_finite());
-        assert!(frame.day_factor.is_finite());
+        assert!(frame.night_factor.is_finite());
     }
 }

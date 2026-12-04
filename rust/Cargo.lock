@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "motocross-core"
 version = "0.1.0"
+
+[[package]]
+name = "motocross-ffi"
+version = "0.1.0"
+dependencies = [
+ "motocross-core",
+]

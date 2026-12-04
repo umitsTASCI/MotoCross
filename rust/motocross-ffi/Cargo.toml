@@ -1,0 +1,15 @@
+[package]
+name = "motocross-ffi"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "C ABI for motocross-core: the seam Android's JNI bridge (and a desktop CMake harness) can call."
+license = "proprietary"
+
+[dependencies]
+motocross-core = { path = "../motocross-core" }
+
+[lib]
+name = "motocross_ffi"
+path = "src/lib.rs"
+crate-type = ["cdylib", "staticlib", "rlib"]

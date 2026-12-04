@@ -1,5 +1,5 @@
 [workspace]
-members = ["motocross-core"]
+members = ["motocross-core", "motocross-ffi"]
 resolver = "2"
 
 [workspace.package]

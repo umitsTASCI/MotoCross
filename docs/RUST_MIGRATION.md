@@ -1,7 +1,7 @@
 # Rust migration & the v6 program
 
 Status: **P0 + the G-lane engine pack landed on `rust-core-v6`** — `rust/motocross-core`
-builds, is clippy clean at `-D warnings` and passes 89 tests. This document is the
+builds, is clippy clean at `-D warnings` and passes 95 tests. This document is the
 contract for the rest of the migration and the index of the feature lanes that run
 alongside it.
 
@@ -47,6 +47,15 @@ Rules:
 - The C++ core stays in-tree as the **reference implementation** until the
   parity gates below pass; then it is deleted in one commit (`P2`).
 
+`rust/motocross-ffi` is the C ABI seam and is already in the tree:
+`mc_engine_create` / `mc_engine_step` / `mc_engine_destroy`, the bike profile,
+the four settings and a 46-slot step, with a handwritten
+`include/motocross.h`. It deliberately installs **no JNI symbols** yet; during
+P1 the existing C++ bridge calls it for the ECU half while it keeps the EKF,
+then P2 replaces the bridge. Every pointer and buffer length is checked, the
+handle carries a magic value, and the crate rejects `unsafe` everywhere except
+its FFI functions.
+
 ## 3. What P0 actually ported
 
 `rust/motocross-core/src/`:
@@ -90,8 +99,9 @@ Deviations, deliberately flagged:
 Evidence for P0:
 
 ```
-cd rust && cargo test --workspace --release   # 89 passed, 0 failed
+cd rust && cargo test --workspace --release   # 95 passed, 0 failed
 cargo clippy --all-targets -- -D warnings     # clean
+cargo build --release -p motocross-ffi        # cdylib/staticlib + include/motocross.h
 cargo run --release --example replay          # 601-row 400 Hz golden CSV
 ```
 
@@ -119,8 +129,8 @@ the engine that moves it must move it on purpose.
 
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
-| P0 ✅ | core crate + tests + golden | 89 tests green, clippy clean |
-| P1 | EKF, mount calibration, FFT, `motocross-ffi` cdylib, shadow mode | G1, G3, G4, G5 |
+| P0 ✅ | core crate + tests + golden | 95 tests green, clippy clean |
+| P1 | EKF, mount calibration, FFT, JNI bridge over the C ABI, shadow mode | G1, G3, G4, G5 |
 | P2 | Kotlin bridge flips to Rust, C++ deleted | G2 flat for one release |
 | P3 | renderer reads only `TelemetryFrame`; no physics in Kotlin | grep proves it |
 | P4 | optional `wgpu` cluster canvas at 120 fps | frame-time parity |
