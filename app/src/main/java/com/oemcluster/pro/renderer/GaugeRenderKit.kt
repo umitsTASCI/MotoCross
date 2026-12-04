@@ -20,6 +20,7 @@ import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.ShiftLightState
 import com.oemcluster.pro.domain.TransmissionEngagementState
 import com.oemcluster.pro.domain.UnifiedTelemetryState
+import com.oemcluster.pro.domain.VehicleSystemsModel
 import com.oemcluster.pro.runtime.DistanceFormatter
 import java.util.Calendar
 import java.util.Locale
@@ -54,7 +55,7 @@ internal fun UnifiedTelemetryState.isInSelfCheckSweep(): Boolean =
  * Motor marş alıp çalışmaya başladığı an (>= 450 RPM) yağ basıncı oluştuğu için SÖNER.
  */
 internal fun UnifiedTelemetryState.isOilPressureWarningActive(): Boolean =
-    isInSelfCheckSweep() || actualEngineRpm < 450.0
+    isInSelfCheckSweep() || actualEngineRpm < 450.0 || isLowOilPressure()
 
 /**
  * Gerçek ABS Lambası Refleksi:
@@ -89,8 +90,10 @@ internal fun UnifiedTelemetryState.isQuickshifterActive(): Boolean =
 /**
  * Hararet (>= 105°C) veya Soğuk Motor (< 65°C) Durumu
  */
-internal fun UnifiedTelemetryState.isOverheating(): Boolean = coolantTempCelsius >= 105.0
-internal fun UnifiedTelemetryState.isColdEngine(): Boolean = coolantTempCelsius < 65.0
+internal fun UnifiedTelemetryState.isOverheating(): Boolean =
+    coolantTempCelsius >= VehicleSystemsModel.OVERHEAT_CELSIUS
+internal fun UnifiedTelemetryState.isColdEngine(): Boolean =
+    coolantTempCelsius < VehicleSystemsModel.COLD_ENGINE_CELSIUS
 internal fun UnifiedTelemetryState.isLowFuelReserve(): Boolean = fuelLevelRatio <= 0.15f
 internal fun UnifiedTelemetryState.isCriticalFuel(): Boolean = fuelLevelRatio <= 0.08f
 
@@ -1454,10 +1457,26 @@ internal fun GaugeContext.formatRideTime(): String {
 }
 
 internal fun GaugeContext.formatBattery(): String {
-    val charging = telemetry.actualEngineRpm > 1800.0
-    val v = if (charging) 14.2 else 12.6
+    // VehicleSystemsModel voltajı besler; eski kayıtlar/önizlemeler için
+    // alan 0 ise devir tabanlı güvenli varsayılana düşeriz.
+    val measured = telemetry.batteryVoltage
+    val v = if (measured.isFinite() && measured > 1.0) {
+        measured
+    } else if (telemetry.actualEngineRpm > 1800.0) {
+        14.2
+    } else {
+        12.6
+    }
     return String.format(Locale.US, "%.1fV", v)
 }
+
+/** Motor çalışırken 12.4 V altı: alternatör devreye girmemiş veya şarj arızalı. */
+internal fun UnifiedTelemetryState.isLowBatteryVoltage(): Boolean =
+    VehicleSystemsModel.isLowCharge(actualEngineRpm, batteryVoltage)
+
+/** Rölantide 0.85 bar altı: yağ basıncı uyarısı. Sıfır bar da uyarıdır. */
+internal fun UnifiedTelemetryState.isLowOilPressure(): Boolean =
+    VehicleSystemsModel.isLowOilPressure(actualEngineRpm, oilPressureBar)
 
 internal val GaugeContext.gearText: String
     get() = if (isNeutral) "N" else telemetry.gearDisplayString

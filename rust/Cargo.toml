@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/motocross-core",
+    "crates/motocross-jni",
+    "crates/motocross-sim",
+]
+
+[workspace.package]
+version = "6.0.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+authors = ["USTlabs"]
+repository = "https://github.com/umitsTASCI/MotoCross"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# `unwind`, not `abort`: the JNI layer wraps every entry point in
+# `catch_unwind`, so a bug in the physics core surfaces as a failed frame
+# instead of killing the rider's dashboard. `panic = "abort"` would make that
+# guard decorative.
+panic = "unwind"
+strip = "symbols"
+
+[profile.dev]
+opt-level = 1

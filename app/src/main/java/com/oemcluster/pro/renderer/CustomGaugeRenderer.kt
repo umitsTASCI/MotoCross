@@ -161,6 +161,7 @@ internal fun DrawScope.drawCustomGauge(ctxIn: GaugeContext) {
         }
         drawCustomDock(ctx, cfg, accent, digits, labels, dockTop, dockBottom)
     }
+    drawCustomAtmosphere(ctx, detail)
     drawStatusRail(ctx, RailStyle.TFT)
 }
 
@@ -682,6 +683,28 @@ private fun DrawScope.drawCustomHeader(
         )
     }
 
+    // Başlık altı aksan çizgisi: `headerGlowPercent` açıksa çizginin arkasına
+    // yumuşak bir hale serilir. 0 varsayılanında tek piksel bile eklenmez.
+    val headerGlow = cfg.detail.headerGlowPercent / 100f
+    if (headerGlow > 0.001f) {
+        val glowY = h * 0.112f
+        for (i in 1..5) {
+            val spread = u * 0.42f * i
+            val alpha = 0.14f * headerGlow * (1f - i / 6f)
+            drawLine(
+                color = accent.copy(alpha = alpha),
+                start = Offset(w * 0.045f, glowY - spread),
+                end = Offset(w * 0.955f, glowY - spread),
+                strokeWidth = u * 0.18f
+            )
+            drawLine(
+                color = accent.copy(alpha = alpha),
+                start = Offset(w * 0.045f, glowY + spread),
+                end = Offset(w * 0.955f, glowY + spread),
+                strokeWidth = u * 0.18f
+            )
+        }
+    }
     drawLine(
         color = accent.copy(alpha = 0.32f),
         start = Offset(w * 0.045f, h * 0.112f),
@@ -781,7 +804,9 @@ private fun DrawScope.drawCustomShiftBar(
         }
         val cx = x0 + i * step
         if (lit && glow > 0.01f) {
-            drawShiftLedGlow(cfg.shiftLedShape, cx, y, ledW, ledH, base.copy(alpha = 0.30f * glow), u)
+            // Bloom çarpanı 1.0'da bugünkü ışımayı birebir korur.
+            val bloomAlpha = (0.30f * glow * detail.ledBloomFactor).coerceIn(0f, 1f)
+            drawShiftLedGlow(cfg.shiftLedShape, cx, y, ledW, ledH, base.copy(alpha = bloomAlpha), u)
         }
         drawShiftLedShape(cfg.shiftLedShape, cx, y, ledW, ledH, col, u)
     }
@@ -1601,6 +1626,105 @@ private fun DrawScope.drawCustomDock(
 }
 
 /* =====================================================================================
+ *  ATMOSFER / CAM KATMANI
+ * ===================================================================================== */
+
+/**
+ * Cam yansıması, vinyet, tarama çizgileri ve film greni.
+ *
+ * Katman en son çizilir; böylece rakamların, iğnenin ve kartların **üzerinde**
+ * durur ve gerçek bir cam panelin altındaymış hissi verir. Her eksen 0
+ * varsayılanında hiçbir şey çizmez: [CustomGaugeDetail.atmosphereIdle] true
+ * olduğunda fonksiyon tek bir çizim çağrısı bile yapmadan döner. Opaklıklar
+ * bilinçli olarak düşüktür; %100'de bile metin okunabilir kalır.
+ */
+private fun DrawScope.drawCustomAtmosphere(
+    ctx: GaugeContext,
+    detail: CustomGaugeDetail
+) {
+    val glass = detail.glassSheenPercent / 100f
+    val vignette = detail.vignettePercent / 100f
+    val scan = detail.scanlinePercent / 100f
+    val grain = detail.grainPercent / 100f
+    if (glass <= 0.001f && vignette <= 0.001f && scan <= 0.001f && grain <= 0.001f) return
+
+    val w = ctx.w
+    val h = ctx.h
+    val bottom = h - if (ctx.showStatusRail) h * 0.082f else 0f
+    if (bottom <= 0f) return
+
+    if (glass > 0.001f) {
+        // Sol üstten sağ alta inen yansıma şeridi; kenarları saydam gradyanla yumuşar.
+        val bandLeft = w * 0.06f
+        val bandRight = w * 0.42f
+        val sheen = Path().apply {
+            moveTo(bandLeft, 0f)
+            lineTo(bandRight, 0f)
+            lineTo(bandLeft + w * 0.26f, bottom)
+            lineTo(bandLeft - w * 0.10f, bottom)
+            close()
+        }
+        drawPath(
+            path = sheen,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.10f * glass),
+                    Color.White.copy(alpha = 0.04f * glass),
+                    Color.Transparent
+                ),
+                start = Offset(bandLeft, 0f),
+                end = Offset(bandRight, bottom)
+            )
+        )
+    }
+
+    if (vignette > 0.001f) {
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.42f * vignette)),
+                center = Offset(w * 0.5f, bottom * 0.48f),
+                radius = max(w, bottom) * 0.62f
+            ),
+            topLeft = Offset(0f, 0f),
+            size = Size(w, bottom)
+        )
+    }
+
+    if (scan > 0.001f) {
+        val step = max(2f, ctx.u * 0.85f)
+        val stroke = max(0.6f, ctx.u * 0.05f)
+        var y = 0f
+        while (y < bottom) {
+            drawLine(
+                color = Color.Black.copy(alpha = 0.18f * scan),
+                start = Offset(0f, y),
+                end = Offset(w, y),
+                strokeWidth = stroke
+            )
+            y += step
+        }
+    }
+
+    if (grain > 0.001f) {
+        // Deterministik sözde-rastgele dağılım: desen her karede aynıdır, titremez.
+        var seed = 0x2F6E2B1
+        val dots = (90 * grain).roundToInt().coerceIn(0, 90)
+        repeat(dots) {
+            seed = seed * 1103515245 + 12345
+            val gx = ((seed ushr 8) and 0xFFFF) / 65535f * w
+            seed = seed * 1103515245 + 12345
+            val gy = ((seed ushr 8) and 0xFFFF) / 65535f * bottom
+            drawCircle(
+                color = Color.White.copy(alpha = 0.05f * grain),
+                radius = max(0.4f, ctx.u * 0.045f),
+                center = Offset(gx, gy)
+            )
+        }
+    }
+}
+
+/* =====================================================================================
  *  SERBEST YERLEŞİM (freeform)
  * ===================================================================================== */
 
@@ -1815,7 +1939,11 @@ private fun DrawScope.customWidgetReadout(
         }
         CustomGaugeWidget.VOLTAGE -> {
             value = ctx.formatBattery()
-            tone = p.fg
+            tone = when {
+                t.isLowBatteryVoltage() -> RL_RED
+                t.actualEngineRpm > 600.0 && !t.chargingSystemActive -> RL_AMBER
+                else -> p.fg
+            }
         }
         CustomGaugeWidget.RIDE_TIME -> {
             value = ctx.formatRideTime()
@@ -1982,10 +2110,29 @@ private fun DrawScope.drawCustomTile(
     val u = ctxUnit(tileH)
     val border = max(0.9f, tileH * 0.018f)
     // `dockCornerPercent` köşe yarıçapını 0..2× arasında ölçekler; PILL daima tam yuvarlaktır.
+    // `panelCornerPercent` bunun üzerine bağımsız bir yuvarlaklık ekler (0 = eski köşe).
+    val baseCorner = u * 1.4f * cfg.dockCornerFraction
+    val detailCorner = tileH * 0.5f * cfg.detail.panelCornerFraction
     val corner = if (cfg.dockStyle == CustomGaugeDockStyle.PILL) {
         tileH * 0.5f
     } else {
-        (u * 1.4f * cfg.dockCornerFraction).coerceIn(0f, tileH * 0.5f)
+        max(baseCorner, detailCorner).coerceIn(0f, tileH * 0.5f)
+    }
+    val shadow = cfg.detail.panelShadowFraction
+    if (shadow > 0.001f) {
+        // Kartın altına düşen yumuşak gölge: iki katman, dıştaki daha geniş.
+        drawRoundRect(
+            color = Color.Black.copy(alpha = 0.20f * shadow),
+            topLeft = Offset(x, y + u * 1.1f * shadow),
+            size = Size(tileW, tileH),
+            cornerRadius = CornerRadius(corner, corner)
+        )
+        drawRoundRect(
+            color = Color.Black.copy(alpha = 0.18f * shadow),
+            topLeft = Offset(x, y + u * 0.45f * shadow),
+            size = Size(tileW, tileH),
+            cornerRadius = CornerRadius(corner, corner)
+        )
     }
 
     when (cfg.dockStyle) {

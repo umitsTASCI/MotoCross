@@ -36,6 +36,46 @@ enum class TransmissionEngagementState(val nativeCode: Int) {
 }
 
 /**
+ * Rust çekirdeğinin motor çalışma durumu (EcuOutput::engine_state).
+ * Native kodla aynı sıra: 0 OFF, 1 CRANKING, 2 FAST_IDLE, 3 IDLE, 4 RUNNING, 5 OVERHEATED.
+ */
+@Serializable
+enum class EngineOperatingState(val nativeCode: Int) {
+    OFF(0),
+    CRANKING(1),
+    FAST_IDLE(2),
+    IDLE(3),
+    RUNNING(4),
+    OVERHEATED(5);
+
+    companion object {
+        fun fromNativeCode(code: Int): EngineOperatingState =
+            entries.firstOrNull { it.nativeCode == code } ?: RUNNING
+    }
+}
+
+/**
+ * Rust telemetri paketindeki ikaz bitleri (`warning_mask`).
+ * Sıra `motocross-core/src/ecu.rs` içindeki `WarningLamps` alanlarıyla aynıdır.
+ */
+object TelemetryWarningBit {
+    const val LOW_FUEL = 0
+    const val COOLANT_HOT = 1
+    const val OIL_PRESSURE_LOW = 2
+    const val BATTERY_LOW = 3
+    const val TIRE_PRESSURE = 4
+    const val BRAKE_HOT = 5
+    const val SERVICE_DUE = 6
+    const val CHECK_ENGINE = 7
+    const val ABS_ACTIVE = 8
+    const val TRACTION_CONTROL = 9
+    const val QUICKSHIFTER_READY = 10
+    const val LAUNCH_CONTROL = 11
+
+    fun isSet(mask: Int, bit: Int): Boolean = (mask shr bit) and 1 == 1
+}
+
+/**
  * Bölüm 4.1: Kontak Açılış Selamlaması (Ignition Boot & Needle Sweep) Evresi
  */
 @Serializable
@@ -134,6 +174,82 @@ data class UnifiedTelemetryState(
     val absInterventionActive: Boolean = false,
     val coolantTempCelsius: Double = 88.0,
     val fuelLevelRatio: Float = 0.78f,
+
+    // Araç sistemleri (VehicleSystemsModel): sıcaklık/voltaj/yağ basıncı
+    // sensörden değil aracın fiziksel davranışından gelir. Bu alanlar
+    // gösterge panelindeki voltmetre, hararet ve yağ lambasını besler.
+    val batteryVoltage: Double = 12.6,
+    val oilPressureBar: Double = 0.0,
+    val radiatorFanActive: Boolean = false,
+    val chargingSystemActive: Boolean = false,
+
+    // Motor çalışma durumu, yük ve sıcaklıklar (Rust ECU v6)
+    val engineOperatingState: EngineOperatingState = EngineOperatingState.RUNNING,
+    val engineLoadPercent: Double = 0.0,
+    val throttlePercent: Double = 0.0,
+    val oilTempCelsius: Double = 22.0,
+    val intakeAirTempCelsius: Double = 22.0,
+    val exhaustTempCelsius: Double = 22.0,
+    val gearboxTempCelsius: Double = 22.0,
+    val fuelPressureBar: Double = 3.0,
+    val mapKpa: Double = 101.3,
+    val lambdaAfr: Double = 14.7,
+
+    // Yakıt, menzil ve elektrik
+    val fuelLevelLiters: Double = 14.0,
+    val fuelRangeKm: Double = 0.0,
+    val fuelEconomyLPer100Km: Double = 0.0,
+    val averageEconomyLPer100Km: Double = 0.0,
+    val batteryStateOfChargePercent: Double = 92.0,
+
+    // Lastik ve fren basınç/sıcaklıkları
+    val tireFrontPressureBar: Double = 2.3,
+    val tireRearPressureBar: Double = 2.5,
+    val tireFrontTempCelsius: Double = 22.0,
+    val tireRearTempCelsius: Double = 22.0,
+    val brakeFrontTempCelsius: Double = 22.0,
+    val brakeRearTempCelsius: Double = 22.0,
+
+    // Aşınma ve bakım sayacı
+    val clutchWearPercent: Double = 0.0,
+    val chainWearPercent: Double = 0.0,
+    val brakePadWearPercent: Double = 0.0,
+    val serviceRemainingKm: Double = 5000.0,
+    val serviceProgress: Double = 0.0,
+
+    // Yol bilgisayarı ve performans bilgisayarı
+    val tripDistanceKm: Double = 0.0,
+    val odometerKm: Double = 0.0,
+    val engineHours: Double = 0.0,
+    val topSpeedKmh: Double = 0.0,
+    val zeroToHundredSec: Double = 0.0,
+    val zeroToSixtyMphSec: Double = 0.0,
+    val quarterMileSec: Double = 0.0,
+    val quarterMileTrapKmh: Double = 0.0,
+    val peakLateralG: Double = 0.0,
+    val peakAccelG: Double = 0.0,
+    val peakBrakingG: Double = 0.0,
+    val instantPowerHp: Double = 0.0,
+    val instantTorqueNm: Double = 0.0,
+
+    // İkaz lambaları: bit maskesi + isimli bayraklar
+    val warningMask: Int = 0,
+    val lowFuelWarning: Boolean = false,
+    val coolantTemperatureWarning: Boolean = false,
+    val oilPressureWarning: Boolean = false,
+    val batteryWarning: Boolean = false,
+    val tirePressureWarning: Boolean = false,
+    val brakeTemperatureWarning: Boolean = false,
+    val serviceDueWarning: Boolean = false,
+    val checkEngineWarning: Boolean = false,
+    val quickshifterReady: Boolean = false,
+    val launchControlActive: Boolean = false,
+
+    // Ortam (rakım/atmosfer basıncı yakıt ve güç düzeltmesinde kullanılır)
+    val ambientTempCelsius: Double = 22.0,
+    val ambientPressureKpa: Double = 101.325,
+    val altitudeMeters: Double = 0.0,
+    val fuelConsumptionLph: Double = 0.0,
 
     // Gündüz/Gece ve Kontak Durumu (Bölüm 4.1 & 4.7)
     val ignitionBootPhase: IgnitionBootPhase = IgnitionBootPhase.RUNNING_LIVE,

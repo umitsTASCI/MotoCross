@@ -1,0 +1,14 @@
+[package]
+name = "motocross-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "MotoCross Rust telemetry core: 400 Hz EKF, virtual ECU, thermal, fuel, electrical and warning models."
+
+[lib]
+name = "motocross_core"
+path = "src/lib.rs"
+
+[dependencies]

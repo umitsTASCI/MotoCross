@@ -196,6 +196,12 @@ class MainActivity : ComponentActivity() {
 
         val initialBike = BikeDatabaseRepository.activeBikeProfile.value
         NativeTelemetryEngineBridge.applyActiveBikeProfileToNative(initialBike)
+        // Rust ECU açılışta kendi varsayılanlarıyla başlar; kaydedilmiş ODO ve
+        // depo oranı yüklenmezse ilk kare 0 km ve dolu depo gösterirdi.
+        NativeTelemetryEngineBridge.setOdometerKm(startupPrefs.odometerKm)
+        NativeTelemetryEngineBridge.setFuelLevelLiters(
+            startupPrefs.fuelLevelRatio.toDouble() * initialBike.fuelTankCapacityLiters
+        )
         NativeTelemetryEngineBridge.nativeConfigureCalibrationAndShiftLight(
             useOemSpeedBiasMode = startupPrefs.useOemSpeedBias,
             oemSpeedBiasRatio = startupPrefs.oemBiasRatio.toDouble(),
@@ -809,7 +815,6 @@ private fun LiveClusterHost(
             spec = spec,
             subModeIndex = subModeIndex,
             telemetry = telemetry
-                .copy(fuelLevelRatio = prefs.fuelLevelRatio)
                 .withRideTelemetrySettings(
                     leanPodEnabled = prefs.leanPodEnabled,
                     leanSensitivity = prefs.leanSensitivity,
@@ -1146,8 +1151,9 @@ private fun publishSimulationTelemetry(
         else -> if (autoNight) 1f else 0f
     }
 
-    NativeTelemetryEngineBridge.publishTelemetryState(
-        UnifiedTelemetryState(
+    NativeTelemetryEngineBridge.publishSimulationFrame(
+        targetSpeedKmh = finalDisplaySpd,
+        state = UnifiedTelemetryState(
             timestampNanos = timestampNanos,
             activeBikeProfileId = profile.profileId,
             activeBikeDisplayName = "${profile.brand} ${profile.modelName}",

@@ -4,6 +4,7 @@ import com.oemcluster.pro.data.AppPreferencesRepository
 import com.oemcluster.pro.data.ClusterPreferences
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.domain.UnifiedTelemetryState
+import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -343,6 +344,9 @@ class RideSessionState {
         rideTimeSeconds = 0.0
         fuelUsedLiters = 0.0
         hasMoved = false
+        // Rust ECU aynı yolculuğu kendi sayaçlarında tutar; yalnızca Kotlin
+        // tarafını sıfırlamak bir sonraki karede eski mesafeyi geri getirirdi.
+        NativeTelemetryEngineBridge.resetTripComputer()
         pushToPrefs()
     }
 
@@ -354,6 +358,7 @@ class RideSessionState {
     /** Kalıcı kilometre sayacını sıfırlar (garaj sıfırlamasından bağımsız). */
     fun resetOdometer() {
         odometerKm = 0.0
+        NativeTelemetryEngineBridge.resetOdometer()
         pushToPrefs()
     }
 
@@ -361,6 +366,7 @@ class RideSessionState {
     @JvmName("assignOdometerKm")
     fun setOdometerKm(valueKm: Double) {
         odometerKm = valueKm.coerceIn(0.0, 999_999.9)
+        NativeTelemetryEngineBridge.setOdometerKm(odometerKm)
         pushToPrefs()
     }
 
@@ -372,6 +378,7 @@ class RideSessionState {
         peakWheelieDeg = 0.0
         longestWheelieSec = 0.0
         longestWheelieMeters = 0.0
+        NativeTelemetryEngineBridge.resetPeaks()
         pushToPrefs()
     }
 
@@ -383,6 +390,7 @@ class RideSessionState {
         last0to60Sec = 0.0
         last0to100Sec = 0.0
         lastQuarterMileSec = 0.0
+        NativeTelemetryEngineBridge.resetDragRecords()
         pushToPrefs()
     }
 
@@ -413,6 +421,10 @@ class RideSessionState {
         last0to60Sec = 0.0
         last0to100Sec = 0.0
         lastQuarterMileSec = 0.0
+        NativeTelemetryEngineBridge.resetTripComputer()
+        NativeTelemetryEngineBridge.resetDragRecords()
+        NativeTelemetryEngineBridge.resetPeaks()
+        if (!keepOdometer) NativeTelemetryEngineBridge.resetOdometer()
         pushToPrefs()
     }
 

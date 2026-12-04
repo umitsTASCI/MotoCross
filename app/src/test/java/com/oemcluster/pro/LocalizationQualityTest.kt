@@ -15,7 +15,7 @@ import org.junit.Test
  *
  * 1. Bir dil, Türkçe metni olduğu gibi taşıyorsa (kopyala-yapıştır çeviri) test kırılır.
  * 2. Türkçeye özgü harfler (ı, ğ, ş, İ) başka bir dilde görünüyorsa test kırılır.
- * 3. Atölye gezinmesinin 31 bölümü / 6 grubu eksikse test kırılır; yeni bir bölüm eklendiğinde
+ * 3. Atölye gezinmesinin 32 bölümü / 6 grubu eksikse test kırılır; yeni bir bölüm eklendiğinde
  *    başlığını kataloğa yazmayı unutmak derlemede değil, burada yakalanır.
  */
 class LocalizationQualityTest {
@@ -132,7 +132,7 @@ class LocalizationQualityTest {
     @Test
     fun studioNavigationIsFullyCatalogued() {
         val sections = StringKey.entries.filter { it.name.startsWith("BUILDER_SECTION_") }
-        assertEquals("Atölye 31 bölüm başlığı bekleniyor", 31, sections.size)
+        assertEquals("Atölye 32 bölüm başlığı bekleniyor", 32, sections.size)
 
         val expected = StringKey.entries.filter {
             it.name.startsWith("BUILDER_GROUP_") ||

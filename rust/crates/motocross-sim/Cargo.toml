@@ -1,0 +1,11 @@
+[package]
+name = "motocross-sim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Headless MotoCross simulator, verification harness and ANSI dashboard."
+
+[dependencies]
+motocross-core = { path = "../motocross-core" }

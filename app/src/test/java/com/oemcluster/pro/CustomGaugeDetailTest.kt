@@ -4,6 +4,7 @@ import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.catalog.CustomGaugeDetail
 import com.oemcluster.pro.catalog.CustomGaugeFontFamily
 import com.oemcluster.pro.catalog.CustomGaugeLedOrder
+import com.oemcluster.pro.catalog.CustomGaugeStyleKit
 import com.oemcluster.pro.data.ClusterPreferences
 import com.oemcluster.pro.data.PreferencesDocumentMigrator
 import org.junit.Assert.assertEquals
@@ -26,10 +27,22 @@ class CustomGaugeDetailTest {
         val detail = CustomGaugeDetail()
 
         assertTrue("varsayılan katman çizimi değiştirmemeli", detail.colorEngineIdle)
+        assertTrue("varsayılan atmosfer katmanı hiçbir şey çizmemeli", detail.atmosphereIdle)
         assertEquals(100, detail.tickScalePercent)
         assertEquals(100, detail.needleLengthPercent)
         assertEquals(100, detail.dockHeightPercent)
         assertEquals(0, detail.majorTickEveryRpm)
+        assertEquals(0, detail.glassSheenPercent)
+        assertEquals(0, detail.vignettePercent)
+        assertEquals(0, detail.scanlinePercent)
+        assertEquals(0, detail.grainPercent)
+        assertEquals(0, detail.panelCornerPercent)
+        assertEquals(0, detail.panelShadowPercent)
+        assertEquals(100, detail.ledBloomPercent)
+        assertEquals(0, detail.headerGlowPercent)
+        assertEquals(1f, detail.ledBloomFactor, 0.0001f)
+        assertEquals(0f, detail.panelCornerFraction, 0.0001f)
+        assertEquals(0f, detail.panelShadowFraction, 0.0001f)
         assertEquals(CustomGaugeFontFamily.AUTO, detail.valueFont)
         assertEquals(CustomGaugeFontFamily.AUTO, detail.labelFont)
         assertEquals(CustomGaugeLedOrder.LEFT_TO_RIGHT, detail.ledOrder)
@@ -88,6 +101,59 @@ class CustomGaugeDetailTest {
     }
 
     @Test
+    fun `atmosphere axes clamp and keep the idle fast path exact`() {
+        val wild = CustomGaugeDetail(
+            glassSheenPercent = -5,
+            vignettePercent = 300,
+            scanlinePercent = -1,
+            grainPercent = 999,
+            panelCornerPercent = -10,
+            panelShadowPercent = 500,
+            ledBloomPercent = -40,
+            headerGlowPercent = 700
+        ).sanitized()
+
+        assertEquals(0, wild.glassSheenPercent)
+        assertEquals(100, wild.vignettePercent)
+        assertEquals(0, wild.scanlinePercent)
+        assertEquals(100, wild.grainPercent)
+        assertEquals(0, wild.panelCornerPercent)
+        assertEquals(100, wild.panelShadowPercent)
+        assertEquals(0, wild.ledBloomPercent)
+        assertEquals(100, wild.headerGlowPercent)
+        assertFalse("tek eksen açıkken katman atlanmamalı", wild.atmosphereIdle)
+
+        val idle = CustomGaugeDetail(ledBloomPercent = 100)
+        assertTrue(idle.atmosphereIdle)
+        assertEquals(1f, idle.ledBloomFactor, 0.0001f)
+    }
+
+    @Test
+    fun `style kits never touch identity axes`() {
+        val base = CustomGaugeDetail(
+            valueColorHex = 0xFF00E5FFL,
+            majorTickEveryRpm = 1_000,
+            tickScalePercent = 140,
+            needleLengthPercent = 80,
+            hueShiftDeg = 30
+        )
+        CustomGaugeStyleKit.entries.forEach { kit ->
+            val applied = kit.applyTo(base)
+            assertEquals("$kit renk kanalını ezmemeli", base.valueColorHex, applied.valueColorHex)
+            assertEquals("$kit çentik aralığını ezmemeli", base.majorTickEveryRpm, applied.majorTickEveryRpm)
+            assertEquals("$kit çentik ölçeğini ezmemeli", base.tickScalePercent, applied.tickScalePercent)
+            assertEquals("$kit iğne boyunu ezmemeli", base.needleLengthPercent, applied.needleLengthPercent)
+            assertEquals("$kit renk motorunu ezmemeli", base.hueShiftDeg, applied.hueShiftDeg)
+            assertEquals("$kit temizlenmiş olmalı", applied, applied.sanitized())
+        }
+        assertEquals(
+            "OEM TFT ve MINIMAL atmosferi kapatır",
+            setOf(CustomGaugeStyleKit.OEM_TFT, CustomGaugeStyleKit.MINIMAL),
+            CustomGaugeStyleKit.entries.filter { it.applyTo(base).atmosphereIdle }.toSet()
+        )
+    }
+
+    @Test
     fun `negative tick interval falls back to automatic`() {
         assertEquals(0, CustomGaugeDetail(majorTickEveryRpm = -500).sanitized().majorTickEveryRpm)
     }
@@ -137,6 +203,14 @@ class CustomGaugeDetailTest {
             ledHeightPercent = 150,
             ledOrder = CustomGaugeLedOrder.CENTER_OUT,
             ledBlinkAtLimit = true,
+            glassSheenPercent = 45,
+            vignettePercent = 30,
+            scanlinePercent = 12,
+            grainPercent = 8,
+            panelCornerPercent = 60,
+            panelShadowPercent = 40,
+            ledBloomPercent = 180,
+            headerGlowPercent = 55,
             hueShiftDeg = -45,
             saturationPercent = 160,
             brightnessPercent = 90

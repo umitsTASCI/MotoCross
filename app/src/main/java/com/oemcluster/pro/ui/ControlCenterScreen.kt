@@ -80,7 +80,9 @@ import com.oemcluster.pro.catalog.CustomGaugeTypography
 import com.oemcluster.pro.catalog.CustomGaugeWidget
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.catalog.OemGaugeCatalog
+import com.oemcluster.pro.catalog.forkForEditing
 import com.oemcluster.pro.catalog.label
+import com.oemcluster.pro.catalog.newCustomForkId
 import com.oemcluster.pro.catalog.shortLabel
 import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.data.BikePresetCatalog
@@ -272,7 +274,10 @@ fun ControlCenterScreen(
                         telemetry = liveTelemetry,
                         rideRevision = rideRevision,
                         activeBike = activeBike,
-                        fuelLevelRatio = prefs.fuelLevelRatio,
+                        // Göstergedeki gerçek seviye: model depoyu sürüşle azaltır.
+                        // Ayar sürgüsü yalnızca "depoyu doldur" komutudur; yol
+                        // bilgisayarı onu değil, gösterilen seviyeyi okumalı.
+                        fuelLevelRatio = liveTelemetry.fuelLevelRatio,
                         fuelUnitCode = prefs.fuelUnitCode,
                         serviceIntervalKm = prefs.serviceIntervalKm,
                         lastServiceOdometerKm = prefs.lastServiceOdometerKm,
@@ -1377,6 +1382,9 @@ private fun GalleryTab(
             val qOk = query.isBlank() ||
                 spec.modelName.contains(query, ignoreCase = true) ||
                 spec.brand.contains(query, ignoreCase = true) ||
+                // 48 hazır CUSTOM tasarımı form adıyla da bulunabilsin:
+                // "bar", "halka", "matris" araması ilgili kadranları getirir.
+                spec.customConfig?.form?.shortLabel?.contains(query, ignoreCase = true) == true ||
                 spec.modelNumber.toString() == query.trim()
             brandOk && catOk && favOk && qOk
         }
@@ -1515,12 +1523,17 @@ private fun GalleryTab(
                     favorite = favorite,
                     onSelect = { if (catalogIndex >= 0) onSelectGauge(catalogIndex) },
                     onToggleFavorite = { onToggleFavorite(spec.skinId) },
-                    onEditCustom = if (isUserCustom) {
+                    // Hazır tasarımlar yerinde düzenlenmez: "KOPYALA" yeni kimlikli
+                    // bir kullanıcı kaydı açar, böylece 48 hazır kadranın hepsi
+                    // başlangıç noktası olur ve `isBuiltIn` sözleşmesi bozulmaz.
+                    onEditCustom = spec.customConfig?.let { custom ->
                         {
-                            builderInitial = spec.customConfig
+                            builderInitial = custom.forkForEditing(
+                                newCustomForkId(prefs.customGauges.map { it.id }, System.currentTimeMillis())
+                            )
                             builderOpen = true
                         }
-                    } else null,
+                    },
                     onDeleteCustom = if (isUserCustom) {
                         { deleteTarget = spec }
                     } else null
@@ -1562,7 +1575,7 @@ private fun GalleryTab(
             },
             text = {
                 Text(
-                    text = "\"${target.modelName}\" kalıcı olarak silinsin mi? Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez.",
+                    text = "\"${target.modelName}\" kalıcı olarak silinsin mi? Hazır gelen ${CustomGaugeCatalog.builtInGauges.size} CUSTOM örnek ve 307 OEM kadran silinemez.",
                     color = CcColors.muted,
                     fontSize = 12.sp
                 )
@@ -1807,7 +1820,7 @@ private fun GalleryCard(
                         )
                         onEditCustom?.let { edit ->
                             Text(
-                                text = "DÜZENLE",
+                                text = if (custom.isBuiltIn) "KOPYALA" else "DÜZENLE",
                                 color = CcColors.cyan,
                                 fontSize = 8.sp,
                                 fontWeight = FontWeight.Bold,
@@ -2250,10 +2263,20 @@ private fun SettingsTab(
             "hiz speed kalibrasyon calibration ece r39 oem 299 japan",
             "yakit fuel tank seviye level menzil range gps gnss deadband durma hata accuracy filter filtre",
             "sifirla zero yatis kalibrasyon calibration imu",
-            "gnss uydu satellite sensor imu kalibrasyon sifirla"
+            "gnss uydu satellite sensor imu kalibrasyon sifirla",
+            "arac sistemleri motor sicaklik hararet yag basinc sarj aku yakit menzil lastik fren asinma bakim performans dyno guc tork"
         ).any { matchesQuery(query, it) }
         ) {
             item { CcSectionLabel("02", "SÜRÜŞ VE PERFORMANS", "DRIVE MODE · SHIFT · CALIBRATION · SENSORS") }
+        }
+
+        settingsItem(
+            visible = matchesQuery(
+                query,
+                "arac sistemleri motor sicaklik hararet yag basinc sarj aku yakit menzil lastik fren asinma bakim performans dyno guc tork"
+            )
+        ) {
+            VehicleSystemsPanel(telemetry)
         }
 
         settingsItem(
@@ -2561,11 +2584,20 @@ private fun SettingsTab(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     CcSliderRow(
-                        title = "Depo yakıt seviyesi",
-                        valueLabel = "%${(prefs.fuelLevelRatio * 100).roundToInt()}",
+                        title = "Depoyu doldur",
+                        valueLabel = "%${(telemetry.fuelLevelRatio * 100).roundToInt()} → %${(prefs.fuelLevelRatio * 100).roundToInt()}",
                         value = prefs.fuelLevelRatio,
                         range = 0.02f..1.0f,
-                        onChange = { v -> onPrefsChange { it.copy(fuelLevelRatio = v.coerceIn(0.02f, 1.0f)) } }
+                        onChange = { v ->
+                            val ratio = v.coerceIn(0.02f, 1.0f)
+                            onPrefsChange { it.copy(fuelLevelRatio = ratio) }
+                            // Slider bir komuttur: Rust ECU'nun tankını da aynı
+                            // litreye getir, yoksa bir sonraki kare eski seviyeyi
+                            // geri yazar.
+                            NativeTelemetryEngineBridge.setFuelLevelLiters(
+                                ratio * activeBike.fuelTankCapacityLiters
+                            )
+                        }
                     )
                     CcSliderRow(
                         title = "GNSS durma eşiği (Deadband / ZUPT)",
@@ -4886,6 +4918,13 @@ fun demoTelemetryFor(spec: DeclarativeGaugeSpec): UnifiedTelemetryState {
         estimatedWheelTorqueNm = 98.0,
         coolantTempCelsius = 86.0,
         fuelLevelRatio = 0.72f,
+        // Galeri kartları canlı bir motordan alınmış gibi görünmeli. Bu dört
+        // alan boş bırakıldığında yağ lambası yanıyor ve voltmetre 0.0 V
+        // gösteriyordu (demo telemetrisi gerçek bir ölçüm değil).
+        batteryVoltage = 14.1,
+        oilPressureBar = 3.4,
+        radiatorFanActive = false,
+        chargingSystemActive = true,
         ignitionBootPhase = com.oemcluster.pro.domain.IgnitionBootPhase.RUNNING_LIVE,
         ignitionSweepProgress = 1f,
         nightModeTransitionFactor = 1f,

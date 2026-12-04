@@ -24,6 +24,7 @@ import com.oemcluster.pro.domain.GpsSpeedUiState
 import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.RpmScalingMode
 import com.oemcluster.pro.domain.UnifiedTelemetryState
+import com.oemcluster.pro.domain.VehicleSystemsModel
 import com.oemcluster.pro.domain.WheelieGaugeDisplayMode
 import com.oemcluster.pro.i18n.AppLanguage
 import kotlin.math.cos
@@ -418,7 +419,7 @@ private fun DrawScope.drawBackdrop(ctx: GaugeContext) {
     )
 
     // Hararet (>= 105°C) Ambiyans Uyarısı (çerçevesiz)
-    if (ctx.telemetry.coolantTempCelsius >= 105.0 && ctx.telemetry.shiftFlashPhaseOn) {
+    if (ctx.telemetry.coolantTempCelsius >= VehicleSystemsModel.OVERHEAT_CELSIUS && ctx.telemetry.shiftFlashPhaseOn) {
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
