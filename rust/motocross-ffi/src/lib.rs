@@ -35,17 +35,27 @@ pub const MC_API_VERSION: u32 = 1;
 
 const MAGIC: u64 = 0x4d43_454e_4749_4e45; // "MCENGINE"
 
-/// Mirrors `NativeBikeMechanicalConfig` in `VirtualEcuPhysicsEngine.hpp`.
+/// Layout-identical to `NativeBikeMechanicalConfig` in
+/// `VirtualEcuPhysicsEngine.hpp` (536 bytes on every Android ABI and on the
+/// desktop harness), so the existing C++ bridge can hand its struct straight to
+/// [`mc_engine_configure_bike`] without a field-by-field adapter.
+///
+/// Field order is **not** the order of `BikeConfig`: it is the C++ order, plus
+/// `optimal_shift_rpm_per_gear`, which the Rust core ignores because it
+/// recomputes the optimal shift points itself. `MC_BIKE_CONFIG_SIZE` and the
+/// `static_assert`s in `include/motocross.h` pin the contract; the
+/// `the_c_bike_struct_is_layout_identical_to_the_cpp_source_of_truth` test pins
+/// it from the Rust side. Reorder a field and both builds fail loudly.
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct McBikeConfig {
     pub cylinder_count: i32,
-    pub gear_count: i32,
-    pub transmission_type_code: i32,
-    pub drivetrain_efficiency: f64,
     pub front_sprocket_teeth: i32,
     pub rear_sprocket_teeth: i32,
     pub primary_reduction_ratio: f64,
+    pub gear_count: i32,
+    pub transmission_type_code: i32,
+    pub drivetrain_efficiency: f64,
     pub gear_ratios: [f64; MAX_GEARS],
 
     pub rear_tire_width_mm: f64,
@@ -63,9 +73,10 @@ pub struct McBikeConfig {
     pub total_mass_kg: f64,
     pub drag_cda: f64,
 
+    pub torque_point_count: i32,
     pub torque_rpm_points: [f64; 16],
     pub torque_nm_points: [f64; 16],
-    pub torque_point_count: i32,
+    pub optimal_shift_rpm_per_gear: [f64; MAX_GEARS],
 }
 
 impl Default for McBikeConfig {
@@ -79,12 +90,12 @@ impl Default for McBikeConfig {
         }
         Self {
             cylinder_count: bike.cylinder_count as i32,
-            gear_count: bike.gear_count as i32,
-            transmission_type_code: bike.transmission.code(),
-            drivetrain_efficiency: bike.drivetrain_efficiency,
             front_sprocket_teeth: bike.front_sprocket_teeth as i32,
             rear_sprocket_teeth: bike.rear_sprocket_teeth as i32,
             primary_reduction_ratio: bike.primary_reduction_ratio,
+            gear_count: bike.gear_count as i32,
+            transmission_type_code: bike.transmission.code(),
+            drivetrain_efficiency: bike.drivetrain_efficiency,
             gear_ratios: bike.gear_ratios,
             rear_tire_width_mm: bike.rear_tire_width_mm,
             rear_tire_aspect_percent: bike.rear_tire_aspect_percent,
@@ -99,9 +110,10 @@ impl Default for McBikeConfig {
             rev_limiter_rpm: bike.rev_limiter_rpm,
             total_mass_kg: bike.total_mass_kg,
             drag_cda: bike.drag_cda,
+            torque_point_count: bike.torque_curve.len().min(16) as i32,
             torque_rpm_points,
             torque_nm_points,
-            torque_point_count: bike.torque_curve.len().min(16) as i32,
+            optimal_shift_rpm_per_gear: bike.optimal_shift_rpm_per_gear,
         }
     }
 }
@@ -230,6 +242,20 @@ pub extern "C" fn mc_engine_telemetry_slots() -> usize {
     TELEMETRY_SLOTS
 }
 
+/// `sizeof(McBikeConfig)` as the Rust side sees it. A C caller asserts this
+/// against its own `sizeof` once at startup, so an ABI drift is a clean runtime
+/// error instead of silently reading the wrong bike.
+#[no_mangle]
+pub extern "C" fn mc_engine_bike_config_size() -> usize {
+    core::mem::size_of::<McBikeConfig>()
+}
+
+/// `sizeof(McStepInput)`, same purpose as [`mc_engine_bike_config_size`].
+#[no_mangle]
+pub extern "C" fn mc_engine_step_input_size() -> usize {
+    core::mem::size_of::<McStepInput>()
+}
+
 /// Creates an engine with the default bike profile.
 ///
 /// # Safety
@@ -265,6 +291,15 @@ pub unsafe extern "C" fn mc_engine_create_with_bike(cfg: *const McBikeConfig) ->
 #[no_mangle]
 pub unsafe extern "C" fn mc_engine_destroy(engine: *mut McEngine) {
     if engine.is_null() {
+        return;
+    }
+    // Best-effort double-destroy guard: a live handle carries the magic value,
+    // and destroy clears it. This cannot make a genuine double free safe (the
+    // second call still reads freed memory), but it turns the common
+    // use-after-destroy into a no-op instead of a second `Box::from_raw`.
+    // SAFETY: the caller guarantees this pointer came from `mc_engine_create*`.
+    let live = unsafe { (*engine).magic == MAGIC };
+    if !live {
         return;
     }
     // SAFETY: the caller guarantees single ownership of this allocation.
@@ -471,8 +506,11 @@ pub unsafe extern "C" fn mc_engine_step(
         gnss_satellites: input.gnss_satellites,
         gnss_horizontal_accuracy_m: input.gnss_horizontal_accuracy_m,
     };
-    // SAFETY: out_len >= TELEMETRY_SLOTS and the pointer is non-null.
-    let out_slice = unsafe { std::slice::from_raw_parts_mut(out, out_len) };
+    // SAFETY: out_len >= TELEMETRY_SLOTS and the pointer is non-null. The slice
+    // is exactly the number of slots the pack writes; using the caller's larger
+    // `out_len` would fabricate a slice past the real allocation and is UB even
+    // if nothing beyond slot 45 is touched.
+    let out_slice = unsafe { std::slice::from_raw_parts_mut(out, TELEMETRY_SLOTS) };
     if frame.write_jni(&jni, out_slice) {
         MC_OK
     } else {
@@ -500,6 +538,54 @@ mod tests {
         assert_eq!(mc_engine_api_version(), 1);
         assert_eq!(mc_engine_telemetry_slots(), 46);
         assert_eq!(mc_engine_telemetry_slots(), TELEMETRY_SLOTS);
+        assert_eq!(mc_engine_bike_config_size(), 536);
+        assert_eq!(
+            mc_engine_bike_config_size(),
+            core::mem::size_of::<McBikeConfig>()
+        );
+        assert_eq!(
+            mc_engine_step_input_size(),
+            core::mem::size_of::<McStepInput>()
+        );
+    }
+
+    /// The C++ bridge hands `NativeBikeMechanicalConfig` straight to
+    /// `mc_engine_create_with_bike` / `mc_engine_configure_bike`. These offsets
+    /// are that struct's, so a field inserted in the wrong place fails here and
+    /// in the parsed C header's `static_assert`s at the same time.
+    #[test]
+    fn the_c_bike_struct_is_layout_identical_to_the_cpp_source_of_truth() {
+        use core::mem::{align_of, offset_of, size_of};
+        assert_eq!(size_of::<McBikeConfig>(), 536);
+        assert_eq!(align_of::<McBikeConfig>(), 8);
+        assert_eq!(offset_of!(McBikeConfig, cylinder_count), 0);
+        assert_eq!(offset_of!(McBikeConfig, front_sprocket_teeth), 4);
+        assert_eq!(offset_of!(McBikeConfig, rear_sprocket_teeth), 8);
+        assert_eq!(offset_of!(McBikeConfig, primary_reduction_ratio), 16);
+        assert_eq!(offset_of!(McBikeConfig, gear_count), 24);
+        assert_eq!(offset_of!(McBikeConfig, transmission_type_code), 28);
+        assert_eq!(offset_of!(McBikeConfig, drivetrain_efficiency), 32);
+        assert_eq!(offset_of!(McBikeConfig, gear_ratios), 40);
+        assert_eq!(offset_of!(McBikeConfig, rear_tire_width_mm), 104);
+        assert_eq!(offset_of!(McBikeConfig, idle_rpm), 144);
+        assert_eq!(offset_of!(McBikeConfig, torque_point_count), 208);
+        assert_eq!(offset_of!(McBikeConfig, torque_rpm_points), 216);
+        assert_eq!(offset_of!(McBikeConfig, torque_nm_points), 344);
+        assert_eq!(offset_of!(McBikeConfig, optimal_shift_rpm_per_gear), 472);
+    }
+
+    #[test]
+    fn the_default_c_profile_keeps_the_real_bike() {
+        let bike = bike_from_c(&McBikeConfig::default());
+        assert_eq!(bike.gear_count, 6);
+        assert_eq!(bike.front_sprocket_teeth, 15);
+        assert_eq!(bike.rear_sprocket_teeth, 45);
+        assert_eq!(bike.cylinder_count, 1);
+        assert!((bike.drivetrain_efficiency - 0.93).abs() < 1e-12);
+        assert!((bike.primary_reduction_ratio - 2.667).abs() < 1e-12);
+        assert!(bike.torque_curve.is_empty());
+        assert_eq!(bike.gear_ratios[0], 2.667);
+        assert_eq!(bike.optimal_shift_rpm_per_gear[0], 9_800.0);
     }
 
     #[test]
