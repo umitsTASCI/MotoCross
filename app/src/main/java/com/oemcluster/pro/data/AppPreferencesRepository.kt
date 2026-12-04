@@ -211,9 +211,12 @@ object AppPreferencesRepository {
         synchronized(this) {
             if (initialized) return
             prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            // Sayaç çapası ayrı, yedeklenmeyen dosyada. Belge okunmadan önce
+            // hazır olmalı: geri yüklenen eski bir belge sayacı geriye saramaz.
+            OdometerAnchor.init(context)
             val raw = prefs.getString(KEY_DOCUMENT, null)
             if (raw.isNullOrBlank()) {
-                _state.value = ClusterPreferences()
+                adoptDocument(ClusterPreferences())
                 _loadStatus.value = PreferencesLoadStatus.Fresh
                 initialized = true
                 return
@@ -224,7 +227,7 @@ object AppPreferencesRepository {
             val storedSchema = PreferencesDocumentMigrator.readSchemaVersion(raw) ?: 0
             if (storedSchema > PREFERENCES_SCHEMA_VERSION) {
                 writable = false
-                _state.value = ClusterPreferences()
+                adoptDocument(ClusterPreferences())
                 _loadStatus.value = PreferencesLoadStatus.BlockedNewerSchema(
                     storedSchema = storedSchema,
                     supportedSchema = PREFERENCES_SCHEMA_VERSION
@@ -237,19 +240,19 @@ object AppPreferencesRepository {
             if (decoded == null) {
                 // Bozuk belge: ham içerik yedeğe alınır, uygulama varsayılanlarla açılır.
                 val backupKey = backupRaw(KEY_UNREADABLE_BACKUP, raw)
-                _state.value = ClusterPreferences()
+                adoptDocument(ClusterPreferences())
                 _loadStatus.value = PreferencesLoadStatus.Unreadable(backupKey)
             } else if (storedSchema < PREFERENCES_SCHEMA_VERSION) {
                 // Yükseltme sırası önemli: yedek önce alınır, yeni belge sonra yazılır.
                 backupRaw(KEY_BACKUP_PREFIX + storedSchema, raw)
                 val migrated = decoded.copy(schemaVersion = PREFERENCES_SCHEMA_VERSION)
-                _state.value = migrated
+                adoptDocument(migrated)
                 _loadStatus.value = PreferencesLoadStatus.Migrated(storedSchema)
                 initialized = true
-                write(migrated)
+                write(_state.value)
                 return
             } else {
-                _state.value = decoded
+                adoptDocument(decoded)
                 _loadStatus.value = PreferencesLoadStatus.Current
             }
             initialized = true
@@ -266,7 +269,7 @@ object AppPreferencesRepository {
 
     /** Ayar değişikliklerinde anında kaydeder (küçük ve seyrek güncellemeler). */
     fun update(transform: (ClusterPreferences) -> ClusterPreferences) {
-        val next = transform(_state.value)
+        val next = anchor(transform(_state.value))
         if (next == _state.value) return
         _state.value = next
         write(next)
@@ -277,7 +280,7 @@ object AppPreferencesRepository {
      * durumu günceller, diske yazmayı çağıran tarafın seyreltmesine bırakır.
      */
     fun updateInMemory(transform: (ClusterPreferences) -> ClusterPreferences) {
-        val next = transform(_state.value)
+        val next = anchor(transform(_state.value))
         if (next == _state.value) return
         _state.value = next
     }
@@ -295,6 +298,22 @@ object AppPreferencesRepository {
                 putString(KEY_DOCUMENT, json.encodeToString(ClusterPreferences.serializer(), value))
             }
         }
+    }
+
+    /**
+     * Belgeyi sayaç çapasından geçirir: geri yüklenen eski bir yedek veya
+     * kurcalanmış bir JSON, kalıcı kilometreyi asla düşüremez. Kullanıcının
+     * bilinçli "ODO yaz / sıfırla" kararı [OdometerAnchor.resetTo] ile çapayı
+     * önce indirir, bu yüzden o yol engellenmez.
+     */
+    private fun anchor(value: ClusterPreferences): ClusterPreferences {
+        val anchored = OdometerAnchor.observe(value.odometerKm)
+        return if (anchored != value.odometerKm) value.copy(odometerKm = anchored) else value
+    }
+
+    /** Belgeyi duruma alırken çapayı uygular. */
+    private fun adoptDocument(value: ClusterPreferences) {
+        _state.value = anchor(value)
     }
 
     /**

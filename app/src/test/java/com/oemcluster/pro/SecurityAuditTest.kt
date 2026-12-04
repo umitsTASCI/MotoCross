@@ -95,13 +95,80 @@ class SecurityAuditTest {
             val file = resolve("src/main/res/xml/${reference.removePrefix("@xml/")}.xml")
             assertNotNull("$attribute dosyası yok", file)
             val body = file!!.readText()
-            for (excluded in listOf("motocross_admin_v1.xml", "motocross_lock_v1.xml")) {
+            for (excluded in listOf(
+                "motocross_admin_v1.xml",
+                "motocross_lock_v1.xml",
+                "motocross_odo_v1.xml"
+            )) {
                 assertTrue(
                     "$attribute $excluded dosyasını dışlamıyor",
                     body.contains(excluded)
                 )
             }
         }
+    }
+
+    @Test
+    fun releaseBuildIsMinifiedAndShrunk() {
+        // H-1: minify kapalıyken release APK'sı teşhis panelini ve ölü
+        // renderer yollarını taşır. Bu test, ayarın sessizce geri alınmasını
+        // engeller; gerçek R8 çıktısı ayrıca assembleRelease ile doğrulanır.
+        // Aynı adlı kök dosya da olabilir: uygulama modülünü içeriğinden seç.
+        val file = candidates("build.gradle.kts").firstOrNull {
+            it.isFile && it.readText().contains("com.android.application")
+        }
+        assertNotNull("app/build.gradle.kts yok", file)
+        val body = file!!.readText()
+        assertTrue("isMinifyEnabled = true değil", body.contains("isMinifyEnabled = true"))
+        assertTrue("isShrinkResources = true değil", body.contains("isShrinkResources = true"))
+        assertTrue(
+            "JNI köprüsü keep kuralı yok",
+            resolve("proguard-rules.pro")?.readText()
+                ?.contains("com.oemcluster.pro.sensors.NativeTelemetryEngineBridge") == true
+        )
+    }
+
+    @Test
+    fun debugManifestExportsNoComponent() {
+        // H-1/L-3: debug araçları (audit activity) başka bir uygulamanın niyet
+        // gönderebildiği bir yüzey olmamalı. Yalnızca debug manifestine bakar;
+        // birleşik manifest derleme anında üretilir, test onu göremez.
+        val file = resolve("src/debug/AndroidManifest.xml")
+        assertNotNull("debug manifesti yok", file)
+        val document = DocumentBuilderFactory.newInstance()
+            .newDocumentBuilder()
+            .parse(file)
+        val nodes = document.getElementsByTagName("activity")
+        for (index in 0 until nodes.length) {
+            val element = nodes.item(index) as Element
+            assertEquals(
+                "${element.getAttribute("android:name")} dışa açık olmamalı",
+                "false",
+                element.getAttribute("android:exported")
+            )
+        }
+    }
+
+    @Test
+    fun adminSessionIsMemoryOnly() {
+        // L-2: teşhis paneli ayrıcalığı bir oturumdur, kalıcı ayar değil.
+        // Kaynak dosyada prefs yazımı kalmamalı.
+        val file = resolve("src/main/java/com/oemcluster/pro/runtime/AdminSession.kt")
+        assertNotNull("AdminSession.kt yok", file)
+        val body = file!!.readText()
+        assertTrue("AdminSession hâlâ prefs kullanıyor", !body.contains("getSharedPreferences"))
+        assertTrue("AdminSession hâlâ prefs kullanıyor", !body.contains("SharedPreferences"))
+    }
+
+    @Test
+    fun pinIterationsAreBoundedBeforeHashing() {
+        // M-2: dosyadaki tur sayısı doğrudan PBKDF2'ye gitmemeli.
+        val file = resolve("src/main/java/com/oemcluster/pro/runtime/AppLock.kt")
+        assertNotNull("AppLock.kt yok", file)
+        val body = file!!.readText()
+        assertTrue("sanitizeIterations kapısı yok", body.contains("sanitizeIterations("))
+        assertTrue("alt sınır yok", body.contains("MIN_ITERATIONS = 10_000"))
+        assertTrue("üst sınır yok", body.contains("MAX_ITERATIONS = 1_000_000"))
     }
 
     @Test

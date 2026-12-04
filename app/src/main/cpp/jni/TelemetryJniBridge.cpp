@@ -98,6 +98,12 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeConfigureBikeP
     if (gearRatiosArray != nullptr) {
         const jsize len = std::min<jsize>(8, env->GetArrayLength(gearRatiosArray));
         jdouble* elems = env->GetDoubleArrayElements(gearRatiosArray, nullptr);
+        // GetDoubleArrayElements may return null with OutOfMemoryError pending;
+        // dereferencing it on the 400 Hz sensor thread would crash the app.
+        if (elems == nullptr) {
+            env->ExceptionClear();
+            return;
+        }
         for (jsize i = 0; i < len; ++i) {
             cfg.gearRatios[i] = elems[i];
         }
@@ -127,6 +133,19 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeConfigureBikeP
         cfg.torqueCurveCount = static_cast<int>(count);
         jdouble* rpms = env->GetDoubleArrayElements(torqueRpmPointsArray, nullptr);
         jdouble* trqs = env->GetDoubleArrayElements(torqueNmPointsArray, nullptr);
+        if (rpms == nullptr || trqs == nullptr) {
+            // One or both acquisitions failed with OutOfMemoryError pending.
+            // Release whichever succeeded, clear the exception and leave the
+            // previous bike profile untouched instead of reading null.
+            if (rpms != nullptr) {
+                env->ReleaseDoubleArrayElements(torqueRpmPointsArray, rpms, JNI_ABORT);
+            }
+            if (trqs != nullptr) {
+                env->ReleaseDoubleArrayElements(torqueNmPointsArray, trqs, JNI_ABORT);
+            }
+            env->ExceptionClear();
+            return;
+        }
         for (jsize i = 0; i < count; ++i) {
             cfg.torqueRpmPoints[i] = rpms[i];
             cfg.torqueNmPoints[i] = trqs[i];
@@ -318,6 +337,10 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeIngestMicropho
     if (pcmBuffer == nullptr || sampleCount <= 0) return;
     const jsize safeCount = std::min<jsize>(sampleCount, env->GetArrayLength(pcmBuffer));
     jfloat* samples = env->GetFloatArrayElements(pcmBuffer, nullptr);
+    if (samples == nullptr) {
+        env->ExceptionClear();
+        return;
+    }
     {
         std::scoped_lock lock(g_engine.acousticMutex);
         g_engine.acousticDetector.processAudioSamples(samples, static_cast<size_t>(safeCount));

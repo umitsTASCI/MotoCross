@@ -56,7 +56,13 @@ android {
                 cppFlags += listOf(
                     "-std=c++20",
                     "-O3",
-                    "-ffast-math",
+                    // -ffast-math implies -ffinite-math-only, which lets the
+                    // compiler fold std::isfinite() to true. The JNI layer
+                    // depends on exactly that call to reject NaN/Inf arriving
+                    // from Kotlin, so fast-math is disabled; contract=fast
+                    // keeps FMA without giving up the NaN guards.
+                    "-fno-fast-math",
+                    "-ffp-contract=fast",
                     "-Wall",
                     "-Wextra",
                     "-fexceptions",
@@ -72,7 +78,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // H-1: R8 kapalıyken APK bütün teşhis panelini, kullanılmayan
+            // renderer yollarını ve sınıf/method adlarını taşıyordu. Küçültme
+            // hem saldırı yüzeyini hem indirme boyutunu düşürür; JNI köprüsü
+            // proguard-rules.pro içinde adıyla korunur.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

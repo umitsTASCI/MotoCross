@@ -2,16 +2,19 @@
 <!--
   Android 12+ veri çıkarma kuralları: bulut yedeği ve cihazdan cihaza aktarım.
 
-  cluster_document yedeklenir (garaj, sayaçlar, rekorlar); teşhis kilidi ve uygulama
-  kilidi hiçbir yolla taşınmaz. Böylece yeni cihazda panel kapalı başlar.
+  cluster_document yedeklenir (garaj, sayaçlar, rekorlar); teşhis kilidi, uygulama
+  kilidi ve kalıcı kilometre çapası hiçbir yolla taşınmaz. Böylece yeni cihazda panel
+  kapalı başlar ve geri yüklenen eski bir belge sayacı geriye saramaz.
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="motocross_admin_v1.xml" />
         <exclude domain="sharedpref" path="motocross_lock_v1.xml" />
+        <exclude domain="sharedpref" path="motocross_odo_v1.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="motocross_admin_v1.xml" />
         <exclude domain="sharedpref" path="motocross_lock_v1.xml" />
+        <exclude domain="sharedpref" path="motocross_odo_v1.xml" />
     </device-transfer>
 </data-extraction-rules>

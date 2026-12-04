@@ -37,9 +37,13 @@ import java.io.FileOutputStream
  * Yalnızca debug derlemesinde bulunan, cihaz üzerinde her OEM kadranı PNG'ye çizen
  * görsel doğrulama aracı. Üretim APK'sına dahil edilmez.
  *
- * Kullanım:
- *   adb shell am start -n com.oemcluster.pro/com.oemcluster.pro.audit.ClusterAuditActivity
- *   adb shell am start -n com.oemcluster.pro/com.oemcluster.pro.audit.ClusterAuditActivity --ei index 46
+ * Kullanım (bileşen dışa kapalıdır; `am start` kabuk uid'siyle çalışmaz):
+ *   adb shell run-as com.oemcluster.pro am start -n com.oemcluster.pro/com.oemcluster.pro.audit.ClusterAuditActivity
+ *   adb shell run-as com.oemcluster.pro am start -n com.oemcluster.pro/com.oemcluster.pro.audit.ClusterAuditActivity --ei index 46
+ *
+ * `android:exported="false"` bilinçli: bu araç yalnızca debug APK'sında yaşar ve
+ * başka bir uygulamanın ona niyet göndermesine gerek yoktur. `run-as` zaten
+ * yalnızca debuggable derlemede çalışır.
  */
 class ClusterAuditActivity : ComponentActivity() {
 

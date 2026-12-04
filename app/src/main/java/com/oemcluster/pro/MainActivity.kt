@@ -271,7 +271,13 @@ class MainActivity : ComponentActivity() {
         // Kontrol merkezi kilidi uygulama arka plana inince kapanır: telefonu eline
         // alan biri, sürüşten kalan açık bir ayar ekranı bulamaz. Kadran etkilenmez.
         // Yapılandırma değişimi (ekranı bölme, katlama) arka plana inmek değildir.
-        if (!isChangingConfigurations) AppLock.get(this).relock()
+        if (!isChangingConfigurations) {
+            AppLock.get(this).relock()
+            // Teşhis paneli oturumu da arka plana inince kapanır. Bellekte
+            // tutulduğu için süreç ölümünde zaten kapanır; bu satır telefon
+            // elden ele geçerken açık kalan paneli de kapatır.
+            com.oemcluster.pro.runtime.AdminSession.get().lock()
+        }
         RideSessionStateHolder.current?.pushToPrefs()
         AppPreferencesRepository.flush()
         super.onStop()

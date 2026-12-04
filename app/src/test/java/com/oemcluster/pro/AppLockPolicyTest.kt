@@ -70,4 +70,18 @@ class AppLockPolicyTest {
         assertEquals(AppLockPolicy.PIN_MIN, AppLock.PIN_MIN)
         assertEquals(AppLockPolicy.PIN_MAX, AppLock.PIN_MAX)
     }
+
+    @Test
+    fun iterationCountFromDiskIsBounded() {
+        // M-2: kurcalanmış bir dosya hash'i ucuzlatamaz (iterations = 1) ve
+        // doğrulamayı kilitleyemez (iterations = milyar). Aralık dışı → null.
+        assertEquals(10_000, AppLockPolicy.sanitizeIterations(10_000))
+        assertEquals(120_000, AppLockPolicy.sanitizeIterations(120_000))
+        assertEquals(1_000_000, AppLockPolicy.sanitizeIterations(1_000_000))
+        assertEquals(null, AppLockPolicy.sanitizeIterations(0))
+        assertEquals(null, AppLockPolicy.sanitizeIterations(1))
+        assertEquals(null, AppLockPolicy.sanitizeIterations(9_999))
+        assertEquals(null, AppLockPolicy.sanitizeIterations(1_000_001))
+        assertEquals(null, AppLockPolicy.sanitizeIterations(-5))
+    }
 }

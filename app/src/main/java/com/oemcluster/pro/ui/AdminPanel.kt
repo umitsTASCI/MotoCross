@@ -1,12 +1,14 @@
 package com.oemcluster.pro.ui
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PersistableBundle
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -75,10 +77,29 @@ fun AdminTab(
     val totalKeys = remember { LocalizationManager.keyCount() }
 
     var copied by remember { mutableStateOf(false) }
+    var copiedDocument by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(copied) {
         if (copied) {
             delay(2_000)
             copied = false
+        }
+    }
+    // Pano kalıcı bir sızıntı yüzeyidir: panoyu okuyan klavye/öneri
+    // uygulamaları belgeyi görebilir. Kopyalanan JSON 45 saniye sonra
+    // kendiliğinden silinir; hâlâ bizim metnimiz duruyorsa temizlenir.
+    LaunchedEffect(copiedDocument) {
+        val document = copiedDocument ?: return@LaunchedEffect
+        delay(45_000)
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val current = clipboard?.primaryClip
+            ?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)
+            ?.text
+        if (current == document) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                clipboard.clearPrimaryClip()
+            }
+            copiedDocument = null
         }
     }
 
@@ -94,7 +115,7 @@ fun AdminTab(
         item {
             CcPanel(
                 title = "🔓  OTURUM",
-                subtitle = "Kilit ayrı prefs dosyasında: ${AdminSession.PREFS_FILE}"
+                subtitle = "Yalnızca bellekte: süreç kapanınca panel kendiliğinden kilitlenir"
             ) {
                 AdminRow("DURUM", if (admin.isUnlocked) "AÇIK" else "KİLİTLİ", CcColors.green)
                 AdminRow(
@@ -275,14 +296,23 @@ fun AdminTab(
                     CcSmallButton(
                         text = if (copied) "KOPYALANDI" else "JSON'U KOPYALA",
                         onClick = {
+                            // Panel kilidi kapalıyken (teoride) pano yazımı yok:
+                            // belge yalnızca açık bir teşhis oturumunda çıkar.
+                            if (!admin.isUnlocked) return@CcSmallButton
                             val raw = AppPreferencesRepository.rawDocument()
                             val clipboard =
                                 context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             if (raw != null && clipboard != null) {
-                                clipboard.setPrimaryClip(
-                                    ClipData.newPlainText("MotoCross cluster_document", raw)
-                                )
+                                val clip = ClipData.newPlainText("MotoCross cluster_document", raw)
+                                // Android 13+: pano önizlemesi içeriği göstermesin.
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    clip.description.extras = PersistableBundle().apply {
+                                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                                    }
+                                }
+                                clipboard.setPrimaryClip(clip)
                                 copied = true
+                                copiedDocument = raw
                             }
                         }
                     )

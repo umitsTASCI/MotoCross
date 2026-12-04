@@ -107,7 +107,13 @@ class AppLock private constructor(context: Context) {
         val matches = runCatching {
             val salt = prefs.getString(KEY_SALT, null)?.hexToBytes() ?: return false
             val expected = prefs.getString(KEY_HASH, null)?.hexToBytes() ?: return false
-            val rounds = prefs.getInt(KEY_ITERATIONS, ITERATIONS)
+            // Tur sayısı dosyadan gelir: ileride artırılan bir sabit eski
+            // PIN'leri doğrulamaya devam etsin. Ama dosyayı yazabilen biri
+            // `iterations = 1` yazarak hash'i ucuzlatabilir ya da milyarlarca
+            // turla cihazı kilitleyebilir. Aralık dışı değer "bozuk kayıt"
+            // sayılır ve doğrulama reddedilir (fail closed).
+            val rounds = AppLockPolicy.sanitizeIterations(prefs.getInt(KEY_ITERATIONS, ITERATIONS))
+                ?: return false
             val actual = hash(pin, salt, rounds)
             MessageDigest.isEqual(expected, actual)
         }.getOrDefault(false)
@@ -222,6 +228,21 @@ internal object AppLockPolicy {
 
     const val PIN_MIN = 4
     const val PIN_MAX = 8
+
+    /**
+     * Kabul edilen PBKDF2 tur aralığı.
+     *
+     * Alt sınır, hash'i ucuzlatan bir kurcalamayı; üst sınır ise doğrulamayı
+     * dakikalarca sürükleyen bir dosya değerini reddeder. [MAX_ITERATIONS]
+     * orta seviye bir telefonda ~0,7 sn'ye denk gelir — kullanıcı için fark
+     * edilir ama kabul edilebilir; üstü artık kurcalamadır.
+     */
+    const val MIN_ITERATIONS = 10_000
+    const val MAX_ITERATIONS = 1_000_000
+
+    /** Aralık dışı tur sayısı `null` döner; çağıran doğrulamayı reddetmeli. */
+    fun sanitizeIterations(raw: Int): Int? =
+        raw.takeIf { it in MIN_ITERATIONS..MAX_ITERATIONS }
 
     /** En uzun ceza: 15 dakika. Daha uzun bir "kalan süre" bozuk kayıttır. */
     const val MAX_LOCKOUT_MS = 15 * 60_000L

@@ -2,6 +2,7 @@ package com.oemcluster.pro.runtime
 
 import com.oemcluster.pro.data.AppPreferencesRepository
 import com.oemcluster.pro.data.ClusterPreferences
+import com.oemcluster.pro.data.OdometerAnchor
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.domain.UnifiedTelemetryState
 import kotlin.math.abs
@@ -354,6 +355,7 @@ class RideSessionState {
     /** Kalıcı kilometre sayacını sıfırlar (garaj sıfırlamasından bağımsız). */
     fun resetOdometer() {
         odometerKm = 0.0
+        OdometerAnchor.resetTo(0.0)
         pushToPrefs()
     }
 
@@ -361,6 +363,9 @@ class RideSessionState {
     @JvmName("assignOdometerKm")
     fun setOdometerKm(valueKm: Double) {
         odometerKm = valueKm.coerceIn(0.0, 999_999.9)
+        // Bilinçli kullanıcı kararı: çapa da iner, yoksa depo değeri eski
+        // yüksek değere geri çekerdi.
+        OdometerAnchor.resetTo(odometerKm)
         pushToPrefs()
     }
 
@@ -390,7 +395,10 @@ class RideSessionState {
         tripAKm = 0.0
         tripBKm = 0.0
         sessionKm = 0.0
-        if (!keepOdometer) odometerKm = 0.0
+        if (!keepOdometer) {
+            odometerKm = 0.0
+            OdometerAnchor.resetTo(0.0)
+        }
         peakSpeedKmh = 0.0
         peakRpm = 0.0
         peakLeanLeftDeg = 0.0
