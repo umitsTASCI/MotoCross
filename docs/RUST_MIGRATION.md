@@ -1,8 +1,9 @@
 # Rust migration & the v6 program
 
-Status: **P0 landed on `rust-core-v6`** — `rust/motocross-core` builds, is clippy
-clean and passes 52 tests. This document is the contract for the rest of the
-migration and the index of the feature lanes that run alongside it.
+Status: **P0 + the G-lane engine pack landed on `rust-core-v6`** — `rust/motocross-core`
+builds, is clippy clean at `-D warnings` and passes 86 tests. This document is the
+contract for the rest of the migration and the index of the feature lanes that run
+alongside it.
 
 ## 1. The decision
 
@@ -59,6 +60,12 @@ Rules:
 | `needle.rs` | spring-damper block | exact ωn = 42, ζ = 0.88, 2 ms substeps, 35/140 ms bounce envelopes, 11 Hz shiver, 1.8 s peak hold, 160 ms digit animation |
 | `gearbox.rs` | §3.3 state machine | standstill hysteresis, coast/clutch detection, acoustic single-step correction, confirm timers (40/55/65/120 ms), anti-hunt ceiling, N→1/±1 invariant |
 | `wheelie.rs` | wheelie block | slope baseline τ = 2.5 s, 0.21 rad/s freeze, 3.2 s summary, records |
+| `thermal.rs` | new (G-lane 1/5) | coolant warm-up τ = 90 s, fan 100/95 °C hysteresis, 130 °C clamp, cold-start flare + 20 s fast idle |
+| `fuel.rs` | new (G-lane 6) | 3 s damping, 12 % reserve, lean slosh ±3 %, 0.55 L/h idle burn |
+| `odometer.rs` | new (G-lane 7) | six-digit mechanical drums, carry in the last 10 % of the drum below, 999 999.9 → 000000.0 rollover, trip A/B |
+| `telltale.rs` | new (G-lane 8) | 1.5 s prove-out, manual lamp test, master warning |
+| `backlight.rs` | new (G-lane 9) | 45/55 lux hysteresis, log brightness curve, 500 ms cross-fade |
+| `systems.rs` | new | `ClusterSystems`: composes the five G-lane models beside `Ecu`, with ignition edges and one frame |
 
 Deviations, deliberately flagged:
 
@@ -76,7 +83,7 @@ Deviations, deliberately flagged:
 Evidence for P0:
 
 ```
-cd rust && cargo test --workspace --release   # 52 passed, 0 failed
+cd rust && cargo test --workspace --release   # 86 passed, 0 failed
 cargo clippy --all-targets -- -D warnings     # clean
 cargo run --release --example replay          # 601-row 400 Hz golden CSV
 ```
@@ -105,7 +112,7 @@ the engine that moves it must move it on purpose.
 
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
-| P0 ✅ | core crate + tests + golden | 52 tests green, clippy clean |
+| P0 ✅ | core crate + tests + golden | 86 tests green, clippy clean |
 | P1 | EKF, mount calibration, FFT, `motocross-ffi` cdylib, shadow mode | G1, G3, G4, G5 |
 | P2 | Kotlin bridge flips to Rust, C++ deleted | G2 flat for one release |
 | P3 | renderer reads only `TelemetryFrame`; no physics in Kotlin | grep proves it |
@@ -134,6 +141,13 @@ entry point, all get a test:
    switch already exists in the engine; the renderer still steps hard).
 10. **Speed source blend** — GPS vs kinematic blend weight exposed as a
     diagnostic, with ECE-R39 bias switch (already in the README).
+
+Engine side of items **1, 5, 6, 7, 8 and 9** has landed as pure, tested modules
+(`thermal`, `fuel`, `odometer`, `telltale`, `backlight`) composed by
+`systems::ClusterSystems`. They sit beside `Ecu::step` on purpose: the ported
+golden must not move until the parity gates pass, and `ClusterSystems` is the
+surface the bridge and renderers will consume. What remains for those items is
+the Kotlin renderer actually drawing the new state, which is the next lane.
 
 Then the deeper set: shift-light pre-flash 300 ms before Stage 2, per-model
 redline zone, tach sweep easing, warning chime policy, unit switch (km/h/mph)

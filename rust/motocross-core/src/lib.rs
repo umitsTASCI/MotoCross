@@ -15,21 +15,33 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_cmp)]
 
+pub mod backlight;
 pub mod bike;
 pub mod drive;
+pub mod fuel;
 pub mod gearbox;
 pub mod needle;
+pub mod odometer;
 pub mod shift_light;
+pub mod systems;
 pub mod telemetry;
+pub mod telltale;
+pub mod thermal;
 pub mod tire;
 pub mod wheelie;
 
+pub use backlight::{BacklightFrame, BacklightModel};
 pub use bike::{BikeConfig, TransmissionType};
 pub use drive::{CeilingMode, DriveWindow};
+pub use fuel::{FuelFrame, FuelModel};
 pub use gearbox::{GearSolution, Gearbox, ManualOverride, TransmissionState};
 pub use needle::Needle;
+pub use odometer::{Odometer, OdometerFrame};
 pub use shift_light::{ShiftLightConfig, ShiftState};
+pub use systems::{ClusterFrame, ClusterInputs, ClusterSystems};
 pub use telemetry::{TelemetryFrame, TELEMETRY_SLOTS};
+pub use telltale::{TellTaleController, TellTaleFrame, TellTaleStatus};
+pub use thermal::{ColdStart, TempZone, ThermalModel};
 pub use wheelie::{WheelieAnalyzer, WheelieSettings};
 
 use gearbox::GearInput;
