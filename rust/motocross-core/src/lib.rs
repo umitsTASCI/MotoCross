@@ -39,7 +39,7 @@ pub use needle::Needle;
 pub use odometer::{Odometer, OdometerFrame};
 pub use shift_light::{ShiftLightConfig, ShiftState};
 pub use systems::{ClusterFrame, ClusterInputs, ClusterSystems};
-pub use telemetry::{TelemetryFrame, TELEMETRY_SLOTS};
+pub use telemetry::{JniInputs, TelemetryFrame, TELEMETRY_SLOTS};
 pub use telltale::{TellTaleController, TellTaleFrame, TellTaleStatus};
 pub use thermal::{ColdStart, TempZone, ThermalModel};
 pub use wheelie::{WheelieAnalyzer, WheelieSettings};

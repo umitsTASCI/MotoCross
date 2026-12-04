@@ -1,7 +1,7 @@
 # Rust migration & the v6 program
 
 Status: **P0 + the G-lane engine pack landed on `rust-core-v6`** — `rust/motocross-core`
-builds, is clippy clean at `-D warnings` and passes 86 tests. This document is the
+builds, is clippy clean at `-D warnings` and passes 89 tests. This document is the
 contract for the rest of the migration and the index of the feature lanes that run
 alongside it.
 
@@ -27,7 +27,7 @@ physics — the seam is already there.
 ## 2. Target architecture
 
 ```
-Compose UI (Kotlin)  ──reads──▶  TelemetryFrame (39 doubles)
+Compose UI (Kotlin)  ──reads──▶  TelemetryFrame (46 doubles)
       │                                   ▲
       │ JNI (unchanged symbols)           │ pack()
       ▼                                   │
@@ -79,11 +79,18 @@ Deviations, deliberately flagged:
    two must be corrected in the docs before v6 ships.
 4. EKF (`StrapdownINS15StateEKF`), `MountCalibrator` and the 4096-point FFT are
    **not** in P0; they are P1 and get the same golden-CSV treatment.
+5. The real JNI pack is **46 doubles** (`TELEMETRY_PACK_SIZE` in
+   `TelemetryJniBridge.cpp`), not the 39 the README and the old bridge comment
+   claimed. `TelemetryFrame::write_jni(&JniInputs, &mut [f64])` writes the exact
+   C++ order without allocating; the EKF-owned slots (0–3, 18–22, 40–45) arrive
+   through `JniInputs` until the P1 EKF lands. The kinematic ladder is internal
+   diagnostics and is not exported. `write_jni` returns `false` on a short
+   buffer and writes nothing.
 
 Evidence for P0:
 
 ```
-cd rust && cargo test --workspace --release   # 86 passed, 0 failed
+cd rust && cargo test --workspace --release   # 89 passed, 0 failed
 cargo clippy --all-targets -- -D warnings     # clean
 cargo run --release --example replay          # 601-row 400 Hz golden CSV
 ```
@@ -100,7 +107,7 @@ the engine that moves it must move it on purpose.
   frame; the Rust result is logged and compared, the C++ result is what the user
   sees. Ship one release like this. Mismatch histogram must be flat.
 - **G3 — ABI.** Same `Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_*`
-  symbols, same 39-slot pack order, verified by a JVM test that loads both `.so`
+  symbols, same 46-slot pack order, verified by a JVM test that loads both `.so`
   files and compares a recorded input bit-for-bit.
 - **G4 — fuzz.** 10⁶ random frames (dt 1–50 ms, speed 0–120 m/s, accel ±15,
   pitch ±1.2, NaN/inf sprinkles): no panic, no NaN in the frame, outputs inside
@@ -112,7 +119,7 @@ the engine that moves it must move it on purpose.
 
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
-| P0 ✅ | core crate + tests + golden | 86 tests green, clippy clean |
+| P0 ✅ | core crate + tests + golden | 89 tests green, clippy clean |
 | P1 | EKF, mount calibration, FFT, `motocross-ffi` cdylib, shadow mode | G1, G3, G4, G5 |
 | P2 | Kotlin bridge flips to Rust, C++ deleted | G2 flat for one release |
 | P3 | renderer reads only `TelemetryFrame`; no physics in Kotlin | grep proves it |

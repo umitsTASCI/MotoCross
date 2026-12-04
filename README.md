@@ -366,7 +366,7 @@ flowchart LR
     end
 
     subgraph UI["3. 120 FPS Jetpack Compose & Canvas"]
-        STATE["UnifiedTelemetryState\n(39-Double Zero-GC JNI Buffer)"]
+        STATE["UnifiedTelemetryState\n(46-Double Zero-GC JNI Buffer)"]
         SKINS["307 OEM Cluster Skins\n(32 Brands • 13 Geometry Families)"]
     end
 
@@ -489,7 +489,7 @@ MotoCross/
 │       │   ├── kalman/StrapdownINS15StateEKF.* # 400 Hz 15-State EKF + 512-Slot OOSM Ring Buffer
 │       │   ├── acoustic/AcousticFftRpmDetector.* # 48 kHz 4096-Pt Radix-2 FFT + 4-Harmonic HPS
 │       │   ├── physics/VirtualEcuPhysicsEngine.* # 120 Hz Virtual ECU, Gear/Clutch & Wheelie Analyzer
-│       │   └── jni/TelemetryJniBridge.cpp        # Lock-Free 39-Double Zero-Allocation JNI Bridge
+│       │   └── jni/TelemetryJniBridge.cpp        # Lock-Free 46-Double Zero-Allocation JNI Bridge
 │       ├── java/com/oemcluster/pro/
 │       │   ├── MainActivity.kt                   # 120 FPS Main Host, Live Simulator & 4-Tab Control Center
 │       │   ├── catalog/OemGaugeCatalog.kt         # Declarative catalog of 307 OEM clusters across 32 brands

@@ -5,7 +5,7 @@ use motocross_core::bike::BikeConfig;
 use motocross_core::drive::{CeilingMode, DriveWindow};
 use motocross_core::gearbox::shift_up_rpm;
 use motocross_core::shift_light::{targets, ShiftLightConfig, ShiftState};
-use motocross_core::{Ecu, TelemetryFrame, WheelieSettings};
+use motocross_core::{Ecu, JniInputs, TelemetryFrame, WheelieSettings};
 
 fn bike() -> BikeConfig {
     let mut bike = BikeConfig {
@@ -277,7 +277,7 @@ fn hostile_inputs_produce_finite_telemetry() {
             *value,
             *value,
         );
-        let packed = frame.pack();
+        let packed = frame.pack_jni(&JniInputs::default());
         assert!(
             packed.iter().all(|v| v.is_finite()),
             "non-finite telemetry for hostile input #{index}: {frame:?}"
