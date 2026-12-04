@@ -111,6 +111,15 @@ orientation for a dashboard, `HIGH_SAMPLING_RATE_SENSORS`, pinned dependency ver
 activity and the renderer's canvas transform — so fix what is real and do not silence the
 rest with a baseline or `abortOnError false`.
 
+**The release dexer has one known trap.** AGP 8.9.1 dexes release builds with R8 8.9.32, whose
+register allocator throws `NoSuchElementException` when a method with many live locals invokes a
+very large constructor. `UnifiedTelemetryState` has 130 parameters (~198 register slots), and
+`tick120HzFrame` broke the signed release build exactly this way while `assembleDebug` (D8 debug
+mode) stayed green. Keep such a call in a small dedicated helper (`buildTelemetryState` in
+`NativeTelemetryEngineBridge`) instead of the hot, local-heavy frame loop. Build-tools 35 and 36
+`d8` dex the same classes cleanly, so the bug belongs to the AGP-bundled 8.9 dexer, not to the
+code.
+
 The Golden Rule of the README still applies: `BikeMechanicalProfile` (My Garage) is the
 only mechanical source of truth, and the 307 catalog clusters are pure visual skins.
 
