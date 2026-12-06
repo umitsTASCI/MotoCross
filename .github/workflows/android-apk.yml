@@ -62,6 +62,68 @@ jobs:
           yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses || true
           ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
 
+      # ---------------------------------------------------------------------
+      # Rust C ABI (v5.11.0). `verifyRustJniLibs` in app/build.gradle.kts stops
+      # assembleRelease when any of the three libmotocross_ffi.so files is
+      # missing, so they are built here, before Gradle runs. The work lives in
+      # scripts/build-rust-android.sh -- the ubuntu twin of
+      # scripts/build-rust-android.ps1 -- so CI and a developer machine execute
+      # the same pinned-NDK lookup, the same SONAME RUSTFLAGS, the same link
+      # probe and the same llvm-readelf gate. scripts/README.md records that the
+      # two scripts stay identical.
+      # ---------------------------------------------------------------------
+      - name: Restore Rust target cache
+        uses: actions/cache@v6
+        with:
+          path: rust/target
+          # Cargo.lock hash + the pinned toolchain. A dependency change or a
+          # toolchain bump misses the key instead of mixing two compilers in
+          # one target directory.
+          key: rust-target-${{ runner.os }}-1.100.1-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: |
+            rust-target-${{ runner.os }}-1.100.1-
+
+      # The toolchain is pinned: release libraries must be produced by the
+      # compiler the Rust tests were verified with, not by whatever `stable`
+      # means on the day of the release.
+      - name: Install pinned Rust toolchain (1.100.1)
+        run: |
+          set -euo pipefail
+          if ! command -v rustup >/dev/null 2>&1; then
+            echo "::error::rustup is missing on this runner; install the Rust toolchain with rustup."
+            exit 1
+          fi
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          ACTUAL=$(rustc --version | awk '{print $2}')
+          if [ "$ACTUAL" != "1.100.1" ]; then
+            echo "::error::rustc is $ACTUAL, expected the pinned 1.100.1."
+            exit 1
+          fi
+
+      # Installed from source with --locked rather than through a prebuilt
+      # installer action: --locked pins its whole dependency graph, the binary is
+      # built by the same pinned rustc, and CI gains no extra third-party action
+      # or opaque download. It costs about a minute. --force keeps the pin
+      # deterministic if a runner image ever ships a different cargo-ndk.
+      - name: Install cargo-ndk 4.1.2
+        run: |
+          set -euo pipefail
+          cargo install cargo-ndk --version 4.1.2 --locked --force
+          cargo ndk --version | grep -q 'cargo-ndk 4.1.2' || {
+            echo "::error::cargo-ndk is not the pinned 4.1.2."
+            exit 1
+          }
+
+      # The last thing the script does per ABI is `llvm-readelf -d`: SONAME must
+      # be exactly libmotocross_ffi.so and no DT_NEEDED entry may carry a path,
+      # and the script exits non-zero otherwise, failing this step and the job.
+      - name: Build Rust C ABI for 3 ABIs (SONAME/readelf gate)
+        env:
+          NDK_VERSION: "27.0.12077973"
+        run: bash scripts/build-rust-android.sh
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:

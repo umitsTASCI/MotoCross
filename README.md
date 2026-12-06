@@ -17,6 +17,21 @@
 
 ---
 
+## 🧪 v5.11.0 — The Second Engine Runs Beside the First
+
+- **Nothing changes on screen — and that is the release.** The cluster you see is still the one v5.10.0 drew, produced by the same C++20 400 Hz engine. v5.11.0 builds the machinery that proves the Rust port is faithful, and keeps it invisible.
+- **Shadow mode runs both engines on the same frame.** With a hidden admin flag on, a second `mc_engine_step` follows the 120 Hz C++ tick with the same timestamp, `dt`, speed, accel, lean, pitch and acoustic values. The two 46-slot packs are compared after a 2.0 s warm-up; every difference lands in a 16-double ring, a per-slot histogram and an exportable CSV. The flag is off by default, lives in `motocross_admin_v1`, never enters the saved document, and clears with app data.
+- **Flag off means zero Rust calls — and it is a number you can read.** Every `mc_*` entry point goes through one gate (`shadowSessionOpenLocked`), the handle is created on the first frame with the flag on and destroyed the moment it turns off, and `shadow_mc_calls_total` is published in the panel. The 400 Hz IMU path never touches Rust.
+- **The frozen 46-slot contract stays frozen.** Cluster state — coolant, fuel, odometer, telltales, backlight — travels in a separate 32-double packet with its own `MC_CLUSTER_API_VERSION`; `mc_engine_step` still writes exactly 46 doubles and a short buffer returns an error before writing.
+- **Golden replay parity is a gate, not a claim.** `tools/parity` replays 24 000 steps (600 CSV rows) through the real C++ engine and the Rust engine and diffs 14 columns — rpm ±1, gear and shift-light state exact, lambda at the golden's printed resolution. This build: **0 differing cells**. A negative test proves the harness fails when a single cell is disturbed.
+- **It caught one before release.** `peak_hold_rpm` drifted on 22 of 600 rows (up to 1190 rpm): C++ refreshes the 1.8 s peak-hold timer on every upshift, Rust did not — and `peak_hold` is telemetry slot 6, a parity slot. Rust now mirrors the semantics, the golden was regenerated deliberately (that column only), and the gate is clean.
+- **The release APK could not boot before this.** The Rust library carried no `SONAME`, so CMake linked it by absolute path and `DT_NEEDED` contained `C:/Users/.../libmotocross_ffi.so`; on the device the library failed to load and the app died in `onCreate`. The build script now passes `-Wl,-soname,libmotocross_ffi.so` and verifies all three ABIs with `llvm-readelf`; CMake links by name and CI runs the same check.
+- **A missing native library is no longer a crash.** `NativeCallGuard` wraps the JNI entry points: if the library cannot load, sensor ingestion and the cluster read return neutral values and the app keeps running on the C++ path instead of throwing `UnsatisfiedLinkError` on the main thread.
+- **Proof on this machine.** 138 Rust tests, clippy `-D warnings`, `cargo fmt --check`; 151 JVM tests, lint and `assembleRelease` (R8 + signed APK, `versionCode` 51100) green; both `.so` files load on an x86_64 emulator. The 60-minute parity ride (A3), the arm64 step budget (A4) and the 10-minute persistence run (A6) stay on the reference phone — see [`docs/SHADOW_MODE_QA.md`](docs/SHADOW_MODE_QA.md) for the evidence table, including what is still unmeasured.
+- **No schema change.** The persisted document, its keys and the backup rules are compatible with v5.10.0, so an in-place update keeps the garage, odometers, trips and records.
+
+---
+
 ## 🚀 v5.10.0 — The Cold Start Speaks Every Language
 
 - **The ignition sequence is translated.** The USTlabs cold-start animation — its tagline, the "TORQUE CURVE · GEAR · SHIFT-LIGHT" line, the cluster/brand counters, "IGNITION SEQUENCE", "SYSTEM CHECK n%", "SYSTEM READY" and "TAP TO SKIP" — now comes from seven `LAUNCH_*` keys in Türkçe, English, Deutsch, Italiano, Español, Français, 日本語, Português and Русский instead of hardcoded English and Turkish.
@@ -392,7 +407,7 @@ Every cold start is signed by **USTlabs**. The native splash (Android 12+ `windo
 * **ECE-R39 Factory Bias vs. Pure GPS Speed & 299 km/h Japanese Lock:** Switchable between **100% True GPS Speed** and **OEM Factory Calibration (`+4.5%` to `+5.5%` + `1.5 km/h`)**, complete with the iconic **`299 km/h`** digital readout lock on post-2000 Japanese superbikes.
 
 ### 2. Bosch 6D IMU-Grade Wheelie Angle & Wheelie Meter (`Wheelie Analyzer`)
-* **Road-Slope Compensated True Wheelie Pitch (`°`):** Tracks continuous road gradient ($\theta_{\text{road}}$) during normal riding and freezes the road slope estimate the instant front-wheel lift-off is detected ($\dot{\theta}_{\text{pitch}} > 12^\circ/\text{s}$ or $\theta_{\text{wheelie}} = \theta_{\text{pitch}} - \theta_{\text{road}} \ge 7.5^\circ$ at $v \ge 8\text{ km/h}$), preventing steep uphill roads from triggering false wheelie readings.
+* **Road-Slope Compensated True Wheelie Pitch (`°`):** Tracks continuous road gradient ($\theta_{\text{road}}$) during normal riding and freezes the road slope estimate the instant front-wheel lift-off is detected ($\dot{\theta}_{\text{pitch}} > 12^\circ/\text{s}$ or $\theta_{\text{wheelie}} = \theta_{\text{pitch}} - \theta_{\text{road}} \ge 7.5^\circ$ at $v \ge 1.8\text{ m/s}$), preventing steep uphill roads from triggering false wheelie readings.
 * **Live Wheelie Duration (`s`) & Distance (`m`):** Integrates real-time airtime duration (`currentWheelieDurationSec`) and true wheelie distance (`currentWheelieDistanceMeters` via $\int v_{\text{true}}\,dt$).
 * **Balance Point (`35°–47°` Sweet Spot) & 3.2s Landing Summary Hold:** Renders a symmetrical right-wing telemetry pod featuring a semi-circular pitch gauge with a highlighted **`35°–47°` Balance Point** zone, dynamic chassis vector graphic, live angle, timer, and distance badges. Holds your summary on screen for **3.2 seconds** after touchdown and records session peaks in the **Trip & Drag Box** tab.
 * **3 Display Modes:** `Smart Auto-Popup (Default — Pure OEM until wheelie lift-off)`, `Always Visible`, or `Hidden (OEM Pure)`.

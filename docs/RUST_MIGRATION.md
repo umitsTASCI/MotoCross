@@ -1,7 +1,7 @@
 # Rust migration & the v6 program
 
 Status: **P0 + the G-lane engine pack landed on `rust-core-v6`** — `rust/motocross-core`
-builds, is clippy clean at `-D warnings` and passes 97 tests. This document is the
+builds, is clippy clean at `-D warnings` and passes 136 tests. This document is the
 contract for the rest of the migration and the index of the feature lanes that run
 alongside it.
 
@@ -135,8 +135,8 @@ the engine that moves it must move it on purpose.
 
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
-| P0 ✅ | core crate + tests + golden | 97 tests green, clippy clean |
-| P1 | EKF, mount calibration, FFT, JNI bridge over the C ABI, shadow mode | G1, G3, G4, G5 |
+| P0 ✅ | core crate + tests + golden | 136 tests green, clippy clean |
+| P1 | EKF, mount calibration, FFT, JNI bridge over the C ABI, shadow mode ([SHADOW_MODE.md](SHADOW_MODE.md)) | G1, G3, G4, G5 |
 | P2 | Kotlin bridge flips to Rust, C++ deleted | G2 flat for one release |
 | P3 | renderer reads only `TelemetryFrame`; no physics in Kotlin | grep proves it |
 | P4 | optional `wgpu` cluster canvas at 120 fps | frame-time parity |

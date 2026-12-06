@@ -61,6 +61,11 @@ pub struct GearSolution {
     pub state: TransmissionState,
     pub confidence: f64,
     pub gear_changed: bool,
+    /// Set for exactly one `step` after the box moved up a gear, including
+    /// N -> 1. The caller re-arms the needle's peak hold with the rpm that was
+    /// displayed when the shift was decided (`registerGearChange` in the C++
+    /// engine, section 4.6).
+    pub upshifted: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -112,11 +117,18 @@ impl Gearbox {
         self.cruise_timer_sec
     }
 
-    fn register_change(&mut self, bike: &BikeConfig, new_gear: u8, state: TransmissionState) {
+    /// Applies one gear change. Returns true when the box moved up a gear, so
+    /// the caller can re-arm the peak hold exactly like `registerGearChange`.
+    fn register_change(
+        &mut self,
+        bike: &BikeConfig,
+        new_gear: u8,
+        state: TransmissionState,
+    ) -> bool {
         let max_gears = bike.max_gears() as u8;
         let new_gear = new_gear.min(max_gears);
         if new_gear == self.gear {
-            return;
+            return false;
         }
         // Sequential box invariant: N->1 only, and one step at a time.
         let allowed = if self.gear == 0 {
@@ -127,8 +139,9 @@ impl Gearbox {
             new_gear.abs_diff(self.gear) == 1
         };
         if !allowed {
-            return;
+            return false;
         }
+        let upshifted = new_gear > self.gear;
         self.state = state;
         self.gear = new_gear;
         self.state_hold_sec = matches!(
@@ -139,6 +152,7 @@ impl Gearbox {
         .unwrap_or(0.0);
         self.cooldown_sec = bike.transmission.shift_cooldown_sec();
         self.change_anim = true;
+        upshifted
     }
 
     fn change_anim_flag(&mut self) -> bool {
@@ -197,6 +211,7 @@ impl Gearbox {
                 state: self.state,
                 confidence: 1.0,
                 gear_changed: self.change_anim_flag(),
+                upshifted: false,
             };
         }
 
@@ -232,6 +247,7 @@ impl Gearbox {
                 state: TransmissionState::Neutral,
                 confidence: 1.0,
                 gear_changed: self.change_anim_flag(),
+                upshifted: false,
             };
         }
 
@@ -259,6 +275,7 @@ impl Gearbox {
                 state: TransmissionState::Engaged,
                 confidence: 0.96,
                 gear_changed: self.change_anim_flag(),
+                upshifted: false,
             };
         }
 
@@ -282,13 +299,15 @@ impl Gearbox {
                 state: TransmissionState::ClutchIn,
                 confidence: 0.55,
                 gear_changed: self.change_anim_flag(),
+                upshifted: false,
             };
         }
 
         self.clutch_pulled = false;
         let mut resolved = self.gear;
+        let mut upshifted = false;
         if resolved == 0 {
-            self.register_change(bike, 1, TransmissionState::Engaged);
+            upshifted |= self.register_change(bike, 1, TransmissionState::Engaged);
             resolved = self.gear;
         }
         resolved = resolved.clamp(1, max_gears as u8);
@@ -391,7 +410,7 @@ impl Gearbox {
                 } else {
                     TransmissionState::Downshift
                 };
-                self.register_change(bike, desired, state);
+                upshifted |= self.register_change(bike, desired, state);
                 resolved = self.gear;
                 self.pending_gear = 0;
                 self.confirm_timer_sec = 0.0;
@@ -439,6 +458,7 @@ impl Gearbox {
             state: self.state,
             confidence,
             gear_changed: self.change_anim_flag(),
+            upshifted,
         }
     }
 }
@@ -661,6 +681,41 @@ mod tests {
         }
         assert!(saw_downshift);
         assert!(gearbox.gear < 5);
+    }
+
+    #[test]
+    fn an_upshift_is_flagged_for_the_peak_hold_refresh() {
+        let bike = bike();
+        let mut gearbox = Gearbox::default();
+        let shift = ShiftLightConfig::default();
+        let drive = DriveWindow::default();
+        let mut previous = 0u8;
+        let mut upshifts = 0;
+        for step in 0..4000 {
+            let speed = 2.0 + step as f64 * 0.012;
+            let tire = crate::tire::solve(&bike, speed, 3.0, 0.0);
+            let sol = gearbox.step(GearInput {
+                bike: &bike,
+                drive: &drive,
+                shift: &shift,
+                tire: &tire,
+                dt: 0.004,
+                speed_ms: speed,
+                long_accel_ms2: 3.0,
+                acoustic_rpm: 0.0,
+                acoustic_confidence: 0.0,
+                manual: None,
+            });
+            if sol.upshifted {
+                assert!(sol.gear > previous, "upshift flagged without a higher gear");
+                upshifts += 1;
+            }
+            if sol.gear < previous {
+                assert!(!sol.upshifted, "downshift reported as an upshift");
+            }
+            previous = sol.gear;
+        }
+        assert!(upshifts >= 3, "expected several upshifts, got {upshifts}");
     }
 
     #[test]

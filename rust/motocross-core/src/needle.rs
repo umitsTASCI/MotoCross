@@ -61,6 +61,14 @@ impl Needle {
         self.shift_anim_progress = 0.0;
     }
 
+    /// An upshift hangs the last peak line for another 1.8 s so the needle's
+    /// fall after the shift stays visible (C++ `registerGearChange`, section
+    /// 4.6). `rpm` is the rpm that was displayed when the shift was decided.
+    pub fn refresh_peak_hold(&mut self, rpm: f64) {
+        self.peak_hold_rpm = self.peak_hold_rpm.max(rpm);
+        self.peak_hold_timer_sec = PEAK_HOLD_SEC;
+    }
+
     pub fn update(
         &mut self,
         dt: f64,
@@ -203,6 +211,41 @@ mod tests {
             frame = needle.update(0.004, 4000.0, false, 10_500.0, 0);
         }
         assert!(frame.peak_hold_rpm <= 4000.5);
+    }
+
+    #[test]
+    fn refresh_peak_hold_rearms_the_timer_and_lifts_the_peak() {
+        let mut needle = Needle::new(9000.0);
+        // Burn the timer out so the peak line is free to fall again.
+        for step in 0..1000 {
+            needle.update(0.004, 4000.0, false, 10_500.0, step);
+        }
+        assert!(needle.peak_hold_rpm <= 4000.5);
+
+        // An upshift at 6000 rpm re-arms the hold for a full 1.8 s.
+        needle.rpm = 6000.0;
+        needle.refresh_peak_hold(needle.rpm);
+        assert!((needle.peak_hold_rpm - 6000.0).abs() < 1e-9);
+        assert!((needle.peak_hold_timer_sec - PEAK_HOLD_SEC).abs() < 1e-9);
+
+        // The peak line does not decay while the needle falls after the shift.
+        let mut frame = needle.update(0.004, 2000.0, false, 10_500.0, 0);
+        let mut elapsed = 0.004;
+        while elapsed < 1.7 {
+            frame = needle.update(0.004, 2000.0, false, 10_500.0, 0);
+            elapsed += 0.004;
+        }
+        assert!(
+            (frame.peak_hold_rpm - 6000.0).abs() < 1e-9,
+            "peak hold decayed before its 1.8 s: {}",
+            frame.peak_hold_rpm
+        );
+
+        // Past 1.8 s it decays again.
+        for _ in 0..100 {
+            frame = needle.update(0.004, 2000.0, false, 10_500.0, 0);
+        }
+        assert!(frame.peak_hold_rpm < 6000.0);
     }
 
     #[test]

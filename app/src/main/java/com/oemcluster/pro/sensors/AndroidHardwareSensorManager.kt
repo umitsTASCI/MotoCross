@@ -144,7 +144,7 @@ class AndroidHardwareSensorManager(
                             }
                             visibleSatellites = visible
                             usedSatellites = used
-                            NativeTelemetryEngineBridge.nativeUpdateGnssStatus(
+                            NativeTelemetryEngineBridge.updateGnssStatus(
                                 usedSatellites,
                                 lastGnssHorizontalAccuracyM
                             )
@@ -190,7 +190,7 @@ class AndroidHardwareSensorManager(
 
             val floatBuffer = FloatArray(1024)
             try {
-                NativeTelemetryEngineBridge.nativeSetAcousticEnabled(true)
+                NativeTelemetryEngineBridge.setAcousticEnabled(true)
                 recorder.startRecording()
                 while (isActive) {
                     val readCount = recorder.read(
@@ -200,14 +200,14 @@ class AndroidHardwareSensorManager(
                         AudioRecord.READ_BLOCKING
                     )
                     if (readCount > 0) {
-                        NativeTelemetryEngineBridge.nativeIngestMicrophonePcm48kHz(
+                        NativeTelemetryEngineBridge.ingestMicrophonePcm48kHz(
                             floatBuffer,
                             readCount
                         )
                     }
                 }
             } finally {
-                NativeTelemetryEngineBridge.nativeSetAcousticEnabled(false)
+                NativeTelemetryEngineBridge.setAcousticEnabled(false)
                 try {
                     recorder.stop()
                 } catch (_: Throwable) {
@@ -264,7 +264,7 @@ class AndroidHardwareSensorManager(
     fun setThemeOverrideMode(mode: Int) {
         themeOverrideMode = mode
         try {
-            NativeTelemetryEngineBridge.nativeUpdateAmbientLight(lastAmbientLux, mode)
+            NativeTelemetryEngineBridge.updateAmbientLight(lastAmbientLux, mode)
         } catch (_: UnsatisfiedLinkError) {
         }
     }
@@ -276,7 +276,7 @@ class AndroidHardwareSensorManager(
                 lastAccelY = event.values[1].toDouble()
                 lastAccelZ = event.values[2].toDouble()
 
-                NativeTelemetryEngineBridge.nativeIngestImu400Hz(
+                NativeTelemetryEngineBridge.ingestImu400Hz(
                     timestampNanos = event.timestamp,
                     axPhone = lastAccelX,
                     ayPhone = lastAccelY,
@@ -296,7 +296,7 @@ class AndroidHardwareSensorManager(
             Sensor.TYPE_LIGHT -> {
                 val lux = event.values[0]
                 lastAmbientLux = lux
-                NativeTelemetryEngineBridge.nativeUpdateAmbientLight(lux, themeOverrideMode)
+                NativeTelemetryEngineBridge.updateAmbientLight(lux, themeOverrideMode)
             }
         }
     }
@@ -384,7 +384,7 @@ class AndroidHardwareSensorManager(
         val snapshot = speedProcessor.onLocationFix(sample, nowElapsedNanos = nowNs)
         GpsSpeedMonitor.publish(snapshot, nowElapsedNanos = nowNs)
         if (snapshot.accepted) {
-            NativeTelemetryEngineBridge.nativeIngestGnssDoppler(
+            NativeTelemetryEngineBridge.ingestGnssDoppler(
                 timestampNanos = locNanos,
                 vNorthMs = snapshot.vNorthMs,
                 vEastMs = snapshot.vEastMs,
@@ -393,7 +393,7 @@ class AndroidHardwareSensorManager(
                 gnssLagSec = snapshot.fixAgeSec.coerceIn(0.0, 1.5)
             )
         }
-        NativeTelemetryEngineBridge.nativeUpdateGnssStatus(usedSatellites, horizAcc)
+        NativeTelemetryEngineBridge.updateGnssStatus(usedSatellites, horizAcc)
     }
 
     /**

@@ -89,6 +89,7 @@ import com.oemcluster.pro.runtime.DeviceStatus
 import com.oemcluster.pro.runtime.DistanceFormatter
 import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.RideSessionStateHolder
+import com.oemcluster.pro.runtime.ShadowMode
 import com.oemcluster.pro.runtime.ShiftBeeper
 import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.AndroidHardwareSensorManager
@@ -195,8 +196,19 @@ class MainActivity : ComponentActivity() {
         requestedOrientation = orientationForMode(startupPrefs.screenOrientationMode)
 
         val initialBike = BikeDatabaseRepository.activeBikeProfile.value
+        // Shadow oturumu **yalnız** flag depoda açıksa kurulur; kapalıyken açılış
+        // tek bir native yaratma ya da `mc_*` çağrısı üretmez (§1.4, A1).
+        // Tohum: depodaki odometre, depodaki yakıt oranı × tank kapasitesi, 22 °C.
+        ShadowMode.init(
+            this,
+            ShadowMode.Seed(
+                totalKm = startupPrefs.odometerKm,
+                tankL = initialBike.fuelTankCapacityLiters * startupPrefs.fuelLevelRatio,
+                ambientC = 22.0
+            )
+        )
         NativeTelemetryEngineBridge.applyActiveBikeProfileToNative(initialBike)
-        NativeTelemetryEngineBridge.nativeConfigureCalibrationAndShiftLight(
+        NativeTelemetryEngineBridge.applyCalibrationAndShiftLight(
             useOemSpeedBiasMode = startupPrefs.useOemSpeedBias,
             oemSpeedBiasRatio = startupPrefs.oemBiasRatio.toDouble(),
             enableJapan299Lock = startupPrefs.japan299Lock,
@@ -213,7 +225,7 @@ class MainActivity : ComponentActivity() {
             sensitivity = startupPrefs.wheelieSensitivity
         )
         if (startupPrefs.ignitionSweepEnabled) {
-            NativeTelemetryEngineBridge.nativeTriggerIgnitionSweep(System.nanoTime())
+            NativeTelemetryEngineBridge.triggerIgnitionSweep(System.nanoTime())
         }
 
         requestSensorPermissionsIfNeeded()
@@ -231,7 +243,7 @@ class MainActivity : ComponentActivity() {
                 Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
                     MotoCrossClusterApp(
                         onZeroCalibrateNow = {
-                            NativeTelemetryEngineBridge.nativeTriggerZeroLeanCalibrationNow()
+                            NativeTelemetryEngineBridge.triggerZeroLeanCalibrationNow()
                         },
                         onToggleAcousticMic = { enabled ->
                             if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
@@ -258,6 +270,10 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         ShiftBeeper.release()
         if (::hardwareSensorManager.isInitialized) hardwareSensorManager.stopAllSensors()
+        // §1.4: process/Activity sonunda Rust handle'ı `mc_engine_destroy` ile
+        // bırakılır. Idempotenttir; flag açık değilse native tarafta hiçbir
+        // `mc_*` çağrısı yapılmaz.
+        NativeTelemetryEngineBridge.destroyClusterEngine()
         super.onDestroy()
     }
 
@@ -428,7 +444,7 @@ fun MotoCrossClusterApp(
             )
         }
         if (AppPreferencesRepository.state.value.ignitionSweepEnabled) {
-            NativeTelemetryEngineBridge.nativeTriggerIgnitionSweep(System.nanoTime())
+            NativeTelemetryEngineBridge.triggerIgnitionSweep(System.nanoTime())
         }
         showToast(
             if (nextSpec.customConfig != null) {
@@ -503,7 +519,7 @@ fun MotoCrossClusterApp(
         prefs.reactionTimeMs
     ) {
         NativeTelemetryEngineBridge.applyActiveBikeProfileToNative(activeBike)
-        NativeTelemetryEngineBridge.nativeConfigureCalibrationAndShiftLight(
+        NativeTelemetryEngineBridge.applyCalibrationAndShiftLight(
             useOemSpeedBiasMode = prefs.useOemSpeedBias,
             oemSpeedBiasRatio = prefs.oemBiasRatio.toDouble(),
             enableJapan299Lock = prefs.japan299Lock,

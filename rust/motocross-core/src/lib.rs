@@ -17,6 +17,7 @@
 
 pub mod backlight;
 pub mod bike;
+pub mod cluster_packet;
 pub mod drive;
 pub mod ekf;
 pub mod fuel;
@@ -35,6 +36,9 @@ pub mod wheelie;
 
 pub use backlight::{BacklightFrame, BacklightModel};
 pub use bike::{BikeConfig, TransmissionType};
+pub use cluster_packet::{
+    telltale_mask, telltale_status_from_flags, CLUSTER_SCHEMA_VERSION, CLUSTER_SLOTS,
+};
 pub use drive::{CeilingMode, DriveWindow};
 pub use ekf::{EkfOutput, StrapdownEkf, GRAVITY_MPS2, SPEED_HARD_LIMIT_MS};
 pub use fuel::{FuelFrame, FuelModel};
@@ -280,6 +284,14 @@ impl Ecu {
         });
         if solution.gear_changed {
             self.needle.restart_shift_animation();
+        }
+        if solution.upshifted {
+            // C++ `registerGearChange` re-arms the peak hold with the rpm that
+            // was on the dial when the shift was decided, i.e. the needle state
+            // from the frame before this one: this call must stay before
+            // `needle.update`.
+            let displayed = self.needle.rpm;
+            self.needle.refresh_peak_hold(displayed);
         }
         frame.current_gear = solution.gear;
         frame.is_neutral = solution.gear == 0;

@@ -24,6 +24,19 @@ add_library(
     jni/TelemetryJniBridge.cpp
 )
 
+# Rust köprüsü (v5.11.0): C ABI kitaplığı `rust/target/android-jniLibs/<abi>`
+# altından **adıyla** (`-lmotocross_ffi`) bağlanır. Tam yolla (imported target
+# `IMPORTED_LOCATION`) bağlamak, Rust cdylib'inde SONAME yokken linker'ın
+# `DT_NEEDED` satırına cihazda bulunmayan mutlak Windows yolunu gömmesine yol
+# açıyordu. `-l` ile bağlandığında `DT_NEEDED` dosya adı olur; `.so`'nun kendi
+# SONAME'i build script'te ayrıca garanti edilir. Header kopyalanmaz, donmuş
+# kaynaktan kullanılır.
+set(MOTOCROSS_FFI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../rust/motocross-ffi")
+set(MOTOCROSS_FFI_ABI_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../rust/target/android-jniLibs/${ANDROID_ABI}")
+
+target_link_directories(oemcluster_native PRIVATE "${MOTOCROSS_FFI_ABI_DIR}")
+
 target_include_directories(
     oemcluster_native
     PRIVATE
@@ -33,6 +46,7 @@ target_include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/acoustic
     ${CMAKE_CURRENT_SOURCE_DIR}/physics
     ${CMAKE_CURRENT_SOURCE_DIR}/jni
+    ${MOTOCROSS_FFI_ROOT}/include
 )
 
 find_library(log-lib log)
@@ -42,6 +56,7 @@ find_library(aaudio-lib aaudio)
 
 target_link_libraries(
     oemcluster_native
+    -lmotocross_ffi
     ${log-lib}
     ${android-lib}
     ${gles3-lib}

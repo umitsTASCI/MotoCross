@@ -2,6 +2,7 @@ package com.oemcluster.pro.sensors
 
 import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.domain.BikeMechanicalProfile
+import com.oemcluster.pro.domain.ClusterTelemetryState
 import com.oemcluster.pro.domain.DriveShiftWindow
 import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.RideTelemetrySensitivity
@@ -9,6 +10,9 @@ import com.oemcluster.pro.domain.ShiftLightState
 import com.oemcluster.pro.domain.TransmissionEngagementState
 import com.oemcluster.pro.domain.UnifiedTelemetryState
 import com.oemcluster.pro.runtime.GearSequenceGuard
+import com.oemcluster.pro.runtime.NativeCallGuard
+import com.oemcluster.pro.runtime.ShadowFrameGate
+import com.oemcluster.pro.runtime.ShadowMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,26 +20,74 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * MotoCross — C++20 NDK 400 Hz Sensör Füzyonu (15-Durumlu EKF + PCA Gidon Kalibrasyonu) ve
  * 120 Hz Sanal ECU Fizik & Teker (Wheelie) Motoru JNI Köprüsü.
+ *
+ * v5.11.0: aynı köprüye Rust `motocross-ffi` cluster motoru bağlanır. Rust kitaplığı
+ * `oemcluster_native`'ten **önce** yüklenir (DT_NEEDED sırası); yüklenemezse uygulama
+ * C++ yoluyla aynen çalışmaya devam eder — shadow flag zaten varsayılan kapalıdır.
  */
 object NativeTelemetryEngineBridge {
 
+    /** C++20 NDK motoru + JNI köprüsü. */
     private var nativeLibraryLoaded = false
+
+    /** Rust `motocross_ffi` C ABI kitaplığı. */
+    private var rustLibraryLoaded = false
 
     /** Teşhis paneli: C++20 NDK kütüphanesi bu cihazda yüklendi mi. */
     val isNativeEngineLoaded: Boolean
         get() = nativeLibraryLoaded
 
+    /** Teşhis paneli: Rust C ABI kütüphanesi bu cihazda yüklendi mi. */
+    val isRustLibraryLoaded: Boolean
+        get() = rustLibraryLoaded
+
     init {
+        try {
+            System.loadLibrary("motocross_ffi")
+            rustLibraryLoaded = true
+        } catch (_: UnsatisfiedLinkError) {
+            rustLibraryLoaded = false
+        }
         try {
             System.loadLibrary("oemcluster_native")
             nativeLibraryLoaded = true
         } catch (_: UnsatisfiedLinkError) {
             nativeLibraryLoaded = false
         }
+        // JNI sarmalayıcılarının tek kapısı: kütüphane yoksa hiçbir external
+        // çağrı yapılmaz (v5.11.0 emülatör düzeltmesi).
+        NativeCallGuard.isLibraryLoaded = nativeLibraryLoaded
     }
+
+    /** Rust cluster oturumu açılabildi mi; native cevabı bir kez cache'lenir. */
+    @Volatile
+    private var rustClusterAvailable = false
+
+    val isRustClusterAvailable: Boolean
+        get() = rustClusterAvailable
+
+    /** C++ halkası: 4096 satır × 16 double (yalnız CSV kopyalanırken ayrılır). */
+    private const val SHADOW_RING_ROWS = 4096
+    private const val SHADOW_RING_WIDTH = 16
 
     private val _telemetryState = MutableStateFlow(UnifiedTelemetryState())
     val telemetryState: StateFlow<UnifiedTelemetryState> = _telemetryState.asStateFlow()
+
+    /**
+     * Rust cluster paketi (32 slot). Yalnız shadow flag açıkken ve oturum
+     * watchdog tarafından kapatılmamışken dolar; aksi hâlde `null`'dır ve
+     * renderer C++ değerlerini görmeye devam eder.
+     */
+    private val _clusterTelemetryState = MutableStateFlow<ClusterTelemetryState?>(null)
+    val clusterTelemetryState: StateFlow<ClusterTelemetryState?> = _clusterTelemetryState.asStateFlow()
+
+    private val shadowGate = ShadowFrameGate(
+        isEnabled = { ShadowMode.isEnabled },
+        rustAvailable = { rustClusterAvailable },
+        // Cluster okuması da tek giriş noktasından geçer: kütüphane yokken
+        // `UnsatisfiedLinkError` uygulamayı çökertmez (B5).
+        readCluster = { out -> NativeCallGuard.call(false) { nativeReadClusterState(out) } }
+    )
 
     // Sıfır GC (Zero-Allocation) için önceden ayrılmış 46-elemanlı JNI okuma tamponu.
     // Boyut, C++ tarafındaki TELEMETRY_PACK_SIZE ile aynı olmalı.
@@ -152,49 +204,255 @@ object NativeTelemetryEngineBridge {
         outTelemetryBuffer: DoubleArray
     )
 
+    // --- Rust shadow köprüsü (docs/SHADOW_MODE.md §1, §2, §3) --------------
+
+    external fun nativeEnsureClusterEngine(
+        totalKm: Double,
+        tankL: Double,
+        ambientC: Double
+    ): Boolean
+
+    external fun nativeIsClusterEngineAvailable(): Boolean
+
+    /** Handle'ı `mc_engine_destroy` ile bırakır; idempotenttir (§1.4). */
+    external fun nativeDestroyClusterEngine()
+
+    external fun nativeSetShadowEnabled(enabled: Boolean): Boolean
+
+    external fun nativeReadClusterState(out: DoubleArray): Boolean
+
+    external fun nativeReadShadowStats(out: DoubleArray): Int
+
+    external fun nativeReadShadowHistogram(out: DoubleArray): Int
+
+    external fun nativeReadShadowRing(out: DoubleArray): Int
+
+    external fun nativeResetShadowStats()
+
+    // --- Native köprü güvenlik sarmalayıcıları -------------------------------
+    // Kütüphane yüklenemediğinde (ör. bozuk `DT_NEEDED`) doğrudan `external fun`
+    // çağrısı `UnsatisfiedLinkError` ile uygulamayı çökertir. Tüm giriş noktaları
+    // buradan geçer; [NativeCallGuard] kütüphane yokken çağrıyı hiç yapmaz ve
+    // uygulama v5.10.0 davranışında kalır. 400 Hz IMU yolunda ek maliyet tek bir
+    // volatile okumadır.
+
+    fun applyCalibrationAndShiftLight(
+        useOemSpeedBiasMode: Boolean,
+        oemSpeedBiasRatio: Double,
+        enableJapan299Lock: Boolean,
+        autoOptimalShiftMode: Boolean,
+        manualStage1Rpm: Double,
+        manualStage2Rpm: Double,
+        humanReactionTimeSec: Double
+    ) = NativeCallGuard.call(Unit) {
+        nativeConfigureCalibrationAndShiftLight(
+            useOemSpeedBiasMode = useOemSpeedBiasMode,
+            oemSpeedBiasRatio = oemSpeedBiasRatio,
+            enableJapan299Lock = enableJapan299Lock,
+            autoOptimalShiftMode = autoOptimalShiftMode,
+            manualStage1Rpm = manualStage1Rpm,
+            manualStage2Rpm = manualStage2Rpm,
+            humanReactionTimeSec = humanReactionTimeSec
+        )
+    }
+
+    fun triggerZeroLeanCalibrationNow() = NativeCallGuard.call(Unit) {
+        nativeTriggerZeroLeanCalibrationNow()
+    }
+
+    fun triggerIgnitionSweep(timestampNanos: Long) = NativeCallGuard.call(Unit) {
+        nativeTriggerIgnitionSweep(timestampNanos)
+    }
+
+    fun ingestImu400Hz(
+        timestampNanos: Long,
+        axPhone: Double,
+        ayPhone: Double,
+        azPhone: Double,
+        gxPhone: Double,
+        gyPhone: Double,
+        gzPhone: Double
+    ) = NativeCallGuard.call(Unit) {
+        nativeIngestImu400Hz(
+            timestampNanos = timestampNanos,
+            axPhone = axPhone,
+            ayPhone = ayPhone,
+            azPhone = azPhone,
+            gxPhone = gxPhone,
+            gyPhone = gyPhone,
+            gzPhone = gzPhone
+        )
+    }
+
+    fun ingestGnssDoppler(
+        timestampNanos: Long,
+        vNorthMs: Double,
+        vEastMs: Double,
+        vDownMs: Double,
+        speedAccuracyMs: Double,
+        gnssLagSec: Double
+    ) = NativeCallGuard.call(Unit) {
+        nativeIngestGnssDoppler(
+            timestampNanos = timestampNanos,
+            vNorthMs = vNorthMs,
+            vEastMs = vEastMs,
+            vDownMs = vDownMs,
+            speedAccuracyMs = speedAccuracyMs,
+            gnssLagSec = gnssLagSec
+        )
+    }
+
+    fun ingestMicrophonePcm48kHz(pcmBuffer: FloatArray, sampleCount: Int) =
+        NativeCallGuard.call(Unit) {
+            nativeIngestMicrophonePcm48kHz(pcmBuffer, sampleCount)
+        }
+
+    fun setAcousticEnabled(enabled: Boolean) = NativeCallGuard.call(Unit) {
+        nativeSetAcousticEnabled(enabled)
+    }
+
+    fun updateGnssStatus(visibleSatellites: Int, horizontalAccuracyM: Double) =
+        NativeCallGuard.call(Unit) {
+            nativeUpdateGnssStatus(visibleSatellites, horizontalAccuracyM)
+        }
+
+    fun updateAmbientLight(ambientLux: Float, themeOverrideMode: Int) =
+        NativeCallGuard.call(Unit) {
+            nativeUpdateAmbientLight(ambientLux, themeOverrideMode)
+        }
+
+    /**
+     * Rust cluster motorunu yaratır ve oturumu kalıcı sayaçlardan tohumlar.
+     * **Yalnız shadow flag açılırken** çağrılır ([ShadowMode]); açılışta
+     * koşulsuz çağrı yoktur (B2, §1.4). Handle zaten varsa Rust tarafı yeniden
+     * tohumlanmaz; uygulamanın o ana kadarki ayarları native tarafta zaten
+     * saklanmıştır ve yaratma anında ilk step'ten önce itilir.
+     */
+    fun ensureClusterEngine(totalKm: Double, tankL: Double, ambientC: Double): Boolean {
+        if (!nativeLibraryLoaded) {
+            rustClusterAvailable = false
+            return false
+        }
+        val created = NativeCallGuard.call(false) {
+            nativeEnsureClusterEngine(totalKm, tankL, ambientC)
+        }
+        // Cache native cevabıyla tazelenir: başka bir yol handle'ı bıraktıysa
+        // `rustClusterAvailable` bayat kalmaz (B5).
+        rustClusterAvailable = created && NativeCallGuard.call(false) {
+            nativeIsClusterEngineAvailable()
+        }
+        return rustClusterAvailable
+    }
+
+    /**
+     * Oturumu kapatır: `mc_engine_destroy` + `mc_calls` kanıt sayacı. Activity
+     * sonunda ([MainActivity.onDestroy]) çağrılır; toggle-off yolu native
+     * `nativeSetShadowEnabled(false)` içinde aynı yıkımı yapar.
+     */
+    fun destroyClusterEngine() {
+        if (!nativeLibraryLoaded) {
+            rustClusterAvailable = false
+            return
+        }
+        NativeCallGuard.call(Unit) { nativeDestroyClusterEngine() }
+        rustClusterAvailable = NativeCallGuard.call(false) {
+            nativeIsClusterEngineAvailable()
+        }
+    }
+
+    /** Admin toggle'ının native karşılığı; rust yoksa hiçbir çağrı yapılmaz. */
+    fun setShadowEnabled(enabled: Boolean): Boolean {
+        if (!nativeLibraryLoaded) return false
+        if (enabled && !rustClusterAvailable) return false
+        val applied = NativeCallGuard.call(false) { nativeSetShadowEnabled(enabled) }
+        if (!enabled) {
+            // Flag kapanınca native handle'ı bıraktı (§1.4); cache'i tazele.
+            rustClusterAvailable = NativeCallGuard.call(false) {
+                nativeIsClusterEngineAvailable()
+            }
+        }
+        return applied
+    }
+
+    fun readShadowStats(): DoubleArray? = readShadowDoubles(18) { nativeReadShadowStats(it) }
+
+    fun readShadowHistogram(): DoubleArray? = readShadowDoubles(92) { nativeReadShadowHistogram(it) }
+
+    fun readShadowRing(): DoubleArray? {
+        if (!nativeLibraryLoaded) return null
+        val buffer = DoubleArray(SHADOW_RING_ROWS * SHADOW_RING_WIDTH)
+        val rows = try {
+            nativeReadShadowRing(buffer)
+        } catch (_: UnsatisfiedLinkError) {
+            return null
+        }
+        if (rows <= 0) return null
+        return buffer.copyOf(rows * SHADOW_RING_WIDTH)
+    }
+
+    fun resetShadowStats() {
+        if (!nativeLibraryLoaded) return
+        try {
+            nativeResetShadowStats()
+        } catch (_: UnsatisfiedLinkError) {
+            // Kitaplık yoksa sıfırlanacak native sayaç da yok.
+        }
+    }
+
+    private inline fun readShadowDoubles(size: Int, read: (DoubleArray) -> Int): DoubleArray? {
+        if (!nativeLibraryLoaded) return null
+        val buffer = DoubleArray(size)
+        val written = try {
+            read(buffer)
+        } catch (_: UnsatisfiedLinkError) {
+            return null
+        }
+        return if (written >= size) buffer else null
+    }
+
     /**
      * Garajım (My Bike Profile) menüsündeki aktif motosiklet profilini
      * C++ NDK Sanal ECU motoruna anında yükler.
      */
-    fun applyActiveBikeProfileToNative(profile: BikeMechanicalProfile) {
-        if (!nativeLibraryLoaded) return
-
-        val effectiveCount = profile.effectiveGearCount
-        val gears = DoubleArray(8) { idx ->
-            profile.gearRatios.getOrElse(idx) {
-                profile.gearRatios.lastOrNull() ?: 1.0
+    fun applyActiveBikeProfileToNative(profile: BikeMechanicalProfile) =
+        NativeCallGuard.call(Unit) {
+            val effectiveCount = profile.effectiveGearCount
+            val gears = DoubleArray(8) { idx ->
+                profile.gearRatios.getOrElse(idx) {
+                    profile.gearRatios.lastOrNull() ?: 1.0
+                }
             }
-        }
-        val trqRpms = profile.torqueCurve.map { it.rpm }.toDoubleArray()
-        val trqNms = profile.torqueCurve.map { it.torqueNm }.toDoubleArray()
-        val totalMass = (profile.bikeWetMassKg + profile.riderAndCargoMassKg).coerceAtLeast(110.0)
+            val trqRpms = profile.torqueCurve.map { it.rpm }.toDoubleArray()
+            val trqNms = profile.torqueCurve.map { it.torqueNm }.toDoubleArray()
+            val totalMass =
+                (profile.bikeWetMassKg + profile.riderAndCargoMassKg).coerceAtLeast(110.0)
 
-        nativeConfigureBikeProfile(
-            cylinderCount = profile.engineConfig.cylinderCount,
-            gearCount = effectiveCount,
-            transmissionTypeCode = profile.transmissionType.ordinal,
-            drivetrainEfficiency = profile.finalDriveType.mechanicalEfficiency,
-            frontSprocketTeeth = profile.frontSprocketTeeth,
-            rearSprocketTeeth = profile.rearSprocketTeeth,
-            primaryReductionRatio = profile.primaryReductionRatio,
-            gearRatiosArray = gears,
-            rearTireWidthMm = profile.rearTire.widthMm,
-            rearTireAspectPercent = profile.rearTire.aspectRatioPercent,
-            rearTireRimInch = profile.rearTire.rimDiameterInch,
-            rearTireCrownRadiusMm = profile.rearTire.crownRadiusMm,
-            rearTireSquishFactor = profile.rearTire.staticSquishFactor,
-            idleRpm = profile.idleRpm,
-            maxTorqueRpm = profile.maxTorqueRpm,
-            maxTorqueNm = profile.maxTorqueNm,
-            maxPowerRpm = profile.maxPowerRpm,
-            redlineRpm = profile.redlineRpm,
-            revLimiterRpm = profile.revLimiterRpm,
-            totalMassKg = totalMass,
-            dragCdA = profile.dragCoefficientAreaCdA,
-            torqueRpmPointsArray = trqRpms,
-            torqueNmPointsArray = trqNms
-        )
-    }
+            nativeConfigureBikeProfile(
+                cylinderCount = profile.engineConfig.cylinderCount,
+                gearCount = effectiveCount,
+                transmissionTypeCode = profile.transmissionType.ordinal,
+                drivetrainEfficiency = profile.finalDriveType.mechanicalEfficiency,
+                frontSprocketTeeth = profile.frontSprocketTeeth,
+                rearSprocketTeeth = profile.rearSprocketTeeth,
+                primaryReductionRatio = profile.primaryReductionRatio,
+                gearRatiosArray = gears,
+                rearTireWidthMm = profile.rearTire.widthMm,
+                rearTireAspectPercent = profile.rearTire.aspectRatioPercent,
+                rearTireRimInch = profile.rearTire.rimDiameterInch,
+                rearTireCrownRadiusMm = profile.rearTire.crownRadiusMm,
+                rearTireSquishFactor = profile.rearTire.staticSquishFactor,
+                idleRpm = profile.idleRpm,
+                maxTorqueRpm = profile.maxTorqueRpm,
+                maxTorqueNm = profile.maxTorqueNm,
+                maxPowerRpm = profile.maxPowerRpm,
+                redlineRpm = profile.redlineRpm,
+                revLimiterRpm = profile.revLimiterRpm,
+                totalMassKg = totalMass,
+                dragCdA = profile.dragCoefficientAreaCdA,
+                torqueRpmPointsArray = trqRpms,
+                torqueNmPointsArray = trqNms
+            )
+        }
 
     /**
      * Profil değişiminde gösterge vites sırasını N'e döndürür. Shift-light gibi
@@ -209,8 +467,7 @@ object NativeTelemetryEngineBridge {
      * doğrulanır ([DriveShiftWindow.sanitized]); motor tarafı da aynı sınırları
      * ayrıca uygular, böylece bozuk bir ayar şanzımanı avlanmaya sokamaz.
      */
-    fun applyDriveMode(window: DriveShiftWindow) {
-        if (!nativeLibraryLoaded) return
+    fun applyDriveMode(window: DriveShiftWindow) = NativeCallGuard.call(Unit) {
         val safe = window.sanitized()
         nativeConfigureDriveMode(
             ceilingMode = safe.ceiling.nativeCode,
@@ -229,8 +486,7 @@ object NativeTelemetryEngineBridge {
     fun applyRideAnalyzerSettings(
         wheelieEnabled: Boolean,
         sensitivity: RideTelemetrySensitivity
-    ) {
-        if (!nativeLibraryLoaded) return
+    ) = NativeCallGuard.call(Unit) {
         nativeConfigureRideAnalyzers(
             wheelieEnabled = wheelieEnabled,
             wheelieEnterDeg = sensitivity.wheelieEnterDeg,
@@ -245,7 +501,9 @@ object NativeTelemetryEngineBridge {
     fun tick120HzFrame(timestampNanos: Long) {
         val activeBike = BikeDatabaseRepository.activeBikeProfile.value
         if (nativeLibraryLoaded) {
-            nativeStepAndReadTelemetry120Hz(timestampNanos, nativeReadBuffer)
+            NativeCallGuard.call(Unit) {
+                nativeStepAndReadTelemetry120Hz(timestampNanos, nativeReadBuffer)
+            }
             val b = nativeReadBuffer
             // C++ motoru ±1 kademe gönderir; bu filtre göstergede de sırayı garanti eder.
             val displayGear = gearSequenceGuard.filter(
@@ -308,6 +566,18 @@ object NativeTelemetryEngineBridge {
                 gpsSatelliteCount = b[44].toInt(),
                 gpsHorizontalAccuracyM = b[45]
             )
+        }
+
+        // Shadow cluster paketi C++ sonucundan **sonra** okunur; kapı kapalıysa
+        // hiçbir native çağrı yapılmaz ve state null'a döner. 46 slotlu
+        // UnifiedTelemetryState alanlarına dokunulmaz: renderer her zaman
+        // C++ değerlerini görür.
+        if (shadowGate.onPublishedFrame()) {
+            ClusterTelemetryState.fromPacket(shadowGate.clusterBuffer)?.let { state ->
+                _clusterTelemetryState.value = state
+            }
+        } else if (_clusterTelemetryState.value != null) {
+            _clusterTelemetryState.value = null
         }
     }
 

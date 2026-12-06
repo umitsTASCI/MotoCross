@@ -40,6 +40,9 @@ jobs:
       - name: Tests
         run: cargo test --workspace --release
 
+      - name: Cluster packet contract (32 slots, frozen order)
+        run: cargo test --release -p motocross-core --test cluster_contract
+
       - name: Golden replay must not move
         run: |
           cargo run --release --example replay > /tmp/ride_400hz.csv

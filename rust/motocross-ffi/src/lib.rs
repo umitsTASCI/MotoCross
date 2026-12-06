@@ -15,23 +15,34 @@
 //!   same discipline applies here.
 //!
 //! Return codes: `0` success, `-1` null pointer, `-2` buffer too short,
-//! `-3` invalid or destroyed handle.
+//! `-3` invalid or destroyed handle, `-4` argument outside its documented
+//! range.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 #![deny(clippy::float_cmp)]
 
 use motocross_core::bike::MAX_GEARS;
+use motocross_core::cluster_packet::{telltale_status_from_flags, CLUSTER_SLOTS};
 use motocross_core::{
-    BikeConfig, CeilingMode, DriveWindow, Ecu, JniInputs, ShiftLightConfig, TransmissionType,
-    WheelieSettings, TELEMETRY_SLOTS,
+    BikeConfig, CeilingMode, ClusterInputs, ClusterSystems, DriveWindow, Ecu, JniInputs,
+    ShiftLightConfig, TransmissionType, WheelieSettings, TELEMETRY_SLOTS,
 };
 
 pub const MC_OK: i32 = 0;
 pub const MC_ERR_NULL: i32 = -1;
 pub const MC_ERR_SHORT_BUFFER: i32 = -2;
 pub const MC_ERR_BAD_HANDLE: i32 = -3;
+/// An argument outside its documented range (for example `trip_id` that is
+/// neither 1 nor 2). Added with the cluster surface; the older functions never
+/// return it.
+pub const MC_ERR_ARGUMENT: i32 = -4;
 
-pub const MC_API_VERSION: u32 = 1;
+/// Bumped to 2 in v5.11.0: the cluster surface is additive, but the header is
+/// frozen and the caller must be able to tell the two headers apart.
+pub const MC_API_VERSION: u32 = 2;
+/// The cluster packet's own version. Slot 0 of every packet carries it as a
+/// double, so a reader can verify a buffer before trusting it.
+pub const MC_CLUSTER_API_VERSION: u32 = 1;
 
 const MAGIC: u64 = 0x4d43_454e_4749_4e45; // "MCENGINE"
 
@@ -170,11 +181,53 @@ impl Default for McStepInput {
     }
 }
 
+/// Inputs for one cluster frame (`mc_engine_cluster_step`). A separate struct
+/// from [`McStepInput`] on purpose: the 46-slot telemetry pack and the 32-slot
+/// cluster pack are independent contracts, and the bridge can build this one
+/// from the EKF-owned slots without touching the ECU call.
+///
+/// `telltale_flags` bit order (`docs/SHADOW_MODE.md` §2.3): 0 oil-pressure
+/// fault, 1 battery fault, 2 coolant hot, 3 fuel reserve, 4 ABS fault,
+/// 5 traction control active, 6 neutral, 7 high beam, 8 low beam, 9 turn left,
+/// 10 turn right, 11 check engine, 12 ignored (the master warning is derived),
+/// 13 hazard, 14 shift-now. Bits 15..=31 are ignored.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct McClusterInput {
+    pub dt_sec: f64,
+    pub true_speed_ms: f64,
+    pub lean_angle_rad: f64,
+    /// Engine load 0..1 (idle..full throttle), an rpm proxy.
+    pub load: f64,
+    pub ambient_lux: f32,
+    /// `0` false, anything else true.
+    pub lights_on: i32,
+    pub ignition_on: i32,
+    pub telltale_flags: u32,
+}
+
+impl Default for McClusterInput {
+    fn default() -> Self {
+        Self {
+            dt_sec: 1.0 / 120.0,
+            true_speed_ms: 0.0,
+            lean_angle_rad: 0.0,
+            load: 0.0,
+            ambient_lux: 500.0,
+            lights_on: 0,
+            ignition_on: 0,
+            telltale_flags: 0,
+        }
+    }
+}
+
 /// Opaque to C. The magic value turns a stale pointer into `MC_ERR_BAD_HANDLE`
 /// instead of undefined behaviour (as long as the allocation is still mapped).
 pub struct McEngine {
     magic: u64,
     ecu: Ecu,
+    /// The five G-lane models, seeded once and then owned for the session.
+    cluster: ClusterSystems,
 }
 
 impl McEngine {
@@ -182,6 +235,7 @@ impl McEngine {
         Self {
             magic: MAGIC,
             ecu: Ecu::new(bike),
+            cluster: ClusterSystems::new(0.0, 14.0, 22.0),
         }
     }
 }
@@ -518,6 +572,134 @@ pub unsafe extern "C" fn mc_engine_step(
     }
 }
 
+/// The cluster packet's version (`MC_CLUSTER_API_VERSION`). Slot 0 of every
+/// packet carries the same number as a double.
+#[no_mangle]
+pub extern "C" fn mc_engine_cluster_api_version() -> u32 {
+    MC_CLUSTER_API_VERSION
+}
+
+/// `MC_CLUSTER_SLOTS` as the Rust side sees it (32).
+#[no_mangle]
+pub extern "C" fn mc_engine_cluster_slots() -> usize {
+    CLUSTER_SLOTS
+}
+
+/// `sizeof(McClusterInput)`, so a C caller can reject an ABI drift at startup
+/// exactly like it does for [`mc_engine_bike_config_size`].
+#[no_mangle]
+pub extern "C" fn mc_engine_cluster_input_size() -> usize {
+    core::mem::size_of::<McClusterInput>()
+}
+
+/// Seeds the cluster session from the persisted preferences. Replaces the
+/// existing cluster state, so call it once at startup (and again only after a
+/// deliberate reset): `total_km` from the stored odometer, `tank_l` the current
+/// litres in the tank, `ambient_c` the cold-start ambient temperature.
+///
+/// # Safety
+/// `engine` must be a live handle.
+#[no_mangle]
+pub unsafe extern "C" fn mc_engine_cluster_seed(
+    engine: *mut McEngine,
+    total_km: f64,
+    tank_l: f64,
+    ambient_c: f64,
+) -> i32 {
+    // SAFETY: checked_mut validates the handle.
+    let Some(engine) = (unsafe { checked_mut(engine) }) else {
+        return MC_ERR_BAD_HANDLE;
+    };
+    engine.cluster = ClusterSystems::new(total_km, tank_l, ambient_c);
+    MC_OK
+}
+
+/// Adds litres to the tank, clamped to its capacity. A non-finite or negative
+/// amount is ignored.
+///
+/// # Safety
+/// `engine` must be a live handle.
+#[no_mangle]
+pub unsafe extern "C" fn mc_engine_cluster_refuel(engine: *mut McEngine, litres: f64) -> i32 {
+    // SAFETY: checked_mut validates the handle.
+    let Some(engine) = (unsafe { checked_mut(engine) }) else {
+        return MC_ERR_BAD_HANDLE;
+    };
+    engine.cluster.refuel(litres);
+    MC_OK
+}
+
+/// `trip_id`: 1 resets trip A, 2 resets trip B, anything else is
+/// `MC_ERR_ARGUMENT`.
+///
+/// # Safety
+/// `engine` must be a live handle.
+#[no_mangle]
+pub unsafe extern "C" fn mc_engine_cluster_reset_trip(engine: *mut McEngine, trip_id: i32) -> i32 {
+    // SAFETY: checked_mut validates the handle.
+    let Some(engine) = (unsafe { checked_mut(engine) }) else {
+        return MC_ERR_BAD_HANDLE;
+    };
+    match trip_id {
+        1 => engine.cluster.odometer.reset_trip_a(),
+        2 => engine.cluster.odometer.reset_trip_b(),
+        _ => return MC_ERR_ARGUMENT,
+    }
+    MC_OK
+}
+
+/// One cluster frame: advances thermal, fuel, odometer, tell-tales and
+/// backlight, then writes exactly `MC_CLUSTER_SLOTS` (32) doubles in the
+/// `docs/SHADOW_MODE.md` §2.3 order. Returns `MC_ERR_SHORT_BUFFER` and writes
+/// nothing if `out_len < 32`.
+///
+/// Slot 0 is `MC_CLUSTER_API_VERSION` as a double, so a reader can verify the
+/// packet before trusting the rest.
+///
+/// # Safety
+/// `engine` must be a live handle, `input` must point to a valid
+/// `McClusterInput`, and `out` must point to at least `out_len` writable
+/// doubles.
+#[no_mangle]
+pub unsafe extern "C" fn mc_engine_cluster_step(
+    engine: *mut McEngine,
+    input: *const McClusterInput,
+    out: *mut f64,
+    out_len: usize,
+) -> i32 {
+    // SAFETY: checked_mut validates the handle.
+    let Some(engine) = (unsafe { checked_mut(engine) }) else {
+        return MC_ERR_BAD_HANDLE;
+    };
+    if input.is_null() || out.is_null() {
+        return MC_ERR_NULL;
+    }
+    if out_len < CLUSTER_SLOTS {
+        return MC_ERR_SHORT_BUFFER;
+    }
+    // SAFETY: the caller guarantees both pointers are valid for their lengths.
+    let input = unsafe { &*input };
+    let frame = engine.cluster.step(ClusterInputs {
+        dt_sec: input.dt_sec,
+        speed_ms: input.true_speed_ms,
+        load: input.load,
+        lean_rad: input.lean_angle_rad,
+        ambient_lux: input.ambient_lux,
+        lights_on: input.lights_on != 0,
+        ignition_on: input.ignition_on != 0,
+        telltales: telltale_status_from_flags(input.telltale_flags),
+    });
+    // SAFETY: out_len >= CLUSTER_SLOTS and the pointer is non-null. The slice
+    // is exactly the slots the pack writes; a larger `out_len` would fabricate
+    // a slice past the real allocation even if nothing beyond slot 31 is read.
+    let out_slice = unsafe { std::slice::from_raw_parts_mut(out, CLUSTER_SLOTS) };
+    if frame.write_cluster(out_slice) {
+        MC_OK
+    } else {
+        MC_ERR_SHORT_BUFFER
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -533,11 +715,27 @@ mod tests {
         }
     }
 
+    fn cluster_input(step: i64) -> McClusterInput {
+        McClusterInput {
+            dt_sec: 0.0025,
+            true_speed_ms: 25.0,
+            lean_angle_rad: if step > 100 { 0.35 } else { 0.0 },
+            load: 0.6,
+            ambient_lux: 20.0,
+            lights_on: 1,
+            ignition_on: 1,
+            telltale_flags: 1u32 << 6,
+        }
+    }
+
     #[test]
     fn the_abi_reports_the_real_pack_size() {
-        assert_eq!(mc_engine_api_version(), 1);
+        assert_eq!(mc_engine_api_version(), 2);
         assert_eq!(mc_engine_telemetry_slots(), 46);
         assert_eq!(mc_engine_telemetry_slots(), TELEMETRY_SLOTS);
+        assert_eq!(mc_engine_cluster_api_version(), 1);
+        assert_eq!(mc_engine_cluster_slots(), 32);
+        assert_eq!(mc_engine_cluster_slots(), CLUSTER_SLOTS);
         assert_eq!(mc_engine_bike_config_size(), 536);
         assert_eq!(
             mc_engine_bike_config_size(),
@@ -546,6 +744,10 @@ mod tests {
         assert_eq!(
             mc_engine_step_input_size(),
             core::mem::size_of::<McStepInput>()
+        );
+        assert_eq!(
+            mc_engine_cluster_input_size(),
+            core::mem::size_of::<McClusterInput>()
         );
     }
 
@@ -698,5 +900,222 @@ mod tests {
             );
             mc_engine_destroy(engine);
         }
+    }
+
+    /// The C header `static_assert`s these same numbers in C++; a Rust-side
+    /// field insert fails here first.
+    #[test]
+    fn the_c_cluster_input_struct_is_pinned() {
+        use core::mem::{align_of, offset_of, size_of};
+        assert_eq!(size_of::<McClusterInput>(), 48);
+        assert_eq!(align_of::<McClusterInput>(), 8);
+        assert_eq!(offset_of!(McClusterInput, dt_sec), 0);
+        assert_eq!(offset_of!(McClusterInput, true_speed_ms), 8);
+        assert_eq!(offset_of!(McClusterInput, lean_angle_rad), 16);
+        assert_eq!(offset_of!(McClusterInput, load), 24);
+        assert_eq!(offset_of!(McClusterInput, ambient_lux), 32);
+        assert_eq!(offset_of!(McClusterInput, lights_on), 36);
+        assert_eq!(offset_of!(McClusterInput, ignition_on), 40);
+        assert_eq!(offset_of!(McClusterInput, telltale_flags), 44);
+    }
+
+    #[test]
+    fn cluster_step_writes_the_thirty_two_slot_packet() {
+        use motocross_core::cluster_packet::{
+            CLUSTER_SCHEMA_VERSION, SLOT_BACKLIGHT_IS_NIGHT, SLOT_ODOMETER_TOTAL_KM,
+            SLOT_SCHEMA_VERSION, SLOT_TELLTALE_MASK, SLOT_WHEEL_POSITION_0, SLOT_WHEEL_POSITION_6,
+        };
+        let engine = mc_engine_create();
+        assert!(!engine.is_null());
+        let mut out = [f64::NAN; CLUSTER_SLOTS];
+        for step in 0..400 {
+            let input = cluster_input(step);
+            // SAFETY: the handle is live and both buffers are sized.
+            let rc = unsafe { mc_engine_cluster_step(engine, &input, out.as_mut_ptr(), out.len()) };
+            assert_eq!(rc, MC_OK, "cluster step {step} failed with {rc}");
+        }
+        assert!(out.iter().all(|value| value.is_finite()));
+        assert!((out[SLOT_SCHEMA_VERSION] - CLUSTER_SCHEMA_VERSION).abs() < f64::EPSILON);
+        // 1 s at 25 m/s is 25 m.
+        assert!((out[SLOT_ODOMETER_TOTAL_KM] - 0.025).abs() < 0.005);
+        assert!((out[SLOT_BACKLIGHT_IS_NIGHT] - 1.0).abs() < f64::EPSILON);
+        assert_ne!(out[SLOT_TELLTALE_MASK] as u32 & (1u32 << 6), 0);
+        for (offset, value) in out[SLOT_WHEEL_POSITION_0..=SLOT_WHEEL_POSITION_6]
+            .iter()
+            .enumerate()
+        {
+            assert!(
+                (0.0..=9.999).contains(value),
+                "wheel slot {}",
+                SLOT_WHEEL_POSITION_0 + offset
+            );
+        }
+        // SAFETY: released exactly once.
+        unsafe { mc_engine_destroy(engine) };
+    }
+
+    #[test]
+    fn a_short_cluster_buffer_is_rejected_and_not_written() {
+        let engine = mc_engine_create();
+        let input = cluster_input(0);
+        let mut out = [7.0f64; CLUSTER_SLOTS - 1];
+        // SAFETY: the handle is live; the short buffer is intentional.
+        let rc = unsafe { mc_engine_cluster_step(engine, &input, out.as_mut_ptr(), out.len()) };
+        assert_eq!(rc, MC_ERR_SHORT_BUFFER);
+        assert!(out.iter().all(|value| (*value - 7.0).abs() < f64::EPSILON));
+        // SAFETY: released exactly once.
+        unsafe { mc_engine_destroy(engine) };
+    }
+
+    #[test]
+    fn cluster_null_pointers_and_foreign_handles_are_rejected() {
+        let engine = mc_engine_create();
+        let input = cluster_input(0);
+        // A live allocation with the wrong magic: checked, never dereferenced
+        // as an engine.
+        let mut foreign = [0u64; 8];
+        let mut out = [0.0f64; CLUSTER_SLOTS];
+        // SAFETY: intentionally invalid handles/pointers; the function only
+        // inspects them and returns before writing.
+        unsafe {
+            let fake = foreign.as_mut_ptr() as *mut McEngine;
+            assert_eq!(
+                mc_engine_cluster_step(fake, &input, out.as_mut_ptr(), out.len()),
+                MC_ERR_BAD_HANDLE
+            );
+            assert_eq!(
+                mc_engine_cluster_step(engine, std::ptr::null(), out.as_mut_ptr(), out.len()),
+                MC_ERR_NULL
+            );
+            assert_eq!(
+                mc_engine_cluster_step(engine, &input, std::ptr::null_mut(), 0),
+                MC_ERR_NULL
+            );
+            assert_eq!(
+                mc_engine_cluster_step(
+                    std::ptr::null_mut(),
+                    std::ptr::null(),
+                    std::ptr::null_mut(),
+                    0
+                ),
+                MC_ERR_BAD_HANDLE
+            );
+            mc_engine_destroy(engine);
+        }
+    }
+
+    #[test]
+    fn hostile_cluster_input_stays_finite_through_the_c_abi() {
+        let engine = mc_engine_create();
+        let input = McClusterInput {
+            dt_sec: f64::NAN,
+            true_speed_ms: f64::INFINITY,
+            lean_angle_rad: f64::NAN,
+            load: f64::NEG_INFINITY,
+            ambient_lux: f32::NAN,
+            lights_on: 1,
+            ignition_on: 1,
+            telltale_flags: u32::MAX,
+        };
+        let mut out = [f64::NAN; CLUSTER_SLOTS];
+        // SAFETY: the handle is live and both buffers are sized.
+        assert_eq!(
+            unsafe { mc_engine_cluster_step(engine, &input, out.as_mut_ptr(), out.len()) },
+            MC_OK
+        );
+        assert!(out.iter().all(|value| value.is_finite()));
+        // SAFETY: released exactly once.
+        unsafe { mc_engine_destroy(engine) };
+    }
+
+    #[test]
+    fn the_same_cluster_stream_produces_the_same_bytes_through_the_c_abi() {
+        let a = mc_engine_create();
+        let b = mc_engine_create();
+        let mut out_a = [0.0f64; CLUSTER_SLOTS];
+        let mut out_b = [0.0f64; CLUSTER_SLOTS];
+        for step in 0..600 {
+            let input = cluster_input(step);
+            // SAFETY: both handles are live and both buffers are sized.
+            unsafe {
+                assert_eq!(
+                    mc_engine_cluster_step(a, &input, out_a.as_mut_ptr(), out_a.len()),
+                    MC_OK
+                );
+                assert_eq!(
+                    mc_engine_cluster_step(b, &input, out_b.as_mut_ptr(), out_b.len()),
+                    MC_OK
+                );
+            }
+            assert_eq!(
+                out_a.map(f64::to_bits),
+                out_b.map(f64::to_bits),
+                "non-deterministic cluster packet at step {step}"
+            );
+        }
+        // SAFETY: both handles are released exactly once.
+        unsafe {
+            mc_engine_destroy(a);
+            mc_engine_destroy(b);
+        }
+    }
+
+    #[test]
+    fn cluster_seed_refuel_and_trip_reset_round_trip() {
+        use motocross_core::cluster_packet::{
+            SLOT_FUEL_LITRES, SLOT_FUEL_RESERVE, SLOT_ODOMETER_TOTAL_KM, SLOT_ODOMETER_TRIP_A_KM,
+        };
+        let engine = mc_engine_create();
+        // SAFETY: the handle is live.
+        unsafe {
+            assert_eq!(mc_engine_cluster_seed(engine, 1_000.0, 1.0, 20.0), MC_OK);
+        }
+        let input = McClusterInput {
+            ignition_on: 1,
+            ..cluster_input(0)
+        };
+        let mut out = [0.0f64; CLUSTER_SLOTS];
+        for _ in 0..400 {
+            // SAFETY: the handle is live and the buffer is sized.
+            assert_eq!(
+                unsafe { mc_engine_cluster_step(engine, &input, out.as_mut_ptr(), out.len()) },
+                MC_OK
+            );
+        }
+        assert!((out[SLOT_ODOMETER_TOTAL_KM] - 1_000.025).abs() < 0.01);
+        assert!((out[SLOT_ODOMETER_TRIP_A_KM] - 0.025).abs() < 0.01);
+        assert!((out[SLOT_FUEL_RESERVE] - 1.0).abs() < f64::EPSILON);
+        assert!(out[SLOT_FUEL_LITRES] < 1.0);
+
+        // SAFETY: the handle is live; invalid ids and null handles are checked.
+        unsafe {
+            assert_eq!(mc_engine_cluster_reset_trip(engine, 1), MC_OK);
+            assert_eq!(mc_engine_cluster_reset_trip(engine, 2), MC_OK);
+            assert_eq!(mc_engine_cluster_reset_trip(engine, 3), MC_ERR_ARGUMENT);
+            assert_eq!(mc_engine_cluster_reset_trip(engine, 0), MC_ERR_ARGUMENT);
+            assert_eq!(
+                mc_engine_cluster_reset_trip(std::ptr::null_mut(), 1),
+                MC_ERR_BAD_HANDLE
+            );
+            assert_eq!(mc_engine_cluster_refuel(engine, 100.0), MC_OK);
+            assert_eq!(
+                mc_engine_cluster_refuel(std::ptr::null_mut(), 1.0),
+                MC_ERR_BAD_HANDLE
+            );
+            assert_eq!(
+                mc_engine_cluster_seed(std::ptr::null_mut(), 0.0, 0.0, 0.0),
+                MC_ERR_BAD_HANDLE
+            );
+        }
+        // SAFETY: the handle is live and the buffer is sized.
+        assert_eq!(
+            unsafe { mc_engine_cluster_step(engine, &input, out.as_mut_ptr(), out.len()) },
+            MC_OK
+        );
+        assert!(out[SLOT_ODOMETER_TRIP_A_KM] < 0.001);
+        assert!(out[SLOT_FUEL_LITRES] > 13.99);
+        assert!((out[SLOT_FUEL_RESERVE] - 0.0).abs() < f64::EPSILON);
+        // SAFETY: released exactly once.
+        unsafe { mc_engine_destroy(engine) };
     }
 }

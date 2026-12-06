@@ -44,8 +44,8 @@ android {
         applicationId = "com.oemcluster.pro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 51000
-        versionName = "5.10.0-PRO"
+        versionCode = 51100
+        versionName = "5.11.0-PRO"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -117,6 +117,49 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // Rust köprüsü (v5.11.0): C ABI `.so` dosyaları CMake import'uyla aynı
+    // dizinden paketlenir. Dizin `scripts/build-rust-android.ps1` çıktısıdır ve
+    // git'te izlenmez; `verifyRustJniLibs` eksikse APK üretimini durdurur.
+    sourceSets.getByName("main").jniLibs.srcDir(
+        rootProject.file("rust/target/android-jniLibs")
+    )
+}
+
+/**
+ * Rust JNI kitaplığı kapısı.
+ *
+ * `gradle assembleDebug` / `assembleRelease` üç ABI'nin `.so` dosyasını
+ * paketlemek zorundadır: eksik kitaplıkla üretilen APK sessizce Rust
+ * köprüsüz çıkar ve shadow flag açılamaz. `gradle test` bu göreve bağlı
+ * değildir (birim testleri native kitaplık istemez).
+ */
+val rustJniLibsDir = rootProject.file("rust/target/android-jniLibs")
+val rustJniLibsAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+
+val verifyRustJniLibs by tasks.registering {
+    group = "verification"
+    description = "Rust C ABI kitaplıklarının üç ABI için üretildiğini doğrular."
+    val libraryDir = rustJniLibsDir
+    val abis = rustJniLibsAbis
+    doLast {
+        val missing = abis.filter { abi ->
+            !libraryDir.resolve("$abi/libmotocross_ffi.so").isFile
+        }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "Rust köprüsü eksik: " +
+                    missing.joinToString(", ") { "$it/libmotocross_ffi.so" } +
+                    ". Önce scripts/build-rust-android.ps1 çalıştırın."
+            )
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "preBuild") {
+        dependsOn(verifyRustJniLibs)
     }
 }
 

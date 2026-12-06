@@ -5,14 +5,25 @@
  * One engine is single-owner and not thread-safe; serialize calls exactly like
  * TelemetryJniBridge.cpp already serializes its sensor and render threads.
  *
- * Return codes: 0 OK, -1 null pointer, -2 buffer too short, -3 bad handle.
- * A destroyed handle must never be used again.
+ * Return codes: 0 OK, -1 null pointer, -2 buffer too short, -3 bad handle,
+ * -4 argument outside its documented range (trip_id). A destroyed handle must
+ * never be used again.
  *
  * McBikeConfig is layout-identical to
  * oemcluster::physics::NativeBikeMechanicalConfig (536 bytes). The static
  * assertions below fail the build if either side drifts; the Rust crate has the
  * matching test. Never pass a struct through reinterpret_cast unless these
  * assertions compile for both translation units.
+ *
+ * ============================================================================
+ * FROZEN at the end of v5.11.0 W1 (branch rust-core-v6).
+ *
+ * Do not reorder, renumber, rename or resize anything below without bumping
+ * MC_API_VERSION and/or MC_CLUSTER_API_VERSION and writing a hand-off to the
+ * mobile lane. The 32-double cluster packet is append-only: new fields take a
+ * reserved tail slot or extend past slot 31 behind a version bump, and no
+ * existing slot index may move.
+ * ============================================================================
  */
 #ifndef MOTOCROSS_FFI_H
 #define MOTOCROSS_FFI_H
@@ -28,11 +39,77 @@ extern "C" {
 #define MC_ERR_NULL (-1)
 #define MC_ERR_SHORT_BUFFER (-2)
 #define MC_ERR_BAD_HANDLE (-3)
+#define MC_ERR_ARGUMENT (-4)
 
-#define MC_API_VERSION 1
+#define MC_API_VERSION 2
 #define MC_TELEMETRY_SLOTS 46
 #define MC_MAX_GEARS 8
 #define MC_BIKE_CONFIG_SIZE 536
+
+/* ------------------------------------------------------------------------- */
+/* Cluster packet (docs/SHADOW_MODE.md §2.3), 32 doubles, append-only.        */
+/* ------------------------------------------------------------------------- */
+
+#define MC_CLUSTER_API_VERSION 1
+#define MC_CLUSTER_SLOTS 32
+#define MC_CLUSTER_INPUT_SIZE 48
+
+/* Slot 0 of every packet carries MC_CLUSTER_API_VERSION as a double. */
+#define MC_CLUSTER_SLOT_SCHEMA_VERSION 0
+#define MC_CLUSTER_SLOT_COOLANT_C 1
+#define MC_CLUSTER_SLOT_COOLANT_FRACTION 2
+#define MC_CLUSTER_SLOT_TEMP_ZONE 3
+#define MC_CLUSTER_SLOT_FAN_ON 4
+#define MC_CLUSTER_SLOT_COLD_START_RPM_OFFSET 5
+#define MC_CLUSTER_SLOT_FUEL_PERCENT 6
+#define MC_CLUSTER_SLOT_FUEL_DISPLAYED_PERCENT 7
+#define MC_CLUSTER_SLOT_FUEL_LITRES 8
+#define MC_CLUSTER_SLOT_FUEL_RESERVE 9
+#define MC_CLUSTER_SLOT_FUEL_EMPTY 10
+#define MC_CLUSTER_SLOT_FUEL_SLOSH_PERCENT 11
+#define MC_CLUSTER_SLOT_ODOMETER_TOTAL_KM 12
+#define MC_CLUSTER_SLOT_ODOMETER_TRIP_A_KM 13
+#define MC_CLUSTER_SLOT_ODOMETER_TRIP_B_KM 14
+/* Slots 15..21: wheel_positions[0..6], the tenths drum first. */
+#define MC_CLUSTER_SLOT_WHEEL_POSITION_0 15
+#define MC_CLUSTER_SLOT_WHEEL_POSITION_1 16
+#define MC_CLUSTER_SLOT_WHEEL_POSITION_2 17
+#define MC_CLUSTER_SLOT_WHEEL_POSITION_3 18
+#define MC_CLUSTER_SLOT_WHEEL_POSITION_4 19
+#define MC_CLUSTER_SLOT_WHEEL_POSITION_5 20
+#define MC_CLUSTER_SLOT_WHEEL_POSITION_6 21
+#define MC_CLUSTER_SLOT_ODOMETER_TOTAL_ROLLED_OVER 22
+#define MC_CLUSTER_SLOT_TELLTALE_MASK 23
+#define MC_CLUSTER_SLOT_TELLTALE_PROVE_OUT_ACTIVE 24
+#define MC_CLUSTER_SLOT_BACKLIGHT_NIGHT_FACTOR 25
+#define MC_CLUSTER_SLOT_BACKLIGHT_BRIGHTNESS 26
+#define MC_CLUSTER_SLOT_BACKLIGHT_LUX 27
+#define MC_CLUSTER_SLOT_BACKLIGHT_IS_NIGHT 28
+#define MC_CLUSTER_SLOT_RESERVED_0 29
+#define MC_CLUSTER_SLOT_RESERVED_1 30
+#define MC_CLUSTER_SLOT_RESERVED_2 31
+
+/*
+ * Tell-tale bits, LSB first. Bits 0..12 are the output lamp order of
+ * docs/SHADOW_MODE.md §2.3. On input, bit 12 is ignored (the master warning is
+ * derived, never supplied); bits 13/14 carry hazard and shift-now, which have
+ * no lamp in v1. Bits 15..31 are ignored.
+ */
+#define MC_TT_OIL_PRESSURE (1u << 0)   /* fault / lamp on, not "healthy" */
+#define MC_TT_BATTERY (1u << 1)        /* fault / lamp on */
+#define MC_TT_COOLANT_HOT (1u << 2)
+#define MC_TT_FUEL_RESERVE (1u << 3)
+#define MC_TT_ABS_FAULT (1u << 4)
+#define MC_TT_TC_ACTIVE (1u << 5)
+#define MC_TT_NEUTRAL (1u << 6)
+#define MC_TT_HIGH_BEAM (1u << 7)
+#define MC_TT_LOW_BEAM (1u << 8)
+#define MC_TT_TURN_LEFT (1u << 9)
+#define MC_TT_TURN_RIGHT (1u << 10)
+#define MC_TT_CHECK_ENGINE (1u << 11)
+#define MC_TT_MASTER_WARNING (1u << 12) /* output only */
+#define MC_TT_HAZARD (1u << 13)         /* input only */
+#define MC_TT_SHIFT_NOW (1u << 14)      /* input only */
 
 typedef struct McEngine McEngine;
 
@@ -89,6 +166,18 @@ typedef struct McStepInput {
     double gnss_horizontal_accuracy_m;
 } McStepInput;
 
+/* One cluster frame. See docs/SHADOW_MODE.md §2.4 for the signal mapping. */
+typedef struct McClusterInput {
+    double dt_sec;
+    double true_speed_ms;
+    double lean_angle_rad;
+    double load; /* 0..1, an rpm proxy: (rpm - idle) / (redline - idle) */
+    float ambient_lux;
+    int32_t lights_on;  /* 0 false, anything else true */
+    int32_t ignition_on; /* 0 false, anything else true */
+    uint32_t telltale_flags; /* MC_TT_* bits */
+} McClusterInput;
+
 uint32_t mc_engine_api_version(void);
 size_t mc_engine_telemetry_slots(void);
 size_t mc_engine_bike_config_size(void);
@@ -117,6 +206,30 @@ int32_t mc_engine_update_ambient_light(McEngine* engine, float ambient_lux,
 int32_t mc_engine_step(McEngine* engine, const McStepInput* input,
                        double* out_telemetry, size_t out_len);
 
+uint32_t mc_engine_cluster_api_version(void);
+size_t mc_engine_cluster_slots(void);
+size_t mc_engine_cluster_input_size(void);
+
+/*
+ * Seeds the cluster session (odometer km, current litres, ambient °C). Replaces
+ * the existing cluster state: call once at startup, and only after a deliberate
+ * reset.
+ */
+int32_t mc_engine_cluster_seed(McEngine* engine, double total_km, double tank_l,
+                               double ambient_c);
+int32_t mc_engine_cluster_refuel(McEngine* engine, double litres);
+/* trip_id: 1 = trip A, 2 = trip B, anything else = MC_ERR_ARGUMENT. */
+int32_t mc_engine_cluster_reset_trip(McEngine* engine, int32_t trip_id);
+
+/*
+ * One cluster frame. Advances thermal, fuel, odometer, tell-tales and
+ * backlight, then writes exactly MC_CLUSTER_SLOTS (32) doubles at out_cluster.
+ * Returns MC_ERR_SHORT_BUFFER and writes nothing if out_len < 32. Slot 0 is
+ * MC_CLUSTER_API_VERSION as a double; every slot is finite.
+ */
+int32_t mc_engine_cluster_step(McEngine* engine, const McClusterInput* input,
+                               double* out_cluster, size_t out_len);
+
 #ifdef __cplusplus
 } /* extern "C" */
 
@@ -141,6 +254,48 @@ static_assert(offsetof(McBikeConfig, torque_rpm_points) == 216, "layout drift: t
 static_assert(offsetof(McBikeConfig, torque_nm_points) == 344, "layout drift: torque_nm_points");
 static_assert(offsetof(McBikeConfig, optimal_shift_rpm_per_gear) == 472,
               "layout drift: optimal_shift_rpm_per_gear");
+
+/* The cluster packet contract. */
+static_assert(MC_CLUSTER_SLOTS == 32, "the cluster packet is 32 doubles");
+static_assert(MC_CLUSTER_API_VERSION == 1, "cluster packet version 1 is frozen");
+static_assert(MC_CLUSTER_SLOT_SCHEMA_VERSION == 0, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_COOLANT_C == 1, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_COOLANT_FRACTION == 2, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_TEMP_ZONE == 3, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_FAN_ON == 4, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_COLD_START_RPM_OFFSET == 5, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_FUEL_PERCENT == 6, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_FUEL_DISPLAYED_PERCENT == 7, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_FUEL_LITRES == 8, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_FUEL_RESERVE == 9, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_FUEL_EMPTY == 10, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_FUEL_SLOSH_PERCENT == 11, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_ODOMETER_TOTAL_KM == 12, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_ODOMETER_TRIP_A_KM == 13, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_ODOMETER_TRIP_B_KM == 14, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_WHEEL_POSITION_0 == 15, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_WHEEL_POSITION_6 == 21, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_ODOMETER_TOTAL_ROLLED_OVER == 22, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_TELLTALE_MASK == 23, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_TELLTALE_PROVE_OUT_ACTIVE == 24, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_BACKLIGHT_NIGHT_FACTOR == 25, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_BACKLIGHT_BRIGHTNESS == 26, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_BACKLIGHT_LUX == 27, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_BACKLIGHT_IS_NIGHT == 28, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_RESERVED_0 == 29, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_RESERVED_1 == 30, "slot order drift");
+static_assert(MC_CLUSTER_SLOT_RESERVED_2 == 31, "slot order drift");
+
+static_assert(sizeof(McClusterInput) == MC_CLUSTER_INPUT_SIZE,
+              "McClusterInput drifted from the frozen 48-byte layout");
+static_assert(offsetof(McClusterInput, dt_sec) == 0, "layout drift: dt_sec");
+static_assert(offsetof(McClusterInput, true_speed_ms) == 8, "layout drift: true_speed_ms");
+static_assert(offsetof(McClusterInput, lean_angle_rad) == 16, "layout drift: lean_angle_rad");
+static_assert(offsetof(McClusterInput, load) == 24, "layout drift: load");
+static_assert(offsetof(McClusterInput, ambient_lux) == 32, "layout drift: ambient_lux");
+static_assert(offsetof(McClusterInput, lights_on) == 36, "layout drift: lights_on");
+static_assert(offsetof(McClusterInput, ignition_on) == 40, "layout drift: ignition_on");
+static_assert(offsetof(McClusterInput, telltale_flags) == 44, "layout drift: telltale_flags");
 #endif
 
 #endif /* MOTOCROSS_FFI_H */

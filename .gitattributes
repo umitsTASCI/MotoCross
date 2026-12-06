@@ -1,0 +1,7 @@
+# Byte-exact artifacts: the golden replay is compared cell by cell, and its
+# SHA-256 is printed by tools/parity/run.ps1, so line endings must never be
+# converted on checkout.
+rust/motocross-core/golden/** -text
+
+# Shell scripts run on the Linux CI runner.
+*.sh text eol=lf

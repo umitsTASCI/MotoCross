@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +23,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +48,7 @@ import com.oemcluster.pro.data.ClusterPreferences
 import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.runtime.AdminSession
+import com.oemcluster.pro.runtime.ShadowMode
 import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
@@ -78,10 +83,18 @@ fun AdminTab(
 
     var copied by remember { mutableStateOf(false) }
     var copiedDocument by remember { mutableStateOf<String?>(null) }
+    var copiedCsv by remember { mutableStateOf(false) }
+    var shadowOn by remember { mutableStateOf(ShadowMode.isEnabled) }
     LaunchedEffect(copied) {
         if (copied) {
             delay(2_000)
             copied = false
+        }
+    }
+    LaunchedEffect(copiedCsv) {
+        if (copiedCsv) {
+            delay(2_000)
+            copiedCsv = false
         }
     }
     // Pano kalıcı bir sızıntı yüzeyidir: panoyu okuyan klavye/öneri
@@ -226,6 +239,116 @@ fun AdminTab(
                     "SİMÜLASYON",
                     if (simulation.active) "AKTİF · GNSS ve IMU devre dışı" else "KAPALI"
                 )
+            }
+        }
+
+        item {
+            CcPanel(
+                title = "🕶  SHADOW",
+                subtitle = "Rust cluster köprüsü — gizli teşhis"
+            ) {
+                val stats = snapshot.shadowStats
+                val sessionDisabled = (stats?.getOrNull(10) ?: 0.0) > 0.5
+                val disabledReason = stats?.getOrNull(11)?.toInt() ?: 0
+                val rustReady =
+                    (stats?.getOrNull(12) ?: if (snapshot.rustCluster) 1.0 else 0.0) > 0.5
+                AdminRow(
+                    "DURUM",
+                    if (shadowOn) "AÇIK" else "KAPALI",
+                    if (shadowOn) CcColors.green else CcColors.muted
+                )
+                AdminRow(
+                    "RUST",
+                    if (rustReady) "YÜKLENDİ · cluster API v1" else "YOK · rust_available=0",
+                    if (rustReady) CcColors.green else CcColors.red
+                )
+                AdminRow(
+                    "OTURUM",
+                    when {
+                        !sessionDisabled -> "AÇIK · watchdog beklemede"
+                        disabledReason == 1 -> "KAPALI · adım bütçesi (>200 µs · %1)"
+                        disabledReason == 2 -> "KAPALI · mismatch oranı (>%0.5)"
+                        else -> "KAPALI · neden $disabledReason"
+                    },
+                    if (sessionDisabled) CcColors.red else CcColors.muted
+                )
+                AdminRow(
+                    "KARELER",
+                    "${shadowCount(stats, 0)} frames · ${shadowCount(stats, 1)} compared · " +
+                        "${shadowCount(stats, 3)} skipped"
+                )
+                AdminRow(
+                    "MISMATCH",
+                    "${shadowCount(stats, 4)} parity · ${shadowCount(stats, 5)} transport · " +
+                        "${shadowCount(stats, 2)} warmup"
+                )
+                AdminRow(
+                    "ADIM",
+                    "son ${shadowMicros(stats, 8)} µs · maks ${shadowMicros(stats, 9)} µs"
+                )
+                AdminRow(
+                    "HALKA",
+                    "${shadowCount(stats, 6)} satır · ${shadowCount(stats, 7)} taşma"
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = shadowHistogramText(snapshot.shadowHistogram),
+                    color = CcColors.muted,
+                    fontSize = 8.sp,
+                    lineHeight = 10.5.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShadowActionButton(
+                        text = if (shadowOn) "KAPAT" else "AÇ",
+                        enabled = rustReady,
+                        danger = shadowOn,
+                        onClick = {
+                            if (!admin.isUnlocked) return@ShadowActionButton
+                            shadowOn = ShadowMode.setEnabled(context, !shadowOn)
+                        }
+                    )
+                    ShadowActionButton(
+                        text = if (copiedCsv) "KOPYALANDI" else "CSV KOPYALA",
+                        enabled = rustReady,
+                        onClick = {
+                            if (!admin.isUnlocked) return@ShadowActionButton
+                            val liveStats = ShadowMode.stats()
+                            val liveHistogram = ShadowMode.histogram()
+                            if (liveStats != null && liveHistogram != null) {
+                                val ring = ShadowMode.ringRows() ?: DoubleArray(0)
+                                val csv = ShadowMode.buildCsv(
+                                    liveStats,
+                                    liveHistogram,
+                                    ring,
+                                    ring.size / 16
+                                )
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                    as? ClipboardManager
+                                if (clipboard != null) {
+                                    val clip = ClipData.newPlainText("MotoCross shadow log", csv)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        clip.description.extras = PersistableBundle().apply {
+                                            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                                        }
+                                    }
+                                    clipboard.setPrimaryClip(clip)
+                                    copiedCsv = true
+                                    copiedDocument = csv
+                                }
+                            }
+                        }
+                    )
+                    ShadowActionButton(
+                        text = "SIFIRLA",
+                        enabled = rustReady,
+                        onClick = {
+                            if (!admin.isUnlocked) return@ShadowActionButton
+                            ShadowMode.reset()
+                        }
+                    )
+                }
             }
         }
 
@@ -395,6 +518,68 @@ private fun thermalTone(label: String): Color = when (label) {
     else -> CcColors.muted
 }
 
+private fun shadowCount(stats: DoubleArray?, index: Int): String =
+    stats?.getOrNull(index)?.toLong()?.toString() ?: "—"
+
+private fun shadowMicros(stats: DoubleArray?, index: Int): String =
+    stats?.getOrNull(index)?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
+
+/** 46 slotun tamamı, sıfırlar dahil: "hangi slot saptı" tek bakışta görünür. */
+private fun shadowHistogramText(histogram: DoubleArray?): String {
+    if (histogram == null || histogram.size < 46 * 2) {
+        return "histogram yok — Rust köprüsü kapalı"
+    }
+    val builder = StringBuilder(46 * 26)
+    builder.append("SLOT  COUNT      MAX RATIO\n")
+    for (slot in 0 until 46) {
+        builder.append(
+            String.format(
+                Locale.US,
+                "%02d  %7d  %11.6f",
+                slot,
+                histogram[slot].toLong(),
+                histogram[46 + slot]
+            )
+        )
+        if (slot < 45) builder.append('\n')
+    }
+    return builder.toString()
+}
+
+@Composable
+private fun ShadowActionButton(
+    text: String,
+    enabled: Boolean,
+    danger: Boolean = false,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (danger) Color(0xFF2A0E12) else CcColors.panel2,
+            disabledContainerColor = CcColors.panel2.copy(alpha = 0.35f)
+        ),
+        border = BorderStroke(
+            1.dp,
+            if (danger) CcColors.red.copy(alpha = 0.6f) else CcColors.border
+        ),
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp)
+    ) {
+        Text(
+            text = text,
+            color = when {
+                !enabled -> CcColors.muted.copy(alpha = 0.4f)
+                danger -> Color(0xFFFF8A80)
+                else -> CcColors.muted
+            },
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
 /** Panelin tek okuma turu: bütün değerler cihazdan, ağ olmadan. */
 private fun collectAdminSnapshot(context: Context): AdminSnapshot {
     val runtime = Runtime.getRuntime()
@@ -440,10 +625,13 @@ private fun collectAdminSnapshot(context: Context): AdminSnapshot {
         satellites = gps.satelliteCount,
         gpsSource = gps.source.name,
         nativeEngine = NativeTelemetryEngineBridge.isNativeEngineLoaded,
+        rustCluster = NativeTelemetryEngineBridge.isRustClusterAvailable,
         documentBytes = diagnostics.documentBytes,
         documentChars = diagnostics.documentChars,
         schemaVersion = diagnostics.schemaVersion,
-        backups = diagnostics.backupKeys
+        backups = diagnostics.backupKeys,
+        shadowStats = ShadowMode.stats(),
+        shadowHistogram = ShadowMode.histogram()
     )
 }
 
@@ -482,8 +670,11 @@ private data class AdminSnapshot(
     val satellites: Int,
     val gpsSource: String,
     val nativeEngine: Boolean,
+    val rustCluster: Boolean,
     val documentBytes: Int,
     val documentChars: Int,
     val schemaVersion: Int,
-    val backups: List<String>
+    val backups: List<String>,
+    val shadowStats: DoubleArray?,
+    val shadowHistogram: DoubleArray?
 )
