@@ -86,10 +86,12 @@ block, allocate or touch Android.
 
 ### 1.4 Threading, locking and lifecycle
 
-- The Rust `McEngine` is single-owner and not thread-safe. It is created lazily on the
-  first frame with the flag on, and destroyed when the flag is turned off or on process
-  exit. A dedicated `shadowMutex` protects it in case the caller thread ever changes; the
-  engine lock and the shadow lock are **never held at the same time**.
+- The Rust `McEngine` is single-owner and not thread-safe. It is created only when the
+  flag is turned on (lazily — never at startup while the flag is off), after the session
+  seed is frozen, and destroyed when the flag is turned off, when the watchdog disables
+  the session, or at process/Activity exit. A dedicated `shadowMutex` protects it in case
+  the caller thread ever changes; the engine lock and the shadow lock are **never held at
+  the same time**.
 - The shadow step uses the **same** `timestamp_nanos`, `dt`, speed, accel, lean, pitch and
   acoustic values as `stepPhysics120Hz`. The EKF-owned slots are passed through
   `McStepInput` exactly as they are written into the C++ pack.
@@ -293,6 +295,12 @@ denominator so the histogram is comparable across units.
   46-row table (slot, count, max ratio). “Copy CSV” serialises the ring and the histogram;
   the clipboard auto-clears after 45 s like the existing diagnostics copy. “Reset”
   clears counters and the ring.
+- The stats packet is **18 doubles**: `frames`, `compared`, `warmup_skipped`, `skipped`,
+  `mismatch_frames`, `transport_mismatch_frames`, `ring_rows`, `ring_overruns`,
+  `last_step_us`, `max_step_us`, `session_disabled`, `disabled_reason`, `rust_available`,
+  `cluster_valid`, `api_version`, `cluster_api_version`, `shadow_enabled` and
+  `mc_calls_total`. The last one counts every `mc_*` call for the life of the process and
+  is not cleared by “Reset”; with the flag off it must read 0 (A1).
 - No new permission, no network, no backup. The admin flag lives in
   `motocross_admin_v1`, which is already excluded by both backup rule files.
 - The histogram is the G2 evidence: after warm-up, every parity slot's count is 0 on a

@@ -33,14 +33,18 @@ class ShadowModeLifecycleTest {
 
         override fun ensure(seed: ShadowMode.Seed): Boolean {
             calls += "ensure"
-            if (!createSucceeds) return false
-            handleExists = true
+            // Üretimde ensure yalnız tohumu dondurur; handle'ı enable yaratır.
             return true
         }
 
         override fun enable(enabled: Boolean): Boolean {
             calls += if (enabled) "enable" else "disable"
-            if (enabled && !enableSucceeds) return false
+            if (!enabled) {
+                handleExists = false
+                return true
+            }
+            if (!createSucceeds || !enableSucceeds) return false
+            handleExists = true
             return true
         }
 
@@ -71,7 +75,7 @@ class ShadowModeLifecycleTest {
     }
 
     @Test
-    fun storedFlagCreatesTheEngineBeforeEnablingIt() {
+    fun storedFlagSeedsThenEnablesAndCreatesTheEngine() {
         val engine = FakeEngine()
         ShadowMode.engine = engine
         val store = InMemoryFlagStore(stored = true)
@@ -79,6 +83,7 @@ class ShadowModeLifecycleTest {
         ShadowMode.init(store, seed)
 
         assertEquals(listOf("ensure", "enable"), engine.calls)
+        assertTrue(engine.handleExists)
         assertTrue(ShadowMode.isEnabled)
         assertTrue(store.stored)
     }
@@ -91,7 +96,8 @@ class ShadowModeLifecycleTest {
 
         ShadowMode.init(store, seed)
 
-        assertEquals(listOf("ensure"), engine.calls)
+        assertEquals(listOf("ensure", "enable"), engine.calls)
+        assertFalse(engine.handleExists)
         assertFalse(ShadowMode.isEnabled)
         assertFalse("Yalan bir flag diske yazılmaz", store.stored)
     }
@@ -113,7 +119,7 @@ class ShadowModeLifecycleTest {
     }
 
     @Test
-    fun toggleOnCreatesTheEngineAndWritesTheFlag() {
+    fun toggleOnSeedsThenCreatesTheEngineAndWritesTheFlag() {
         val engine = FakeEngine()
         ShadowMode.engine = engine
         val store = InMemoryFlagStore(stored = false)
@@ -123,6 +129,7 @@ class ShadowModeLifecycleTest {
         assertTrue(ShadowMode.setEnabled(store, true))
 
         assertEquals(listOf("ensure", "enable"), engine.calls)
+        assertTrue(engine.handleExists)
         assertTrue(ShadowMode.isEnabled)
         assertTrue(store.stored)
     }

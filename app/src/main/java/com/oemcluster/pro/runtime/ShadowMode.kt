@@ -115,9 +115,10 @@ object ShadowMode {
     /**
      * Açılışta bir kez çağrılır (§1.4).
      *
-     * Depoda `true` yazılıysa oturum **burada** açılır: önce motor tohumla
-     * yaratılır, sonra flag uygulanır. `false` ise hiçbir `ensure`/`enable`
-     * çağrısı yapılmaz — açılış flag kapalıyken tek bir `mc_*` üretmez (A1).
+     * Depoda `true` yazılıysa oturum **burada** açılır: önce tohum dondurulur,
+     * sonra flag uygulanır; handle'ı flag açan native çağrı yaratır. `false` ise
+     * hiçbir `ensure`/`enable` çağrısı yapılmaz — açılış flag kapalıyken tek bir
+     * `mc_*` üretmez (A1).
      */
     fun init(context: Context, seed: Seed) = init(AndroidFlagStore(context), seed)
 
@@ -132,8 +133,8 @@ object ShadowMode {
 
     /**
      * Admin toggle'ı. Kapalıya çekerken flag düşer ve handle bırakılır; açarken
-     * önce motor yaratılır (tohum + ayna ayarlar), sonra flag uygulanır. Rust
-     * yoksa `false` döner ve hiçbir şey yazılmaz.
+     * önce tohum dondurulur, sonra flag açılır ve handle'ı native taraf yaratır.
+     * Rust yoksa `false` döner ve hiçbir şey yazılmaz.
      */
     fun setEnabled(context: Context, enabled: Boolean): Boolean =
         setEnabled(AndroidFlagStore(context), enabled)
@@ -152,8 +153,9 @@ object ShadowMode {
     }
 
     private fun enableSession(store: FlagStore, seed: Seed): Boolean {
-        // Sıra önemli: motor yokken flag açılamaz; flag açıkken motor yaratmak
-        // da yasak (§1.4: handle yalnız flag açıkken var olur).
+        // Sıra önemli: önce tohum dondurulur, sonra flag açılır. Handle'ı flag
+        // açan native çağrı yaratır; böylece handle hiçbir zaman flag kapalıyken
+        // var olmaz (§1.4).
         if (!engine.ensure(seed)) {
             isEnabled = false
             store.write(false)

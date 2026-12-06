@@ -158,7 +158,10 @@ val verifyRustJniLibs by tasks.registering {
 }
 
 tasks.configureEach {
-    if (name == "preBuild") {
+    // Kapı **paketleme** zincirine bağlanır, `preBuild`'e değil: birim testleri
+    // Rust kitaplığı istemez (`gradle test`), APK/AAB ise üç ABI'yi taşımak
+    // zorundadır. `merge*JniLibFolders` dış jniLibs dizinini paketleyen adımdır.
+    if (name.endsWith("JniLibFolders") || name.endsWith("NativeLibs")) {
         dependsOn(verifyRustJniLibs)
     }
 }

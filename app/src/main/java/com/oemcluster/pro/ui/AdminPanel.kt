@@ -250,8 +250,13 @@ fun AdminTab(
                 val stats = snapshot.shadowStats
                 val sessionDisabled = (stats?.getOrNull(10) ?: 0.0) > 0.5
                 val disabledReason = stats?.getOrNull(11)?.toInt() ?: 0
+                // `rust_available` (stats[12]) yalnız oturum açıkken true olur:
+                // handle flag açılınca tembel yaratılır (docs/SHADOW_MODE.md §1.4).
+                // Bu yüzden AÇ düğmesi handle'a değil, yüklenmiş kitaplığa bakar;
+                // aksi hâlde ilk kurulumda düğme kapalı kalır ve flag hiç açılamaz.
                 val rustReady =
                     (stats?.getOrNull(12) ?: if (snapshot.rustCluster) 1.0 else 0.0) > 0.5
+                val rustLoaded = snapshot.nativeEngine && (snapshot.rustLibrary || rustReady)
                 AdminRow(
                     "DURUM",
                     if (shadowOn) "AÇIK" else "KAPALI",
@@ -259,8 +264,12 @@ fun AdminTab(
                 )
                 AdminRow(
                     "RUST",
-                    if (rustReady) "YÜKLENDİ · cluster API v1" else "YOK · rust_available=0",
-                    if (rustReady) CcColors.green else CcColors.red
+                    when {
+                        !rustLoaded -> "YOK · rust_available=0"
+                        rustReady -> "YÜKLENDİ · cluster API v1"
+                        else -> "YÜKLENDİ · oturum kapalı"
+                    },
+                    if (rustLoaded) CcColors.green else CcColors.red
                 )
                 AdminRow(
                     "OTURUM",
@@ -302,7 +311,7 @@ fun AdminTab(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ShadowActionButton(
                         text = if (shadowOn) "KAPAT" else "AÇ",
-                        enabled = rustReady,
+                        enabled = rustLoaded,
                         danger = shadowOn,
                         onClick = {
                             if (!admin.isUnlocked) return@ShadowActionButton
@@ -625,6 +634,7 @@ private fun collectAdminSnapshot(context: Context): AdminSnapshot {
         satellites = gps.satelliteCount,
         gpsSource = gps.source.name,
         nativeEngine = NativeTelemetryEngineBridge.isNativeEngineLoaded,
+        rustLibrary = NativeTelemetryEngineBridge.isRustLibraryLoaded,
         rustCluster = NativeTelemetryEngineBridge.isRustClusterAvailable,
         documentBytes = diagnostics.documentBytes,
         documentChars = diagnostics.documentChars,
@@ -670,6 +680,7 @@ private data class AdminSnapshot(
     val satellites: Int,
     val gpsSource: String,
     val nativeEngine: Boolean,
+    val rustLibrary: Boolean,
     val rustCluster: Boolean,
     val documentBytes: Int,
     val documentChars: Int,

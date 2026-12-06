@@ -128,6 +128,13 @@ struct NativeEngineInstance {
     int rustApiVersion{0};        // shadowMutex
     int rustClusterApiVersion{0}; // shadowMutex
 
+    // Toggle-on tohumu (§2.4): kalıcı tercihlerden bir kez dondurulur. Handle
+    // ancak flag açılırken bu tohumla yaratılır (`shadowMutex`).
+    double seedTotalKm{0.0};
+    double seedTankL{0.0};
+    double seedAmbientC{22.0};
+    bool hasSeed{false};
+
     // Son uygulanan uygulama ayarları. Handle tembel yaratıldığı için toggle-on
     // anında Rust'a **bir kez** bu değerler itilir (docs/SHADOW_MODE.md §1.4).
     // Hepsi shadowMutex altındadır.
@@ -246,10 +253,15 @@ void resetShadowCountersLocked() {
     g_engine.shadow = ShadowCounters{};
 }
 
+// Aşağıda tanımlı: flag'i düşürür ve handle'ı `mc_engine_destroy` ile bırakır.
+void destroyShadowSessionLocked();
+
 void disableShadowLocked(int32_t reason) {
     g_engine.shadow.disabledReason = reason;
     g_engine.shadowSessionDisabled.store(true, std::memory_order_relaxed);
-    g_engine.shadowEnabled.store(false, std::memory_order_relaxed);
+    // §1.4 / A7: watchdog da bir kapatma anahtarıdır. Flag düşerken handle
+    // bırakılır; sonraki kare ne C++ ne Rust motoruna dokunur.
+    destroyShadowSessionLocked();
 }
 
 /**
@@ -357,7 +369,46 @@ void destroyShadowSessionLocked() {
     });
     g_engine.rustEngine = nullptr;
     g_engine.clusterValid = false;
+    g_engine.rustAvailable.store(false, std::memory_order_relaxed);
     std::fill(g_engine.clusterPacket, g_engine.clusterPacket + CLUSTER_PACK_SIZE, 0.0);
+}
+
+/**
+ * Handle'ı donmuş tohumla yaratır (§1.4, §2.4).
+ *
+ * Yalnız flag açılırken ve `shadowMutex` altında, flag yazılmadan **önce**
+ * çağrılır: handle ile flag arasında yarı açık bir durum kalmaz. Yaratma
+ * başarısızsa flag açılmaz ve hiçbir ayar itilmez.
+ */
+bool createShadowEngineLocked() {
+    if (g_engine.rustEngine != nullptr) return true;
+
+    McEngine* engine = shadowMcCall([] { return mc_engine_create(); });
+    if (engine == nullptr) return false;
+
+    const double totalKm = g_engine.hasSeed ? g_engine.seedTotalKm : 0.0;
+    const double tankL = g_engine.hasSeed ? g_engine.seedTankL : 0.0;
+    const double ambientC = g_engine.hasSeed ? g_engine.seedAmbientC : 22.0;
+    const int32_t rc = shadowMcCall([engine, totalKm, tankL, ambientC] {
+        return mc_engine_cluster_seed(engine, totalKm, tankL, ambientC);
+    });
+    if (rc != MC_OK) {
+        shadowMcCall([engine] {
+            mc_engine_destroy(engine);
+            return MC_OK;
+        });
+        return false;
+    }
+
+    g_engine.rustEngine = engine;
+    g_engine.rustApiVersion = shadowMcCall([] {
+        return static_cast<int>(mc_engine_api_version());
+    });
+    g_engine.rustClusterApiVersion = shadowMcCall([] {
+        return static_cast<int>(mc_engine_cluster_api_version());
+    });
+    g_engine.rustAvailable.store(true, std::memory_order_relaxed);
+    return true;
 }
 
 /**
@@ -1233,42 +1284,12 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeEnsureClusterE
     jdouble ambientC
 ) {
     std::scoped_lock lock(g_engine.shadowMutex);
-    if (g_engine.rustEngine != nullptr) return JNI_TRUE;
-
-    McEngine* engine = shadowMcCall([] { return mc_engine_create(); });
-    if (engine == nullptr) {
-        g_engine.rustAvailable.store(false, std::memory_order_relaxed);
-        return JNI_FALSE;
-    }
-    // Tohum, ilk step'ten önce: odometre, tank ve ortam sıcaklığı (§2.4).
-    const int32_t rc = shadowMcCall([engine, totalKm, tankL, ambientC] {
-        return mc_engine_cluster_seed(engine, totalKm, tankL, ambientC);
-    });
-    if (rc != MC_OK) {
-        shadowMcCall([engine] {
-            mc_engine_destroy(engine);
-            return MC_OK;
-        });
-        g_engine.rustAvailable.store(false, std::memory_order_relaxed);
-        return JNI_FALSE;
-    }
-    g_engine.rustEngine = engine;
-    g_engine.rustApiVersion = shadowMcCall([] {
-        return static_cast<int>(mc_engine_api_version());
-    });
-    g_engine.rustClusterApiVersion = shadowMcCall([] {
-        return static_cast<int>(mc_engine_cluster_api_version());
-    });
-    g_engine.rustAvailable.store(true, std::memory_order_relaxed);
-
-    // Oturum açıldı: flag bu andan sonra açıktır ve uygulamanın o ana kadar
-    // bildirdiği **tüm** ayarlar aynalanır (ilk step'ten önce, §1.4).
-    resetShadowCountersLocked();
-    g_engine.clusterValid = false;
-    std::fill(g_engine.clusterPacket, g_engine.clusterPacket + CLUSTER_PACK_SIZE, 0.0);
-    g_engine.shadowSessionDisabled.store(false, std::memory_order_relaxed);
-    g_engine.shadowEnabled.store(true, std::memory_order_relaxed);
-    mirrorConfigurationLocked();
+    // §1.4: bu çağrı yalnız tohumu dondurur; handle **flag açılırken** yaratılır.
+    // Böylece açılışta flag kapalıyken tek bir `mc_*` çağrısı olmaz (A1).
+    g_engine.seedTotalKm = totalKm;
+    g_engine.seedTankL = tankL;
+    g_engine.seedAmbientC = ambientC;
+    g_engine.hasSeed = true;
     return JNI_TRUE;
 }
 
@@ -1304,12 +1325,18 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeSetShadowEnabl
         destroyShadowSessionLocked();
         return JNI_TRUE;
     }
-    if (g_engine.rustEngine == nullptr) return JNI_FALSE;
+    if (!createShadowEngineLocked()) {
+        g_engine.rustAvailable.store(false, std::memory_order_relaxed);
+        return JNI_FALSE;
+    }
     resetShadowCountersLocked();
     g_engine.clusterValid = false;
     std::fill(g_engine.clusterPacket, g_engine.clusterPacket + CLUSTER_PACK_SIZE, 0.0);
     g_engine.shadowSessionDisabled.store(false, std::memory_order_relaxed);
     g_engine.shadowEnabled.store(true, std::memory_order_relaxed);
+    // Toggle-on: uygulamanın o ana kadar bildirdiği **tüm** ayarlar ilk
+    // step'ten önce bir kez aynalanır (§1.4). Handle zaten varsa da aynı yol.
+    mirrorConfigurationLocked();
     return JNI_TRUE;
 }
 

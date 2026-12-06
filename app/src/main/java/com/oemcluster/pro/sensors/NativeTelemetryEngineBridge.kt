@@ -322,26 +322,25 @@ object NativeTelemetryEngineBridge {
         }
 
     /**
-     * Rust cluster motorunu yaratır ve oturumu kalıcı sayaçlardan tohumlar.
-     * **Yalnız shadow flag açılırken** çağrılır ([ShadowMode]); açılışta
-     * koşulsuz çağrı yoktur (B2, §1.4). Handle zaten varsa Rust tarafı yeniden
-     * tohumlanmaz; uygulamanın o ana kadarki ayarları native tarafta zaten
-     * saklanmıştır ve yaratma anında ilk step'ten önce itilir.
+     * Toggle-on tohumunu dondurur (odometre, tank, ortam sıcaklığı; §2.4).
+     * **Handle yaratmaz**: motoru flag açan native çağrı
+     * ([nativeSetShadowEnabled]) yaratır, böylece handle hiçbir zaman flag
+     * kapalıyken var olmaz (§1.4). Açılışta flag kapalıyken tek bir `mc_*`
+     * çağrısı yapılmaz (A1).
      */
     fun ensureClusterEngine(totalKm: Double, tankL: Double, ambientC: Double): Boolean {
         if (!nativeLibraryLoaded) {
             rustClusterAvailable = false
             return false
         }
-        val created = NativeCallGuard.call(false) {
+        val seeded = NativeCallGuard.call(false) {
             nativeEnsureClusterEngine(totalKm, tankL, ambientC)
         }
-        // Cache native cevabıyla tazelenir: başka bir yol handle'ı bıraktıysa
-        // `rustClusterAvailable` bayat kalmaz (B5).
-        rustClusterAvailable = created && NativeCallGuard.call(false) {
+        // Handle henüz yok: cache yalnız gerçek cevabı yansıtır (B5).
+        rustClusterAvailable = seeded && NativeCallGuard.call(false) {
             nativeIsClusterEngineAvailable()
         }
-        return rustClusterAvailable
+        return seeded
     }
 
     /**
@@ -363,13 +362,11 @@ object NativeTelemetryEngineBridge {
     /** Admin toggle'ının native karşılığı; rust yoksa hiçbir çağrı yapılmaz. */
     fun setShadowEnabled(enabled: Boolean): Boolean {
         if (!nativeLibraryLoaded) return false
-        if (enabled && !rustClusterAvailable) return false
+        // Handle'ı (açarken) veya yıkımı (kapatırken) native taraf tek adımda
+        // yapar; Kotlin ön koşul koymaz, yoksa ilk açılışta düğme kilitlenir.
         val applied = NativeCallGuard.call(false) { nativeSetShadowEnabled(enabled) }
-        if (!enabled) {
-            // Flag kapanınca native handle'ı bıraktı (§1.4); cache'i tazele.
-            rustClusterAvailable = NativeCallGuard.call(false) {
-                nativeIsClusterEngineAvailable()
-            }
+        rustClusterAvailable = NativeCallGuard.call(false) {
+            nativeIsClusterEngineAvailable()
         }
         return applied
     }
