@@ -862,7 +862,7 @@ private fun CcEmptySection(section: ShellSection) {
         Spacer(Modifier.height(Space.m))
         Text(
             text = section.detail,
-            color = CcColors.muted.copy(alpha = 0.6f),
+            color = Colors.muted.copy(alpha = 0.6f),
             fontSize = McTheme.Type.label,
             fontFamily = FontFamily.Monospace,
             maxLines = 1
@@ -1099,7 +1099,7 @@ private fun GarageTab(
             ) {
                 Text(
                     text = "${filtered.size} motor · ${garageBikes.count { !BikeDatabaseRepository.isFactoryPreset(it.profileId) }} özel",
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 9.sp,
                     maxLines = 1
                 )
@@ -1116,15 +1116,15 @@ private fun GarageTab(
                             color = when {
                                 selectedForEdit -> Color(0xFF241708)
                                 isActive -> Color(0xFF12211A)
-                                else -> CcColors.panel2
+                                else -> Colors.panel2
                             },
                             shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(
                                 if (selectedForEdit) 1.5.dp else 1.dp,
                                 when {
-                                    selectedForEdit -> CcColors.orange
-                                    isActive -> CcColors.green.copy(alpha = 0.65f)
-                                    else -> CcColors.border
+                                    selectedForEdit -> Colors.accent
+                                    isActive -> Colors.ok.copy(alpha = 0.65f)
+                                    else -> Colors.border
                                 }
                             ),
                             modifier = Modifier
@@ -1139,14 +1139,14 @@ private fun GarageTab(
                                     Box(
                                         modifier = Modifier
                                             .size(5.dp)
-                                            .background(CcColors.green, RoundedCornerShape(50))
+                                            .background(Colors.ok, RoundedCornerShape(50))
                                     )
                                     Spacer(Modifier.width(5.dp))
                                 }
                                 Column {
                                     Text(
                                         text = "${bike.brand} ${bike.modelName}",
-                                        color = CcColors.text,
+                                        color = Colors.text,
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -1154,7 +1154,7 @@ private fun GarageTab(
                                     )
                                     Text(
                                         text = "${bike.modelYear} · ${bike.frontSprocketTeeth}/${bike.rearSprocketTeeth} · ${bike.gearRatios.size}V",
-                                        color = CcColors.muted,
+                                        color = Colors.muted,
                                         fontSize = 8.sp,
                                         maxLines = 1
                                     )
@@ -1199,7 +1199,7 @@ private fun GarageTab(
                                 savedFlash = true
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (savedFlash) CcColors.green else CcColors.orange
+                                containerColor = if (savedFlash) Colors.ok else Colors.accent
                             ),
                             shape = RoundedCornerShape(6.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
@@ -1318,7 +1318,7 @@ private fun GarageTab(
                     Text(
                         text = "Piston hızı (redline): ${String.format(Locale.US, "%.1f", draft.meanPistonSpeedMs(draft.redlineRpm))} m/s  ·  " +
                             "Hacim/bore/strok: ${draft.displacementCc} cc · ${String.format(Locale.US, "%.1f", draft.boreMm)}×${String.format(Locale.US, "%.1f", draft.strokeMm)} mm",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -1369,11 +1369,11 @@ private fun GarageTab(
                         GarageField("DEPO LİTRE", fuelTankText, { fuelTankText = it }, Modifier.weight(1f))
                         GarageField("TÜKETİM L/100", consumptionText, { consumptionText = it }, Modifier.weight(1f))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("TAM DEPO MENZİL", color = CcColors.muted, fontSize = 8.sp, letterSpacing = 0.5.sp)
+                            Text("TAM DEPO MENZİL", color = Colors.muted, fontSize = 8.sp, letterSpacing = 0.5.sp)
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 "${draft.fullTankRangeKm.roundToInt()} km",
-                                color = CcColors.orange,
+                                color = Colors.accent,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
                                 fontFamily = FontFamily.Monospace
@@ -1399,7 +1399,7 @@ private fun GarageTab(
                         text = "Toplam (motosiklet+sürücü): ${draft.totalMassKg.roundToInt()} kg  ·  " +
                             "Yük dağılımı ≈ ${(draft.riderAndCargoMassKg / draft.totalMassKg * 100).roundToInt()}% sürücü  ·  " +
                             "Güç/ağırlık: ${String.format(Locale.US, "%.2f", draft.maxPowerHp / draft.totalMassKg)} hp/kg",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -1421,7 +1421,7 @@ private fun GarageTab(
                     Spacer(Modifier.height(9.dp))
                     Text(
                         text = "VİTES ORANLARI (1 → ${gearCount.coerceIn(4, 8)})",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.sp,
                         letterSpacing = 0.5.sp
                     )
@@ -1457,27 +1457,27 @@ private fun GarageTab(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(CcColors.panel2)
+                                    .background(Colors.panel2)
                                     .padding(horizontal = 5.dp, vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
                                     text = "${i + 1}. VİTES",
-                                    color = CcColors.orange,
+                                    color = Colors.accent,
                                     fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = "${(speeds.getOrElse(i) { 0.0 }).roundToInt()}",
-                                    color = CcColors.text,
+                                    color = Colors.text,
                                     fontSize = 14.sp,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text("km/h", color = CcColors.muted, fontSize = 7.sp)
+                                Text("km/h", color = Colors.muted, fontSize = 7.sp)
                                 Text(
                                     text = "▲ ${(shifts.getOrElse(i) { 0.0 }).roundToInt()}",
-                                    color = CcColors.cyan,
+                                    color = Colors.info,
                                     fontSize = 8.sp,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -1489,7 +1489,7 @@ private fun GarageTab(
                         text = "Son hız teorik: ${draft.theoreticalSpeedTableKmh().lastOrNull()?.roundToInt() ?: 0} km/h  ·  " +
                             "Ağırlık/güç: ${String.format(Locale.US, "%.2f", draft.totalMassKg / draft.maxPowerHp.coerceAtLeast(1.0))} kg/hp  ·  " +
                             "Son dişli: ${String.format(Locale.US, "%.2f", draft.finalDriveRatio)}:1",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -1592,7 +1592,7 @@ private fun GalleryTab(
                         text = "★ " + LocalizationManager.getString(StringKey.ACTION_FAVORITES_ONLY, language),
                         selected = favoritesOnly,
                         onClick = { favoritesOnly = !favoritesOnly },
-                        accent = CcColors.gold
+                        accent = Colors.warn
                     )
                 }
                 item {
@@ -1603,7 +1603,7 @@ private fun GalleryTab(
                             brand = "CUSTOM"
                             category = GaugeDisplayCategory.CUSTOM
                         },
-                        accent = CcColors.green
+                        accent = Colors.ok
                     )
                 }
                 lazyItems(OemGaugeCatalog.allBrands) { b ->
@@ -1650,13 +1650,13 @@ private fun GalleryTab(
                                 brand = "ALL"
                             }
                         },
-                        accent = if (cat == GaugeDisplayCategory.CUSTOM) CcColors.green else CcColors.cyan
+                        accent = if (cat == GaugeDisplayCategory.CUSTOM) Colors.ok else Colors.info
                     )
                 }
             }
             Text(
                 text = "${filtered.size} / ${catalog.size}",
-                color = CcColors.muted,
+                color = Colors.muted,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace
             )
@@ -1736,14 +1736,14 @@ private fun GalleryTab(
             title = {
                 Text(
                     text = "CUSTOM göstergeyi sil",
-                    color = CcColors.text,
+                    color = Colors.text,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "\"${target.modelName}\" kalıcı olarak silinsin mi? Hazır gelen 8 CUSTOM örnek ve 307 OEM kadran silinemez.",
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 12.sp
                 )
             },
@@ -1759,15 +1759,15 @@ private fun GalleryTab(
                         deleteTarget = null
                     }
                 ) {
-                    Text("SİL", color = CcColors.red, fontWeight = FontWeight.Bold)
+                    Text("SİL", color = Colors.danger, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) {
-                    Text("VAZGEÇ", color = CcColors.muted)
+                    Text("VAZGEÇ", color = Colors.muted)
                 }
             },
-            containerColor = CcColors.panel
+            containerColor = Colors.panel
         )
     }
 }
@@ -1777,7 +1777,7 @@ private fun NewCustomGaugeCard(onClick: () -> Unit) {
     Surface(
         color = Color(0xFF0C1710),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, CcColors.green.copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, Colors.ok.copy(alpha = 0.55f)),
         modifier = Modifier
             .height(232.dp)
             .clickable { onClick() }
@@ -1791,14 +1791,14 @@ private fun NewCustomGaugeCard(onClick: () -> Unit) {
         ) {
             Text(
                 text = "+",
-                color = CcColors.green,
+                color = Colors.ok,
                 fontSize = 38.sp,
                 fontWeight = FontWeight.Black
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "KENDİ GÖSTERGENİ TASARLA",
-                color = CcColors.text,
+                color = Colors.text,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.8.sp,
@@ -1807,7 +1807,7 @@ private fun NewCustomGaugeCard(onClick: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "12 yapı · 16 palet · 22 bileşen · ${CustomGaugeCatalog.variationSpaceLabel()} kombinasyon",
-                color = CcColors.muted,
+                color = Colors.muted,
                 fontSize = 9.sp,
                 textAlign = TextAlign.Center
             )
@@ -1833,11 +1833,11 @@ private fun GalleryCard(
         demoTelemetryFor(spec).copy(fuelLevelRatio = prefs.fuelLevelRatio)
     }
     Surface(
-        color = if (selected) Color(0xFF241708) else CcColors.panel,
+        color = if (selected) Color(0xFF241708) else Colors.panel,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
             if (selected) 2.dp else 1.dp,
-            if (selected) CcColors.orange else CcColors.border
+            if (selected) Colors.accent else Colors.border
         ),
         shadowElevation = if (selected) 8.dp else 3.dp,
         modifier = Modifier.clickable { onSelect() }
@@ -1901,7 +1901,7 @@ private fun GalleryCard(
                     // Yıldız gerçek bir dokunma hedefi: kartı seçmeden favoriye ekler.
                     Text(
                         text = if (favorite) "★" else "☆",
-                        color = if (favorite) CcColors.gold else Color.White.copy(alpha = 0.60f),
+                        color = if (favorite) Colors.warn else Color.White.copy(alpha = 0.60f),
                         fontSize = 19.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -1921,7 +1921,7 @@ private fun GalleryCard(
                             .align(Alignment.BottomEnd)
                             .padding(8.dp)
                             .clip(RoundedCornerShape(5.dp))
-                            .background(CcColors.orange)
+                            .background(Colors.accent)
                             .padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
@@ -1929,7 +1929,7 @@ private fun GalleryCard(
             Column(modifier = Modifier.padding(10.dp)) {
                 Text(
                     text = "${spec.brand} · ${spec.modelName}",
-                    color = CcColors.text,
+                    color = Colors.text,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -1938,7 +1938,7 @@ private fun GalleryCard(
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = spec.generationYears,
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 9.sp,
                     fontFamily = FontFamily.Monospace,
                     maxLines = 1,
@@ -1965,7 +1965,7 @@ private fun GalleryCard(
                     }
                     Text(
                         text = "${spec.gaugeRedlineRpm.roundToInt()} RPM",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -1978,7 +1978,7 @@ private fun GalleryCard(
                     ) {
                         Text(
                             text = "${custom.form.shortLabel} · ${custom.typography.shortLabel} · ${custom.backdrop.shortLabel} · ${custom.widgets.size} BİLEŞEN",
-                            color = CcColors.green.copy(alpha = 0.88f),
+                            color = Colors.ok.copy(alpha = 0.88f),
                             fontSize = 7.5.sp,
                             fontFamily = FontFamily.Monospace,
                             maxLines = 1,
@@ -1988,7 +1988,7 @@ private fun GalleryCard(
                         onEditCustom?.let { edit ->
                             Text(
                                 text = "DÜZENLE",
-                                color = CcColors.cyan,
+                                color = Colors.info,
                                 fontSize = 8.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
@@ -2001,7 +2001,7 @@ private fun GalleryCard(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "SİL",
-                                color = CcColors.red,
+                                color = Colors.danger,
                                 fontSize = 8.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
@@ -2094,8 +2094,8 @@ private fun SettingsTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(CcColors.panel)
-                    .border(1.dp, CcColors.border, RoundedCornerShape(18.dp))
+                    .background(Colors.panel)
+                    .border(1.dp, Colors.border, RoundedCornerShape(18.dp))
             ) {
                 Column {
                     Box(
@@ -2104,7 +2104,7 @@ private fun SettingsTab(
                             .height(3.dp)
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(Color.Transparent, CcColors.orange, Color.Transparent)
+                                    listOf(Color.Transparent, Colors.accent, Color.Transparent)
                                 )
                             )
                     )
@@ -2114,12 +2114,12 @@ private fun SettingsTab(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(RoundedCornerShape(50))
-                                    .background(CcColors.green)
+                                    .background(Colors.ok)
                             )
                             Spacer(Modifier.width(7.dp))
                             Text(
                                 "CANLI DURUM",
-                                color = CcColors.muted,
+                                color = Colors.muted,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 1.7.sp
@@ -2127,7 +2127,7 @@ private fun SettingsTab(
                             Spacer(Modifier.weight(1f))
                             Text(
                                 if (prefs.useMph) "mph" else "km/h",
-                                color = CcColors.muted,
+                                color = Colors.muted,
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -2144,7 +2144,7 @@ private fun SettingsTab(
                                     "%d",
                                     (telemetry.trueSpeedKmh * if (prefs.useMph) 0.621371 else 1.0).roundToInt()
                                 ),
-                                color = CcColors.text,
+                                color = Colors.text,
                                 fontSize = 46.sp,
                                 fontWeight = FontWeight.Black,
                                 fontFamily = FontFamily.Monospace,
@@ -2153,14 +2153,14 @@ private fun SettingsTab(
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
                                     "VİTES",
-                                    color = CcColors.muted,
+                                    color = Colors.muted,
                                     fontSize = 8.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.4.sp
                                 )
                                 Text(
                                     telemetry.gearDisplayString,
-                                    color = CcColors.cyan,
+                                    color = Colors.info,
                                     fontSize = 30.sp,
                                     fontWeight = FontWeight.Black,
                                     fontFamily = FontFamily.Monospace,
@@ -2168,13 +2168,13 @@ private fun SettingsTab(
                                 )
                                 Text(
                                     "RPM ${telemetry.actualEngineRpm.roundToInt()}",
-                                    color = CcColors.muted,
+                                    color = Colors.muted,
                                     fontSize = 11.sp,
                                     fontFamily = FontFamily.Monospace
                                 )
                                 Text(
                                     "GÜVEN %${(telemetry.gearConfidence * 100).roundToInt()}",
-                                    color = CcColors.green,
+                                    color = Colors.ok,
                                     fontSize = 9.sp,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -2365,7 +2365,7 @@ private fun SettingsTab(
                     Text(
                         text = "Ölü bant ±${prefs.leanSensitivity.leanDeadbandDeg}° · altındaki sensör " +
                             "salınımı 0° sayılır (kadran titremez)",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.5.sp
                     )
                     CcSwitchRow(
@@ -2392,7 +2392,7 @@ private fun SettingsTab(
                         text = "Giriş ${prefs.wheelieSensitivity.wheelieEnterDeg}° · iniş " +
                             "${prefs.wheelieSensitivity.wheelieExitDeg}° (histerezis) · " +
                             "eşikler C++ teker durum makinesinde uygulanır",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.5.sp
                     )
                     CcChoiceRow(
@@ -2417,7 +2417,7 @@ private fun SettingsTab(
                     )
                     Text(
                         text = "Teker ölçer kapalıyken gösterim modu ne olursa olsun teker kartı çizilmez.",
-                        color = CcColors.muted.copy(alpha = 0.78f),
+                        color = Colors.muted.copy(alpha = 0.78f),
                         fontSize = 9.sp
                     )
                 }
@@ -2448,10 +2448,10 @@ private fun SettingsTab(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val modeAccent = when (driveMode) {
-                        DriveMode.ECO -> CcColors.green
-                        DriveMode.URBAN -> CcColors.cyan
-                        DriveMode.SPORT -> CcColors.red
-                        DriveMode.CUSTOM -> CcColors.gold
+                        DriveMode.ECO -> Colors.ok
+                        DriveMode.URBAN -> Colors.info
+                        DriveMode.SPORT -> Colors.danger
+                        DriveMode.CUSTOM -> Colors.warn
                     }
                     CcChoiceRow(
                         title = "OTOMATİK VİTES STRATEJİSİ",
@@ -2460,7 +2460,7 @@ private fun SettingsTab(
                         onSelect = { index -> requestDriveMode(DriveMode.entries[index]) }
                     )
                     Surface(
-                        color = CcColors.panel2,
+                        color = Colors.panel2,
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, modeAccent.copy(alpha = 0.40f)),
                         modifier = Modifier.fillMaxWidth()
@@ -2477,7 +2477,7 @@ private fun SettingsTab(
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = driveMode.summary,
-                                    color = CcColors.text,
+                                    color = Colors.text,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -2485,7 +2485,7 @@ private fun SettingsTab(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = driveMode.detail,
-                                color = CcColors.muted,
+                                color = Colors.muted,
                                 fontSize = 9.5.sp,
                                 lineHeight = 13.sp
                             )
@@ -2503,14 +2503,14 @@ private fun SettingsTab(
                             "ÖN UYARI",
                             "${telemetry.stage1ShiftRpm.roundToInt()}",
                             "RPM",
-                            CcColors.gold,
+                            Colors.warn,
                             Modifier.weight(1f)
                         )
                         CcStatTile(
                             "VİTES",
                             telemetry.gearDisplayString,
                             if (telemetry.isClutchPulled) "DEBRİYAJ" else "",
-                            CcColors.cyan,
+                            Colors.info,
                             Modifier.weight(1f)
                         )
                     }
@@ -2666,9 +2666,9 @@ private fun SettingsTab(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CcStatTile("EVRE 1", "${telemetry.stage1ShiftRpm.roundToInt()}", "RPM", CcColors.orange, Modifier.weight(1f))
-                        CcStatTile("EVRE 2", "${telemetry.stage2ShiftRpm.roundToInt()}", "RPM", CcColors.red, Modifier.weight(1f))
-                        CcStatTile("VİTES GÜVENİ", "${(telemetry.gearConfidence * 100).roundToInt()}", "%", CcColors.green, Modifier.weight(1f))
+                        CcStatTile("EVRE 1", "${telemetry.stage1ShiftRpm.roundToInt()}", "RPM", Colors.accent, Modifier.weight(1f))
+                        CcStatTile("EVRE 2", "${telemetry.stage2ShiftRpm.roundToInt()}", "RPM", Colors.danger, Modifier.weight(1f))
+                        CcStatTile("VİTES GÜVENİ", "${(telemetry.gearConfidence * 100).roundToInt()}", "%", Colors.ok, Modifier.weight(1f))
                     }
                     CcSwitchRow(
                         title = "Akustik mikrofon ile devir",
@@ -2772,7 +2772,7 @@ private fun SettingsTab(
             ) {
                 Button(
                     onClick = onZeroCalibrateNow,
-                    colors = ButtonDefaults.buttonColors(containerColor = CcColors.cyan),
+                    colors = ButtonDefaults.buttonColors(containerColor = Colors.info),
                     shape = RoundedCornerShape(7.dp)
                 ) {
                     Text(
@@ -2785,7 +2785,7 @@ private fun SettingsTab(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Motosikleti dik ve düz tutarak basın; yatış açısı, eğim ve teker metrikleri buradan sıfırlanır.",
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 10.sp,
                     lineHeight = 14.sp
                 )
@@ -2833,12 +2833,12 @@ private fun SettingsTab(
                             Button(
                                 onClick = { pinMode = PinSetupMode.CHANGE },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10202A)),
-                                border = BorderStroke(1.dp, CcColors.cyan.copy(alpha = 0.55f)),
+                                border = BorderStroke(1.dp, Colors.info.copy(alpha = 0.55f)),
                                 shape = RoundedCornerShape(7.dp)
                             ) {
                                 Text(
                                     LocalizationManager.getString(StringKey.LOCK_CHANGE, language),
-                                    color = CcColors.cyan,
+                                    color = Colors.info,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 )
@@ -2848,14 +2848,14 @@ private fun SettingsTab(
                     if (lockNotice != null) {
                         Text(
                             text = lockNotice.orEmpty(),
-                            color = CcColors.green,
+                            color = Colors.ok,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Button(
                         onClick = onReplayLaunch,
-                        colors = ButtonDefaults.buttonColors(containerColor = CcColors.orange),
+                        colors = ButtonDefaults.buttonColors(containerColor = Colors.accent),
                         shape = RoundedCornerShape(7.dp)
                     ) {
                         Text(
@@ -2868,7 +2868,7 @@ private fun SettingsTab(
                     Text(
                         text = "Geliştirici: USTlabs  ·  MotoCross v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
                             "${OemGaugeCatalog.allModels.size} OEM gösterge  ·  ${OemGaugeCatalog.allBrands.size} marka  ·  15 durumlu EKF  ·  C++20 NDK  ·  400 Hz IMU / 120 Hz render",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 10.sp,
                         lineHeight = 15.sp
                     )
@@ -2876,12 +2876,12 @@ private fun SettingsTab(
                     Button(
                         onClick = { AppUpdate.openLatestRelease(context) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10202A)),
-                        border = BorderStroke(1.dp, CcColors.cyan.copy(alpha = 0.55f)),
+                        border = BorderStroke(1.dp, Colors.info.copy(alpha = 0.55f)),
                         shape = RoundedCornerShape(7.dp)
                     ) {
                         Text(
                             "GÜNCELLEME SAYFASINI AÇ",
-                            color = CcColors.cyan,
+                            color = Colors.info,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         )
@@ -2890,7 +2890,7 @@ private fun SettingsTab(
                         text = "Veri şeması v$PREFERENCES_SCHEMA_VERSION  ·  Güncelleme aynı uygulamanın " +
                             "üzerine kurulur; garaj, sayaçlar, rekorlar ve ayarlar korunur. " +
                             "Uygulama ağa çıkmaz, indirmeyi tarayıcı yapar.",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.5.sp,
                         lineHeight = 14.sp
                     )
@@ -2902,7 +2902,7 @@ private fun SettingsTab(
                             "Manifest izinleri: ${permissionLabels.joinToString(" · ")}\n" +
                             "Teşhis kilidi ve uygulama kilidi hiçbir yedeğe girmez; " +
                             "garaj, sayaçlar ve rekorlar yedeklenir.",
-                        color = CcColors.green.copy(alpha = 0.88f),
+                        color = Colors.ok.copy(alpha = 0.88f),
                         fontSize = 9.5.sp,
                         lineHeight = 14.sp
                     )
@@ -2920,10 +2920,10 @@ private fun SettingsTab(
                         Button(
                             onClick = { confirmGarageReset = true },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A1A10)),
-                            border = BorderStroke(1.dp, CcColors.orange.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, Colors.accent.copy(alpha = 0.6f)),
                             shape = RoundedCornerShape(7.dp)
                         ) {
-                            Text("Garajı fabrika ayarlarına döndür", color = CcColors.orange, fontSize = 11.sp)
+                            Text("Garajı fabrika ayarlarına döndür", color = Colors.accent, fontSize = 11.sp)
                         }
                     }
                     if (confirmGarageReset) {
@@ -2947,19 +2947,19 @@ private fun SettingsTab(
                                     confirmGarageReset = false
                                     onResetGarage()
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.red),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.danger),
                                 shape = RoundedCornerShape(6.dp)
                             ) { Text("SİL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                             Button(
                                 onClick = { confirmGarageReset = false },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.panel2),
                                 shape = RoundedCornerShape(6.dp)
-                            ) { Text("VAZGEÇ", color = CcColors.muted, fontSize = 11.sp) }
+                            ) { Text("VAZGEÇ", color = Colors.muted, fontSize = 11.sp) }
                         }
                     }
                     Text(
                         text = "USTlabs  ·  MotoCross v${BuildConfig.VERSION_NAME}  ·  ${OemGaugeCatalog.allModels.size} OEM gösterge  ·  15 durumlu EKF  ·  C++20 NDK  ·  400 Hz IMU / 120 Hz render",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 10.sp
                     )
                 }
@@ -2992,7 +2992,7 @@ private fun SettingsTab(
                                     onPrefsChange { it.copy(odometerKm = kmVal) }
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = CcColors.cyan),
+                            colors = ButtonDefaults.buttonColors(containerColor = Colors.info),
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp)
                         ) {
@@ -3020,14 +3020,14 @@ private fun SettingsTab(
                             valueRange = MaintenanceCalculator.MIN_INTERVAL_KM.toFloat()..MaintenanceCalculator.MAX_INTERVAL_KM.toFloat(),
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(
-                                thumbColor = CcColors.orange,
-                                activeTrackColor = CcColors.orange,
-                                inactiveTrackColor = CcColors.panel3
+                                thumbColor = Colors.accent,
+                                activeTrackColor = Colors.accent,
+                                inactiveTrackColor = Colors.panel3
                             )
                         )
                         Text(
                             "${String.format(Locale.US, "%,.0f", prefs.serviceIntervalKm)} km",
-                            color = CcColors.muted,
+                            color = Colors.muted,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
                         )
@@ -3044,14 +3044,14 @@ private fun SettingsTab(
                         )
                         Text(
                             "kalan ${if (serviceStatus.hasRecord) String.format(Locale.US, "%,.0f", kotlin.math.abs(serviceStatus.remainingKm)) else "—"} km ${if (serviceStatus.isOverdue) "GECİKEN" else if (serviceStatus.isDueSoon) "(yaklaşıyor)" else ""}",
-                            color = if (serviceStatus.isOverdue) CcColors.red else if (serviceStatus.isDueSoon) CcColors.orange else CcColors.green,
+                            color = if (serviceStatus.isOverdue) Colors.danger else if (serviceStatus.isDueSoon) Colors.accent else Colors.ok,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
                         )
                     }
                     Text(
                         text = "Güncel toplam: ${DistanceFormatter.format(session.odometerKm, useMph, 1)}  ·  Trip A: ${DistanceFormatter.format(session.tripAKm, useMph, 1)}  ·  Trip B: ${DistanceFormatter.format(session.tripBKm, useMph, 1)}",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -3094,14 +3094,14 @@ private fun SettingsTab(
                                     confirmOdometerReset = false
                                     onResetOdometer()
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.red),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.danger),
                                 shape = RoundedCornerShape(6.dp)
                             ) { Text("SIFIRLA", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                             Button(
                                 onClick = { confirmOdometerReset = false },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.panel2),
                                 shape = RoundedCornerShape(6.dp)
-                            ) { Text("VAZGEÇ", color = CcColors.muted, fontSize = 11.sp) }
+                            ) { Text("VAZGEÇ", color = Colors.muted, fontSize = 11.sp) }
                         }
                     }
                     if (confirmTripsReset) {
@@ -3116,7 +3116,7 @@ private fun SettingsTab(
                         ) {
                             Text(
                                 "Trip A ve Trip B sayaçları sıfırlansın mı?",
-                                color = CcColors.text,
+                                color = Colors.text,
                                 fontSize = 11.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -3128,14 +3128,14 @@ private fun SettingsTab(
                                     session.pushToPrefs()
                                     onPrefsChange { it.copy(tripAKm = 0.0, tripBKm = 0.0) }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.orange),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.accent),
                                 shape = RoundedCornerShape(6.dp)
                             ) { Text("SIFIRLA", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                             Button(
                                 onClick = { confirmTripsReset = false },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.panel2),
                                 shape = RoundedCornerShape(6.dp)
-                            ) { Text("VAZGEÇ", color = CcColors.muted, fontSize = 11.sp) }
+                            ) { Text("VAZGEÇ", color = Colors.muted, fontSize = 11.sp) }
                         }
                     }
                     if (confirmDragPeaksReset) {
@@ -3162,14 +3162,14 @@ private fun SettingsTab(
                                     session.pushToPrefs()
                                     onPrefsChange { it }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.red),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.danger),
                                 shape = RoundedCornerShape(6.dp)
                             ) { Text("SIFIRLA", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                             Button(
                                 onClick = { confirmDragPeaksReset = false },
-                                colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.panel2),
                                 shape = RoundedCornerShape(6.dp)
-                            ) { Text("VAZGEÇ", color = CcColors.muted, fontSize = 11.sp) }
+                            ) { Text("VAZGEÇ", color = Colors.muted, fontSize = 11.sp) }
                         }
                     }
                 }
@@ -3188,7 +3188,7 @@ private fun SettingsTab(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "'" + query.trim() + "' için ayar bulunamadı",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 11.sp
                     )
                 }
@@ -3201,13 +3201,13 @@ private fun SettingsTab(
     pendingDriveMode?.let { mode ->
         AlertDialog(
             onDismissRequest = { pendingDriveMode = null },
-            containerColor = CcColors.panel,
-            titleContentColor = CcColors.text,
-            textContentColor = CcColors.text,
+            containerColor = Colors.panel,
+            titleContentColor = Colors.text,
+            textContentColor = Colors.text,
             title = {
                 Text(
                     text = "⚠  YASAL UYARI · ${mode.title} MODU",
-                    color = CcColors.gold,
+                    color = Colors.warn,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -3216,20 +3216,20 @@ private fun SettingsTab(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "${mode.title} · ${mode.summary}",
-                        color = CcColors.text,
+                        color = Colors.text,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = DRIVE_MODE_LEGAL_HEADLINE,
-                        color = CcColors.text,
+                        color = Colors.text,
                         fontSize = 10.5.sp,
                         lineHeight = 14.sp
                     )
                     DRIVE_MODE_LEGAL_BULLETS.forEach { bullet ->
                         Text(
                             text = "•  $bullet",
-                            color = CcColors.muted,
+                            color = Colors.muted,
                             fontSize = 9.5.sp,
                             lineHeight = 13.sp
                         )
@@ -3244,7 +3244,7 @@ private fun SettingsTab(
                         }
                         pendingDriveMode = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CcColors.gold),
+                    colors = ButtonDefaults.buttonColors(containerColor = Colors.warn),
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
@@ -3258,10 +3258,10 @@ private fun SettingsTab(
             dismissButton = {
                 Button(
                     onClick = { pendingDriveMode = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = CcColors.panel2),
+                    colors = ButtonDefaults.buttonColors(containerColor = Colors.panel2),
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Text("VAZGEÇ", color = CcColors.muted, fontSize = 10.sp)
+                    Text("VAZGEÇ", color = Colors.muted, fontSize = 10.sp)
                 }
             }
         )
@@ -3282,15 +3282,15 @@ private fun GnssStatusPanel(
     val fixAlive = gps.hasFix && ageSec < 5.0
     val accuracy = gps.horizontalAccuracyM
     val accColor = when {
-        !fixAlive -> CcColors.red
-        accuracy <= 5.0 -> CcColors.green
-        accuracy <= 15.0 -> CcColors.gold
-        else -> CcColors.orange
+        !fixAlive -> Colors.danger
+        accuracy <= 5.0 -> Colors.ok
+        accuracy <= 15.0 -> Colors.warn
+        else -> Colors.accent
     }
     val sourceColor = when (gps.source) {
-        GpsSpeedSource.DOPPLER -> CcColors.green
-        GpsSpeedSource.POSITION -> CcColors.cyan
-        GpsSpeedSource.NONE -> CcColors.gold
+        GpsSpeedSource.DOPPLER -> Colors.ok
+        GpsSpeedSource.POSITION -> Colors.info
+        GpsSpeedSource.NONE -> Colors.warn
     }
     val shownSpeed = if (useMph) gps.speedKmh * 0.621371 else gps.speedKmh
     val speedUnit = if (useMph) "mph" else "km/h"
@@ -3308,14 +3308,14 @@ private fun GnssStatusPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(6.dp))
-                    .background(CcColors.panel2)
+                    .background(Colors.panel2)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "KONUM HIZI",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace,
                         letterSpacing = 0.8.sp
@@ -3323,7 +3323,7 @@ private fun GnssStatusPanel(
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             text = String.format(Locale.US, "%d", shownSpeed.roundToInt()),
-                            color = if (fixAlive) sourceColor else CcColors.muted,
+                            color = if (fixAlive) sourceColor else Colors.muted,
                             fontSize = 40.sp,
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace,
@@ -3331,7 +3331,7 @@ private fun GnssStatusPanel(
                         )
                         Text(
                             text = "  $speedUnit",
-                            color = CcColors.muted,
+                            color = Colors.muted,
                             fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             modifier = Modifier.padding(bottom = 5.dp)
@@ -3341,7 +3341,7 @@ private fun GnssStatusPanel(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = if (fixAlive) gps.sourceLabel else "FIX YOK",
-                        color = if (fixAlive) sourceColor else CcColors.red,
+                        color = if (fixAlive) sourceColor else Colors.danger,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
                         fontFamily = FontFamily.Monospace,
@@ -3349,7 +3349,7 @@ private fun GnssStatusPanel(
                     )
                     Text(
                         text = String.format(Locale.US, "hedef %.1f m/s", gps.targetSpeedMs),
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace,
                         modifier = Modifier.padding(top = 4.dp)
@@ -3361,7 +3361,7 @@ private fun GnssStatusPanel(
                     "UYDU",
                     if (gps.satelliteCount > 0) "${gps.satelliteCount}" else "—",
                     "adet",
-                    if (gps.satelliteCount > 0) CcColors.green else CcColors.muted,
+                    if (gps.satelliteCount > 0) Colors.ok else Colors.muted,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
@@ -3375,14 +3375,14 @@ private fun GnssStatusPanel(
                     "FIX YAŞI",
                     if (gps.hasFix) String.format(Locale.US, "%.1f", ageSec) else "—",
                     "s",
-                    if (fixAlive) CcColors.cyan else CcColors.red,
+                    if (fixAlive) Colors.info else Colors.danger,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
                     "HIZ DOĞR.",
                     if (gps.hasFix) String.format(Locale.US, "%.2f", gps.accuracyMs) else "—",
                     "m/s",
-                    CcColors.cyan,
+                    Colors.info,
                     Modifier.weight(1f)
                 )
             }
@@ -3395,7 +3395,7 @@ private fun GnssStatusPanel(
                         "—"
                     },
                     speedUnit,
-                    CcColors.cyan,
+                    Colors.info,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
@@ -3406,21 +3406,21 @@ private fun GnssStatusPanel(
                         "—"
                     },
                     "s",
-                    CcColors.muted,
+                    Colors.muted,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
                     "İRTİFA",
                     if (gps.hasAltitude) String.format(Locale.US, "%.0f", gps.altitudeM) else "—",
                     "m",
-                    CcColors.muted,
+                    Colors.muted,
                     Modifier.weight(1f)
                 )
                 CcStatTile(
                     "FIX",
                     "${gps.acceptedFixCount}",
                     "adet",
-                    CcColors.muted,
+                    Colors.muted,
                     Modifier.weight(1f)
                 )
             }
@@ -3428,7 +3428,7 @@ private fun GnssStatusPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(6.dp))
-                    .background(CcColors.panel2)
+                    .background(Colors.panel2)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -3440,16 +3440,16 @@ private fun GnssStatusPanel(
                         else -> "● HAREKET: KONUM TABANLI HIZ"
                     },
                     color = when {
-                        !gps.hasFix -> CcColors.gold
-                        gps.speedKmh < 0.5 -> CcColors.cyan
-                        else -> CcColors.green
+                        !gps.hasFix -> Colors.warn
+                        gps.speedKmh < 0.5 -> Colors.info
+                        else -> Colors.ok
                     },
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "YÖN ${gps.bearingDeg.roundToInt()}°",
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace
                 )
@@ -3459,7 +3459,7 @@ private fun GnssStatusPanel(
                     "0.9–3.0 s'lik konum penceresinin Haversine hızı kullanılır. " +
                     "${maxAllowedErrorM.roundToInt()} m üzeri yatay hata reddedilir; " +
                     "2.5 s'den eski fix hızı söndürür. Uydu sayısı hız için şart değildir.",
-                color = CcColors.muted,
+                color = Colors.muted,
                 fontSize = 10.sp
             )
         }
@@ -3506,11 +3506,11 @@ private fun RideDataTab(
             ) {
                 CcStatGrid(
                     items = listOf(
-                        CcStatSpec("HIZ", "${(telemetry.displayedSpeedKmh * speedFactor).roundToInt()}", speedUnit, CcColors.orange),
-                        CcStatSpec("VİTES", telemetry.gearDisplayString, if (telemetry.isClutchPulled) "DEBRİYAJ" else "", CcColors.cyan),
-                        CcStatSpec("DEVİR", "${telemetry.actualEngineRpm.roundToInt()}", "RPM", CcColors.red),
-                        CcStatSpec("YATIŞ", "${telemetry.leanAngleDeg.roundToInt()}", "°", CcColors.green),
-                        CcStatSpec("BEYGİR", "${telemetry.estimatedWheelHorsepower.roundToInt()}", "whp", CcColors.gold)
+                        CcStatSpec("HIZ", "${(telemetry.displayedSpeedKmh * speedFactor).roundToInt()}", speedUnit, Colors.accent),
+                        CcStatSpec("VİTES", telemetry.gearDisplayString, if (telemetry.isClutchPulled) "DEBRİYAJ" else "", Colors.info),
+                        CcStatSpec("DEVİR", "${telemetry.actualEngineRpm.roundToInt()}", "RPM", Colors.danger),
+                        CcStatSpec("YATIŞ", "${telemetry.leanAngleDeg.roundToInt()}", "°", Colors.ok),
+                        CcStatSpec("BEYGİR", "${telemetry.estimatedWheelHorsepower.roundToInt()}", "whp", Colors.warn)
                     ),
                     portraitColumns = 3
                 )
@@ -3524,12 +3524,12 @@ private fun RideDataTab(
             ) {
                 CcStatGrid(
                     items = listOf(
-                        CcStatSpec("TRIP A", DistanceFormatter.numeric(session.tripAKm, useMph, 2), DistanceFormatter.unit(useMph), CcColors.cyan),
-                        CcStatSpec("TRIP B", DistanceFormatter.numeric(session.tripBKm, useMph, 2), DistanceFormatter.unit(useMph), CcColors.cyan),
-                        CcStatSpec("SEANS", DistanceFormatter.numeric(session.sessionKm, useMph, 2), DistanceFormatter.unit(useMph), CcColors.orange),
-                        CcStatSpec("ODOMETER", DistanceFormatter.numeric(session.odometerKm, useMph, 1), DistanceFormatter.unit(useMph), CcColors.text),
-                        CcStatSpec("ORT. HIZ", String.format(Locale.US, "%.1f", session.avgSpeedKmh * speedFactor), speedUnit, CcColors.green),
-                        CcStatSpec("SÜRE", formatDuration(session.rideTimeSeconds), "", CcColors.muted)
+                        CcStatSpec("TRIP A", DistanceFormatter.numeric(session.tripAKm, useMph, 2), DistanceFormatter.unit(useMph), Colors.info),
+                        CcStatSpec("TRIP B", DistanceFormatter.numeric(session.tripBKm, useMph, 2), DistanceFormatter.unit(useMph), Colors.info),
+                        CcStatSpec("SEANS", DistanceFormatter.numeric(session.sessionKm, useMph, 2), DistanceFormatter.unit(useMph), Colors.accent),
+                        CcStatSpec("ODOMETER", DistanceFormatter.numeric(session.odometerKm, useMph, 1), DistanceFormatter.unit(useMph), Colors.text),
+                        CcStatSpec("ORT. HIZ", String.format(Locale.US, "%.1f", session.avgSpeedKmh * speedFactor), speedUnit, Colors.ok),
+                        CcStatSpec("SÜRE", formatDuration(session.rideTimeSeconds), "", Colors.muted)
                     ),
                     portraitColumns = 3
                 )
@@ -3583,19 +3583,19 @@ private fun RideDataTab(
             ) {
                 CcStatGrid(
                     items = listOf(
-                        CcStatSpec("ORT. TÜKETİM", consumption(avgL100), fuelUnit, CcColors.cyan),
-                        CcStatSpec("ANLIK", consumption(instantL100), fuelUnit, CcColors.gold),
-                        CcStatSpec("FABRİKA", consumption(activeBike.avgFuelConsumptionLPer100Km), fuelUnit, CcColors.muted),
-                        CcStatSpec("DEPO", "${(fuelLevelRatio * 100).roundToInt()}", "%", CcColors.green),
-                        CcStatSpec("KALAN YAKIT", String.format(Locale.US, "%.2f", remainingLiters * volumeFactor), volumeUnit, CcColors.orange),
-                        CcStatSpec("MENZİL", DistanceFormatter.numeric(rangeKm, useMph, 0), DistanceFormatter.unit(useMph), CcColors.orange)
+                        CcStatSpec("ORT. TÜKETİM", consumption(avgL100), fuelUnit, Colors.info),
+                        CcStatSpec("ANLIK", consumption(instantL100), fuelUnit, Colors.warn),
+                        CcStatSpec("FABRİKA", consumption(activeBike.avgFuelConsumptionLPer100Km), fuelUnit, Colors.muted),
+                        CcStatSpec("DEPO", "${(fuelLevelRatio * 100).roundToInt()}", "%", Colors.ok),
+                        CcStatSpec("KALAN YAKIT", String.format(Locale.US, "%.2f", remainingLiters * volumeFactor), volumeUnit, Colors.accent),
+                        CcStatSpec("MENZİL", DistanceFormatter.numeric(rangeKm, useMph, 0), DistanceFormatter.unit(useMph), Colors.accent)
                     ),
                     portraitColumns = 3
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Bu seans ${String.format(Locale.US, "%.2f", session.fuelUsedLiters * volumeFactor)} $volumeUnit tükendi · depo ${String.format(Locale.US, "%.1f", activeBike.fuelTankCapacityLiters * volumeFactor)} $volumeUnit",
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace
                 )
@@ -3612,9 +3612,9 @@ private fun RideDataTab(
                 intervalKm = serviceIntervalKm
             )
             val serviceColor = when {
-                service.isOverdue -> CcColors.red
-                service.isDueSoon -> CcColors.orange
-                else -> CcColors.green
+                service.isOverdue -> Colors.danger
+                service.isDueSoon -> Colors.accent
+                else -> Colors.ok
             }
             val remainingValue = if (service.hasRecord) {
                 DistanceFormatter.numeric(kotlin.math.abs(service.remainingKm), useMph, 0)
@@ -3645,18 +3645,18 @@ private fun RideDataTab(
                             "",
                             serviceColor
                         ),
-                        CcStatSpec("ARALIK", String.format(Locale.US, "%,.0f", service.intervalKm), "km", CcColors.text),
+                        CcStatSpec("ARALIK", String.format(Locale.US, "%,.0f", service.intervalKm), "km", Colors.text),
                         CcStatSpec(
                             "SON SERVİS",
                             if (service.hasRecord) DistanceFormatter.numeric(service.lastServiceKm, useMph, 0) else "—",
                             if (service.hasRecord) DistanceFormatter.unit(useMph) else "",
-                            CcColors.cyan
+                            Colors.info
                         ),
                         CcStatSpec(
                             "SERVİSTEN BERİ",
                             if (service.hasRecord) DistanceFormatter.numeric(service.sinceServiceKm, useMph, 0) else "—",
                             if (service.hasRecord) DistanceFormatter.unit(useMph) else "",
-                            CcColors.muted
+                            Colors.muted
                         ),
                         CcStatSpec("İLERLEME", "${(service.progress * 100).roundToInt()}", "%", serviceColor)
                     ),
@@ -3668,7 +3668,7 @@ private fun RideDataTab(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(CcColors.panel3)
+                        .background(Colors.panel3)
                 ) {
                     Box(
                         modifier = Modifier
@@ -3685,7 +3685,7 @@ private fun RideDataTab(
                 ) {
                     Text(
                         "ARALIK  ${String.format(Locale.US, "%,.0f", serviceIntervalKm)} km",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -3704,9 +3704,9 @@ private fun RideDataTab(
                             MaintenanceCalculator.MAX_INTERVAL_KM.toFloat(),
                         modifier = Modifier.weight(1f),
                         colors = SliderDefaults.colors(
-                            thumbColor = CcColors.orange,
-                            activeTrackColor = CcColors.orange,
-                            inactiveTrackColor = CcColors.panel3
+                            thumbColor = Colors.accent,
+                            activeTrackColor = Colors.accent,
+                            inactiveTrackColor = Colors.panel3
                         )
                     )
                 }
@@ -3719,7 +3719,7 @@ private fun RideDataTab(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "Servis aralığı aşıldı; yağ/filtre bakımını yaptırıp sayacı sıfırla.",
-                        color = CcColors.red,
+                        color = Colors.danger,
                         fontSize = 10.sp
                     )
                 }
@@ -3733,14 +3733,14 @@ private fun RideDataTab(
             ) {
                 CcStatGrid(
                     items = listOf(
-                        CcStatSpec("MAKS HIZ", "${(session.peakSpeedKmh * speedFactor).roundToInt()}", speedUnit, CcColors.orange),
-                        CcStatSpec("MAKS DEVİR", "${session.peakRpm.roundToInt()}", "RPM", CcColors.red),
-                        CcStatSpec("SOL YATIŞ", "${session.peakLeanLeftDeg.roundToInt()}", "°", CcColors.cyan),
-                        CcStatSpec("SAĞ YATIŞ", "${session.peakLeanRightDeg.roundToInt()}", "°", CcColors.cyan),
-                        CcStatSpec("TEKER AÇI", "${session.peakWheelieDeg.roundToInt()}", "°", CcColors.green),
-                        CcStatSpec("EN UZUN TEKER", String.format(Locale.US, "%.2f", session.longestWheelieSec), "s", CcColors.green),
-                        CcStatSpec("TEKER MESAFESİ", String.format(Locale.US, "%.1f", session.longestWheelieMeters), "m", CcColors.green),
-                        CcStatSpec("VİTES GÜVENİ", "${(telemetry.gearConfidence * 100).roundToInt()}", "%", CcColors.gold)
+                        CcStatSpec("MAKS HIZ", "${(session.peakSpeedKmh * speedFactor).roundToInt()}", speedUnit, Colors.accent),
+                        CcStatSpec("MAKS DEVİR", "${session.peakRpm.roundToInt()}", "RPM", Colors.danger),
+                        CcStatSpec("SOL YATIŞ", "${session.peakLeanLeftDeg.roundToInt()}", "°", Colors.info),
+                        CcStatSpec("SAĞ YATIŞ", "${session.peakLeanRightDeg.roundToInt()}", "°", Colors.info),
+                        CcStatSpec("TEKER AÇI", "${session.peakWheelieDeg.roundToInt()}", "°", Colors.ok),
+                        CcStatSpec("EN UZUN TEKER", String.format(Locale.US, "%.2f", session.longestWheelieSec), "s", Colors.ok),
+                        CcStatSpec("TEKER MESAFESİ", String.format(Locale.US, "%.1f", session.longestWheelieMeters), "m", Colors.ok),
+                        CcStatSpec("VİTES GÜVENİ", "${(telemetry.gearConfidence * 100).roundToInt()}", "%", Colors.warn)
                     ),
                     portraitColumns = 3
                 )
@@ -3764,10 +3764,10 @@ private fun RideDataTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("● KALKIŞ ÖLÇÜLÜYOR", color = CcColors.green, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        Text("● KALKIŞ ÖLÇÜLÜYOR", color = Colors.ok, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         Text(
                             "t = ${String.format(Locale.US, "%.2f", session.dragElapsedSec)} s   ·   ${session.dragDistanceM.roundToInt()} m   ·   ${session.dragSpeedKmh.roundToInt()} km/h",
-                            color = CcColors.text,
+                            color = Colors.text,
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
                         )
@@ -3779,21 +3779,21 @@ private fun RideDataTab(
                         "0–60 KM/H",
                         if (session.best0to60Sec > 0) String.format(Locale.US, "%.2f", session.best0to60Sec) else "—",
                         "s",
-                        CcColors.gold,
+                        Colors.warn,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "0–100 KM/H",
                         if (session.best0to100Sec > 0) String.format(Locale.US, "%.2f", session.best0to100Sec) else "—",
                         "s",
-                        CcColors.orange,
+                        Colors.accent,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "0–200 KM/H",
                         if (session.best0to200Sec > 0) String.format(Locale.US, "%.2f", session.best0to200Sec) else "—",
                         "s",
-                        CcColors.red,
+                        Colors.danger,
                         Modifier.weight(1f)
                     )
                 }
@@ -3803,21 +3803,21 @@ private fun RideDataTab(
                         "1/4 MİL",
                         if (session.bestQuarterMileSec > 0) String.format(Locale.US, "%.2f", session.bestQuarterMileSec) else "—",
                         "s",
-                        CcColors.gold,
+                        Colors.warn,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "SON 0–60",
                         if (session.last0to60Sec > 0) String.format(Locale.US, "%.2f", session.last0to60Sec) else "—",
                         "s",
-                        CcColors.cyan,
+                        Colors.info,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "SON 0–100",
                         if (session.last0to100Sec > 0) String.format(Locale.US, "%.2f", session.last0to100Sec) else "—",
                         "s",
-                        CcColors.cyan,
+                        Colors.info,
                         Modifier.weight(1f)
                     )
                 }
@@ -3839,28 +3839,28 @@ private fun RideDataTab(
                         "GÜÇ/AĞIRLIK",
                         String.format(Locale.US, "%.0f", perf.powerToWeightHpPerTon),
                         "hp/t",
-                        CcColors.orange,
+                        Colors.accent,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "TEKER TORKU",
                         String.format(Locale.US, "%.0f", perf.peakWheelTorqueNm),
                         "Nm · ${perf.peakWheelTorqueGear}. vites",
-                        CcColors.gold,
+                        Colors.warn,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "PİSTON HIZI",
                         String.format(Locale.US, "%.1f", perf.meanPistonSpeedAtRedlineMs),
                         "m/s",
-                        CcColors.cyan,
+                        Colors.info,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "MENZİL",
                         String.format(Locale.US, "%.0f", perf.fullTankRangeKm),
                         "km",
-                        CcColors.green,
+                        Colors.ok,
                         Modifier.weight(1f)
                     )
                 }
@@ -3870,7 +3870,7 @@ private fun RideDataTab(
                         "0-100 TAHMİN",
                         formatSeconds(prediction.zeroTo100Sec),
                         "s",
-                        CcColors.orange,
+                        Colors.accent,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
@@ -3881,14 +3881,14 @@ private fun RideDataTab(
                         } else {
                             "s"
                         },
-                        CcColors.cyan,
+                        Colors.info,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
                         "SON HIZ TAHMİN",
                         String.format(Locale.US, "%.0f", prediction.topSpeedKmh),
                         if (prediction.dragLimited) "km/h · aero" else "km/h · vites",
-                        CcColors.gold,
+                        Colors.warn,
                         Modifier.weight(1f)
                     )
                     CcStatTile(
@@ -3902,7 +3902,7 @@ private fun RideDataTab(
                         } else {
                             "s · kayıt yok"
                         },
-                        CcColors.green,
+                        Colors.ok,
                         Modifier.weight(1f)
                     )
                 }
@@ -3910,7 +3910,7 @@ private fun RideDataTab(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "VİTES",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,
@@ -3918,7 +3918,7 @@ private fun RideDataTab(
                     )
                     Text(
                         "TEORİK HIZ  ·  REDLINE",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,
@@ -3926,7 +3926,7 @@ private fun RideDataTab(
                     )
                     Text(
                         if (useMph) "MPH" else "KM/H",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.width(40.dp),
@@ -3934,7 +3934,7 @@ private fun RideDataTab(
                     )
                     Text(
                         "OPT. RPM",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.width(56.dp),
@@ -3954,7 +3954,7 @@ private fun RideDataTab(
                     text = "Optimum devir, mevcut vitesin tekerlek torkunun üst vitese " +
                         "eşitlendiği noktadır (T·i[n] = T·i[n+1]); shift-light bu devri kullanır. " +
                         "Teorik hız, yüklü lastik yarıçapı ve redline üzerinden hesaplanır.",
-                    color = CcColors.muted.copy(alpha = 0.75f),
+                    color = Colors.muted.copy(alpha = 0.75f),
                     fontSize = 9.sp,
                     lineHeight = 13.sp
                 )
@@ -3962,19 +3962,19 @@ private fun RideDataTab(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         "SON DİŞLİ  ${activeBike.frontSprocketTeeth}/${activeBike.rearSprocketTeeth}",
-                        color = CcColors.cyan,
+                        color = Colors.info,
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
                         "BİRİNCİL  ${String.format(Locale.US, "%.3f", perf.primaryReductionRatio)}:1",
-                        color = CcColors.cyan,
+                        color = Colors.info,
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
                         "LASTİK  ${activeBike.rearTire.toSpecString()}",
-                        color = CcColors.muted,
+                        color = Colors.muted,
                         fontSize = 9.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -3982,7 +3982,7 @@ private fun RideDataTab(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Son revizyon: $revision  ·  Motor profili: ${activeBike.profileId}",
-                    color = CcColors.muted.copy(alpha = 0.65f),
+                    color = Colors.muted.copy(alpha = 0.65f),
                     fontSize = 9.sp,
                     fontFamily = FontFamily.Monospace
                 )
@@ -4138,7 +4138,7 @@ private fun SimulatorTab(
                 Text(
                     text = "Mevcut motor: ${activeBike.brand} ${activeBike.modelName}  ·  ${activeBike.gearRatios.size} vites  ·  " +
                         "redline ${activeBike.redlineRpm.roundToInt()} RPM",
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 10.sp
                 )
             }
@@ -4152,14 +4152,14 @@ private fun SimulatorTab(
         ) {
             Text(
                 text = "CANLI KADRAN ÖNİZLEMESİ  ·  #${spec.modelNumber} ${spec.brand} ${spec.modelName}",
-                color = CcColors.muted,
+                color = Colors.muted,
                 fontSize = 10.sp,
                 letterSpacing = 0.6.sp
             )
             Box(
                 modifier = canvasMod
                     .clip(RoundedCornerShape(10.dp))
-                    .border(1.dp, CcColors.border, RoundedCornerShape(10.dp))
+                    .border(1.dp, Colors.border, RoundedCornerShape(10.dp))
                     .background(Color.Black)
             ) {
                 OemClusterCanvasRenderer(
@@ -4212,12 +4212,12 @@ private fun SimulatorTab(
                     "HIZ",
                     "${(preview.displayedSpeedKmh * speedFactor).roundToInt()}",
                     speedUnit,
-                    CcColors.orange,
+                    Colors.accent,
                     Modifier.weight(1f)
                 )
-                CcStatTile("VİTES", preview.gearDisplayString, "", CcColors.cyan, Modifier.weight(1f))
-                CcStatTile("DEVİR", "${preview.actualEngineRpm.roundToInt()}", "RPM", CcColors.red, Modifier.weight(1f))
-                CcStatTile("SHIFT", preview.shiftLightState.shortLabel(), "", CcColors.green, Modifier.weight(1f))
+                CcStatTile("VİTES", preview.gearDisplayString, "", Colors.info, Modifier.weight(1f))
+                CcStatTile("DEVİR", "${preview.actualEngineRpm.roundToInt()}", "RPM", Colors.danger, Modifier.weight(1f))
+                CcStatTile("SHIFT", preview.shiftLightState.shortLabel(), "", Colors.ok, Modifier.weight(1f))
             }
         }
     }
@@ -4306,7 +4306,7 @@ private fun CcSectionLabel(index: String, title: String, detail: String) {
     ) {
         Text(
             text = index,
-            color = CcColors.orange,
+            color = Colors.accent,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
@@ -4314,7 +4314,7 @@ private fun CcSectionLabel(index: String, title: String, detail: String) {
         Spacer(Modifier.width(9.dp))
         Text(
             text = title,
-            color = CcColors.text,
+            color = Colors.text,
             fontSize = 10.5.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.8.sp,
@@ -4325,12 +4325,12 @@ private fun CcSectionLabel(index: String, title: String, detail: String) {
             modifier = Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(CcColors.border)
+                .background(Colors.border)
         )
         Spacer(Modifier.width(12.dp))
         Text(
             text = detail,
-            color = CcColors.muted.copy(alpha = 0.6f),
+            color = Colors.muted.copy(alpha = 0.6f),
             fontSize = 8.sp,
             letterSpacing = 1.sp,
             maxLines = 1
@@ -4358,9 +4358,9 @@ private fun CcConsoleScaffold(
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = CcColors.panel,
+        color = Colors.panel,
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, CcColors.border)
+        border = BorderStroke(1.dp, Colors.border)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -4370,8 +4370,8 @@ private fun CcConsoleScaffold(
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                CcColors.orange.copy(alpha = 0.9f),
-                                CcColors.cyan.copy(alpha = 0.35f),
+                                Colors.accent.copy(alpha = 0.9f),
+                                Colors.info.copy(alpha = 0.35f),
                                 Color.Transparent
                             )
                         )
@@ -4398,7 +4398,7 @@ private fun CcConsoleSectionHeader(title: String, subtitle: String?) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(CcColors.border.copy(alpha = 0.55f))
+                .background(Colors.border.copy(alpha = 0.55f))
         )
         Spacer(Modifier.height(9.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -4406,12 +4406,12 @@ private fun CcConsoleSectionHeader(title: String, subtitle: String?) {
                 modifier = Modifier
                     .width(3.dp)
                     .height(13.dp)
-                    .background(CcColors.orange, RoundedCornerShape(2.dp))
+                    .background(Colors.accent, RoundedCornerShape(2.dp))
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = title,
-                color = CcColors.text,
+                color = Colors.text,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
@@ -4424,7 +4424,7 @@ private fun CcConsoleSectionHeader(title: String, subtitle: String?) {
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                color = CcColors.muted.copy(alpha = 0.85f),
+                color = Colors.muted.copy(alpha = 0.85f),
                 fontSize = 9.sp,
                 lineHeight = 11.sp,
                 maxLines = 2,
@@ -4944,14 +4944,14 @@ fun ccTextFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 private fun CcGearButton(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        color = if (selected) CcColors.cyan else CcColors.panel2,
+        color = if (selected) Colors.info else Colors.panel2,
         shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, if (selected) CcColors.cyan else CcColors.border),
+        border = BorderStroke(1.dp, if (selected) Colors.info else Colors.border),
         modifier = Modifier.clickable { onClick() }
     ) {
         Text(
             text = label,
-            color = if (selected) Color.Black else CcColors.text,
+            color = if (selected) Color.Black else Colors.text,
             fontSize = 13.sp,
             fontWeight = FontWeight.Black,
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
@@ -4997,11 +4997,11 @@ private fun GaugeDisplayCategory.shortLabel(): String = when (this) {
 }
 
 private fun GaugeDisplayCategory.tone(): Color = when (this) {
-    GaugeDisplayCategory.MODERN_TFT -> CcColors.cyan
-    GaugeDisplayCategory.ANALOG_HYBRID -> CcColors.orange
-    GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD -> CcColors.green
-    GaugeDisplayCategory.RETRO_CLASSIC -> CcColors.gold
-    GaugeDisplayCategory.CUSTOM -> CcColors.green
+    GaugeDisplayCategory.MODERN_TFT -> Colors.info
+    GaugeDisplayCategory.ANALOG_HYBRID -> Colors.accent
+    GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD -> Colors.ok
+    GaugeDisplayCategory.RETRO_CLASSIC -> Colors.warn
+    GaugeDisplayCategory.CUSTOM -> Colors.ok
 }
 
 private fun ShiftLightState.shortLabel(): String = when (this) {
@@ -5012,10 +5012,10 @@ private fun ShiftLightState.shortLabel(): String = when (this) {
 }
 
 private fun shiftTone(state: ShiftLightState): Color = when (state) {
-    ShiftLightState.NORMAL -> CcColors.green
-    ShiftLightState.STAGE_1_APPROACHING -> CcColors.gold
-    ShiftLightState.STAGE_2_SHIFT_NOW -> CcColors.orange
-    ShiftLightState.OVER_REV_LIMITER -> CcColors.red
+    ShiftLightState.NORMAL -> Colors.ok
+    ShiftLightState.STAGE_1_APPROACHING -> Colors.warn
+    ShiftLightState.STAGE_2_SHIFT_NOW -> Colors.accent
+    ShiftLightState.OVER_REV_LIMITER -> Colors.danger
 }
 
 private fun formatDuration(seconds: Double): String {
@@ -5140,7 +5140,7 @@ private fun SettingsSearchBar(query: String, onQueryChange: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         placeholder = {
-            Text("Ayarlar içinde ara…", color = CcColors.muted, fontSize = 12.sp)
+            Text("Ayarlar içinde ara…", color = Colors.muted, fontSize = 12.sp)
         },
         leadingIcon = { Text("🔍", fontSize = 14.sp) },
         trailingIcon = {
@@ -5150,22 +5150,22 @@ private fun SettingsSearchBar(query: String, onQueryChange: (String) -> Unit) {
                     modifier = Modifier
                         .clickable { onQueryChange("") }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
-                    color = CcColors.muted,
+                    color = Colors.muted,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
         },
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = CcColors.orange,
-            unfocusedBorderColor = CcColors.border,
-            focusedContainerColor = CcColors.panel2,
-            unfocusedContainerColor = CcColors.panel2,
-            cursorColor = CcColors.orange,
-            focusedTextColor = CcColors.text,
-            unfocusedTextColor = CcColors.text,
-            focusedPlaceholderColor = CcColors.muted,
-            unfocusedPlaceholderColor = CcColors.muted
+            focusedBorderColor = Colors.accent,
+            unfocusedBorderColor = Colors.border,
+            focusedContainerColor = Colors.panel2,
+            unfocusedContainerColor = Colors.panel2,
+            cursorColor = Colors.accent,
+            focusedTextColor = Colors.text,
+            unfocusedTextColor = Colors.text,
+            focusedPlaceholderColor = Colors.muted,
+            unfocusedPlaceholderColor = Colors.muted
         )
     )
 }
