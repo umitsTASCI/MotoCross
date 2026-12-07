@@ -9,6 +9,7 @@
 #include "../kalman/StrapdownINS15StateEKF.hpp"
 #include "../acoustic/AcousticFftRpmDetector.hpp"
 #include "../physics/VirtualEcuPhysicsEngine.hpp"
+#include "TelemetryPack.hpp"
 #include "motocross.h"
 
 namespace {
@@ -122,6 +123,23 @@ struct NativeEngineInstance {
     std::atomic<bool> shadowEnabled{false};
     std::atomic<bool> shadowSessionDisabled{false};
     std::atomic<bool> rustAvailable{false};
+
+    // --- v6.0 sürüş hattı ---------------------------------------------------
+    // `rustDrives`: Rust paketi yayınlanır ve C++ ECU normalde adım atmaz.
+    // Release derlemelerde varsayılan `true` (MOTOCROSS_RUST_ENGINE=1), debug'da
+    // `false`. Rollback derlemesi (`-Pmotocross.rustEngine=false`) bunu 0 yapar.
+    // `nativeActivateRustEngine` açılışta bunu `true` yapar (release) veya
+    // `nativeSetShadowEnabled` ile shadow modu açıldığında C++ referans adımı
+    // için kullanılır. `shadowEnabled` artık **yalnız** C++ referans adımını ve
+    // 46-slot diff'i açar; sürüş kaynağını değiştirmez.
+    std::atomic<bool> rustDrives{MOTOCROSS_RUST_ENGINE != 0};
+    // Rust adımı cluster yükünü kendi devrinden alır (C++ ECU o karede adım
+    // atmadığı için pack[4] yoktur).
+    std::atomic<double> lastRustRpm{0.0};
+    // Bir Rust step hatasında yayın son sağlıklı kareyi tekrarlar; sıfır hız
+    // sıçraması olmaz (shadowMutex).
+    double lastDrivePack[TELEMETRY_PACK_SIZE]{};
+    bool lastDrivePackValid{false};
 
     // C ABI sürümleri motor yaratılırken bir kez okunur; panel her yenilendiğinde
     // `mc_*` çağrısı yapılmaz (flag kapalıyken sıfır Rust çağrısı kuralı).
@@ -265,14 +283,14 @@ void disableShadowLocked(int32_t reason) {
 }
 
 /**
- * Tek kapı (docs/SHADOW_MODE.md §1.4, §4): Rust handle'ı **yalnız** flag
- * açıkken vardır (yaratma toggle-on, yok etme toggle-off/Activity sonu).
- * Bu yüzden hem handle hem flag kontrol edilir: iki koşuldan biri bozulsa bile
- * flag kapalıyken tek bir `mc_*` çağrısı yapılmaz. `shadowMutex` altında.
+ * Tek kapı (docs/SHADOW_MODE.md §1.4, §4): Rust handle'ı yalnız oturum
+ * açıkken vardır. Oturumu `nativeSetShadowEnabled(true)` **veya** release
+ * sürüş hattı `nativeActivateRustEngine` açar; ikisi de `shadowMutex` altında
+ * handle'ı yaratır. Bu yüzden kapı handle'a bakar: flag kapalıyken handle da
+ * yoktur ve tek bir `mc_*` çağrısı yapılmaz (A1, debug).
  */
 bool shadowSessionOpenLocked() {
-    return g_engine.rustEngine != nullptr &&
-        g_engine.shadowEnabled.load(std::memory_order_relaxed);
+    return g_engine.rustEngine != nullptr;
 }
 
 /**
@@ -361,6 +379,9 @@ void mirrorConfigurationLocked() {
  */
 void destroyShadowSessionLocked() {
     g_engine.shadowEnabled.store(false, std::memory_order_relaxed);
+    g_engine.rustDrives.store(false, std::memory_order_relaxed);
+    g_engine.lastDrivePackValid = false;
+    g_engine.lastRustRpm.store(0.0, std::memory_order_relaxed);
     if (g_engine.rustEngine == nullptr) return;
     McEngine* engine = g_engine.rustEngine;
     shadowMcCall([engine] {
@@ -382,6 +403,24 @@ void destroyShadowSessionLocked() {
  */
 bool createShadowEngineLocked() {
     if (g_engine.rustEngine != nullptr) return true;
+
+    // ABI kapısı: yanlış sürümden gelen bir `.so` (eski paket boyu, eski
+    // yapı hizası) sürüş hattında sessizce yanlış slot yazmasın. Header ile
+    // yüklenen kitaplık aynı sözleşmeyi bildirmek zorundadır.
+    const uint32_t api = shadowMcCall([] { return mc_engine_api_version(); });
+    const size_t slots = shadowMcCall([] { return mc_engine_telemetry_slots(); });
+    const size_t stepSize = shadowMcCall([] { return mc_engine_step_input_size(); });
+    const uint32_t clusterApi = shadowMcCall([] { return mc_engine_cluster_api_version(); });
+    const size_t clusterSlots = shadowMcCall([] { return mc_engine_cluster_slots(); });
+    const size_t clusterInputSize = shadowMcCall([] { return mc_engine_cluster_input_size(); });
+    if (api != MC_API_VERSION ||
+        slots != static_cast<size_t>(TELEMETRY_PACK_SIZE) ||
+        stepSize != sizeof(McStepInput) ||
+        clusterApi != MC_CLUSTER_API_VERSION ||
+        clusterSlots != static_cast<size_t>(CLUSTER_PACK_SIZE) ||
+        clusterInputSize != sizeof(McClusterInput)) {
+        return false;
+    }
 
     McEngine* engine = shadowMcCall([] { return mc_engine_create(); });
     if (engine == nullptr) return false;
@@ -511,6 +550,44 @@ void compareAndRecordLocked(
 }
 
 /**
+ * Rust cluster adımı: aynı karedeki referans paketten far/kontak/tell-tale.
+ *
+ * Shadow karşılaştırmasında referans C++ paketidir; v6.0 sürüş hattında Rust
+ * paketidir. İkisi de aynı 46-slot sözleşmesini taşıdığı için tek fonksiyon
+ * kullanılır (docs/SHADOW_MODE.md §2.4).
+ */
+void stepClusterLocked(const ShadowFramePlan& plan, const double* referencePack) {
+    McClusterInput clusterInput{};
+    clusterInput.dt_sec = plan.dtSec;
+    clusterInput.true_speed_ms = plan.trueSpeedMs;
+    clusterInput.lean_angle_rad = plan.leanRad;
+    clusterInput.load = plan.clusterLoad;
+    clusterInput.ambient_lux = plan.ambientLux;
+    clusterInput.lights_on = referencePack[25] > 0.5 ? 1 : 0;
+    clusterInput.ignition_on = referencePack[26] > 0.5 ? 1 : 0;
+
+    uint32_t telltales = 0;
+    if (referencePack[14] > 0.5) telltales |= MC_TT_NEUTRAL;
+    if (referencePack[30] > 0.5) telltales |= MC_TT_TC_ACTIVE;
+    if (g_engine.clusterPacket[MC_CLUSTER_SLOT_FUEL_RESERVE] > 0.5) {
+        telltales |= MC_TT_FUEL_RESERVE;
+    }
+    if (std::lround(g_engine.clusterPacket[MC_CLUSTER_SLOT_TEMP_ZONE]) == 3) {
+        telltales |= MC_TT_COOLANT_HOT;
+    }
+    if (referencePack[10] >= 2.0) telltales |= MC_TT_SHIFT_NOW;
+    // Bit 12 (master warning) asla girmez: Rust türetir.
+    clusterInput.telltale_flags = telltales;
+
+    const int32_t clusterRc = shadowMcCall([&] {
+        return mc_engine_cluster_step(
+            g_engine.rustEngine, &clusterInput, g_engine.clusterPacket, CLUSTER_PACK_SIZE
+        );
+    });
+    g_engine.clusterValid = (clusterRc == MC_OK);
+}
+
+/**
  * Bir yayın çerçevesinin Rust adımı + cluster adımı + karşılaştırma.
  * `g_engine.mutex` **bırakıldıktan sonra** çağrılır; yalnız `shadowMutex`
  * tutulur. `cppPack` o karede Kotlin'e gönderilen C++ sonucudur.
@@ -571,39 +648,10 @@ void runShadowFrame(const ShadowFramePlan& plan, const double* cppPack) {
         ++stats.skipped;
     }
 
-    // Cluster girdisi: aynı dt/hız/eğim, rpm proxy yükü ve önceki paketin
+    // Cluster girdisi: aynı dt/hız/eğim, rpm proxy yükü ve referans paketin
     // tell-tale'leri. Far ve kontak ayrı bir anahtar girişinden değil, **aynı
-    // karedeki C++ ECU çıktısından** gelir (docs/SHADOW_MODE.md §2.4):
-    // slot 25 gece faktörü (45/55 lx histerezisi → far yanıyor sayılır),
-    // slot 26 kontak boot fazı (0 = OFF, 1..4 = kontak açık).
-    McClusterInput clusterInput{};
-    clusterInput.dt_sec = plan.dtSec;
-    clusterInput.true_speed_ms = plan.trueSpeedMs;
-    clusterInput.lean_angle_rad = plan.leanRad;
-    clusterInput.load = plan.clusterLoad;
-    clusterInput.ambient_lux = plan.ambientLux;
-    clusterInput.lights_on = cppPack[25] > 0.5 ? 1 : 0;
-    clusterInput.ignition_on = cppPack[26] > 0.5 ? 1 : 0;
-
-    uint32_t telltales = 0;
-    if (cppPack[14] > 0.5) telltales |= MC_TT_NEUTRAL;
-    if (cppPack[30] > 0.5) telltales |= MC_TT_TC_ACTIVE;
-    if (g_engine.clusterPacket[MC_CLUSTER_SLOT_FUEL_RESERVE] > 0.5) {
-        telltales |= MC_TT_FUEL_RESERVE;
-    }
-    if (std::lround(g_engine.clusterPacket[MC_CLUSTER_SLOT_TEMP_ZONE]) == 3) {
-        telltales |= MC_TT_COOLANT_HOT;
-    }
-    if (cppPack[10] >= 2.0) telltales |= MC_TT_SHIFT_NOW;
-    // Bit 12 (master warning) asla girmez: Rust türetir.
-    clusterInput.telltale_flags = telltales;
-
-    const int32_t clusterRc = shadowMcCall([&] {
-        return mc_engine_cluster_step(
-            g_engine.rustEngine, &clusterInput, g_engine.clusterPacket, CLUSTER_PACK_SIZE
-        );
-    });
-    g_engine.clusterValid = (clusterRc == MC_OK);
+    // karedeki** ECU çıktısından gelir (docs/SHADOW_MODE.md §2.4).
+    stepClusterLocked(plan, cppPack);
 
     if (stats.stepWindowFrames >= SHADOW_WATCHDOG_WINDOW) {
         const double slowRate =
@@ -617,6 +665,89 @@ void runShadowFrame(const ShadowFramePlan& plan, const double* cppPack) {
     }
 
     if (stats.compareWindowFrames >= SHADOW_WATCHDOG_WINDOW) {
+        const double mismatchRate = static_cast<double>(stats.compareWindowMismatch) /
+            static_cast<double>(stats.compareWindowFrames);
+        stats.compareWindowFrames = 0;
+        stats.compareWindowMismatch = 0;
+        if (mismatchRate > SHADOW_MISMATCH_RATE) {
+            disableShadowLocked(SHADOW_DISABLED_REASON_MISMATCH_RATE);
+        }
+    }
+}
+
+/**
+ * v6.0 sürüş hattı: yayınlanan paket Rust'ındır.
+ *
+ * C++ ECU o karede adım atmadığı için tek doğruluk kaynağı Rust'tır. Shadow
+ * flag açıksa C++ referans paketi (`cppPack`) yine karşılaştırılır; yayınlanan
+ * paket değişmez. Bir step hatası veya watchdog sürüşü C++'a bırakır:
+ * `rustDrives` düşer, sonraki kare C++ ECU'yu adımlar. Hata anında son
+ * sağlıklı paket yayınlanır (sıfır hız sıçraması yok).
+ *
+ * `shadowMutex` altında çalışır; `outPack` çağıranın 46-slot tamponudur.
+ */
+void runRustDriveFrame(const ShadowFramePlan& plan, const double* cppPack, double* outPack) {
+    std::scoped_lock lock(g_engine.shadowMutex);
+    ShadowCounters& stats = g_engine.shadow;
+    if (g_engine.rustEngine == nullptr ||
+        !g_engine.rustDrives.load(std::memory_order_relaxed)) {
+        g_engine.rustDrives.store(false, std::memory_order_relaxed);
+        return;
+    }
+
+    ++stats.frames;
+    double rustPack[TELEMETRY_PACK_SIZE];
+    const auto stepStart = std::chrono::steady_clock::now();
+    const int32_t stepRc = shadowMcCall([&] {
+        return mc_engine_step(g_engine.rustEngine, &plan.step, rustPack, TELEMETRY_PACK_SIZE);
+    });
+    const auto stepEnd = std::chrono::steady_clock::now();
+    const double stepUs = std::chrono::duration<double, std::micro>(stepEnd - stepStart).count();
+
+    stats.lastStepUs = stepUs;
+    if (stepUs > stats.maxStepUs) stats.maxStepUs = stepUs;
+    ++stats.stepWindowFrames;
+    if (stepUs > SHADOW_STEP_BUDGET_US) ++stats.stepWindowSlow;
+
+    if (stepRc != MC_OK) {
+        ++stats.skipped;
+        g_engine.rustDrives.store(false, std::memory_order_relaxed);
+        if (g_engine.lastDrivePackValid) {
+            std::copy(
+                g_engine.lastDrivePack,
+                g_engine.lastDrivePack + TELEMETRY_PACK_SIZE,
+                outPack
+            );
+        }
+        return;
+    }
+
+    std::copy(rustPack, rustPack + TELEMETRY_PACK_SIZE, outPack);
+    std::copy(rustPack, rustPack + TELEMETRY_PACK_SIZE, g_engine.lastDrivePack);
+    g_engine.lastDrivePackValid = true;
+    g_engine.lastRustRpm.store(rustPack[4], std::memory_order_relaxed);
+
+    stepClusterLocked(plan, rustPack);
+
+    if (cppPack != nullptr) {
+        ++stats.compared;
+        compareAndRecordLocked(plan, cppPack, rustPack);
+    }
+
+    if (stats.stepWindowFrames >= SHADOW_WATCHDOG_WINDOW) {
+        const double slowRate =
+            static_cast<double>(stats.stepWindowSlow) / static_cast<double>(stats.stepWindowFrames);
+        stats.stepWindowFrames = 0;
+        stats.stepWindowSlow = 0;
+        if (slowRate > SHADOW_SLOW_STEP_RATE) {
+            // Sürüş hattı bütçeyi aşıyorsa C++ devralır. Yayınlanan kare
+            // yukarıda kopyalandığı için ekranda boşluk oluşmaz.
+            disableShadowLocked(SHADOW_DISABLED_REASON_STEP_BUDGET);
+            return;
+        }
+    }
+
+    if (cppPack != nullptr && stats.compareWindowFrames >= SHADOW_WATCHDOG_WINDOW) {
         const double mismatchRate = static_cast<double>(stats.compareWindowMismatch) /
             static_cast<double>(stats.compareWindowFrames);
         stats.compareWindowFrames = 0;
@@ -1133,8 +1264,14 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeStepAndReadTel
 ) {
     if (outTelemetryBuffer == nullptr || env->GetArrayLength(outTelemetryBuffer) < TELEMETRY_PACK_SIZE) return;
 
-    jdouble pack[TELEMETRY_PACK_SIZE];
+    jdouble pack[TELEMETRY_PACK_SIZE]{};
     ShadowFramePlan shadowPlan;
+
+    // v6.0 motor seçimi: release'te `rustDrives` açılışta kurulur; debug'da
+    // kapalıdır. Shadow flag artık yalnız C++ referans adımını ister.
+    const bool rustDrives = g_engine.rustDrives.load(std::memory_order_relaxed);
+    const bool compareRequested = g_engine.shadowEnabled.load(std::memory_order_relaxed);
+    const bool runCppEcu = !rustDrives || compareRequested;
 
     {
         std::scoped_lock lock(g_engine.mutex);
@@ -1157,17 +1294,6 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeStepAndReadTel
         const double acousticRpm = g_engine.acousticRpm.load(std::memory_order_relaxed);
         const double acousticConfidence = g_engine.acousticConfidence.load(std::memory_order_relaxed);
 
-        const auto ecuOut = g_engine.virtualEcu.stepPhysics120Hz(
-            timestampNanos,
-            dtSec,
-            trueSpeedMs,
-            axTrueMs2,
-            leanRad,
-            pitchRad,
-            acousticRpm,
-            acousticConfidence
-        );
-
         bool is299Locked = false;
         const double displayedSpeedKmh = g_engine.ekf15.computeDisplayedSpeedKmh(
             g_engine.useOemSpeedBiasMode,
@@ -1176,58 +1302,61 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeStepAndReadTel
             is299Locked
         );
 
-        // 43-elemanlı sıkıştırılmış double dizisi üzerinden sıfır-tahsisli (zero-allocation) JNI aktarımı.
-        // İndeks düzeni NativeTelemetryEngineBridge.kt içindeki okuma ile birebir aynı olmalıdır.
-        pack[0]  = trueSpeedMs;
-        pack[1]  = trueSpeedMs * 3.6;
-        pack[2]  = (ecuOut.ignitionBootPhaseCode == 2) ? 299.0 : displayedSpeedKmh;
-        pack[3]  = is299Locked ? 1.0 : 0.0;
-        pack[4]  = ecuOut.actualEngineRpm;
-        pack[5]  = ecuOut.normalizedRpmRatio;
-        pack[6]  = ecuOut.peakHoldRpm;
-        pack[7]  = ecuOut.rpmDerivativePerSec;
-        pack[8]  = ecuOut.stage1ShiftRpm;
-        pack[9]  = ecuOut.stage2ShiftRpm;
-        pack[10] = static_cast<double>(ecuOut.shiftLightStateCode);
-        pack[11] = ecuOut.shiftFlashPhaseOn ? 1.0 : 0.0;
-        pack[12] = ecuOut.fullColorInversionActive ? 1.0 : 0.0;
-        pack[13] = static_cast<double>(ecuOut.currentGear);
-        pack[14] = ecuOut.isNeutral ? 1.0 : 0.0;
-        pack[15] = ecuOut.isClutchPulled ? 1.0 : 0.0;
-        pack[16] = static_cast<double>(ecuOut.transmissionStateCode);
-        pack[17] = static_cast<double>(ecuOut.gearShiftAnimProgress);
-        pack[18] = g_engine.ekf15.getLeanAngleDeg();
-        pack[19] = g_engine.ekf15.getPitchAngleDeg();
-        pack[20] = axTrueMs2;
-        pack[21] = ayTrueMs2 / 9.80665;
-        pack[22] = jerkXMs3;
-        pack[23] = ecuOut.effectiveTireRadiusMm;
-        pack[24] = ecuOut.slipRatioLambda;
-        pack[25] = static_cast<double>(ecuOut.nightModeFactor);
-        pack[26] = static_cast<double>(ecuOut.ignitionBootPhaseCode);
-        pack[27] = static_cast<double>(ecuOut.ignitionSweepProgress);
-        pack[28] = ecuOut.estimatedWheelHp;
-        pack[29] = ecuOut.estimatedWheelTorqueNm;
-        pack[30] = ecuOut.tractionControlActive ? 1.0 : 0.0;
-        pack[31] = ecuOut.isWheelieActive ? 1.0 : 0.0;
-        pack[32] = ecuOut.isWheelieSummaryVisible ? 1.0 : 0.0;
-        pack[33] = ecuOut.wheelieAngleDeg;
-        pack[34] = ecuOut.currentWheelieDurationSec;
-        pack[35] = ecuOut.currentWheelieDistanceMeters;
-        pack[36] = ecuOut.maxWheelieAngleDeg;
-        pack[37] = ecuOut.longestWheelieDurationSec;
-        pack[38] = ecuOut.longestWheelieDistanceMeters;
-        pack[39] = ecuOut.gearConfidence;
-        pack[40] = g_engine.ekf15.getGnssAgeSec();
-        pack[41] = g_engine.ekf15.getGnssSpeedAccuracyMs();
-        pack[42] = g_engine.ekf15.isStationary() ? 1.0 : 0.0;
-        pack[43] = g_engine.ekf15.getSpeedSourceBlend();
-        pack[44] = static_cast<double>(g_engine.gnssSatellites.load(std::memory_order_relaxed));
-        pack[45] = g_engine.gnssHorizontalAccuracyM.load(std::memory_order_relaxed);
+        oemcluster::jni::TransportFrame transport{};
+        transport.true_speed_ms = trueSpeedMs;
+        transport.displayed_speed_kmh = displayedSpeedKmh;
+        transport.is_299_locked = is299Locked ? 1.0 : 0.0;
+        transport.lean_angle_deg = g_engine.ekf15.getLeanAngleDeg();
+        transport.pitch_angle_deg = g_engine.ekf15.getPitchAngleDeg();
+        transport.longitudinal_accel_ms2 = axTrueMs2;
+        transport.lateral_accel_g = ayTrueMs2 / 9.80665;
+        transport.longitudinal_jerk_ms3 = jerkXMs3;
+        transport.gnss_age_sec = g_engine.ekf15.getGnssAgeSec();
+        transport.gnss_speed_accuracy_ms = g_engine.ekf15.getGnssSpeedAccuracyMs();
+        transport.is_stationary = g_engine.ekf15.isStationary() ? 1.0 : 0.0;
+        transport.speed_source_blend = g_engine.ekf15.getSpeedSourceBlend();
+        transport.gnss_satellites =
+            static_cast<double>(g_engine.gnssSatellites.load(std::memory_order_relaxed));
+        transport.gnss_horizontal_accuracy_m =
+            g_engine.gnssHorizontalAccuracyM.load(std::memory_order_relaxed);
 
-        // Shadow girdisi C++ adımıyla aynı karede, aynı değerlerden hazırlanır;
+        if (runCppEcu) {
+            const auto ecuOut = g_engine.virtualEcu.stepPhysics120Hz(
+                timestampNanos,
+                dtSec,
+                trueSpeedMs,
+                axTrueMs2,
+                leanRad,
+                pitchRad,
+                acousticRpm,
+                acousticConfidence
+            );
+            // Tek yazıcı (`jni/TelemetryPack.hpp`): sürüş hattı ile host
+            // parity aracı aynı 46 slotu aynı ifadelerle üretir.
+            oemcluster::jni::writeTelemetryPack(ecuOut, transport, pack);
+        } else {
+            // Rust sürüşü: paketi `mc_engine_step` yazar. Burada yalnız
+            // EKF sahipli transport slotları hazırlanır; step başarısız olursa
+            // bir önceki sağlıklı paket yayınlanır (runRustDriveFrame).
+            pack[0] = transport.true_speed_ms;
+            pack[1] = transport.true_speed_ms * 3.6;
+            pack[3] = transport.is_299_locked;
+            pack[18] = transport.lean_angle_deg;
+            pack[19] = transport.pitch_angle_deg;
+            pack[20] = transport.longitudinal_accel_ms2;
+            pack[21] = transport.lateral_accel_g;
+            pack[22] = transport.longitudinal_jerk_ms3;
+            pack[40] = transport.gnss_age_sec;
+            pack[41] = transport.gnss_speed_accuracy_ms;
+            pack[42] = transport.is_stationary;
+            pack[43] = transport.speed_source_blend;
+            pack[44] = transport.gnss_satellites;
+            pack[45] = transport.gnss_horizontal_accuracy_m;
+        }
+
+        // Rust girdisi C++ adımıyla aynı karede, aynı değerlerden hazırlanır;
         // Rust çağrısı kilidin dışında yapılır.
-        shadowPlan.wanted = g_engine.shadowEnabled.load(std::memory_order_relaxed);
+        shadowPlan.wanted = rustDrives || compareRequested;
         if (shadowPlan.wanted) {
             shadowPlan.configGeneration = g_engine.configGeneration.load(std::memory_order_relaxed);
             shadowPlan.dtSec = dtSec;
@@ -1236,10 +1365,14 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeStepAndReadTel
             shadowPlan.ambientLux = g_engine.lastAmbientLux;
 
             // load: rpm proxy'si — (rpm - rölanti) / (kırmızı çizgi - rölanti).
+            // C++ referansı yoksa Rust'ın önceki kare devri kullanılır.
+            const double loadRpm = runCppEcu
+                ? pack[4]
+                : g_engine.lastRustRpm.load(std::memory_order_relaxed);
             const double denominator = g_engine.bikeRedlineRpm - g_engine.bikeIdleRpm;
             double clusterLoad = 0.0;
             if (denominator > 1.0) {
-                clusterLoad = (pack[4] - g_engine.bikeIdleRpm) / denominator;
+                clusterLoad = (loadRpm - g_engine.bikeIdleRpm) / denominator;
             }
             shadowPlan.clusterLoad = std::clamp(clusterLoad, 0.0, 1.0);
 
@@ -1256,20 +1389,25 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeStepAndReadTel
             input.displayed_speed_kmh = displayedSpeedKmh;
             input.longitudinal_jerk_ms3 = jerkXMs3;
             input.lateral_accel_g = ayTrueMs2 / 9.80665;
-            input.gnss_age_sec = pack[40];
-            input.gnss_speed_accuracy_ms = pack[41];
-            input.is_stationary = pack[42] > 0.5 ? 1 : 0;
-            input.speed_source_blend = pack[43];
-            input.gnss_satellites = static_cast<int32_t>(pack[44]);
-            input.gnss_horizontal_accuracy_m = pack[45];
+            input.gnss_age_sec = transport.gnss_age_sec;
+            input.gnss_speed_accuracy_ms = transport.gnss_speed_accuracy_ms;
+            input.is_stationary = transport.is_stationary > 0.5 ? 1 : 0;
+            input.speed_source_blend = transport.speed_source_blend;
+            input.gnss_satellites = static_cast<int32_t>(transport.gnss_satellites);
+            input.gnss_horizontal_accuracy_m = transport.gnss_horizontal_accuracy_m;
         }
     }
 
     if (shadowPlan.wanted) {
-        runShadowFrame(shadowPlan, pack);
+        if (rustDrives) {
+            // Release sürüş hattı: yayınlanan paket Rust'ındır. C++ referansı
+            // yalnız shadow flag açıkken adım atmıştır.
+            runRustDriveFrame(shadowPlan, runCppEcu ? pack : nullptr, pack);
+        } else {
+            runShadowFrame(shadowPlan, pack);
+        }
     }
 
-    // Renderer her zaman C++ sonucunu görür; shadow hiçbir slotu değiştirmez.
     env->SetDoubleArrayRegion(outTelemetryBuffer, 0, TELEMETRY_PACK_SIZE, pack);
 }
 
@@ -1294,6 +1432,37 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeEnsureClusterE
 }
 
 JNIEXPORT jboolean JNICALL
+Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeActivateRustEngine(
+    JNIEnv* /*env*/,
+    jobject /*thiz*/,
+    jdouble totalKm,
+    jdouble tankL,
+    jdouble ambientC
+) {
+    std::scoped_lock lock(g_engine.shadowMutex);
+
+    // v6.0: Release builds default to Rust (rustDrives already true via
+    // MOTOCROSS_RUST_ENGINE). Rollback (`-Pmotocross.rustEngine=false`)
+    // forces C++ by setting MOTOCROSS_RUST_ENGINE=0. This call creates the
+    // Rust handle, mirrors config, and ensures the session is armed. In debug
+    // builds this is a no-op unless explicitly called for testing. If engine
+    // creation fails we fall back to C++ by clearing rustDrives.
+    g_engine.seedTotalKm = totalKm;
+    g_engine.seedTankL = tankL;
+    g_engine.seedAmbientC = ambientC;
+    g_engine.hasSeed = true;
+
+    if (!createShadowEngineLocked()) {
+        g_engine.rustDrives.store(false, std::memory_order_relaxed);
+        return JNI_FALSE;
+    }
+    g_engine.rustDrives.store(true, std::memory_order_relaxed);
+    g_engine.shadowSessionDisabled.store(false, std::memory_order_relaxed);
+    mirrorConfigurationLocked();
+    return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL
 Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeIsClusterEngineAvailable(
     JNIEnv* /*env*/,
     jobject /*thiz*/
@@ -1307,7 +1476,8 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeDestroyCluster
     JNIEnv* /*env*/,
     jobject /*thiz*/
 ) {
-    // Idempotent: Activity sonu, process sonu ve toggle-off aynı yolu kullanır.
+    // Idempotent: Activity sonu, process sonu ve (debug) toggle-off aynı yolu
+    // kullanır. Release sürüş hattında flag kapatmak motoru bırakmaz.
     std::scoped_lock lock(g_engine.shadowMutex);
     destroyShadowSessionLocked();
 }
@@ -1320,6 +1490,13 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeSetShadowEnabl
 ) {
     std::scoped_lock lock(g_engine.shadowMutex);
     if (!enabled) {
+        if (g_engine.rustDrives.load(std::memory_order_relaxed)) {
+            // v6.0: Rust sürüş hattı açıkken flag yalnız karşılaştırmayı
+            // kapatır. Motoru bırakmak sürüşü C++'a döndürürdü; o karar
+            // `-Pmotocross.rustEngine=false` rollback derlemesinindir.
+            g_engine.shadowEnabled.store(false, std::memory_order_relaxed);
+            return JNI_TRUE;
+        }
         // §1.4: flag kapanınca handle `mc_engine_destroy` ile bırakılır; sonraki
         // kare C++ değerlerini görür (A7, yeniden başlatma gerekmez).
         destroyShadowSessionLocked();
@@ -1348,7 +1525,10 @@ Java_com_oemcluster_pro_sensors_NativeTelemetryEngineBridge_nativeReadClusterSta
 ) {
     if (out == nullptr || env->GetArrayLength(out) < CLUSTER_PACK_SIZE) return JNI_FALSE;
     std::scoped_lock lock(g_engine.shadowMutex);
-    if (!g_engine.shadowEnabled.load(std::memory_order_relaxed)) return JNI_FALSE;
+    if (!g_engine.rustDrives.load(std::memory_order_relaxed) &&
+        !g_engine.shadowEnabled.load(std::memory_order_relaxed)) {
+        return JNI_FALSE;
+    }
     if (g_engine.shadowSessionDisabled.load(std::memory_order_relaxed)) return JNI_FALSE;
     if (!g_engine.clusterValid) return JNI_FALSE;
     env->SetDoubleArrayRegion(out, 0, CLUSTER_PACK_SIZE, g_engine.clusterPacket);

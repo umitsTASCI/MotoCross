@@ -206,6 +206,14 @@ class MainActivity : ComponentActivity() {
                 ambientC = 22.0
             )
         )
+        // v6.0: release builds activate Rust engine by default (C++ becomes debug fallback).
+        if (!BuildConfig.DEBUG) {
+            NativeTelemetryEngineBridge.activateRustEngine(
+                totalKm = startupPrefs.odometerKm,
+                tankL = initialBike.fuelTankCapacityLiters * startupPrefs.fuelLevelRatio,
+                ambientC = 22.0
+            )
+        }
         NativeTelemetryEngineBridge.applyActiveBikeProfileToNative(initialBike)
         NativeTelemetryEngineBridge.applyCalibrationAndShiftLight(
             useOemSpeedBiasMode = startupPrefs.useOemSpeedBias,

@@ -212,6 +212,12 @@ object NativeTelemetryEngineBridge {
         ambientC: Double
     ): Boolean
 
+    external fun nativeActivateRustEngine(
+        totalKm: Double,
+        tankL: Double,
+        ambientC: Double
+    ): Boolean
+
     external fun nativeIsClusterEngineAvailable(): Boolean
 
     /** Handle'ı `mc_engine_destroy` ile bırakır; idempotenttir (§1.4). */
@@ -341,6 +347,22 @@ object NativeTelemetryEngineBridge {
             nativeIsClusterEngineAvailable()
         }
         return seeded
+    }
+
+    /**
+     * v6.0: Release builds call this at startup to make Rust the primary engine.
+     * Creates the Rust handle with the frozen seed and mirrors all configuration.
+     * In debug builds this is not called (C++ remains primary).
+     */
+    fun activateRustEngine(totalKm: Double, tankL: Double, ambientC: Double): Boolean {
+        if (!nativeLibraryLoaded) return false
+        val activated = NativeCallGuard.call(false) {
+            nativeActivateRustEngine(totalKm, tankL, ambientC)
+        }
+        rustClusterAvailable = activated && NativeCallGuard.call(false) {
+            nativeIsClusterEngineAvailable()
+        }
+        return activated
     }
 
     /**
