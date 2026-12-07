@@ -96,6 +96,7 @@ import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import com.oemcluster.pro.ui.ControlCenterScreen
 import com.oemcluster.pro.ui.AppLockScreen
 import com.oemcluster.pro.ui.LaunchSequenceOverlay
+import com.oemcluster.pro.ui.OnboardingScreen
 import com.oemcluster.pro.ui.UpdateRequiredScreen
 import com.oemcluster.pro.ui.theme.McTheme
 import kotlinx.coroutines.delay
@@ -389,6 +390,7 @@ fun MotoCrossClusterApp(
     var launchVisible by rememberSaveable { mutableStateOf(prefs.launchAnimationEnabled) }
     var lastControlCenterTab by rememberSaveable { mutableIntStateOf(1) }
     var hintVisible by remember { mutableStateOf(!prefs.onboardingSeen) }
+    var onboardingVisible by remember { mutableStateOf(!prefs.onboardingSeen) }
     var gaugeToast by remember { mutableStateOf<String?>(null) }
     var gaugeToastNonce by remember { mutableIntStateOf(0) }
     var rideRevision by remember { mutableIntStateOf(0) }
@@ -751,6 +753,24 @@ fun MotoCrossClusterApp(
                 versionLabel = "v${BuildConfig.VERSION_NAME}  //  USTLABS",
                 language = language,
                 onFinished = { launchVisible = false }
+            )
+        }
+
+        // İlk açılış turu: beş adım, atlanabilir, izin istemez. Açılış
+        // animasyonu bitmeden gösterilmez; bitince kadranın üstünde açılır.
+        if (onboardingVisible && !launchVisible) {
+            OnboardingScreen(
+                bikeName = "${activeBike.brand} ${activeBike.modelName}",
+                onDone = {
+                    onboardingVisible = false
+                    hintVisible = false
+                    AppPreferencesRepository.update { it.copy(onboardingSeen = true) }
+                },
+                onSkip = {
+                    onboardingVisible = false
+                    hintVisible = false
+                    AppPreferencesRepository.update { it.copy(onboardingSeen = true) }
+                }
             )
         }
     }

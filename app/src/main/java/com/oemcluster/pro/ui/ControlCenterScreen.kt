@@ -201,6 +201,8 @@ fun ControlCenterScreen(
             ControlCenterHeader(
                 activeBike = activeBike,
                 currentSpec = currentSpec,
+                prefs = prefs,
+                session = session,
                 language = language,
                 telemetry = liveTelemetry,
                 useMph = prefs.useMph,
@@ -341,12 +343,19 @@ fun ControlCenterScreen(
                                         }
                                     )
                                 }
-                                5 -> CcConsoleScaffold {
-                                    CcEmptySection(ShellSection.NAV)
-                                }
-                                6 -> CcConsoleScaffold {
-                                    CcEmptySection(ShellSection.STUDIO)
-                                }
+                                5 -> NavSection(
+                                    telemetry = liveTelemetry,
+                                    useMph = prefs.useMph,
+                                    language = language
+                                )
+                                6 -> StudioSection(
+                                    prefs = prefs,
+                                    activeBike = activeBike,
+                                    session = session,
+                                    language = language,
+                                    onPrefsChange = onPrefsChange,
+                                    onSelectGauge = onSelectGauge
+                                )
                                 ControlCenterShell.ADMIN_SECTION -> AdminTab(
                                     admin = admin,
                                     prefs = prefs,
@@ -367,6 +376,8 @@ fun ControlCenterScreen(
 private fun ControlCenterHeader(
     activeBike: BikeMechanicalProfile,
     currentSpec: DeclarativeGaugeSpec,
+    prefs: ClusterPreferences,
+    session: RideSessionState,
     language: AppLanguage,
     telemetry: UnifiedTelemetryState,
     useMph: Boolean,
@@ -401,10 +412,21 @@ private fun ControlCenterHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .height(McTheme.Dim.header)
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            UstlabsAtomMark(modifier = Modifier.size(34.dp), reveal = 1f)
+            GaugeThumbnail(
+                spec = currentSpec,
+                prefs = prefs,
+                session = session,
+                telemetry = telemetry,
+                activeBike = activeBike,
+                language = language,
+                modifier = Modifier
+                    .width(72.dp)
+                    .height(44.dp)
+            )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -540,6 +562,58 @@ private fun ControlCenterHeader(
                 )
             }
         }
+    }
+}
+
+/**
+ * Başlıktaki canlı kadran küçük görseli: seçili göstergeyi gerçek telemetriyle
+ * çizer. 72×44 dp'de okunmaz ama "hangi kadran takılı" sorusunu bir bakışta
+ * yanıtlar; tam ekran çizimle aynı renderer'ı kullanır.
+ */
+@Composable
+private fun GaugeThumbnail(
+    spec: DeclarativeGaugeSpec,
+    prefs: ClusterPreferences,
+    session: RideSessionState,
+    telemetry: UnifiedTelemetryState,
+    activeBike: BikeMechanicalProfile,
+    language: AppLanguage,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color.Black)
+            .border(1.dp, CcColors.border, RoundedCornerShape(6.dp))
+    ) {
+        OemClusterCanvasRenderer(
+            spec = spec,
+            subModeIndex = prefs.selectedSubModeIndex,
+            telemetry = telemetry,
+            rpmScalingMode = prefs.rpmScalingMode,
+            wheelieDisplayMode = prefs.wheelieDisplayMode,
+            useMph = prefs.useMph,
+            useFahrenheit = prefs.useFahrenheit,
+            clock24h = prefs.clock24h,
+            fuelUnitCode = prefs.fuelUnitCode,
+            chromaKeyGreenScreen = false,
+            oledPixelShiftOffset = androidx.compose.ui.geometry.Offset.Zero,
+            language = language,
+            tripKm = session.tripAKm,
+            odometerKm = session.odometerKm,
+            sessionKm = session.sessionKm,
+            tripBKm = session.tripBKm,
+            showStatusRail = prefs.showStatusRail,
+            activeBike = activeBike,
+            best0to60Sec = session.best0to60Sec,
+            best0to100Sec = session.best0to100Sec,
+            peakSpeedKmh = session.peakSpeedKmh,
+            peakLeanLeftDeg = session.peakLeanLeftDeg,
+            peakLeanRightDeg = session.peakLeanRightDeg,
+            avgSpeedKmh = session.avgSpeedKmh,
+            rideTimeSeconds = session.rideTimeSeconds,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 
@@ -779,7 +853,7 @@ private fun CcEmptySection(section: ShellSection) {
         Text(
             text = section.detail,
             color = CcColors.muted.copy(alpha = 0.6f),
-            fontSize = McTheme.Type.index,
+            fontSize = McTheme.Type.label,
             fontFamily = FontFamily.Monospace,
             maxLines = 1
         )
@@ -4887,7 +4961,7 @@ object CcColors {
     val border = McTheme.Colors.border
     val borderAccent = McTheme.Colors.borderAccent
     val orange = McTheme.Colors.orange
-    val orangeSoft = McTheme.Colors.orangeSoft
+    val orangeSoft = McTheme.Colors.accentSoft
     val cyan = McTheme.Colors.cyan
     val green = McTheme.Colors.green
     val red = McTheme.Colors.red
