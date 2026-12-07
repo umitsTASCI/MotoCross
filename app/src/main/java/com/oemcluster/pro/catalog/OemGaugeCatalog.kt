@@ -255,7 +255,7 @@ data class DeclarativeGaugeSpec(
         get() = when {
             fidelitySources.size >= 2 && fidelityMeasurements.hasAnyMeasurement && isProvenSpec(fidelityMeasurements) -> FidelityStatus.VERIFIED_SPEC
             fidelitySources.size >= 2 && fidelityMeasurements.hasAnyMeasurement -> FidelityStatus.ESTIMATED
-            fidelityMeasurements.hasAnyMeasurement -> FidelityStatus.SPEC_ONLY
+            fidelityMeasurements.hasAnyMeasurement -> FidelityStatus.ESTIMATED
             else -> FidelityStatus.REFERANS_YOK
         }
 
@@ -265,11 +265,11 @@ data class DeclarativeGaugeSpec(
         // - dial sweep, radius, tick count, label step, and redline are all traced to source documents
         // - NOT simply auto-filled zeros (e.g. full-TFT clusters with dial: {sweepDeg: 0, radiusPercent: 0})
         // - Each key geometric field has a non-zero, non-auto source provenance
-        return measurements.dial.sweepDeg in 18..320
-            && measurements.dial.radiusPercent in 20..80
-            && measurements.ticks.majorCount > 0
-            && measurements.needle.lengthPercent in 30..120
-            && measurements.track.redlineStartPercent in 0.2..1.0
+        return measurements.dialSweepDeg in 18..320
+            && measurements.dialRadiusPercent in 20..80
+            && measurements.majorTickCount > 0
+            && measurements.needleLengthPercent in 30..120
+            && measurements.redlineStartPercent in 0.2..1.0
     }
 
     /** Badge metni (UI için). */
@@ -277,7 +277,6 @@ data class DeclarativeGaugeSpec(
         get() = when (fidelityStatus) {
             FidelityStatus.VERIFIED_SPEC -> "VERIFIED_SPEC (${fidelitySources.size} sources)"
             FidelityStatus.ESTIMATED -> "ESTIMATED (${fidelitySources.size} sources)"
-            FidelityStatus.SPEC_ONLY -> "SPEC-ONLY"
             FidelityStatus.REFERANS_YOK -> "REFERANS-YOK"
             FidelityStatus.DIVERGED -> "DIVERGED"
         }
@@ -285,11 +284,10 @@ data class DeclarativeGaugeSpec(
     /** Badge rengi (UI için). */
     val fidelityBadgeColor: Int
         get() = when (fidelityStatus) {
-            FidelityStatus.VERIFIED_SPEC -> 0xFF00C853     // Green
-            FidelityStatus.ESTIMATED -> 0xFFFD7F00       // Orange/amber
-            FidelityStatus.SPEC_ONLY -> 0xFF757575       // Gray
-            FidelityStatus.REFERANS_YOK -> 0xFFFFB300    // Amber
-            FidelityStatus.DIVERGED -> 0xFFFF1744        // Red
+            FidelityStatus.VERIFIED_SPEC -> 0xFF00C853.toInt()     // Green
+            FidelityStatus.ESTIMATED -> 0xFFFD7F00.toInt()       // Orange/amber
+            FidelityStatus.REFERANS_YOK -> 0xFFFFB300.toInt()    // Amber
+            FidelityStatus.DIVERGED -> 0xFFFF1744.toInt()        // Red
         }
 }
 
@@ -1436,7 +1434,7 @@ object OemGaugeCatalog {
                 shiftLedSizeDp = 5f,
                 shiftLedGapDp = 1f,
                 shiftLedColors = listOf(0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100),
-                shiftLedAnimation = LedAnimation.EDGES_IN,
+                shiftLedAnimation = LedAnimation.FLASH_ALL,
                 needleSpringHz = 42f,
                 needleDampingRatio = 0.88f,
                 bootSweepDurationMs = 1000,
