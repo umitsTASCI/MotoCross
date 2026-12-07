@@ -150,6 +150,7 @@ object McTheme {
         val hair = 1.dp
         val xxs = 2.dp
         val xs = 3.dp
+        val n4 = 4.dp
         val s = 4.dp
         val s5 = 5.dp
         val m = 6.dp
@@ -196,9 +197,11 @@ object McTheme {
         val n34 = 34.dp
         val n40 = 40.dp
         val n42 = 42.dp
+        val n44 = 44.dp
         val n46 = 46.dp
         val n52 = 52.dp
         val n62 = 62.dp
+        val n72 = 72.dp
         val n78 = 78.dp
         val n128 = 128.dp
         val n148 = 148.dp

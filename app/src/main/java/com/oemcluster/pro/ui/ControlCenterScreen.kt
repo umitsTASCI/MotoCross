@@ -131,6 +131,16 @@ import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import com.oemcluster.pro.ui.theme.McTheme
+import com.oemcluster.pro.ui.theme.McTheme.Colors
+import com.oemcluster.pro.ui.theme.McTheme.Dim
+import com.oemcluster.pro.ui.theme.McTheme.Radius
+import com.oemcluster.pro.ui.theme.McTheme.Space
+import com.oemcluster.pro.ui.theme.McTheme.Type
+import com.oemcluster.pro.ui.theme.McTheme.Tracking
+import com.oemcluster.pro.ui.theme.McTheme.Motion
+import com.oemcluster.pro.ui.theme.McEasing
+import com.oemcluster.pro.ui.theme.motionDuration
+import com.oemcluster.pro.ui.theme.reducedMotion
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -182,11 +192,11 @@ fun ControlCenterScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF070B12), CcColors.bg, Color(0xFF04060A))
+                    listOf(Colors.bg0, Colors.bg, Colors.bg0)
                 )
             )
     ) {
-        val wide = maxWidth >= 900.dp
+        val wide = maxWidth >= Breakpoint.wide
         val selectTab: (Int) -> Unit = {
             tab = it
             // Sentinel (-1) ADMIN görünümü asla kalıcı olarak kaydedilmez:
@@ -395,25 +405,25 @@ private fun ControlCenterHeader(
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    listOf(CcColors.panel, lerp(CcColors.panel, CcColors.bg, 0.55f))
+                    listOf(Colors.panel, lerp(Colors.panel, Colors.bg, 0.55f))
                 )
             )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(1.dp)
+                .height(Dim.hair)
                 .background(
                     Brush.horizontalGradient(
-                        listOf(Color.Transparent, CcColors.orange.copy(alpha = 0.7f), Color.Transparent)
+                        listOf(Color.Transparent, Colors.accent.copy(alpha = 0.7f), Color.Transparent)
                     )
                 )
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(McTheme.Dim.header)
-                .padding(horizontal = 14.dp),
+                .height(Dim.header)
+                .padding(horizontal = Space.xl),
             verticalAlignment = Alignment.CenterVertically
         ) {
             GaugeThumbnail(
@@ -424,17 +434,17 @@ private fun ControlCenterHeader(
                 activeBike = activeBike,
                 language = language,
                 modifier = Modifier
-                    .width(72.dp)
-                    .height(44.dp)
+                    .width(Dim.n72)
+                    .height(Dim.n44)
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Space.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "MOTOCROSS",
-                    color = CcColors.text,
+                    color = Colors.text,
                     fontWeight = FontWeight.Black,
-                    fontSize = if (compact) 15.sp else 17.sp,
-                    letterSpacing = 3.sp,
+                    fontSize = if (compact) Type.titleLg else Type.subtitle,
+                    letterSpacing = Tracking.widest,
                     maxLines = 1
                 )
                 Text(
@@ -443,17 +453,17 @@ private fun ControlCenterHeader(
                     } else {
                         "CONTROL CENTER  ·  ${OemGaugeCatalog.allModels.size} OEM CLUSTERS  ·  VIRTUAL ECU"
                     },
-                    color = CcColors.muted,
-                    fontSize = 8.5.sp,
-                    letterSpacing = 1.1.sp,
+                    color = Colors.muted,
+                    fontSize = Type.tiny,
+                    letterSpacing = Tracking.normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             if (!compact) {
-                CcHeaderReadout("SPEED", "$speedValue", if (useMph) "MPH" else "KM/H", CcColors.text)
+                CcHeaderReadout("SPEED", "$speedValue", if (useMph) "MPH" else "KM/H", Colors.text)
                 CcHeaderDivider()
-                CcHeaderReadout("GEAR", telemetry.gearDisplayString, "", CcColors.cyan)
+                CcHeaderReadout("GEAR", telemetry.gearDisplayString, "", Colors.info)
                 CcHeaderDivider()
                 CcHeaderReadout(
                     "RPM",
@@ -474,30 +484,30 @@ private fun ControlCenterHeader(
                     if (batteryPercent < 0) "--" else "$batteryPercent",
                     if (batteryPercent < 0) "" else "%",
                     when {
-                        charging -> CcColors.green
-                        batteryPercent in 0..14 -> CcColors.red
-                        batteryPercent in 15..29 -> CcColors.orange
-                        else -> CcColors.text
+                        charging -> Colors.ok
+                        batteryPercent in 0..14 -> Colors.danger
+                        batteryPercent in 15..29 -> Colors.warn
+                        else -> Colors.text
                     }
                 )
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(Space.xl))
             }
             Surface(
                 color = Color.Transparent,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, CcColors.red.copy(alpha = 0.45f)),
+                shape = RoundedCornerShape(Radius.ml),
+                border = BorderStroke(Dim.stroke, Colors.danger.copy(alpha = 0.45f)),
                 modifier = Modifier.clickable { onClose() }
             ) {
                 Text(
                     text = "✕  " + LocalizationManager.getString(StringKey.ACTION_RETURN_CLUSTER, language),
-                    color = Color(0xFFFF8A80),
-                    fontSize = if (compact) 10.5.sp else 11.5.sp,
+                    color = Colors.dangerSoft,
+                    fontSize = if (compact) Type.caption else Type.body,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = if (compact) 10.dp else 13.dp, vertical = 9.dp)
+                    modifier = Modifier.padding(horizontal = if (compact) Space.md else Space.xl, vertical = Space.m7)
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Space.md))
             Box(modifier = Modifier.wrapContentSize()) {
                 Surface(
                     color = Color.Transparent,
@@ -510,11 +520,11 @@ private fun ControlCenterHeader(
                 ) {
                     Text(
                         text = "⋯",
-                        color = CcColors.text,
-                        fontSize = if (compact) 10.5.sp else 11.5.sp,
+                        color = Colors.text,
+                        fontSize = if (compact) Type.caption else Type.body,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        modifier = Modifier.padding(horizontal = if (compact) 10.dp else 13.dp, vertical = 9.dp)
+                        modifier = Modifier.padding(horizontal = if (compact) Space.md else Space.xl, vertical = Space.m7)
                     )
                 }
                 DropdownMenu(
@@ -530,8 +540,8 @@ private fun ControlCenterHeader(
                             text = {
                                 Text(
                                     text = label,
-                                    color = CcColors.orange,
-                                    fontSize = 13.sp,
+                                    color = Colors.accent,
+                                    fontSize = Type.bodyLg,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1
                                 )
@@ -545,15 +555,15 @@ private fun ControlCenterHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+                    .padding(start = Space.xl, end = Space.xl, bottom = Space.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ActiveBikeBadge(activeBike, language, Modifier.weight(1f, fill = false))
                 Spacer(Modifier.weight(1f))
-                CcHeaderReadout("SPD", "$speedValue", if (useMph) "MPH" else "KM/H", CcColors.text)
-                Spacer(Modifier.width(12.dp))
-                CcHeaderReadout("GEAR", telemetry.gearDisplayString, "", CcColors.cyan)
-                Spacer(Modifier.width(12.dp))
+                CcHeaderReadout("SPD", "$speedValue", if (useMph) "MPH" else "KM/H", Colors.text)
+                Spacer(Modifier.width(Space.lg))
+                CcHeaderReadout("GEAR", telemetry.gearDisplayString, "", Colors.info)
+                Spacer(Modifier.width(Space.lg))
                 CcHeaderReadout(
                     "RPM",
                     "${telemetry.actualEngineRpm.roundToInt()}",
@@ -582,9 +592,9 @@ private fun GaugeThumbnail(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black)
-            .border(1.dp, CcColors.border, RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(Radius.s))
+            .background(Colors.bg0)
+            .border(Dim.stroke, Colors.border, RoundedCornerShape(Radius.s))
     ) {
         OemClusterCanvasRenderer(
             spec = spec,
@@ -702,66 +712,66 @@ private fun ControlCenterNavRail(
     Row(modifier = Modifier.fillMaxHeight()) {
         Column(
             modifier = Modifier
-                .width(198.dp)
+                .width(Dim.n198)
                 .fillMaxHeight()
-                .background(CcColors.bg.copy(alpha = 0.5f))
+                .background(Colors.bg.copy(alpha = 0.5f))
                 // Kısa/yatay ekranlarda (ör. 2400x1080) 5. sekme ("Simülatör")
                 // ekranın altında kalıyordu; kaydırma olmadan erişilemiyordu.
                 .verticalScroll(rememberScrollState())
-                .padding(start = 10.dp, end = 10.dp, top = 16.dp, bottom = 14.dp)
+                .padding(start = Space.n4, end = Space.n4, top = Space.xl, bottom = Space.xl2)
         ) {
             Text(
                 text = "NAVIGATION",
-                color = CcColors.muted.copy(alpha = 0.55f),
-                fontSize = 7.5.sp,
+                color = Colors.muted.copy(alpha = 0.55f),
+                fontSize = Type.micro,
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp,
-                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+                letterSpacing = Tracking.wider,
+                modifier = Modifier.padding(start = Space.xxs, bottom = Space.md)
             )
             ControlCenterShell.sections.forEachIndexed { index, section ->
                 val selected = tab == index
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 3.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (selected) CcColors.panel2 else Color.Transparent)
+                        .padding(bottom = Space.xxs)
+                        .clip(RoundedCornerShape(Radius.m))
+                        .background(if (selected) Colors.panel2 else Color.Transparent)
                         .clickable { onTab(index) }
-                        .padding(vertical = 9.dp),
+                        .padding(vertical = Space.n9),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(2.dp)
-                            .height(22.dp)
+                            .width(Dim.n2)
+                            .height(Dim.n22)
                             .background(
-                                if (selected) CcColors.orange else Color.Transparent,
-                                RoundedCornerShape(1.dp)
+                                if (selected) Colors.accent else Color.Transparent,
+                                RoundedCornerShape(Radius.xs)
                             )
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(Space.md))
                     Text(
                         text = section.number,
-                        color = if (selected) CcColors.orange else CcColors.muted.copy(alpha = 0.55f),
-                        fontSize = 9.sp,
+                        color = if (selected) Colors.accent else Colors.muted.copy(alpha = 0.55f),
+                        fontSize = Type.label,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
-                    Spacer(Modifier.width(9.dp))
+                    Spacer(Modifier.width(Space.n9))
                     Column {
                         Text(
                             text = section.label,
-                            color = if (selected) CcColors.text else CcColors.muted,
-                            fontSize = 12.sp,
+                            color = if (selected) Colors.text else Colors.muted,
+                            fontSize = Type.caption,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = section.detail,
-                            color = CcColors.muted.copy(alpha = 0.5f),
-                            fontSize = 7.sp,
-                            letterSpacing = 0.9.sp,
+                            color = Colors.muted.copy(alpha = 0.5f),
+                            fontSize = Type.micro,
+                            letterSpacing = Tracking.snug,
                             maxLines = 1
                         )
                     }
@@ -770,9 +780,9 @@ private fun ControlCenterNavRail(
         }
         Box(
             modifier = Modifier
-                .width(1.dp)
+                .width(Dim.stroke)
                 .fillMaxHeight()
-                .background(CcColors.border.copy(alpha = 0.7f))
+                .background(Colors.border.copy(alpha = 0.7f))
         )
     }
 }
@@ -785,9 +795,9 @@ private fun ControlCenterTabStrip(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CcColors.panel.copy(alpha = 0.35f))
+            .background(Colors.panel.copy(alpha = 0.35f))
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = Space.n4),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ControlCenterShell.sections.forEachIndexed { index, section ->
@@ -795,34 +805,34 @@ private fun ControlCenterTabStrip(
             Column(
                 modifier = Modifier
                     .clickable { onTab(index) }
-                    .padding(horizontal = 11.dp, vertical = 8.dp),
+                    .padding(horizontal = Space.n11, vertical = Space.n4),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = section.number,
-                        color = if (selected) CcColors.orange else CcColors.muted.copy(alpha = 0.55f),
-                        fontSize = 8.sp,
+                        color = if (selected) Colors.accent else Colors.muted.copy(alpha = 0.55f),
+                        fontSize = Type.tiny,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Space.n6))
                     Text(
                         text = section.label,
-                        color = if (selected) CcColors.text else CcColors.muted,
-                        fontSize = 11.5.sp,
+                        color = if (selected) Colors.text else Colors.muted,
+                        fontSize = Type.body,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Space.n6))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
+                        .height(Dim.n2)
                         .background(
-                            if (selected) CcColors.orange else Color.Transparent,
-                            RoundedCornerShape(1.dp)
+                            if (selected) Colors.accent else Color.Transparent,
+                            RoundedCornerShape(Radius.xs)
                         )
                 )
             }
@@ -843,13 +853,13 @@ private fun CcEmptySection(section: ShellSection) {
     ) {
         Text(
             text = section.label,
-            color = CcColors.muted,
-            fontSize = McTheme.Type.display,
+            color = Colors.muted,
+            fontSize = Type.display,
             fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp,
+            letterSpacing = Tracking.widest,
             maxLines = 1
         )
-        Spacer(Modifier.height(McTheme.Space.m))
+        Spacer(Modifier.height(Space.m))
         Text(
             text = section.detail,
             color = CcColors.muted.copy(alpha = 0.6f),
@@ -868,38 +878,38 @@ private fun ActiveBikeBadge(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(Radius.ml))
             .background(
                 Brush.horizontalGradient(
-                    listOf(CcColors.green.copy(alpha = 0.12f), CcColors.panel2)
+                    listOf(Colors.ok.copy(alpha = 0.12f), Colors.panel2)
                 )
             )
-            .border(1.dp, CcColors.green.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
-            .padding(horizontal = 11.dp, vertical = 7.dp),
+            .border(Dim.stroke, Colors.ok.copy(alpha = 0.35f), RoundedCornerShape(Radius.ml))
+            .padding(horizontal = Space.n11, vertical = Space.m7),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(7.dp)
-                .background(CcColors.green, RoundedCornerShape(4.dp))
+                .size(Space.m7)
+                .background(Colors.ok, RoundedCornerShape(Radius.s))
         )
-        Spacer(Modifier.width(7.dp))
+        Spacer(Modifier.width(Space.m7))
         Column {
             Text(
                 text = LocalizationManager.getString(StringKey.LABEL_ACTIVE_BIKE, language),
-                color = CcColors.green.copy(alpha = 0.85f),
-                fontSize = 7.5.sp,
-                letterSpacing = 1.1.sp,
+                color = Colors.ok.copy(alpha = 0.85f),
+                fontSize = Type.tiny,
+                letterSpacing = Tracking.normal,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = "${bike.brand} ${bike.modelName}",
-                color = CcColors.text,
-                fontSize = 12.sp,
+                color = Colors.text,
+                fontSize = Type.caption,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 260.dp)
+                modifier = Modifier.widthIn(max = Dim.n260)
             )
         }
     }

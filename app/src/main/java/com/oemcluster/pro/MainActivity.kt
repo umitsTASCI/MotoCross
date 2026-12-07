@@ -99,6 +99,11 @@ import com.oemcluster.pro.ui.LaunchSequenceOverlay
 import com.oemcluster.pro.ui.OnboardingScreen
 import com.oemcluster.pro.ui.UpdateRequiredScreen
 import com.oemcluster.pro.ui.theme.McTheme
+import com.oemcluster.pro.ui.theme.McTheme.Colors
+import com.oemcluster.pro.ui.theme.McTheme.Dim
+import com.oemcluster.pro.ui.theme.McTheme.Radius
+import com.oemcluster.pro.ui.theme.McTheme.Space
+import com.oemcluster.pro.ui.theme.McTheme.Type
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import kotlin.math.PI
@@ -884,16 +889,16 @@ private fun ClusterChrome(
     Box(modifier = Modifier.fillMaxSize()) {
         // Sağ kenar sekmesi: panelin üstünde duran tek fiziksel kontrol.
         Surface(
-            color = Color(0xD90A0D12),
-            shape = RoundedCornerShape(topStart = 11.dp, bottomStart = 11.dp),
+            color = Colors.panel.copy(alpha = 0.85f),
+            shape = RoundedCornerShape(topStart = Radius.n11, bottomStart = Radius.n11),
             border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                Color(0x66FF6A00)
+                Dim.stroke,
+                Colors.accent.copy(alpha = 0.4f)
             ),
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(34.dp)
-                .height(108.dp)
+                .width(Dim.n34)
+                .height(Dim.n108)
                 .alpha(if (hintVisible) 1f else 0.58f)
                 .clickable { onOpenControlCenter() }
         ) {
@@ -904,24 +909,24 @@ private fun ClusterChrome(
             ) {
                 Text(
                     text = "☰",
-                    color = Color(0xFFFF6A00),
-                    fontSize = 15.sp,
+                    color = Colors.accent,
+                    fontSize = Type.bodyLg,
                     fontWeight = FontWeight.Black
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.s))
                 Text(
                     text = "${OemGaugeCatalog.allModels.size}",
-                    color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 8.sp,
+                    color = Colors.text.copy(alpha = 0.82f),
+                    fontSize = Type.tiny,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(Space.xxs))
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(14.dp)
-                        .background(Color(0xFFFF6A00).copy(alpha = 0.45f))
+                        .width(Dim.stroke)
+                        .height(Dim.n14)
+                        .background(Colors.accent.copy(alpha = 0.45f))
                 )
             }
         }
@@ -929,79 +934,79 @@ private fun ClusterChrome(
         // Kaydırma / alt mod geri bildirimi.
         if (gaugeToast != null) {
             Surface(
-                color = Color(0xD90B0E14),
-                shape = RoundedCornerShape(8.dp),
+                color = Colors.panel,
+                shape = RoundedCornerShape(Radius.ml),
                 border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    Color(0x33FFFFFF)
+                    Dim.stroke,
+                    Colors.border
                 ),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 16.dp)
+                    .padding(top = Space.xl)
             ) {
                 Text(
                     text = gaugeToast.orEmpty(),
-                    color = Color.White,
-                    fontSize = 11.sp,
+                    color = Colors.text,
+                    fontSize = Type.body,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.4.sp,
+                    letterSpacing = McTheme.Tracking.snug,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
+                    modifier = Modifier.padding(horizontal = Space.xl, vertical = Space.m)
                 )
             }
         }
 
         if (hintVisible) {
             Surface(
-                color = Color(0xF211151C),
-                shape = RoundedCornerShape(12.dp),
+                color = Colors.bg0.copy(alpha = 0.95f),
+                shape = RoundedCornerShape(Radius.xl),
                 border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    Color(0x99FF6A00)
+                    Dim.stroke,
+                    Colors.accent.copy(alpha = 0.6f)
                 ),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 48.dp, bottom = 22.dp)
-                    .widthIn(max = 320.dp)
+                    .padding(end = Dim.n48, bottom = Space.xl2)
+                    .widthIn(max = Dim.n320)
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(Space.xl)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "${OemGaugeCatalog.allModels.size} OEM GÖSTERGE",
-                            color = Color(0xFFFF6A00),
-                            fontSize = 11.sp,
+                            color = Colors.accent,
+                            fontSize = Type.body,
                             fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp,
+                            letterSpacing = Space.n4,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = "✕",
-                            color = Color.White.copy(alpha = 0.55f),
-                            fontSize = 14.sp,
+                            color = Colors.muted,
+                            fontSize = Type.caption,
                             modifier = Modifier.clickable { onDismissHint() }
                         )
                     }
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(Space.m7))
                     Text(
                         text = com.oemcluster.pro.i18n.LocalizationManager.getString(
                             com.oemcluster.pro.i18n.StringKey.ONBOARDING_HINT,
                             language
                         ),
-                        color = Color(0xFFB8C2D0),
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp
+                        color = Colors.muted,
+                        fontSize = Type.body,
+                        lineHeight = Type.title
                     )
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(Space.n9))
                     Button(
                         onClick = onDismissHint,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6A00)),
-                        shape = RoundedCornerShape(6.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Colors.accent),
+                        shape = RoundedCornerShape(Radius.m),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 14.dp,
-                            vertical = 6.dp
+                            horizontal = Space.xl,
+                            vertical = Space.s
                         )
                     ) {
                         Text(
@@ -1009,8 +1014,8 @@ private fun ClusterChrome(
                                 com.oemcluster.pro.i18n.StringKey.ACTION_GOT_IT,
                                 language
                             ),
-                            color = Color.Black,
-                            fontSize = 10.sp,
+                            color = Colors.onAccent,
+                            fontSize = Type.caption,
                             fontWeight = FontWeight.Black,
                             textAlign = TextAlign.Center
                         )
