@@ -3,10 +3,10 @@
   "catalogIndex": 2,
   "sources": [
     {
-      "url": "https://www.ktmshop.se/bike-manuals/24_3214960_en_OM.pdf",
+      "url": "https://media.autecomobility.com/recursos/pdf/manuales/KTM/56002992_MANUAL_GARANTIA_390_DUKE_GEN_3.pdf",
       "type": "OWNER_MANUAL",
       "publisher": "KTM",
-      "dateAccessed": "2026-11-13",
+      "dateAccessed": "2026-12-07",
       "proves": ["TFT resolution 800x480", "dial sweep 240°", "gear indicator position", "ride mode layout"],
       "licenseNote": "KTM copyright — reference only"
     },
@@ -14,7 +14,7 @@
       "url": "https://www.mcnews.com.au/2024-ktm-390-duke-review-motorcycle-test/",
       "type": "PRESS_PHOTO",
       "publisher": "MCNews",
-      "dateAccessed": "2026-11-13",
+      "dateAccessed": "2026-12-07",
       "proves": ["gear indicator top-left", "ride mode square top-right", "5-cell status row", "coolant temp beside gear"],
       "licenseNote": "MCNews copyright — reference only"
     }

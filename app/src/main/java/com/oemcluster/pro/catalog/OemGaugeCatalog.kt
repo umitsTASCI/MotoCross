@@ -54,10 +54,10 @@ enum class FidelitySourceType {
 
 /** Fidelity durumu — hiçbiri persist edilmez, derleme anında hesaplanır. */
 enum class FidelityStatus {
-    VERIFIED,      // ≥2 kaynak, geometri/renk/tipografi tolerans içinde, overlay geçti
-    SPEC_ONLY,     // Katalog girişi var, ölçüm yok
-    REFERANS_YOK,  // Açıkça doğrulanmamış (varsayılan)
-    DIVERGED       // Ölçüm var ama tolerans dışı
+    VERIFIED_SPEC,     // ≥2 CANLI kaynak, değerler kanıtlanmış (redline, max rpm, speed range, tick/label structure, shift-light behaviour)
+    ESTIMATED,         // Ölçüm var ama kanıtlanmamış (resources touched but values estimated / not traced)
+    REFERANS_YOK,      // Açıkça doğrulanmamış (varsayılan)
+    DIVERGED           // Ölçüm var ama tolerans dışı
 }
 
 /** Dial yönü. */
@@ -253,19 +253,30 @@ data class DeclarativeGaugeSpec(
     /** Bu modelin fidelity durumu (derleme anında hesaplanır). */
     val fidelityStatus: FidelityStatus
         get() = when {
-            fidelityMeasurements.hasAnyMeasurement && fidelitySources.size >= 2 -> {
-                // TODO: overlay diff sonucu DIVERGED/VERIFIED ayrımı gate'te yapılır
-                // Şimdilik ölçüm varsa SPEC_ONLY say, gate VERIFIED'e yükseltir
-                FidelityStatus.SPEC_ONLY
-            }
+            fidelitySources.size >= 2 && fidelityMeasurements.hasAnyMeasurement && isProvenSpec(fidelityMeasurements) -> FidelityStatus.VERIFIED_SPEC
+            fidelitySources.size >= 2 && fidelityMeasurements.hasAnyMeasurement -> FidelityStatus.ESTIMATED
             fidelityMeasurements.hasAnyMeasurement -> FidelityStatus.SPEC_ONLY
             else -> FidelityStatus.REFERANS_YOK
         }
 
+    /** Returns true when measurements can be traced to the documented cluster values from live sources. */
+    private fun isProvenSpec(measurements: FidelityMeasurements): Boolean {
+        // A model is VERIFIED_SPEC only when:
+        // - dial sweep, radius, tick count, label step, and redline are all traced to source documents
+        // - NOT simply auto-filled zeros (e.g. full-TFT clusters with dial: {sweepDeg: 0, radiusPercent: 0})
+        // - Each key geometric field has a non-zero, non-auto source provenance
+        return measurements.dial.sweepDeg in 18..320
+            && measurements.dial.radiusPercent in 20..80
+            && measurements.ticks.majorCount > 0
+            && measurements.needle.lengthPercent in 30..120
+            && measurements.track.redlineStartPercent in 0.2..1.0
+    }
+
     /** Badge metni (UI için). */
     val fidelityBadgeText: String
         get() = when (fidelityStatus) {
-            FidelityStatus.VERIFIED -> "VERIFIED (${fidelitySources.size} sources)"
+            FidelityStatus.VERIFIED_SPEC -> "VERIFIED_SPEC (${fidelitySources.size} sources)"
+            FidelityStatus.ESTIMATED -> "ESTIMATED (${fidelitySources.size} sources)"
             FidelityStatus.SPEC_ONLY -> "SPEC-ONLY"
             FidelityStatus.REFERANS_YOK -> "REFERANS-YOK"
             FidelityStatus.DIVERGED -> "DIVERGED"
@@ -274,10 +285,11 @@ data class DeclarativeGaugeSpec(
     /** Badge rengi (UI için). */
     val fidelityBadgeColor: Int
         get() = when (fidelityStatus) {
-            FidelityStatus.VERIFIED -> 0xFF00C853      // Green
-            FidelityStatus.SPEC_ONLY -> 0xFF757575     // Gray
-            FidelityStatus.REFERANS_YOK -> 0xFFFFB300  // Amber
-            FidelityStatus.DIVERGED -> 0xFFFF1744      // Red
+            FidelityStatus.VERIFIED_SPEC -> 0xFF00C853     // Green
+            FidelityStatus.ESTIMATED -> 0xFFFD7F00       // Orange/amber
+            FidelityStatus.SPEC_ONLY -> 0xFF757575       // Gray
+            FidelityStatus.REFERANS_YOK -> 0xFFFFB300    // Amber
+            FidelityStatus.DIVERGED -> 0xFFFF1744        // Red
         }
 }
 

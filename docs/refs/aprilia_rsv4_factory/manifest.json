@@ -3,10 +3,10 @@
   "catalogIndex": 74,
   "sources": [
     {
-      "url": "https://www.aprilia.com/en_EN/owners-area/manuals/rsv4-factory-1100",
+      "url": "https://apriliasuperstore.com/pdf/179061",
       "type": "OWNER_MANUAL",
       "publisher": "Aprilia Racing",
-      "dateAccessed": "2026-11-13",
+      "dateAccessed": "2026-12-07",
       "proves": ["5\" TFT circular ring", "6 sequential white LEDs", "Track/Road modes"],
       "licenseNote": "Aprilia copyright — reference only"
     },
@@ -14,7 +14,7 @@
       "url": "https://www.motorcyclenews.com/bike-reviews/aprilia/rsv4-factory/2021/",
       "type": "PRESS_PHOTO",
       "publisher": "Motorcycle News",
-      "dateAccessed": "2026-11-13",
+      "dateAccessed": "2026-12-07",
       "proves": ["red accent color", "circular ring with white LEDs", "APRC integration"],
       "licenseNote": "Motorcycle News copyright — reference only"
     }

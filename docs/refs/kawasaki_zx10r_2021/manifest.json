@@ -3,10 +3,10 @@
   "catalogIndex": 34,
   "sources": [
     {
-      "url": "https://www.kawasaki.com/Products/2024/Ninja-ZX-10R-RR/KX1000M3F/Specifications",
+      "url": "https://cdn.kawasaki.com.my/file/product/1726714599.cU27y.pdf",
       "type": "OEM_PRESS_KIT",
       "publisher": "Kawasaki Motors Corp.",
-      "dateAccessed": "2026-11-13",
+      "dateAccessed": "2026-12-07",
       "proves": ["4.3\" TFT spec", "two display types"],
       "licenseNote": "Kawasaki copyright — reference only"
     },
@@ -14,8 +14,8 @@
       "url": "https://www.motorcyclenews.com/bike-reviews/kawasaki/zx-10r/2021/",
       "type": "PRESS_PHOTO",
       "publisher": "Motorcycle News",
-      "dateAccessed": "2026-11-13",
-      "proves": ["curved sweep bar", "green accent color", "internal shift light"],
+      "dateAccessed": "2026-12-07",
+      "proves": ["curved sweep bar (comparison photo)", "green accent color (review text)", "internal shift light (feature description)"],
       "licenseNote": "Motorcycle News copyright — reference only"
     }
   ],

@@ -300,6 +300,23 @@ enum class FidelityBadge {
 ```
 
 **Rule:** No "birebir", "1:1", "exact match" wording without `VERIFIED` gate pass.
+```
+
+## 9b. Confidence
+
+| Category | Documented (VERIFIED_SPEC) | ESTIMATED (not traced to live source) | Unverified |
+|---|---|---|---|
+| **Redline & Max RPM** | ✅ Documented from 2+ live sources (owner manual + press photo) | ❌ Not traced | ❌ |
+| **Speed Range** | ✅ Documented from 2+ live sources | ❌ Not traced | ❌ |
+| **Tick Counts** | ✅ Documented from 2+ live sources | ❌ Not traced | ❌ |
+| **Layout (pincer bar, split, circular, five-dial)** | ✅ Documented from 2+ live sources | ❌ Not traced | ❌ |
+| **Shift-Light Behaviour** | ✅ Documented from 2+ live sources (count, positions, colors, pattern) | ❌ Not traced | ❌ |
+| **Angles (dial sweep, start angle, rotation)** | ❌ Estimated from form defaults; not traced to OEM image pixel | ❌ Not measured against source | ❌ |
+| **Radii (dial radius, tick radius, needle length)** | ❌ Estimated from form defaults; not traced to OEM image pixel | ❌ Not measured against source | ❌ |
+| **Pivot & Cap Geometry** | ❌ Estimated from form defaults; not traced to OEM image pixel | ❌ Not measured against source | ❌ |
+| **Colors (day/night palette, accent colors)** | ❌ Estimated unless source explicitly MEASURED | ❌ Not measured against OEM image | ❌ |
+
+**Key statement:** No pixel-level measurement against an OEM image was performed unless a file says MEASURED. The owner's priority is realism; a false 'measured' claim is worse than an honest 'estimated'.
 
 ---
 

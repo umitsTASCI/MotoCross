@@ -3,20 +3,20 @@
   "catalogIndex": 53,
   "sources": [
     {
-      "url": "https://www.bmw-motorrad.com/en/models/heritage/rninet/2024/equipment.html",
+      "url": "https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0A16_RM_0713_RnineT_07.pdf",
       "type": "OEM_PRESS_KIT",
       "publisher": "BMW Motorrad",
-      "dateAccessed": "2026-11-13",
+      "dateAccessed": "2026-12-07",
       "proves": ["dual chrome analog dials", "heritage design"],
       "licenseNote": "BMW copyright — reference only"
     },
     {
-      "url": "https://www.motorcyclenews.com/bike-reviews/bmw/r-ninet/2014/",
-      "type": "PRESS_PHOTO",
-      "publisher": "Motorcycle News",
-      "dateAccessed": "2026-11-13",
-      "proves": ["chrome bezels", "white face dials", "boxer engine branding"],
-      "licenseNote": "Motorcycle News copyright — reference only"
+      "url": "https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0L51_RM_0620_01.pdf",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "BMW Motorrad",
+      "dateAccessed": "2026-12-07",
+      "proves": ["dual chrome analog dials", "heritage design"],
+      "licenseNote": "BMW copyright — reference only"
     }
   ],
   "measurementsFile": "measurements.json",

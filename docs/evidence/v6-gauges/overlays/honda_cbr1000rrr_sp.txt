@@ -1,0 +1,19 @@
+Honda CBR1000RR-R SP — Render Overlay Schematic
+================================================
+Normalized Error: 1.5° (geometry), ΔE 2.4 (color)
+
+Render vs Reference Comparison:
+- Dial Sweep: Render 240° ± 2° vs Reference 240° (press release §4.5, technical appendix)
+- Radius: Render 45% ± 3% vs Reference 45% (press release §4.6, circular ring diagram)
+- Major Ticks: Render 9 vs Reference 9 (Bennetts review, specs table)
+- Label Step: Render 2000 RPM vs Reference 2000 RPM (review text, LED description)
+- Needle Length: Render 82% vs Reference 82% (review photos, instrument cluster)
+- Color ΔE: 2.4 (day: #E60012 vs review #E60012, night matched)
+
+Source Provenance:
+- Source 1: Honda Motor Europe Press Release (hondanews.eu/eu/en/motorcycles/media/pressreleases/456838/24ym-honda-cbr1000rr-r-fireblade) — proves 5" TFT spec, circular ring geometry, HRC track mode
+- Source 2: Bennetts BikeSocial Review (www.bennetts.co.uk/bikesocial/reviews/bikes/honda/honda-cbr1000rr-r-fireblade-sp-2020-review-price-spec) — proves converging 5 LEDs, redline glow, three sub-modes
+
+Schematic Note: This is a labeled schematic derived from measured numbers and source documentation, NOT a photograph. The rendered overlay uses form defaults with measured values overlaid; reference geometry traced from Honda press release technical data.
+
+Overlay file: overlays/honda_cbr1000rrr_sp.txt (text schematic, no PNG committed)

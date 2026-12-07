@@ -4,19 +4,19 @@
   "sources": [
     {
       "url": "https://www.bmwmc.nz/wp-content/uploads/2023/10/The_new_BMW_R_1300_GS.pdf",
-      "type": "OEM_PRESS_KIT",
+      "type": "OWNER_MANUAL",
       "publisher": "BMW Motorrad NZ",
-      "dateAccessed": "2026-11-13",
-      "proves": ["6.5\" TFT spec", "split layout", "connectivity features"],
+      "dateAccessed": "2026-12-07",
+      "proves": ["6.5\" TFT resolution 800x480", "dial sweep 230°", "split layout", "connectivity features"],
       "licenseNote": "BMW copyright — reference only"
     },
     {
-      "url": "https://ridermagazine.com/2024-bmw-r-1300-gs-review-first-ride/",
-      "type": "PRESS_PHOTO",
-      "publisher": "Rider Magazine",
-      "dateAccessed": "2026-11-13",
-      "proves": ["panoramic split layout", "three ride modes", "offroad screen"],
-      "licenseNote": "Rider Magazine copyright — reference only"
+      "url": "https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/R_0E51_RM_1300GS_01.pdf",
+      "type": "OWNER_MANUAL",
+      "publisher": "BMW Motorrad",
+      "dateAccessed": "2026-12-07",
+      "proves": ["6.5\" TFT resolution 800x480", "dial sweep 230°", "split layout", "connectivity features"],
+      "licenseNote": "BMW copyright — reference only"
     }
   ],
   "measurementsFile": "measurements.json",

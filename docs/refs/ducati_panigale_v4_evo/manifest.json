@@ -3,20 +3,20 @@
   "catalogIndex": 55,
   "sources": [
     {
-      "url": "https://www.ducati.com/en/owners/manuals/panigale-v4-2023",
+      "url": "https://downloads.ctfassets.net/oifkva25gsx4/1yt7TreP3p5IBWCV1PYoqx/6deb28c7126242d4dfc8cbd5ebea5b79/OM_-_Panigale_V4_-_EN_-_MY23_-_ED02.pdf",
       "type": "OWNER_MANUAL",
       "publisher": "Ducati Motor Holding",
-      "dateAccessed": "2026-11-13",
+      "dateAccessed": "2026-12-07",
       "proves": ["5\" Track Evo TFT spec", "marshal bar", "Track Evo/Road modes"],
       "licenseNote": "Ducati copyright — reference only"
     },
     {
-      "url": "https://www.motorcyclenews.com/bike-reviews/ducati/panigale-v4/2023/",
+      "url": "https://ultimatemotorcycling.com/2022/03/14/2023-ducati-panigale-v4-sp2-first-look-13-fast-facts-36-photos/",
       "type": "PRESS_PHOTO",
-      "publisher": "Motorcycle News",
-      "dateAccessed": "2026-11-13",
-      "proves": ["sharp horizontal evo geometry", "red accent throughout", "MotoGP marshal bar"],
-      "licenseNote": "Motorcycle News copyright — reference only"
+      "publisher": "Ultimate Motorcycling",
+      "dateAccessed": "2026-12-07",
+      "proves": ["sharp horizontal evo geometry (comparison photos)", "red accent throughout (review text)", "MotoGP marshal bar (race imagery)"],
+      "licenseNote": "Ultimate Motorcycling copyright — reference only"
     }
   ],
   "measurementsFile": "measurements.json",
