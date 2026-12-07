@@ -3,7 +3,7 @@
 
 ---
 
-### 🦀 New in v6.0.0 — "Çekirdek" (Core)
+### 🦀 New in v6.0.1 — "Çekirdek" (Core)
 
 - **The Rust engine is the default engine.** In release builds `mc_engine_step` and the cluster bridge run on `motocross-ffi` (Rust); the C++20 implementation stays as the debug fallback, selected at compile time by `MOTOCROSS_RUST_ENGINE`. The JNI bridge keeps the same 46-double telemetry pack and the same 32-double cluster packet, so nothing on screen changes — only who computes it.
 - **The Kotlin side stays Kotlin.** "Full Rust" here means the engine, telemetry, cluster and builder math are Rust; the Android UI is Compose/Kotlin and remains so. Saying otherwise would be a lie about the source tree.

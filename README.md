@@ -17,7 +17,7 @@
 
 ---
 
-## 🧪 v6.0.0 — The Rust Engine Is the Engine
+## 🧪 v6.0.1 — The Rust Engine Is the Engine
 
 - **Release builds run on Rust.** `mc_engine_step`, telemetry and the cluster bridge come from `motocross-ffi`; C++20 is the debug fallback selected at compile time by `MOTOCROSS_RUST_ENGINE`. The 46-double telemetry pack and the 32-double cluster packet are unchanged, so the screens look the same and only the compute path moved.
 - **"Full Rust" means what it says.** Engine, telemetry, cluster and builder math are Rust; the Android UI is Compose/Kotlin. The README will not call the UI Rust.
