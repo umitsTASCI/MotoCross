@@ -1,0 +1,96 @@
+{
+  "modelId": "kawasaki_zx10r_2021",
+  "referenceResolution": [800, 450],
+  "canvasAspectRatio": 1.778,
+  "dial": {
+    "startAngleDeg": -125,
+    "sweepDeg": 250,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 35,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 9,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0.1,
+    "minorLengthRatio": 0.05,
+    "majorWidthDp": 2.0,
+    "minorWidthDp": 1.0,
+    "labelStepRpm": 2000,
+    "labelRadiusPercent": 70,
+    "labelFontFamily": "Kawasaki-Type-Bold",
+    "labelFontWeight": 700,
+    "labelFontSizeSp": 11,
+    "labelColorDay": 4294967295,
+    "labelColorNight": 4294967295
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 80,
+    "widthBaseDp": 2.5,
+    "widthTipDp": 1.0,
+    "counterweightLengthPercent": 0,
+    "counterweightWidthDp": 0,
+    "colorDay": 4281545559,
+    "colorNight": 4281545559,
+    "capType": "NONE",
+    "capSizePercent": 0,
+    "capColorDay": 0,
+    "capColorNight": 0
+  },
+  "track": {
+    "innerRadiusPercent": 55,
+    "outerRadiusPercent": 95,
+    "colorDay": 4281545559,
+    "colorNight": 4281545559,
+    "emptyColorDay": 1717986918,
+    "emptyColorNight": 117570086,
+    "redlineStartPercent": 0.894,
+    "redlineColorDay": 4294903044,
+    "redlineColorNight": 4294903044,
+    "redlineStyle": "SOLID"
+  },
+  "shiftLeds": {
+    "count": 0,
+    "positions": [],
+    "shape": "BAR",
+    "sizeDp": 0,
+    "gapDp": 0,
+    "colors": [],
+    "animation": "SEQUENTIAL"
+  },
+  "display": {
+    "type": "TFT",
+    "resolutionWidth": 800,
+    "resolutionHeight": 450,
+    "bezelType": "NONE",
+    "bezelColorDay": 0,
+    "bezelColorNight": 0,
+    "bezelWidthDp": 0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1200,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "Kawasaki-Type-Bold",
+    "speedFontSizeSp": 48.0,
+    "speedFontWeight": 700,
+    "speedXPercent": 50.0,
+    "speedYPercent": 20.0,
+    "gearFontFamily": "Kawasaki-Type-Bold",
+    "gearFontSizeSp": 36.0,
+    "gearXPercent": 10.0,
+    "gearYPercent": 18.0,
+    "rpmDigitalFontFamily": "Kawasaki-Type-Medium",
+    "rpmDigitalFontSizeSp": 14.0,
+    "rpmDigitalXPercent": 90.0,
+    "rpmDigitalYPercent": 20.0
+  }
+}

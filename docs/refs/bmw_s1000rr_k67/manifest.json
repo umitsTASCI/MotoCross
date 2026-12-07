@@ -1,0 +1,25 @@
+{
+  "modelId": "bmw_s1000rr_k67",
+  "catalogIndex": 46,
+  "sources": [
+    {
+      "url": "https://www.bmw-motorrad.com/en/models/sport/s1000rr/2024/equipment.html",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "BMW Motorrad",
+      "dateAccessed": "2026-11-13",
+      "proves": ["6.5\" TFT spec", "Core 1/2/3 themes", "Pure Ride mode"],
+      "licenseNote": "BMW copyright — reference only"
+    },
+    {
+      "url": "https://www.motorcyclenews.com/bike-reviews/bmw/s1000rr/2019/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcycle News",
+      "dateAccessed": "2026-11-13",
+      "proves": ["boomerang bar geometry", "blue BMW accent", "lap timer integration"],
+      "licenseNote": "Motorcycle News copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

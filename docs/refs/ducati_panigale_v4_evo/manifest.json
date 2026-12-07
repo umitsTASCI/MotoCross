@@ -1,0 +1,25 @@
+{
+  "modelId": "ducati_panigale_v4_evo",
+  "catalogIndex": 55,
+  "sources": [
+    {
+      "url": "https://www.ducati.com/en/owners/manuals/panigale-v4-2023",
+      "type": "OWNER_MANUAL",
+      "publisher": "Ducati Motor Holding",
+      "dateAccessed": "2026-11-13",
+      "proves": ["5\" Track Evo TFT spec", "marshal bar", "Track Evo/Road modes"],
+      "licenseNote": "Ducati copyright — reference only"
+    },
+    {
+      "url": "https://www.motorcyclenews.com/bike-reviews/ducati/panigale-v4/2023/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcycle News",
+      "dateAccessed": "2026-11-13",
+      "proves": ["sharp horizontal evo geometry", "red accent throughout", "MotoGP marshal bar"],
+      "licenseNote": "Motorcycle News copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

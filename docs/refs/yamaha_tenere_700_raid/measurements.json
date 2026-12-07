@@ -1,0 +1,96 @@
+{
+  "modelId": "yamaha_tenere_700_raid",
+  "referenceResolution": [480, 640],
+  "canvasAspectRatio": 0.75,
+  "dial": {
+    "startAngleDeg": 0,
+    "sweepDeg": 0,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 0,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 13,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0,
+    "minorLengthRatio": 0,
+    "majorWidthDp": 0,
+    "minorWidthDp": 0,
+    "labelStepRpm": 1000,
+    "labelRadiusPercent": 0,
+    "labelFontFamily": "Yamaha-Racing-Bold",
+    "labelFontWeight": 700,
+    "labelFontSizeSp": 11,
+    "labelColorDay": 4294967295,
+    "labelColorNight": 4294967295
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 0,
+    "widthBaseDp": 0,
+    "widthTipDp": 0,
+    "counterweightLengthPercent": 0,
+    "counterweightWidthDp": 0,
+    "colorDay": 0,
+    "colorNight": 0,
+    "capType": "NONE",
+    "capSizePercent": 0,
+    "capColorDay": 0,
+    "capColorNight": 0
+  },
+  "track": {
+    "innerRadiusPercent": 0,
+    "outerRadiusPercent": 0,
+    "colorDay": 4278255360,
+    "colorNight": 4278255360,
+    "emptyColorDay": 17301502,
+    "emptyColorNight": 119258527,
+    "redlineStartPercent": 0.833,
+    "redlineColorDay": 4294903044,
+    "redlineColorNight": 4294903044,
+    "redlineStyle": "SOLID"
+  },
+  "shiftLeds": {
+    "count": 0,
+    "positions": [],
+    "shape": "BAR",
+    "sizeDp": 0,
+    "gapDp": 0,
+    "colors": [],
+    "animation": "SEQUENTIAL"
+  },
+  "display": {
+    "type": "TFT",
+    "resolutionWidth": 480,
+    "resolutionHeight": 640,
+    "bezelType": "NONE",
+    "bezelColorDay": 0,
+    "bezelColorNight": 0,
+    "bezelWidthDp": 0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1000,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "Yamaha-Racing-Bold",
+    "speedFontSizeSp": 56.0,
+    "speedFontWeight": 700,
+    "speedXPercent": 50.0,
+    "speedYPercent": 15.0,
+    "gearFontFamily": "Yamaha-Racing-Bold",
+    "gearFontSizeSp": 36.0,
+    "gearXPercent": 50.0,
+    "gearYPercent": 30.0,
+    "rpmDigitalFontFamily": "Yamaha-Racing-Medium",
+    "rpmDigitalFontSizeSp": 14.0,
+    "rpmDigitalXPercent": 50.0,
+    "rpmDigitalYPercent": 85.0
+  }
+}

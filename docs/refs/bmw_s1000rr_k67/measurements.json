@@ -1,0 +1,96 @@
+{
+  "modelId": "bmw_s1000rr_k67",
+  "referenceResolution": [800, 500],
+  "canvasAspectRatio": 1.6,
+  "dial": {
+    "startAngleDeg": -115,
+    "sweepDeg": 230,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 38,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 9,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0.1,
+    "minorLengthRatio": 0.05,
+    "majorWidthDp": 2.0,
+    "minorWidthDp": 1.0,
+    "labelStepRpm": 2000,
+    "labelRadiusPercent": 72,
+    "labelFontFamily": "BMW-Type-Bold",
+    "labelFontWeight": 700,
+    "labelFontSizeSp": 11,
+    "labelColorDay": 4294967295,
+    "labelColorNight": 4294967295
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 82,
+    "widthBaseDp": 2.0,
+    "widthTipDp": 0.8,
+    "counterweightLengthPercent": 18,
+    "counterweightWidthDp": 1.5,
+    "colorDay": 4278237393,
+    "colorNight": 4278423807,
+    "capType": "RING",
+    "capSizePercent": 100,
+    "capColorDay": 4278237393,
+    "capColorNight": 4278423807
+  },
+  "track": {
+    "innerRadiusPercent": 58,
+    "outerRadiusPercent": 98,
+    "colorDay": 4278237393,
+    "colorNight": 4278423807,
+    "emptyColorDay": 10066329,
+    "emptyColorNight": 39426400,
+    "redlineStartPercent": 0.9125,
+    "redlineColorDay": 4294902016,
+    "redlineColorNight": 4294902016,
+    "redlineStyle": "GLOW"
+  },
+  "shiftLeds": {
+    "count": 0,
+    "positions": [],
+    "shape": "BAR",
+    "sizeDp": 0,
+    "gapDp": 0,
+    "colors": [],
+    "animation": "SEQUENTIAL"
+  },
+  "display": {
+    "type": "TFT",
+    "resolutionWidth": 800,
+    "resolutionHeight": 500,
+    "bezelType": "NONE",
+    "bezelColorDay": 0,
+    "bezelColorNight": 0,
+    "bezelWidthDp": 0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1500,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "BMW-Type-Bold",
+    "speedFontSizeSp": 52.0,
+    "speedFontWeight": 700,
+    "speedXPercent": 50.0,
+    "speedYPercent": 18.0,
+    "gearFontFamily": "BMW-Type-Bold",
+    "gearFontSizeSp": 40.0,
+    "gearXPercent": 10.0,
+    "gearYPercent": 16.0,
+    "rpmDigitalFontFamily": "BMW-Type-Medium",
+    "rpmDigitalFontSizeSp": 14.0,
+    "rpmDigitalXPercent": 90.0,
+    "rpmDigitalYPercent": 18.0
+  }
+}

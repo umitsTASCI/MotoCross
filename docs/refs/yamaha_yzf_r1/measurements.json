@@ -1,0 +1,96 @@
+{
+  "modelId": "yamaha_yzf_r1",
+  "referenceResolution": [800, 480],
+  "canvasAspectRatio": 1.667,
+  "dial": {
+    "startAngleDeg": -135,
+    "sweepDeg": 270,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 38,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 9,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0.1,
+    "minorLengthRatio": 0.05,
+    "majorWidthDp": 2.0,
+    "minorWidthDp": 1.0,
+    "labelStepRpm": 2000,
+    "labelRadiusPercent": 72,
+    "labelFontFamily": "Yamaha-Racing-Bold",
+    "labelFontWeight": 700,
+    "labelFontSizeSp": 12,
+    "labelColorDay": 4278255360,
+    "labelColorNight": 4278255360
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 85,
+    "widthBaseDp": 3.0,
+    "widthTipDp": 1.2,
+    "counterweightLengthPercent": 20,
+    "counterweightWidthDp": 2.5,
+    "colorDay": 4278255360,
+    "colorNight": 4278255360,
+    "capType": "DOT",
+    "capSizePercent": 100,
+    "capColorDay": 4278255360,
+    "capColorNight": 4278255360
+  },
+  "track": {
+    "innerRadiusPercent": 55,
+    "outerRadiusPercent": 95,
+    "colorDay": 4278255360,
+    "colorNight": 4278255360,
+    "emptyColorDay": 17301502,
+    "emptyColorNight": 13428220,
+    "redlineStartPercent": 0.875,
+    "redlineColorDay": 4294903044,
+    "redlineColorNight": 4294903044,
+    "redlineStyle": "SOLID"
+  },
+  "shiftLeds": {
+    "count": 5,
+    "positions": [0.1, 0.3, 0.5, 0.7, 0.9],
+    "shape": "CHEVRON",
+    "sizeDp": 8.0,
+    "gapDp": 2.0,
+    "colors": [4278255360, 4278255360, 4294901504, 4294901504, 4294903044],
+    "animation": "CONVERGING"
+  },
+  "display": {
+    "type": "TFT",
+    "resolutionWidth": 800,
+    "resolutionHeight": 480,
+    "bezelType": "NONE",
+    "bezelColorDay": 0,
+    "bezelColorNight": 0,
+    "bezelWidthDp": 0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1500,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "Yamaha-Racing-Bold",
+    "speedFontSizeSp": 52.0,
+    "speedFontWeight": 700,
+    "speedXPercent": 50.0,
+    "speedYPercent": 18.0,
+    "gearFontFamily": "Yamaha-Racing-Bold",
+    "gearFontSizeSp": 42.0,
+    "gearXPercent": 10.0,
+    "gearYPercent": 16.0,
+    "rpmDigitalFontFamily": "Yamaha-Racing-Medium",
+    "rpmDigitalFontSizeSp": 16.0,
+    "rpmDigitalXPercent": 90.0,
+    "rpmDigitalYPercent": 18.0
+  }
+}

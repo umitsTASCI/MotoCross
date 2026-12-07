@@ -1,0 +1,96 @@
+{
+  "modelId": "aprilia_rsv4_factory",
+  "referenceResolution": [800, 800],
+  "canvasAspectRatio": 1.0,
+  "dial": {
+    "startAngleDeg": -120,
+    "sweepDeg": 240,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 42,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 9,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0.1,
+    "minorLengthRatio": 0.05,
+    "majorWidthDp": 2.0,
+    "minorWidthDp": 1.0,
+    "labelStepRpm": 2000,
+    "labelRadiusPercent": 75,
+    "labelFontFamily": "Aprilia-Racing-Bold",
+    "labelFontWeight": 700,
+    "labelFontSizeSp": 11,
+    "labelColorDay": 4294967295,
+    "labelColorNight": 4294967295
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 80,
+    "widthBaseDp": 2.0,
+    "widthTipDp": 0.8,
+    "counterweightLengthPercent": 16,
+    "counterweightWidthDp": 1.5,
+    "colorDay": 4294902016,
+    "colorNight": 4294902016,
+    "capType": "RING",
+    "capSizePercent": 100,
+    "capColorDay": 4294902016,
+    "capColorNight": 4294902016
+  },
+  "track": {
+    "innerRadiusPercent": 60,
+    "outerRadiusPercent": 98,
+    "colorDay": 4294902016,
+    "colorNight": 4294902016,
+    "emptyColorDay": 657930,
+    "emptyColorNight": 150995989,
+    "redlineStartPercent": 0.877,
+    "redlineColorDay": 4294903044,
+    "redlineColorNight": 4294903044,
+    "redlineStyle": "GLOW"
+  },
+  "shiftLeds": {
+    "count": 6,
+    "positions": [0.15, 0.32, 0.5, 0.68, 0.85, 1.0],
+    "shape": "ROUND",
+    "sizeDp": 6.0,
+    "gapDp": 2.0,
+    "colors": [4294967295, 4294967295, 4294967295, 4294967295, 4294967295, 4294967295],
+    "animation": "SEQUENTIAL"
+  },
+  "display": {
+    "type": "TFT",
+    "resolutionWidth": 800,
+    "resolutionHeight": 800,
+    "bezelType": "NONE",
+    "bezelColorDay": 0,
+    "bezelColorNight": 0,
+    "bezelWidthDp": 0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1200,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "Aprilia-Racing-Bold",
+    "speedFontSizeSp": 48.0,
+    "speedFontWeight": 700,
+    "speedXPercent": 50.0,
+    "speedYPercent": 35.0,
+    "gearFontFamily": "Aprilia-Racing-Bold",
+    "gearFontSizeSp": 32.0,
+    "gearXPercent": 50.0,
+    "gearYPercent": 55.0,
+    "rpmDigitalFontFamily": "Aprilia-Racing-Medium",
+    "rpmDigitalFontSizeSp": 14.0,
+    "rpmDigitalXPercent": 50.0,
+    "rpmDigitalYPercent": 75.0
+  }
+}

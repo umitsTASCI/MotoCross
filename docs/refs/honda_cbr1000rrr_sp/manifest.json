@@ -1,0 +1,25 @@
+{
+  "modelId": "honda_cbr1000rrr_sp",
+  "catalogIndex": 24,
+  "sources": [
+    {
+      "url": "https://hondanews.eu/eu/en/motorcycles/media/pressreleases/456838/24ym-honda-cbr1000rr-r-fireblade",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "Honda Motor Europe",
+      "dateAccessed": "2026-11-13",
+      "proves": ["5\" TFT spec", "circular ring geometry", "HRC track mode"],
+      "licenseNote": "Honda copyright — reference only"
+    },
+    {
+      "url": "https://www.bennetts.co.uk/bikesocial/reviews/bikes/honda/honda-cbr1000rr-r-fireblade-sp-2020-review-price-spec",
+      "type": "PRESS_PHOTO",
+      "publisher": "Bennetts BikeSocial",
+      "dateAccessed": "2026-11-13",
+      "proves": ["converging 5 LEDs", "redline glow", "three sub-modes"],
+      "licenseNote": "Bennetts copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

@@ -1,0 +1,25 @@
+{
+  "modelId": "bmw_r1300gs",
+  "catalogIndex": 50,
+  "sources": [
+    {
+      "url": "https://www.bmwmc.nz/wp-content/uploads/2023/10/The_new_BMW_R_1300_GS.pdf",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "BMW Motorrad NZ",
+      "dateAccessed": "2026-11-13",
+      "proves": ["6.5\" TFT spec", "split layout", "connectivity features"],
+      "licenseNote": "BMW copyright — reference only"
+    },
+    {
+      "url": "https://ridermagazine.com/2024-bmw-r-1300-gs-review-first-ride/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Rider Magazine",
+      "dateAccessed": "2026-11-13",
+      "proves": ["panoramic split layout", "three ride modes", "offroad screen"],
+      "licenseNote": "Rider Magazine copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

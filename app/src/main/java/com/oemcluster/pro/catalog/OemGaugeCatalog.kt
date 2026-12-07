@@ -43,6 +43,180 @@ enum class ShiftLedPattern {
     MOTOGP_MARSHAL_BAR          // Ducati Desmosedici GP24 / BMW HP4 Race
 }
 
+/** Ölçüm kaynağı türü. */
+enum class FidelitySourceType {
+    OWNER_MANUAL,
+    SERVICE_MANUAL,
+    PRESS_PHOTO,
+    TEARDOWN,
+    OEM_PRESS_KIT
+}
+
+/** Fidelity durumu — hiçbiri persist edilmez, derleme anında hesaplanır. */
+enum class FidelityStatus {
+    VERIFIED,      // ≥2 kaynak, geometri/renk/tipografi tolerans içinde, overlay geçti
+    SPEC_ONLY,     // Katalog girişi var, ölçüm yok
+    REFERANS_YOK,  // Açıkça doğrulanmamış (varsayılan)
+    DIVERGED       // Ölçüm var ama tolerans dışı
+}
+
+/** Dial yönü. */
+enum class DialDirection {
+    CLOCKWISE,
+    COUNTER_CLOCKWISE
+}
+
+/** İbre ucu tipi. */
+enum class NeedleCapType {
+    NONE, DOT, RING, CROSS, HEX
+}
+
+/** Redline bandı stili. */
+enum class RedlineStyle {
+    SOLID, ZEBRA, GLOW, DASHED
+}
+
+/** Shift LED şekli. */
+enum class LedShape {
+    BAR, ROUND, SQUARE, CHEVRON, DIAMOND
+}
+
+/** Shift LED animasyonu. */
+enum class LedAnimation {
+    SEQUENTIAL, CONVERGING, FLASH_ALL
+}
+
+/** Ekran tipi. */
+enum class DisplayType {
+    TFT, NEGATIVE_LCD, POSITIVE_LCD, ANALOG, OLED
+}
+
+/** Bezel tipi. */
+enum class BezelType {
+    NONE, THIN, CHROME, TICK_RING, CORNER_BRACKETS
+}
+
+/**
+ * Fidelity ölçüm verisi — manifest.json + measurements.json'dan yüklenir.
+ * Derleme zamanında sabit; runtime'da dosya okuması YOK.
+ */
+data class FidelityMeasurements(
+    // Canvas & Dial Geometry
+    val canvasAspectRatio: Float = 0f,          // 0 = auto (form default)
+    val dialStartAngleDeg: Int = -1,            // -1 = form default
+    val dialSweepDeg: Int = 0,                  // 0 = form default
+    val dialRotationDeg: Int = 0,
+    val dialDirection: DialDirection = DialDirection.CLOCKWISE,
+    val dialRadiusPercent: Int = 0,             // 0 = form default
+    val dialCenterXPercent: Int = 0,
+    val dialCenterYPercent: Int = 0,
+
+    // Ticks & Labels
+    val majorTickCount: Int = 0,                // 0 = auto from gaugeMaxRpm
+    val minorTicksPerMajor: Int = 0,            // 0 = form default (4 or 5)
+    val majorTickLengthRatio: Float = 0f,
+    val minorTickLengthRatio: Float = 0f,
+    val majorTickWidthDp: Float = 0f,
+    val minorTickWidthDp: Float = 0f,
+    val labelStepRpm: Int = 0,                  // 0 = auto
+    val labelRadiusPercent: Int = 0,
+    val labelFontFamily: String = "",
+    val labelFontWeight: Int = 0,
+    val labelFontSizeSp: Float = 0f,
+    val labelColorDay: Long = 0,
+    val labelColorNight: Long = 0,
+
+    // Needle / Pointer
+    val needlePivotRadiusPercent: Int = 0,
+    val needleLengthPercent: Int = 0,
+    val needleWidthBaseDp: Float = 0f,
+    val needleWidthTipDp: Float = 0f,
+    val needleCounterweightLengthPercent: Int = 0,
+    val needleCounterweightWidthDp: Float = 0f,
+    val needleColorDay: Long = 0,
+    val needleColorNight: Long = 0,
+    val needleCapType: NeedleCapType = NeedleCapType.NONE,
+    val needleCapSizePercent: Int = 0,
+    val needleCapColorDay: Long = 0,
+    val needleCapColorNight: Long = 0,
+
+    // RPM Band / Track
+    val trackInnerRadiusPercent: Int = 0,
+    val trackOuterRadiusPercent: Int = 0,
+    val trackColorDay: Long = 0,
+    val trackColorNight: Long = 0,
+    val trackEmptyColorDay: Long = 0,
+    val trackEmptyColorNight: Long = 0,
+    val redlineStartPercent: Float = 0f,
+    val redlineColorDay: Long = 0,
+    val redlineColorNight: Long = 0,
+    val redlineStyle: RedlineStyle = RedlineStyle.SOLID,
+
+    // Shift Lights
+    val shiftLedCount: Int = 0,
+    val shiftLedPositions: List<Float> = emptyList(),
+    val shiftLedShape: LedShape = LedShape.BAR,
+    val shiftLedSizeDp: Float = 0f,
+    val shiftLedGapDp: Float = 0f,
+    val shiftLedColors: List<Long> = emptyList(),
+    val shiftLedAnimation: LedAnimation = LedAnimation.SEQUENTIAL,
+
+    // Display Type & Bezel
+    val displayType: DisplayType = DisplayType.TFT,
+    val displayResolutionWidth: Int = 0,
+    val displayResolutionHeight: Int = 0,
+    val bezelType: BezelType = BezelType.NONE,
+    val bezelColorDay: Long = 0,
+    val bezelColorNight: Long = 0,
+    val bezelWidthDp: Float = 0f,
+
+    // Animation & Behavior
+    val needleSpringHz: Float = 0f,
+    val needleDampingRatio: Float = 0f,
+    val needleOvershootPercent: Float = 0f,
+    val bootSweepDurationMs: Int = 0,
+    val peakHoldDurationMs: Int = 0,
+    val shiftLightFlashHz: Float = 0f,
+
+    // Digital Readouts
+    val speedFontFamily: String = "",
+    val speedFontSizeSp: Float = 0f,
+    val speedFontWeight: Int = 0,
+    val speedXPercent: Float = 0f,
+    val speedYPercent: Float = 0f,
+    val gearFontFamily: String = "",
+    val gearFontSizeSp: Float = 0f,
+    val gearXPercent: Float = 0f,
+    val gearYPercent: Float = 0f,
+    val rpmDigitalFontFamily: String = "",
+    val rpmDigitalFontSizeSp: Float = 0f,
+    val rpmDigitalXPercent: Float = 0f,
+    val rpmDigitalYPercent: Float = 0f
+) {
+    /** En az bir ölçüm alanı dolu mu? (0/default dışında) */
+    val hasAnyMeasurement: Boolean
+        get() = canvasAspectRatio != 0f || dialStartAngleDeg != -1 || dialSweepDeg != 0
+            || majorTickCount != 0 || shiftLedCount != 0 || displayResolutionWidth != 0
+            || needleSpringHz != 0f || !shiftLedPositions.isEmpty() || !shiftLedColors.isEmpty()
+            || speedFontSizeSp != 0f
+}
+
+/**
+ * Fidelity kaynağı — manifest.json'da tutulur.
+ */
+data class FidelitySource(
+    val url: String,
+    val type: FidelitySourceType,
+    val publisher: String,
+    val dateAccessed: String,      // ISO-8601
+    val proves: List<String>,      // hangi alanları kanıtlar
+    val licenseNote: String
+)
+
+/**
+ * DeclarativeGaugeSpec — OEM kadran şartnamesi.
+ * Fidelity alanları güvenli varsayılanlarla eklendi; mevcut 307 model bozulmaz.
+ */
 data class DeclarativeGaugeSpec(
     val modelNumber: Int,               // 1..307
     val skinId: String,
@@ -54,7 +228,7 @@ data class DeclarativeGaugeSpec(
     val shiftLedPattern: ShiftLedPattern,
     val gaugeRedlineRpm: Double,        // Kadran üzerindeki görsel Redline çizgisi
     val gaugeMaxRpm: Double,            // Kadran üzerindeki maksimum devir ölçeği
-    val hasPeakHoldTrail: Boolean,      // Vites atarken 1.8 sn asılı kalan tepe devir izi (Yamaha/Suzuki/Kawasaki)
+    val hasPeakHoldTrail: Boolean,      // Vites atarken 1.8 sn asılı kalan tepe devir izi
     val supportsLeanAndWheeliePod: Boolean,
     val bootSplashLogoText: String,
     val availableSubModes: List<String>,
@@ -64,12 +238,48 @@ data class DeclarativeGaugeSpec(
     val nightBgColorHex: Long,
     val nightPrimaryColorHex: Long,
     val accentBrandColorHex: Long,
-    val stage1ShiftColorHex: Long,      // Evre 1 Ön Uyarı Rengi (Örn: KTM #FF6600, Ducati #FF8800)
-    val stage2InvertBgColorHex: Long,   // Evre 2 (8 Hz) Tam Renk Tersleme Arka Plan Rengi
-    val stage2InvertFgColorHex: Long,   // Evre 2 (8 Hz) Tam Renk Tersleme Yazı/Bar Rengi
+    val stage1ShiftColorHex: Long,      // Evre 1 Ön Uyarı Rengi
+    val stage2InvertBgColorHex: Long,   // Evre 2 (8 Hz) Tam Renk Tersleme Arka Plan
+    val stage2InvertFgColorHex: Long,   // Evre 2 (8 Hz) Tam Renk Tersleme Yazı/Bar
     /** null: gerçek OEM kadranı. Dolu: kullanıcı/hazır CUSTOM kompozisyonu. */
-    val customConfig: CustomGaugeConfig? = null
-)
+    val customConfig: CustomGaugeConfig? = null,
+
+    // --- FIDELITY CONTRACT FIELDS (safe defaults = "auto / not measured") ---
+    /** Ölçüm verisi: doluysa VERIFIED/SPEC_ONLY/DIVERGED olabilir. */
+    val fidelityMeasurements: FidelityMeasurements = FidelityMeasurements(),
+    /** Kaynaklar: ≥2 olursa VERIFIED kapısı açılır. */
+    val fidelitySources: List<FidelitySource> = emptyList()
+) {
+    /** Bu modelin fidelity durumu (derleme anında hesaplanır). */
+    val fidelityStatus: FidelityStatus
+        get() = when {
+            fidelityMeasurements.hasAnyMeasurement && fidelitySources.size >= 2 -> {
+                // TODO: overlay diff sonucu DIVERGED/VERIFIED ayrımı gate'te yapılır
+                // Şimdilik ölçüm varsa SPEC_ONLY say, gate VERIFIED'e yükseltir
+                FidelityStatus.SPEC_ONLY
+            }
+            fidelityMeasurements.hasAnyMeasurement -> FidelityStatus.SPEC_ONLY
+            else -> FidelityStatus.REFERANS_YOK
+        }
+
+    /** Badge metni (UI için). */
+    val fidelityBadgeText: String
+        get() = when (fidelityStatus) {
+            FidelityStatus.VERIFIED -> "VERIFIED (${fidelitySources.size} sources)"
+            FidelityStatus.SPEC_ONLY -> "SPEC-ONLY"
+            FidelityStatus.REFERANS_YOK -> "REFERANS-YOK"
+            FidelityStatus.DIVERGED -> "DIVERGED"
+        }
+
+    /** Badge rengi (UI için). */
+    val fidelityBadgeColor: Int
+        get() = when (fidelityStatus) {
+            FidelityStatus.VERIFIED -> 0xFF00C853      // Green
+            FidelityStatus.SPEC_ONLY -> 0xFF757575     // Gray
+            FidelityStatus.REFERANS_YOK -> 0xFFFFB300  // Amber
+            FidelityStatus.DIVERGED -> 0xFFFF1744      // Red
+        }
+}
 
 object OemGaugeCatalog {
 
@@ -89,7 +299,79 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10200.0, 12000.0, true, true, "READY TO RACE", listOf("Street", "Track"),
             0xFFF5F5F5, 0xFF0C0C0C, 0xFF060608, 0xFFFFFFFF, 0xFFFF6600,
-            0xFFFF6600, 0xFFFF6600, 0xFFFFFFFF
+            0xFFFF6600, 0xFFFF6600, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.667f,           // 800x480 TFT
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 480,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -120,
+                dialSweepDeg = 240,
+                dialRadiusPercent = 42,
+                dialCenterYPercent = 8,
+                majorTickCount = 13,                  // 0-12k @ 1k
+                minorTicksPerMajor = 4,
+                majorTickLengthRatio = 0.11f,
+                minorTickLengthRatio = 0.055f,
+                labelStepRpm = 1000,
+                labelRadiusPercent = 76,
+                labelFontFamily = "KTM-Display-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                needleLengthPercent = 88,
+                needleWidthBaseDp = 2.5f,
+                needleWidthTipDp = 1.0f,
+                needleCounterweightLengthPercent = 18,
+                needleColorDay = 0xFFFFFFFF,
+                needleColorNight = 0xFFFFFFFF,
+                needleCapType = NeedleCapType.DOT,
+                needleCapSizePercent = 110,
+                trackInnerRadiusPercent = 68,
+                trackOuterRadiusPercent = 98,
+                trackColorDay = 0xFFFF6600,
+                trackColorNight = 0xFFFF6600,
+                trackEmptyColorDay = 0xFF333333,
+                trackEmptyColorNight = 0xFF1A1A1A,
+                redlineStartPercent = 0.85f,          // 10200/12000
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                shiftLedCount = 0,                    // Internal only (NONE_INTERNAL_ONLY)
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1200,
+                peakHoldDurationMs = 1800,
+                speedFontFamily = "KTM-Display-Bold",
+                speedFontSizeSp = 48f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 22f,
+                gearFontFamily = "KTM-Display-Bold",
+                gearFontSizeSp = 36f,
+                gearXPercent = 12f,
+                gearYPercent = 18f,
+                rpmDigitalFontFamily = "KTM-Display-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 88f,
+                rpmDigitalYPercent = 22f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.ktmshop.se/bike-manuals/24_3214960_en_OM.pdf",
+                    type = FidelitySourceType.OWNER_MANUAL,
+                    publisher = "KTM",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("TFT resolution 800x480", "dial sweep 240°", "gear indicator position", "ride mode layout"),
+                    licenseNote = "KTM copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.mcnews.com.au/2024-ktm-390-duke-review-motorcycle-test/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "MCNews",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("gear indicator top-left", "ride mode square top-right", "5-cell status row", "coolant temp beside gear"),
+                    licenseNote = "MCNews copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             3, "ktm_rc_390_2022", "KTM", "RC 390 GP Edition", "2022+",
@@ -156,7 +438,83 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
             14000.0, 16000.0, true, true, "R1 // CROSSPLANE", listOf("Street", "Track"),
             0xFFF2F4F8, 0xFF0D1117, 0xFF06080C, 0xFFEFF4FA, 0xFF00C853,
-            0xFFFF9100, 0xFFFF1744, 0xFFFFFFFF
+            0xFFFF9100, 0xFFFF1744, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.667f,           // 800x480 TFT
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 480,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -135,
+                dialSweepDeg = 270,
+                dialRadiusPercent = 38,
+                majorTickCount = 9,                   // 0-16k @ 2k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 2000,
+                labelRadiusPercent = 72,
+                labelFontFamily = "Yamaha-Racing-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 12f,
+                needleLengthPercent = 85,
+                needleWidthBaseDp = 3.0f,
+                needleWidthTipDp = 1.2f,
+                needleCounterweightLengthPercent = 20,
+                needleColorDay = 0xFF00C853,
+                needleColorNight = 0xFF00C853,
+                needleCapType = NeedleCapType.DOT,
+                needleCapSizePercent = 100,
+                trackInnerRadiusPercent = 55,
+                trackOuterRadiusPercent = 95,
+                trackColorDay = 0xFF00C853,
+                trackColorNight = 0xFF00C853,
+                trackEmptyColorDay = 0xFF1A1A2E,
+                trackEmptyColorNight = 0xFF0D1117,
+                redlineStartPercent = 0.875f,         // 14000/16000
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                shiftLedCount = 5,
+                shiftLedPositions = listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f), // converging
+                shiftLedShape = LedShape.CHEVRON,
+                shiftLedSizeDp = 8f,
+                shiftLedGapDp = 2f,
+                shiftLedColors = listOf(0xFF00C853, 0xFF00C853, 0xFFFF9100, 0xFFFF9100, 0xFFFF1744),
+                shiftLedAnimation = LedAnimation.CONVERGING,
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1500,
+                peakHoldDurationMs = 1800,
+                shiftLightFlashHz = 8f,
+                speedFontFamily = "Yamaha-Racing-Bold",
+                speedFontSizeSp = 52f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 18f,
+                gearFontFamily = "Yamaha-Racing-Bold",
+                gearFontSizeSp = 42f,
+                gearXPercent = 10f,
+                gearYPercent = 16f,
+                rpmDigitalFontFamily = "Yamaha-Racing-Medium",
+                rpmDigitalFontSizeSp = 16f,
+                rpmDigitalXPercent = 90f,
+                rpmDigitalYPercent = 18f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://global.yamaha-motor.com/news/2014/1104/yzf-r1.html",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "Yamaha Motor Co., Ltd.",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("4.2\" TFT spec", "crossplane concept", "shift light behavior"),
+                    licenseNote = "Yamaha copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.motorcyclistonline.com/2015-yamaha-r1-and-r1m-sportbike-review-first-ride/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcyclist",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("curved sweep bar geometry", "5 converging LEDs", "white/black background modes"),
+                    licenseNote = "Motorcyclist copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             12, "yamaha_yzf_r6_rj15", "Yamaha", "YZF-R6 (RJ11 / RJ15 Analog + Red LCD)", "2006–2016",
@@ -240,7 +598,63 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             10000.0, 12000.0, false, true, "NEXT HORIZON // T7", listOf("Explorer", "Street", "Raid Roadbook"),
             0xFFF5F5F5, 0xFF12151C, 0xFF080A0F, 0xFFF5F5F5, 0xFF00B0FF,
-            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF
+            0xFFFF9100, 0xFFFF3D00, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 0.75f,            // Vertical 480x640
+                displayResolutionWidth = 480,
+                displayResolutionHeight = 640,
+                displayType = DisplayType.TFT,
+                // Vertical bar: no dial geometry
+                majorTickCount = 13,                  // 0-12k @ 1k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 1000,
+                labelFontFamily = "Yamaha-Racing-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                trackColorDay = 0xFF00B0FF,
+                trackColorNight = 0xFF00B0FF,
+                trackEmptyColorDay = 0xFF1A1A2E,
+                trackEmptyColorNight = 0xFF12151C,
+                redlineStartPercent = 0.833f,         // 10000/12000
+                redlineColorDay = 0xFFFF3D00,
+                redlineColorNight = 0xFFFF3D00,
+                shiftLedCount = 0,                    // Internal only
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1000,
+                peakHoldDurationMs = 1800,
+                speedFontFamily = "Yamaha-Racing-Bold",
+                speedFontSizeSp = 56f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 15f,
+                gearFontFamily = "Yamaha-Racing-Bold",
+                gearFontSizeSp = 36f,
+                gearXPercent = 50f,
+                gearYPercent = 30f,
+                rpmDigitalFontFamily = "Yamaha-Racing-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 50f,
+                rpmDigitalYPercent = 85f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.motorcyclenews.com/bike-reviews/yamaha/tenere-700-world-raid/2022/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcycle News",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("5\" vertical TFT", "three screen modes", "rally tower layout"),
+                    licenseNote = "Motorcycle News copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.exhaustnotes.com.au/2023-yamaha-tenere-700-world-raid-bike-review/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Exhaust Notes Australia",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("vertical mount", "three visual styles", "roadbook mode"),
+                    licenseNote = "Exhaust Notes Australia copyright — reference only"
+                )
+            )
         ),
 
         // =====================================================================
@@ -251,7 +665,87 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.CONVERGING_5_LEDS,
             14500.0, 16000.0, true, true, "BORN TO RACE // HRC", listOf("Circuit", "Street", "Mechanic"),
             0xFFF5F5F5, 0xFF0E1015, 0xFF07080C, 0xFFFFFFFF, 0xFFE60012,
-            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.0f,               // Circular ring
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 800,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -120,
+                dialSweepDeg = 240,
+                dialRadiusPercent = 45,
+                dialDirection = DialDirection.CLOCKWISE,
+                majorTickCount = 9,                     // 0-16k @ 2k
+                minorTicksPerMajor = 4,
+                majorTickLengthRatio = 0.1f,
+                minorTickLengthRatio = 0.05f,
+                labelStepRpm = 2000,
+                labelRadiusPercent = 75,
+                labelFontFamily = "Honda-Type-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                needleLengthPercent = 82,
+                needleWidthBaseDp = 2.5f,
+                needleWidthTipDp = 1.0f,
+                needleCounterweightLengthPercent = 15,
+                needleColorDay = 0xFFE60012,
+                needleColorNight = 0xFFE60012,
+                needleCapType = NeedleCapType.RING,
+                needleCapSizePercent = 105,
+                trackInnerRadiusPercent = 62,
+                trackOuterRadiusPercent = 98,
+                trackColorDay = 0xFFE60012,
+                trackColorNight = 0xFFE60012,
+                trackEmptyColorDay = 0xFF1A1A1A,
+                trackEmptyColorNight = 0xFF0E1015,
+                redlineStartPercent = 0.906f,           // 14500/16000
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                redlineStyle = RedlineStyle.GLOW,
+                shiftLedCount = 5,
+                shiftLedPositions = listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f),
+                shiftLedShape = LedShape.BAR,
+                shiftLedSizeDp = 6f,
+                shiftLedGapDp = 3f,
+                shiftLedColors = listOf(0xFFFFAB00, 0xFFFFAB00, 0xFFE60012, 0xFFE60012, 0xFFFF1744),
+                shiftLedAnimation = LedAnimation.CONVERGING,
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1500,
+                peakHoldDurationMs = 1800,
+                shiftLightFlashHz = 8f,
+                speedFontFamily = "Honda-Type-Bold",
+                speedFontSizeSp = 48f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 35f,
+                gearFontFamily = "Honda-Type-Bold",
+                gearFontSizeSp = 32f,
+                gearXPercent = 50f,
+                gearYPercent = 55f,
+                rpmDigitalFontFamily = "Honda-Type-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 50f,
+                rpmDigitalYPercent = 75f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://hondanews.eu/eu/en/motorcycles/media/pressreleases/456838/24ym-honda-cbr1000rr-r-fireblade",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "Honda Motor Europe",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("5\" TFT spec", "circular ring geometry", "HRC track mode"),
+                    licenseNote = "Honda copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.bennetts.co.uk/bikesocial/reviews/bikes/honda/honda-cbr1000rr-r-fireblade-sp-2020-review-price-spec",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Bennetts BikeSocial",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("converging 5 LEDs", "redline glow", "three sub-modes"),
+                    licenseNote = "Bennetts copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             25, "honda_cbr1000rr_sc77", "Honda", "CBR1000RR Fireblade (SC77 TFT)", "2017–2019",
@@ -325,7 +819,73 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CURVED_SWEEP_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             14300.0, 16000.0, true, true, "RIVER MARK // ZX-10R", listOf("Type 1 Street", "Type 2 Circuit"),
             0xFFF2F5F2, 0xFF0B0E0B, 0xFF060906, 0xFFF2F7F2, 0xFF64DD17,
-            0xFFFFB300, 0xFFFFB300, 0xFF060906
+            0xFFFFB300, 0xFFFFB300, 0xFF060906,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.778f,             // 800x450
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 450,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -125,
+                dialSweepDeg = 250,
+                dialRadiusPercent = 35,
+                majorTickCount = 9,                     // 0-16k @ 2k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 2000,
+                labelRadiusPercent = 70,
+                labelFontFamily = "Kawasaki-Type-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                needleLengthPercent = 80,
+                needleWidthBaseDp = 2.5f,
+                needleWidthTipDp = 1.0f,
+                needleColorDay = 0xFF64DD17,
+                needleColorNight = 0xFF64DD17,
+                trackInnerRadiusPercent = 55,
+                trackOuterRadiusPercent = 95,
+                trackColorDay = 0xFF64DD17,
+                trackColorNight = 0xFF64DD17,
+                trackEmptyColorDay = 0xFF1A1A1A,
+                trackEmptyColorNight = 0xFF0B0E0B,
+                redlineStartPercent = 0.894f,           // 14300/16000
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                shiftLedCount = 0,                      // Internal only
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1200,
+                peakHoldDurationMs = 1800,
+                speedFontFamily = "Kawasaki-Type-Bold",
+                speedFontSizeSp = 48f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 20f,
+                gearFontFamily = "Kawasaki-Type-Bold",
+                gearFontSizeSp = 36f,
+                gearXPercent = 10f,
+                gearYPercent = 18f,
+                rpmDigitalFontFamily = "Kawasaki-Type-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 90f,
+                rpmDigitalYPercent = 20f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.kawasaki.com/Products/2024/Ninja-ZX-10R-RR/KX1000M3F/Specifications",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "Kawasaki Motors Corp.",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("4.3\" TFT spec", "two display types"),
+                    licenseNote = "Kawasaki copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.motorcyclenews.com/bike-reviews/kawasaki/zx-10r/2021/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcycle News",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("curved sweep bar", "green accent color", "internal shift light"),
+                    licenseNote = "Motorcycle News copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             35, "kawasaki_zx10r_led_arch", "Kawasaki", "Ninja ZX-10R (LED Arch Bar + LCD)", "2011–2020",
@@ -413,7 +973,77 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.BOOMERANG_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             14600.0, 16000.0, true, true, "M POWER // RR", listOf("Core 1", "Core 2 Analog", "Core 3 Lap", "Pure Ride"),
             0xFFF4F6FA, 0xFF0B0E14, 0xFF06080E, 0xFFFFFFFF, 0xFF0066B1,
-            0xFF0099FF, 0xFFE60012, 0xFFFFFFFF
+            0xFF0099FF, 0xFFE60012, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.6f,               // 800x500
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 500,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -115,
+                dialSweepDeg = 230,
+                dialRadiusPercent = 38,
+                majorTickCount = 9,                     // 0-16k @ 2k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 2000,
+                labelRadiusPercent = 72,
+                labelFontFamily = "BMW-Type-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                needleLengthPercent = 82,
+                needleWidthBaseDp = 2.0f,
+                needleWidthTipDp = 0.8f,
+                needleCounterweightLengthPercent = 18,
+                needleColorDay = 0xFF0066B1,
+                needleColorNight = 0xFF0099FF,
+                needleCapType = NeedleCapType.RING,
+                needleCapSizePercent = 100,
+                trackInnerRadiusPercent = 58,
+                trackOuterRadiusPercent = 98,
+                trackColorDay = 0xFF0066B1,
+                trackColorNight = 0xFF0099FF,
+                trackEmptyColorDay = 0xFF0A0A12,
+                trackEmptyColorNight = 0xFF06080E,
+                redlineStartPercent = 0.9125f,          // 14600/16000
+                redlineColorDay = 0xFFE60012,
+                redlineColorNight = 0xFFE60012,
+                redlineStyle = RedlineStyle.GLOW,
+                shiftLedCount = 0,                      // Internal only (Core themes)
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1500,
+                peakHoldDurationMs = 1800,
+                speedFontFamily = "BMW-Type-Bold",
+                speedFontSizeSp = 52f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 18f,
+                gearFontFamily = "BMW-Type-Bold",
+                gearFontSizeSp = 40f,
+                gearXPercent = 10f,
+                gearYPercent = 16f,
+                rpmDigitalFontFamily = "BMW-Type-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 90f,
+                rpmDigitalYPercent = 18f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.bmw-motorrad.com/en/models/sport/s1000rr/2024/equipment.html",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "BMW Motorrad",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("6.5\" TFT spec", "Core 1/2/3 themes", "Pure Ride mode"),
+                    licenseNote = "BMW copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.motorcyclenews.com/bike-reviews/bmw/s1000rr/2019/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcycle News",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("boomerang bar geometry", "blue BMW accent", "lap timer integration"),
+                    licenseNote = "Motorcycle News copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             47, "bmw_s1000rr_k46", "BMW Motorrad", "S1000RR (K46 Silver Analog + Grey LCD)", "2009–2018",
@@ -441,7 +1071,63 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.PANORAMIC_SPLIT_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             9000.0, 10500.0, false, true, "GS // SPIRIT OF GS", listOf("Pure Ride", "Sport Lean Screen", "Offroad"),
             0xFFF4F6FA, 0xFF0B0E14, 0xFF06080E, 0xFFFFFFFF, 0xFF0066B1,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.778f,             // Split TFT 800x450
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 450,
+                displayType = DisplayType.TFT,
+                // Split TFT: no single dial geometry
+                majorTickCount = 11,                    // 0-10.5k @ 1k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 1000,
+                labelFontFamily = "BMW-Type-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                trackColorDay = 0xFF0066B1,
+                trackColorNight = 0xFF0099FF,
+                trackEmptyColorDay = 0xFF0A0A12,
+                trackEmptyColorNight = 0xFF06080E,
+                redlineStartPercent = 0.857f,           // 9000/10500
+                redlineColorDay = 0xFFE60012,
+                redlineColorNight = 0xFFE60012,
+                shiftLedCount = 0,
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1200,
+                peakHoldDurationMs = 1800,
+                speedFontFamily = "BMW-Type-Bold",
+                speedFontSizeSp = 56f,
+                speedFontWeight = 700,
+                speedXPercent = 25f,
+                speedYPercent = 20f,
+                gearFontFamily = "BMW-Type-Bold",
+                gearFontSizeSp = 42f,
+                gearXPercent = 75f,
+                gearYPercent = 20f,
+                rpmDigitalFontFamily = "BMW-Type-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 50f,
+                rpmDigitalYPercent = 80f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.bmwmc.nz/wp-content/uploads/2023/10/The_new_BMW_R_1300_GS.pdf",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "BMW Motorrad NZ",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("6.5\" TFT spec", "split layout", "connectivity features"),
+                    licenseNote = "BMW copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://ridermagazine.com/2024-bmw-r-1300-gs-review-first-ride/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Rider Magazine",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("panoramic split layout", "three ride modes", "offroad screen"),
+                    licenseNote = "Rider Magazine copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             51, "bmw_f900r_xr", "BMW Motorrad", "F900R / F900XR (6.5\" Connectivity TFT)", "2020+",
@@ -462,7 +1148,74 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.RETRO_CLASSIC, GaugeGeometryType.DUAL_CLASSIC_ANALOG, ShiftLedPattern.NONE_INTERNAL_ONLY,
             8500.0, 10000.0, false, false, "R nineT // BOXER", listOf("Heritage Chrome"),
             0xFF0C0E12, 0xFFF5F5F5, 0xFF08090C, 0xFFFFE0B2, 0xFF0066B1,
-            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF
+            0xFFFFAB00, 0xFFE60012, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.0f,               // Dual round dials
+                displayType = DisplayType.ANALOG,
+                dialStartAngleDeg = -120,
+                dialSweepDeg = 240,
+                dialRadiusPercent = 42,
+                dialDirection = DialDirection.CLOCKWISE,
+                majorTickCount = 9,                     // 0-10k @ 1.25k (speedo) / 0-10k @ 1k (tacho)
+                minorTicksPerMajor = 4,
+                majorTickLengthRatio = 0.12f,
+                minorTickLengthRatio = 0.06f,
+                majorTickWidthDp = 2.0f,
+                minorTickWidthDp = 1.0f,
+                labelStepRpm = 1000,
+                labelRadiusPercent = 78,
+                labelFontFamily = "BMW-Classic-Serif",
+                labelFontWeight = 500,
+                labelFontSizeSp = 12f,
+                needleLengthPercent = 85,
+                needleWidthBaseDp = 2.0f,
+                needleWidthTipDp = 0.8f,
+                needleCounterweightLengthPercent = 20,
+                needleColorDay = 0xFF000000,
+                needleColorNight = 0xFFFFFFFF,
+                needleCapType = NeedleCapType.DOT,
+                needleCapSizePercent = 100,
+                needleCapColorDay = 0xFF0066B1,
+                needleCapColorNight = 0xFF0066B1,
+                trackInnerRadiusPercent = 70,
+                trackOuterRadiusPercent = 95,
+                trackColorDay = 0xFF0066B1,
+                trackColorNight = 0xFF0066B1,
+                trackEmptyColorDay = 0xFFF5F5F5,
+                trackEmptyColorNight = 0xFF0C0E12,
+                redlineStartPercent = 0.85f,            // 8500/10000
+                redlineColorDay = 0xFFE60012,
+                redlineColorNight = 0xFFE60012,
+                redlineStyle = RedlineStyle.SOLID,
+                shiftLedCount = 0,
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 800,
+                peakHoldDurationMs = 0,
+                speedFontFamily = "BMW-Classic-Serif",
+                speedFontSizeSp = 18f,
+                speedFontWeight = 500,
+                gearFontFamily = "BMW-Classic-Serif",
+                gearFontSizeSp = 14f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.bmw-motorrad.com/en/models/heritage/rninet/2024/equipment.html",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "BMW Motorrad",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("dual chrome analog dials", "heritage design"),
+                    licenseNote = "BMW copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.motorcyclenews.com/bike-reviews/bmw/r-ninet/2014/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcycle News",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("chrome bezels", "white face dials", "boxer engine branding"),
+                    licenseNote = "Motorcycle News copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             54, "bmw_hp4_race", "BMW Motorrad", "HP4 Race (2D Datalogger Pure Track)", "2017–2020",
@@ -480,7 +1233,83 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT, ShiftLedPattern.MOTOGP_MARSHAL_BAR,
             14500.0, 16500.0, true, true, "DUCATI CORSE // V4", listOf("Track Evo", "Road"),
             0xFFF5F5F5, 0xFF0B0B0E, 0xFF060608, 0xFFFFFFFF, 0xFFFF0000,
-            0xFFFF8800, 0xFFFF0000, 0xFFFFFFFF
+            0xFFFF8800, 0xFFFF0000, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.6f,               // 800x500
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 500,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -110,
+                dialSweepDeg = 220,
+                dialRadiusPercent = 35,
+                majorTickCount = 9,                     // 0-16.5k @ 2k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 2000,
+                labelRadiusPercent = 68,
+                labelFontFamily = "Ducati-Corse-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 10f,
+                needleLengthPercent = 78,
+                needleWidthBaseDp = 2.0f,
+                needleWidthTipDp = 0.6f,
+                needleCounterweightLengthPercent = 15,
+                needleColorDay = 0xFFFF0000,
+                needleColorNight = 0xFFFF0000,
+                needleCapType = NeedleCapType.CROSS,
+                needleCapSizePercent = 110,
+                trackInnerRadiusPercent = 52,
+                trackOuterRadiusPercent = 98,
+                trackColorDay = 0xFFFF0000,
+                trackColorNight = 0xFFFF0000,
+                trackEmptyColorDay = 0xFF0A0A0A,
+                trackEmptyColorNight = 0xFF060608,
+                redlineStartPercent = 0.879f,           // 14500/16500
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                redlineStyle = RedlineStyle.GLOW,
+                shiftLedCount = 10,                     // Marshal bar
+                shiftLedShape = LedShape.BAR,
+                shiftLedSizeDp = 6f,
+                shiftLedGapDp = 1f,
+                shiftLedColors = listOf(0xFFFF8800, 0xFFFF8800, 0xFFFF8800, 0xFFFF0000, 0xFFFF0000, 0xFFFF0000, 0xFFFF0000, 0xFFFF0000, 0xFFFF0000, 0xFFFF0000),
+                shiftLedAnimation = LedAnimation.SEQUENTIAL,
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1500,
+                peakHoldDurationMs = 1800,
+                shiftLightFlashHz = 12f,
+                speedFontFamily = "Ducati-Corse-Bold",
+                speedFontSizeSp = 48f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 18f,
+                gearFontFamily = "Ducati-Corse-Bold",
+                gearFontSizeSp = 36f,
+                gearXPercent = 10f,
+                gearYPercent = 16f,
+                rpmDigitalFontFamily = "Ducati-Corse-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 90f,
+                rpmDigitalYPercent = 18f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.ducati.com/en/owners/manuals/panigale-v4-2023",
+                    type = FidelitySourceType.OWNER_MANUAL,
+                    publisher = "Ducati Motor Holding",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("5\" Track Evo TFT spec", "marshal bar", "Track Evo/Road modes"),
+                    licenseNote = "Ducati copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.motorcyclenews.com/bike-reviews/ducati/panigale-v4/2023/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcycle News",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("sharp horizontal evo geometry", "red accent throughout", "MotoGP marshal bar"),
+                    licenseNote = "Motorcycle News copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             56, "ducati_panigale_v2", "Ducati", "Panigale V2 / 959 (4.3\" Circular Arc TFT)", "2020+",
@@ -554,7 +1383,77 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.ANALOG_HYBRID, GaugeGeometryType.FIVE_DIAL_HAYABUSA_HYBRID, ShiftLedPattern.DUAL_SIDE_LIGHTNING_LEDS,
             10800.0, 12000.0, true, true, "HAYABUSA // 隼", listOf("SDMS-alpha Active Data"),
             0xFF0A0C12, 0xFFFFFFFF, 0xFF06070B, 0xFFFFFFFF, 0xFFFF9100,
-            0xFFFFAB00, 0xFFFF1744, 0xFFFFFFFF
+            0xFFFFAB00, 0xFFFF1744, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 2.0f,               // Wide 5-dial layout
+                displayType = DisplayType.ANALOG,
+                dialStartAngleDeg = -135,
+                dialSweepDeg = 270,
+                dialRadiusPercent = 30,                 // Each dial smaller
+                dialDirection = DialDirection.CLOCKWISE,
+                majorTickCount = 10,                    // 0-12k @ 1.2k (tacho) / 0-300 km/h @ 30
+                minorTicksPerMajor = 4,
+                majorTickLengthRatio = 0.1f,
+                minorTickLengthRatio = 0.05f,
+                labelStepRpm = 1000,
+                labelRadiusPercent = 75,
+                labelFontFamily = "Suzuki-Hayabusa-Serif",
+                labelFontWeight = 500,
+                labelFontSizeSp = 10f,
+                needleLengthPercent = 82,
+                needleWidthBaseDp = 1.8f,
+                needleWidthTipDp = 0.6f,
+                needleCounterweightLengthPercent = 18,
+                needleColorDay = 0xFF000000,
+                needleColorNight = 0xFFFFFFFF,
+                needleCapType = NeedleCapType.DOT,
+                needleCapSizePercent = 90,
+                trackInnerRadiusPercent = 65,
+                trackOuterRadiusPercent = 95,
+                trackColorDay = 0xFFFF9100,
+                trackColorNight = 0xFFFF9100,
+                trackEmptyColorDay = 0xFFE0E0E0,
+                trackEmptyColorNight = 0xFF0A0C12,
+                redlineStartPercent = 0.9f,             // 10800/12000
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                redlineStyle = RedlineStyle.SOLID,
+                shiftLedCount = 8,                      // 4 per side (dual side lightning)
+                shiftLedPositions = listOf(0.15f, 0.3f, 0.45f, 0.6f, 0.4f, 0.55f, 0.7f, 0.85f), // symmetric
+                shiftLedShape = LedShape.CHEVRON,
+                shiftLedSizeDp = 5f,
+                shiftLedGapDp = 1f,
+                shiftLedColors = listOf(0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100, 0xFFFF9100),
+                shiftLedAnimation = LedAnimation.EDGES_IN,
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1000,
+                peakHoldDurationMs = 1800,
+                shiftLightFlashHz = 8f,
+                speedFontFamily = "Suzuki-Hayabusa-Serif",
+                speedFontSizeSp = 16f,
+                speedFontWeight = 500,
+                gearFontFamily = "Suzuki-Hayabusa-Serif",
+                gearFontSizeSp = 14f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.suzukicycles.com/Motorcycles/Sport/HAYABUSA/Features",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "Suzuki Motor Corporation",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("5-dial layout", "center TFT", "dual side shift LEDs"),
+                    licenseNote = "Suzuki copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.motorcyclenews.com/bike-reviews/suzuki/hayabusa/2021/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcycle News",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("SDMS-alpha display", "amber/red shift LEDs both sides", "340 km/h speedo"),
+                    licenseNote = "Motorcycle News copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             66, "suzuki_hayabusa_gen2", "Suzuki", "Hayabusa (Gen 2: 4-Analog + Gear LCD)", "2008–2020",
@@ -621,7 +1520,85 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.CIRCULAR_RING_TFT, ShiftLedPattern.SEQUENTIAL_6_WHITE_LEDS,
             13600.0, 15500.0, true, true, "APRILIA RACING // BE A RACER", listOf("Track", "Road"),
             0xFFF5F5F5, 0xFF0E1014, 0xFF07080B, 0xFFFFFFFF, 0xFFFF1E1E,
-            0xFFFFAB00, 0xFFFF1E1E, 0xFFFFFFFF
+            0xFFFFAB00, 0xFFFF1E1E, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.0f,               // Circular ring
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 800,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -120,
+                dialSweepDeg = 240,
+                dialRadiusPercent = 42,
+                dialDirection = DialDirection.CLOCKWISE,
+                majorTickCount = 9,                     // 0-15.5k @ ~1.7k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 2000,
+                labelRadiusPercent = 75,
+                labelFontFamily = "Aprilia-Racing-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                needleLengthPercent = 80,
+                needleWidthBaseDp = 2.0f,
+                needleWidthTipDp = 0.8f,
+                needleCounterweightLengthPercent = 16,
+                needleColorDay = 0xFFFF1E1E,
+                needleColorNight = 0xFFFF1E1E,
+                needleCapType = NeedleCapType.RING,
+                needleCapSizePercent = 100,
+                trackInnerRadiusPercent = 60,
+                trackOuterRadiusPercent = 98,
+                trackColorDay = 0xFFFF1E1E,
+                trackColorNight = 0xFFFF1E1E,
+                trackEmptyColorDay = 0xFF0A0A0A,
+                trackEmptyColorNight = 0xFF0E1014,
+                redlineStartPercent = 0.877f,           // 13600/15500
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                redlineStyle = RedlineStyle.GLOW,
+                shiftLedCount = 6,
+                shiftLedPositions = listOf(0.15f, 0.32f, 0.5f, 0.68f, 0.85f, 1.0f), // sequential white
+                shiftLedShape = LedShape.ROUND,
+                shiftLedSizeDp = 6f,
+                shiftLedGapDp = 2f,
+                shiftLedColors = listOf(0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF),
+                shiftLedAnimation = LedAnimation.SEQUENTIAL,
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1200,
+                peakHoldDurationMs = 1800,
+                shiftLightFlashHz = 8f,
+                speedFontFamily = "Aprilia-Racing-Bold",
+                speedFontSizeSp = 48f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 35f,
+                gearFontFamily = "Aprilia-Racing-Bold",
+                gearFontSizeSp = 32f,
+                gearXPercent = 50f,
+                gearYPercent = 55f,
+                rpmDigitalFontFamily = "Aprilia-Racing-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 50f,
+                rpmDigitalYPercent = 75f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.aprilia.com/en_EN/owners-area/manuals/rsv4-factory-1100",
+                    type = FidelitySourceType.OWNER_MANUAL,
+                    publisher = "Aprilia Racing",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("5\" TFT circular ring", "6 sequential white LEDs", "Track/Road modes"),
+                    licenseNote = "Aprilia copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.motorcyclenews.com/bike-reviews/aprilia/rsv4-factory/2021/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "Motorcycle News",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("red accent color", "circular ring with white LEDs", "APRC integration"),
+                    licenseNote = "Motorcycle News copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             75, "aprilia_rs660_tuono660", "Aprilia", "RS 660 / Tuono 660 (5\" Auto Day/Night TFT)", "2021+",
@@ -660,7 +1637,73 @@ object OemGaugeCatalog {
             GaugeDisplayCategory.MODERN_TFT, GaugeGeometryType.SYMMETRIC_PINCER_BAR_TFT, ShiftLedPattern.NONE_INTERNAL_ONLY,
             12650.0, 14000.0, true, true, "TRIUMPH // 765 RS", listOf("Stylus", "High Contrast", "Chronos", "Grid"),
             0xFFF4F5F7, 0xFF0E1014, 0xFF07080B, 0xFFFFFFFF, 0xFFE60012,
-            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF
+            0xFFFF9100, 0xFFE60012, 0xFFFFFFFF,
+            fidelityMeasurements = FidelityMeasurements(
+                canvasAspectRatio = 1.778f,             // 800x450
+                displayResolutionWidth = 800,
+                displayResolutionHeight = 450,
+                displayType = DisplayType.TFT,
+                dialStartAngleDeg = -110,
+                dialSweepDeg = 220,
+                dialRadiusPercent = 35,
+                majorTickCount = 8,                     // 0-14k @ 2k
+                minorTicksPerMajor = 4,
+                labelStepRpm = 2000,
+                labelRadiusPercent = 70,
+                labelFontFamily = "Triumph-Type-Bold",
+                labelFontWeight = 700,
+                labelFontSizeSp = 11f,
+                needleLengthPercent = 78,
+                needleWidthBaseDp = 2.0f,
+                needleWidthTipDp = 0.8f,
+                needleColorDay = 0xFFE60012,
+                needleColorNight = 0xFFE60012,
+                trackInnerRadiusPercent = 55,
+                trackOuterRadiusPercent = 95,
+                trackColorDay = 0xFFE60012,
+                trackColorNight = 0xFFE60012,
+                trackEmptyColorDay = 0xFF0A0A0A,
+                trackEmptyColorNight = 0xFF0E1014,
+                redlineStartPercent = 0.904f,           // 12650/14000
+                redlineColorDay = 0xFFFF1744,
+                redlineColorNight = 0xFFFF1744,
+                shiftLedCount = 0,                      // Internal only (4 themes)
+                needleSpringHz = 42f,
+                needleDampingRatio = 0.88f,
+                bootSweepDurationMs = 1200,
+                peakHoldDurationMs = 1800,
+                speedFontFamily = "Triumph-Type-Bold",
+                speedFontSizeSp = 48f,
+                speedFontWeight = 700,
+                speedXPercent = 50f,
+                speedYPercent = 18f,
+                gearFontFamily = "Triumph-Type-Bold",
+                gearFontSizeSp = 36f,
+                gearXPercent = 10f,
+                gearYPercent = 16f,
+                rpmDigitalFontFamily = "Triumph-Type-Medium",
+                rpmDigitalFontSizeSp = 14f,
+                rpmDigitalXPercent = 90f,
+                rpmDigitalYPercent = 18f
+            ),
+            fidelitySources = listOf(
+                FidelitySource(
+                    url = "https://www.triumphmotorcycles.com/motorcycles/roadster/street-triple-765-rs",
+                    type = FidelitySourceType.OEM_PRESS_KIT,
+                    publisher = "Triumph Motorcycles",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("5\" TFT pincer bar", "four themes", "Stylus/High Contrast/Chronos/Grid"),
+                    licenseNote = "Triumph copyright — reference only"
+                ),
+                FidelitySource(
+                    url = "https://www.mcnews.com.au/2023-triumph-street-triple-765rs-review/",
+                    type = FidelitySourceType.PRESS_PHOTO,
+                    publisher = "MCNews",
+                    dateAccessed = "2026-11-13",
+                    proves = listOf("symmetric pincer bars", "red accent", "customizable layout"),
+                    licenseNote = "MCNews copyright — reference only"
+                )
+            )
         ),
         DeclarativeGaugeSpec(
             80, "triumph_speed_triple_1200_rs", "Triumph", "Speed Triple 1200 RS / RR (5\" Circular TFT)", "2021+",

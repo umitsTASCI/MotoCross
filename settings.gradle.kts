@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MotoCross"
 include(":app")
+include(":tools:fidelity:validator")

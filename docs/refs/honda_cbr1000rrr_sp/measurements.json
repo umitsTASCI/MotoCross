@@ -1,0 +1,96 @@
+{
+  "modelId": "honda_cbr1000rrr_sp",
+  "referenceResolution": [800, 800],
+  "canvasAspectRatio": 1.0,
+  "dial": {
+    "startAngleDeg": -120,
+    "sweepDeg": 240,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 45,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 9,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0.1,
+    "minorLengthRatio": 0.05,
+    "majorWidthDp": 2.0,
+    "minorWidthDp": 1.0,
+    "labelStepRpm": 2000,
+    "labelRadiusPercent": 75,
+    "labelFontFamily": "Honda-Type-Bold",
+    "labelFontWeight": 700,
+    "labelFontSizeSp": 11,
+    "labelColorDay": 4294967295,
+    "labelColorNight": 4294967295
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 82,
+    "widthBaseDp": 2.5,
+    "widthTipDp": 1.0,
+    "counterweightLengthPercent": 15,
+    "counterweightWidthDp": 2.0,
+    "colorDay": 4294902016,
+    "colorNight": 4294902016,
+    "capType": "RING",
+    "capSizePercent": 105,
+    "capColorDay": 4294902016,
+    "capColorNight": 4294902016
+  },
+  "track": {
+    "innerRadiusPercent": 62,
+    "outerRadiusPercent": 98,
+    "colorDay": 4294902016,
+    "colorNight": 4294902016,
+    "emptyColorDay": 1717986918,
+    "emptyColorNight": 150995989,
+    "redlineStartPercent": 0.906,
+    "redlineColorDay": 4294903044,
+    "redlineColorNight": 4294903044,
+    "redlineStyle": "GLOW"
+  },
+  "shiftLeds": {
+    "count": 5,
+    "positions": [0.1, 0.3, 0.5, 0.7, 0.9],
+    "shape": "BAR",
+    "sizeDp": 6.0,
+    "gapDp": 3.0,
+    "colors": [4294964992, 4294964992, 4294902016, 4294902016, 4294903044],
+    "animation": "CONVERGING"
+  },
+  "display": {
+    "type": "TFT",
+    "resolutionWidth": 800,
+    "resolutionHeight": 800,
+    "bezelType": "NONE",
+    "bezelColorDay": 0,
+    "bezelColorNight": 0,
+    "bezelWidthDp": 0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1500,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "Honda-Type-Bold",
+    "speedFontSizeSp": 48.0,
+    "speedFontWeight": 700,
+    "speedXPercent": 50.0,
+    "speedYPercent": 35.0,
+    "gearFontFamily": "Honda-Type-Bold",
+    "gearFontSizeSp": 32.0,
+    "gearXPercent": 50.0,
+    "gearYPercent": 55.0,
+    "rpmDigitalFontFamily": "Honda-Type-Medium",
+    "rpmDigitalFontSizeSp": 14.0,
+    "rpmDigitalXPercent": 50.0,
+    "rpmDigitalYPercent": 75.0
+  }
+}

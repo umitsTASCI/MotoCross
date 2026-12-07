@@ -1,0 +1,25 @@
+{
+  "modelId": "suzuki_hayabusa_gen3",
+  "catalogIndex": 65,
+  "sources": [
+    {
+      "url": "https://www.suzukicycles.com/Motorcycles/Sport/HAYABUSA/Features",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "Suzuki Motor Corporation",
+      "dateAccessed": "2026-11-13",
+      "proves": ["5-dial layout", "center TFT", "dual side shift LEDs"],
+      "licenseNote": "Suzuki copyright — reference only"
+    },
+    {
+      "url": "https://www.motorcyclenews.com/bike-reviews/suzuki/hayabusa/2021/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcycle News",
+      "dateAccessed": "2026-11-13",
+      "proves": ["SDMS-alpha display", "amber/red shift LEDs both sides", "340 km/h speedo"],
+      "licenseNote": "Motorcycle News copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

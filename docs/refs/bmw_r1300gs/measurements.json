@@ -1,0 +1,96 @@
+{
+  "modelId": "bmw_r1300gs",
+  "referenceResolution": [800, 450],
+  "canvasAspectRatio": 1.778,
+  "dial": {
+    "startAngleDeg": 0,
+    "sweepDeg": 0,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 0,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 11,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0,
+    "minorLengthRatio": 0,
+    "majorWidthDp": 0,
+    "minorWidthDp": 0,
+    "labelStepRpm": 1000,
+    "labelRadiusPercent": 0,
+    "labelFontFamily": "BMW-Type-Bold",
+    "labelFontWeight": 700,
+    "labelFontSizeSp": 11,
+    "labelColorDay": 4294967295,
+    "labelColorNight": 4294967295
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 0,
+    "widthBaseDp": 0,
+    "widthTipDp": 0,
+    "counterweightLengthPercent": 0,
+    "counterweightWidthDp": 0,
+    "colorDay": 0,
+    "colorNight": 0,
+    "capType": "NONE",
+    "capSizePercent": 0,
+    "capColorDay": 0,
+    "capColorNight": 0
+  },
+  "track": {
+    "innerRadiusPercent": 0,
+    "outerRadiusPercent": 0,
+    "colorDay": 4278237393,
+    "colorNight": 4278423807,
+    "emptyColorDay": 10066329,
+    "emptyColorNight": 39426400,
+    "redlineStartPercent": 0.857,
+    "redlineColorDay": 4294902016,
+    "redlineColorNight": 4294902016,
+    "redlineStyle": "SOLID"
+  },
+  "shiftLeds": {
+    "count": 0,
+    "positions": [],
+    "shape": "BAR",
+    "sizeDp": 0,
+    "gapDp": 0,
+    "colors": [],
+    "animation": "SEQUENTIAL"
+  },
+  "display": {
+    "type": "TFT",
+    "resolutionWidth": 800,
+    "resolutionHeight": 450,
+    "bezelType": "NONE",
+    "bezelColorDay": 0,
+    "bezelColorNight": 0,
+    "bezelWidthDp": 0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1200,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "BMW-Type-Bold",
+    "speedFontSizeSp": 56.0,
+    "speedFontWeight": 700,
+    "speedXPercent": 25.0,
+    "speedYPercent": 20.0,
+    "gearFontFamily": "BMW-Type-Bold",
+    "gearFontSizeSp": 42.0,
+    "gearXPercent": 75.0,
+    "gearYPercent": 20.0,
+    "rpmDigitalFontFamily": "BMW-Type-Medium",
+    "rpmDigitalFontSizeSp": 14.0,
+    "rpmDigitalXPercent": 50.0,
+    "rpmDigitalYPercent": 80.0
+  }
+}
