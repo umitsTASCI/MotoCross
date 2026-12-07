@@ -637,29 +637,29 @@ private fun CcHeaderReadout(
     Column(horizontalAlignment = Alignment.End) {
         Text(
             text = label,
-            color = CcColors.muted.copy(alpha = 0.8f),
-            fontSize = 7.sp,
+            color = Colors.muted.copy(alpha = 0.8f),
+            fontSize = Type.micro,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.4.sp,
+            letterSpacing = Tracking.wide,
             maxLines = 1
         )
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = value,
                 color = accent,
-                fontSize = 17.sp,
+                fontSize = Type.subtitle,
                 fontWeight = FontWeight.Black,
                 fontFamily = FontFamily.Monospace,
-                lineHeight = 17.sp,
+                lineHeight = Type.subtitle,
                 maxLines = 1
             )
             if (unit.isNotBlank()) {
-                Spacer(Modifier.width(3.dp))
+                Spacer(Modifier.width(Space.xxs))
                 Text(
                     text = unit,
-                    color = CcColors.muted,
-                    fontSize = 7.sp,
-                    modifier = Modifier.padding(bottom = 2.dp)
+                    color = Colors.muted,
+                    fontSize = Type.micro,
+                    modifier = Modifier.padding(bottom = Space.xxs)
                 )
             }
         }
@@ -670,10 +670,10 @@ private fun CcHeaderReadout(
 private fun CcHeaderDivider() {
     Box(
         modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .width(1.dp)
-            .height(26.dp)
-            .background(CcColors.border)
+            .padding(horizontal = Space.lg)
+            .width(Dim.stroke)
+            .height(Dim.n26)
+            .background(Colors.border)
     )
 }
 
@@ -4446,28 +4446,28 @@ fun CcPanel(
         // Tek konsol içinde: kart, gölge ve ayrı başlık şeridi çizilmez.
         Column(modifier = Modifier.fillMaxWidth()) {
             CcConsoleSectionHeader(cleanTitle, subtitle)
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(Space.md))
             content()
         }
         return
     }
     Surface(
-        color = CcColors.panel,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, CcColors.border),
-        shadowElevation = 4.dp,
+        color = Colors.panel,
+        shape = RoundedCornerShape(Radius.xl),
+        border = BorderStroke(Dim.stroke, Colors.border),
+        shadowElevation = Dim.n4,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(Dim.n2)
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                CcColors.orange.copy(alpha = 0.85f),
-                                CcColors.orange.copy(alpha = 0.12f),
+                                Colors.accent.copy(alpha = 0.85f),
+                                Colors.accent.copy(alpha = 0.12f),
                                 Color.Transparent
                             )
                         )
@@ -4476,45 +4476,45 @@ fun CcPanel(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)
+                    .padding(start = Space.xl, end = Space.xl, top = Space.lg, bottom = Space.xl)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
-                            .background(CcColors.orange, RoundedCornerShape(1.dp))
+                            .size(Space.s5)
+                            .background(Colors.accent, RoundedCornerShape(Radius.xs))
                     )
-                    Spacer(Modifier.width(9.dp))
+                    Spacer(Modifier.width(Space.md))
                     Text(
                         text = cleanTitle,
-                        color = CcColors.text,
-                        fontSize = 12.sp,
+                        color = Colors.text,
+                        fontSize = Type.caption,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp,
+                        letterSpacing = Tracking.normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     if (!subtitle.isNullOrBlank()) {
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(Space.lg))
                         Text(
                             text = subtitle,
-                            color = CcColors.muted.copy(alpha = 0.75f),
-                            fontSize = 9.sp,
+                            color = Colors.muted.copy(alpha = 0.75f),
+                            fontSize = Type.tiny,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 360.dp)
+                            modifier = Modifier.widthIn(max = Dim.n360)
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(Space.md))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(1.dp)
-                        .background(CcColors.border.copy(alpha = 0.55f))
+                        .height(Dim.hair)
+                        .background(Colors.border.copy(alpha = 0.55f))
                 )
-                Spacer(Modifier.height(11.dp))
+                Spacer(Modifier.height(Space.m7))
                 content()
             }
         }
@@ -4562,32 +4562,32 @@ private fun CcLegalNotice() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(9.dp))
-            .background(Color(0xFF1B1408))
-            .border(1.dp, CcColors.gold.copy(alpha = 0.32f), RoundedCornerShape(9.dp))
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .clip(RoundedCornerShape(Radius.n9))
+            .background(Colors.warn.copy(alpha = 0.12f))
+            .border(Dim.stroke, Colors.warn.copy(alpha = 0.32f), RoundedCornerShape(Radius.n9))
+            .padding(horizontal = Space.n10, vertical = Space.m7),
+        verticalArrangement = Arrangement.spacedBy(Space.xxs)
     ) {
         Text(
             text = "⚠  YASAL UYARI",
-            color = CcColors.gold,
-            fontSize = 10.sp,
+            color = Colors.warn,
+            fontSize = Type.body,
             fontWeight = FontWeight.Black,
-            letterSpacing = 1.2.sp
+            letterSpacing = Tracking.normal
         )
         Text(
             text = DRIVE_MODE_LEGAL_HEADLINE,
-            color = CcColors.text,
-            fontSize = 10.sp,
+            color = Colors.text,
+            fontSize = Type.body,
             fontWeight = FontWeight.SemiBold,
-            lineHeight = 14.sp
+            lineHeight = Type.title
         )
         DRIVE_MODE_LEGAL_BULLETS.forEach { bullet ->
             Text(
                 text = "•  $bullet",
-                color = CcColors.muted,
-                fontSize = 9.5.sp,
-                lineHeight = 13.sp
+                color = Colors.muted,
+                fontSize = Type.tiny,
+                lineHeight = Type.caption
             )
         }
     }
@@ -4607,14 +4607,14 @@ fun CcSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (checked) CcColors.orangeSoft else CcColors.panel2)
+            .clip(RoundedCornerShape(Radius.ml))
+            .background(if (checked) Colors.accentSoft else Colors.panel2)
             .border(
-                1.dp,
-                if (checked) CcColors.orange.copy(alpha = 0.35f) else CcColors.border,
-                RoundedCornerShape(10.dp)
+                Dim.stroke,
+                if (checked) Colors.accent.copy(alpha = 0.35f) else Colors.border,
+                RoundedCornerShape(Radius.ml)
             )
-            .padding(horizontal = 11.dp, vertical = 9.dp),
+            .padding(horizontal = Space.n11, vertical = Space.m7),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
@@ -4628,35 +4628,35 @@ fun CcSwitchRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
-                    color = CcColors.text,
-                    fontSize = 12.sp,
+                    color = Colors.text,
+                    fontSize = Type.caption,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 if (titleBadge != null) {
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(Space.m7))
                     Text(
                         text = titleBadge,
-                        color = CcColors.orange,
-                        fontSize = 8.5.sp,
+                        color = Colors.accent,
+                        fontSize = Type.tiny,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
                 }
             }
-            Spacer(Modifier.height(2.dp))
-            Text(description, color = CcColors.muted, fontSize = 10.sp, lineHeight = 13.sp)
+            Spacer(Modifier.height(Space.xxs))
+            Text(description, color = Colors.muted, fontSize = Type.body, lineHeight = Type.title)
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(Space.md))
         Switch(
             checked = checked,
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black,
-                checkedTrackColor = CcColors.orange,
-                uncheckedThumbColor = CcColors.muted,
-                uncheckedTrackColor = CcColors.panel3,
-                uncheckedBorderColor = CcColors.border
+                checkedThumbColor = Colors.onAccent,
+                checkedTrackColor = Colors.accent,
+                uncheckedThumbColor = Colors.muted,
+                uncheckedTrackColor = Colors.panel3,
+                uncheckedBorderColor = Colors.border
             )
         )
     }
@@ -4675,60 +4675,60 @@ fun CcSliderRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(CcColors.panel2)
-            .border(1.dp, CcColors.border, RoundedCornerShape(10.dp))
-            .padding(horizontal = 11.dp, vertical = 9.dp)
+            .clip(RoundedCornerShape(Radius.ml))
+            .background(Colors.panel2)
+            .border(Dim.stroke, Colors.border, RoundedCornerShape(Radius.ml))
+            .padding(horizontal = Space.n11, vertical = Space.m7)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, color = CcColors.text, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
+            Text(title, color = Colors.text, fontSize = Type.body, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(Space.md))
             Surface(
-                color = CcColors.orangeSoft,
-                shape = RoundedCornerShape(5.dp),
-                border = BorderStroke(1.dp, CcColors.orange.copy(alpha = 0.30f))
+                color = Colors.accentSoft,
+                shape = RoundedCornerShape(Radius.s),
+                border = BorderStroke(Dim.stroke, Colors.accent.copy(alpha = 0.30f))
             ) {
                 Text(
                     text = valueLabel,
-                    color = CcColors.orange,
-                    fontSize = 10.5.sp,
+                    color = Colors.accent,
+                    fontSize = Type.caption,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    modifier = Modifier.padding(horizontal = Space.m7, vertical = Space.xxs)
                 )
             }
         }
         if (help != null) {
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(Space.xxs))
             Text(
                 text = help,
-                color = CcColors.muted.copy(alpha = 0.78f),
-                fontSize = 8.5.sp,
-                lineHeight = 12.sp
+                color = Colors.muted.copy(alpha = 0.78f),
+                fontSize = Type.tiny,
+                lineHeight = Type.caption
             )
         }
         if (note != null) {
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(Space.xxs))
             Text(
                 text = note,
-                color = CcColors.orange,
-                fontSize = 8.5.sp,
-                lineHeight = 12.sp,
+                color = Colors.accent,
+                fontSize = Type.tiny,
+                lineHeight = Type.caption,
                 fontWeight = FontWeight.Bold
             )
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(Space.xxs))
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onChange,
             valueRange = range,
             colors = SliderDefaults.colors(
-                thumbColor = CcColors.orange,
-                activeTrackColor = CcColors.orange,
-                inactiveTrackColor = CcColors.panel3
+                thumbColor = Colors.accent,
+                activeTrackColor = Colors.accent,
+                inactiveTrackColor = Colors.panel3
             )
         )
     }
@@ -4742,11 +4742,11 @@ fun CcChoiceRow(
     onSelect: (Int) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(title, color = CcColors.muted, fontSize = 9.5.sp, letterSpacing = 0.6.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
+        Text(title, color = Colors.muted, fontSize = Type.tiny, letterSpacing = Tracking.normal, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(Space.s))
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.s)
         ) {
             options.forEachIndexed { index, label ->
                 CcChip(text = label, selected = index == selectedIndex, onClick = { onSelect(index) })
@@ -4760,21 +4760,21 @@ fun CcChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
-    accent: Color = CcColors.orange
+    accent: Color = Colors.accent
 ) {
     Surface(
-        color = if (selected) accent else CcColors.panel2,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, if (selected) accent else CcColors.border),
+        color = if (selected) accent else Colors.panel2,
+        shape = RoundedCornerShape(Radius.m),
+        border = BorderStroke(Dim.stroke, if (selected) accent else Colors.border),
         modifier = Modifier.clickable { onClick() }
     ) {
         Text(
             text = text,
-            color = if (selected) Color.Black else CcColors.muted,
-            fontSize = 10.sp,
+            color = if (selected) Colors.onAccent else Colors.muted,
+            fontSize = Type.body,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+            modifier = Modifier.padding(horizontal = Space.md, vertical = Space.m7)
         )
     }
 }
@@ -4788,16 +4788,16 @@ fun CcSmallButton(
     Button(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (danger) Color(0xFF2A0E12) else CcColors.panel2
+            containerColor = if (danger) Colors.dangerSoft.copy(alpha = 0.3f) else Colors.panel2
         ),
-        border = BorderStroke(1.dp, if (danger) CcColors.red.copy(alpha = 0.6f) else CcColors.border),
-        shape = RoundedCornerShape(8.dp),
-        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp)
+        border = BorderStroke(Dim.stroke, if (danger) Colors.danger.copy(alpha = 0.6f) else Colors.border),
+        shape = RoundedCornerShape(Radius.m),
+        contentPadding = PaddingValues(horizontal = Space.n11, vertical = Space.m7)
     ) {
         Text(
             text = text,
-            color = if (danger) Color(0xFFFF8A80) else CcColors.muted,
-            fontSize = 10.sp,
+            color = if (danger) Colors.dangerSoft else Colors.muted,
+            fontSize = Type.body,
             fontWeight = FontWeight.Bold
         )
     }
@@ -4813,29 +4813,29 @@ fun CcStatTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(Radius.n9))
             .background(
                 Brush.verticalGradient(
-                    listOf(CcColors.panel2, lerp(CcColors.panel, Color.Black, 0.18f))
+                    listOf(Colors.panel2, lerp(Colors.panel, Colors.bg0, 0.18f))
                 )
             )
-            .border(1.dp, color.copy(alpha = 0.22f), RoundedCornerShape(9.dp))
-            .padding(horizontal = 9.dp, vertical = 8.dp)
+            .border(Dim.stroke, color.copy(alpha = 0.22f), RoundedCornerShape(Radius.n9))
+            .padding(horizontal = Space.n9, vertical = Space.n4)
     ) {
-        Text(label, color = CcColors.muted, fontSize = 7.5.sp, letterSpacing = 0.6.sp, maxLines = 1, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(2.dp))
+        Text(label, color = Colors.muted, fontSize = Type.micro, letterSpacing = Tracking.normal, maxLines = 1, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(Space.xxs))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = value,
                 color = color,
-                fontSize = 17.sp,
+                fontSize = Type.subtitle,
                 fontWeight = FontWeight.Black,
                 fontFamily = FontFamily.Monospace,
                 maxLines = 1
             )
             if (unit.isNotBlank()) {
-                Spacer(Modifier.width(3.dp))
-                Text(unit, color = CcColors.muted, fontSize = 8.sp, modifier = Modifier.padding(bottom = 2.dp))
+                Spacer(Modifier.width(Space.xxs))
+                Text(unit, color = Colors.muted, fontSize = Type.tiny, modifier = Modifier.padding(bottom = Space.xxs))
             }
         }
     }
@@ -4859,22 +4859,22 @@ private fun CcGearBarRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.5.dp)
+            .padding(vertical = Dim.n2_5)
     ) {
         Text(
             text = "${gear.gear}",
-            color = CcColors.cyan,
-            fontSize = 10.sp,
+            color = Colors.info,
+            fontSize = Type.body,
             fontWeight = FontWeight.Black,
             fontFamily = FontFamily.Monospace,
-            modifier = Modifier.width(26.dp)
+            modifier = Modifier.width(Dim.n26)
         )
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(12.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(CcColors.panel3)
+                .height(Dim.n12)
+                .clip(RoundedCornerShape(Radius.xs))
+                .background(Colors.panel3)
         ) {
             Box(
                 modifier = Modifier
@@ -4883,8 +4883,8 @@ private fun CcGearBarRow(
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                CcColors.orange.copy(alpha = 0.85f),
-                                CcColors.gold.copy(alpha = 0.90f)
+                                Colors.accent.copy(alpha = 0.85f),
+                                Colors.warn.copy(alpha = 0.90f)
                             )
                         )
                     )
@@ -4892,19 +4892,19 @@ private fun CcGearBarRow(
         }
         Text(
             text = String.format(Locale.US, "%.0f", gear.topSpeedKmh * factor),
-            color = CcColors.text,
-            fontSize = 11.sp,
+            color = Colors.text,
+            fontSize = Type.caption,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(40.dp)
+            modifier = Modifier.width(Dim.n40)
         )
         Text(
             text = String.format(Locale.US, "%.0f", gear.optimalShiftRpm),
-            color = CcColors.muted,
-            fontSize = 10.sp,
+            color = Colors.muted,
+            fontSize = Type.body,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(56.dp)
+            modifier = Modifier.width(Dim.n56)
         )
     }
 }
@@ -4919,26 +4919,26 @@ fun CcTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(placeholder, color = CcColors.muted, fontSize = 11.sp) },
+        placeholder = { Text(placeholder, color = Colors.muted, fontSize = Type.body) },
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(
-            color = CcColors.text,
-            fontSize = 11.sp,
+            color = Colors.text,
+            fontSize = Type.body,
             fontFamily = FontFamily.Monospace
         ),
-        shape = RoundedCornerShape(7.dp),
+        shape = RoundedCornerShape(Radius.s),
         colors = ccTextFieldColors(),
-        modifier = modifier.height(46.dp)
+        modifier = modifier.height(Dim.n46)
     )
 }
 
 @Composable
 fun ccTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = CcColors.orange,
-    unfocusedBorderColor = CcColors.border,
-    focusedContainerColor = CcColors.panel2,
-    unfocusedContainerColor = CcColors.panel2,
-    cursorColor = CcColors.orange
+    focusedBorderColor = Colors.accent,
+    unfocusedBorderColor = Colors.border,
+    focusedContainerColor = Colors.panel2,
+    unfocusedContainerColor = Colors.panel2,
+    cursorColor = Colors.accent
 )
 
 @Composable
