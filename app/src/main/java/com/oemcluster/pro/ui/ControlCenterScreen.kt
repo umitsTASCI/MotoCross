@@ -1114,8 +1114,8 @@ private fun GarageTab(
                         val isActive = bike.profileId == activeBike.profileId
                         Surface(
                             color = when {
-                                selectedForEdit -> Color(0xFF241708)
-                                isActive -> Color(0xFF12211A)
+                                selectedForEdit -> Colors.accent.copy(alpha = 0.14f)
+                                isActive -> Colors.ok.copy(alpha = 0.12f)
                                 else -> Colors.panel2
                             },
                             shape = RoundedCornerShape(8.dp),
@@ -1233,7 +1233,7 @@ private fun GarageTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF2A0E12))
+                                .background(Colors.danger.copy(alpha = 0.12f))
                                 .padding(9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1244,7 +1244,7 @@ private fun GarageTab(
                                 } else {
                                     "Bu özel profil kalıcı olarak silinecek."
                                 },
-                                color = Color(0xFFFF8A80),
+                                color = Colors.dangerSoft,
                                 fontSize = 10.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -1775,7 +1775,7 @@ private fun GalleryTab(
 @Composable
 private fun NewCustomGaugeCard(onClick: () -> Unit) {
     Surface(
-        color = Color(0xFF0C1710),
+        color = Colors.bg0.copy(alpha = 0.9f),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, Colors.ok.copy(alpha = 0.55f)),
         modifier = Modifier
@@ -1833,7 +1833,7 @@ private fun GalleryCard(
         demoTelemetryFor(spec).copy(fuelLevelRatio = prefs.fuelLevelRatio)
     }
     Surface(
-        color = if (selected) Color(0xFF241708) else Colors.panel,
+        color = if (selected) Colors.accent.copy(alpha = 0.14f) else Colors.panel,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
             if (selected) 2.dp else 1.dp,
@@ -2832,7 +2832,7 @@ private fun SettingsTab(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { pinMode = PinSetupMode.CHANGE },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10202A)),
+                                colors = ButtonDefaults.buttonColors(containerColor = Colors.info.copy(alpha = 0.12f)),
                                 border = BorderStroke(1.dp, Colors.info.copy(alpha = 0.55f)),
                                 shape = RoundedCornerShape(7.dp)
                             ) {
@@ -2875,7 +2875,7 @@ private fun SettingsTab(
                     val context = LocalContext.current
                     Button(
                         onClick = { AppUpdate.openLatestRelease(context) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10202A)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Colors.info.copy(alpha = 0.12f)),
                         border = BorderStroke(1.dp, Colors.info.copy(alpha = 0.55f)),
                         shape = RoundedCornerShape(7.dp)
                     ) {
@@ -2919,7 +2919,7 @@ private fun SettingsTab(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { confirmGarageReset = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A1A10)),
+                            colors = ButtonDefaults.buttonColors(containerColor = Colors.accent.copy(alpha = 0.12f)),
                             border = BorderStroke(1.dp, Colors.accent.copy(alpha = 0.6f)),
                             shape = RoundedCornerShape(7.dp)
                         ) {
@@ -2931,14 +2931,14 @@ private fun SettingsTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(Color(0xFF2A0E12))
+                                .background(Colors.danger.copy(alpha = 0.12f))
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
                                 "Tüm özel motor profilleri ve düzenlemeler silinecek. Emin misiniz?",
-                                color = Color(0xFFFF8A80),
+                                color = Colors.dangerSoft,
                                 fontSize = 11.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -3078,14 +3078,14 @@ private fun SettingsTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(Color(0xFF2A0E12))
+                                .background(Colors.danger.copy(alpha = 0.12f))
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
                                 "Kalıcı sayaç 0 km'e dönecek. Emin misiniz?",
-                                color = Color(0xFFFF8A80),
+                                color = Colors.dangerSoft,
                                 fontSize = 11.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -3109,7 +3109,7 @@ private fun SettingsTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(Color(0xFF1A1E29))
+                                .background(Colors.panel)
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -3143,14 +3143,14 @@ private fun SettingsTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(Color(0xFF2A0E12))
+                                .background(Colors.danger.copy(alpha = 0.12f))
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
                                 "Tüm 0–60, 0–100, 0–200, 1/4 mil ve tepe değer rekorları sıfırlansın mı?",
-                                color = Color(0xFFFF8A80),
+                                color = Colors.dangerSoft,
                                 fontSize = 11.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -3249,7 +3249,7 @@ private fun SettingsTab(
                 ) {
                     Text(
                         "OKUDUM, KABUL EDİYORUM",
-                        color = Color(0xFF131313),
+                        color = Colors.bg0,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -3759,7 +3759,7 @@ private fun RideDataTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF10261A))
+                            .background(Colors.info.copy(alpha = 0.1f))
                             .padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
