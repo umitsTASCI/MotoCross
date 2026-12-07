@@ -31,10 +31,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -99,6 +97,7 @@ import com.oemcluster.pro.ui.ControlCenterScreen
 import com.oemcluster.pro.ui.AppLockScreen
 import com.oemcluster.pro.ui.LaunchSequenceOverlay
 import com.oemcluster.pro.ui.UpdateRequiredScreen
+import com.oemcluster.pro.ui.theme.McTheme
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import kotlin.math.PI
@@ -138,14 +137,7 @@ class MainActivity : ComponentActivity() {
         AppPreferencesRepository.blockingIssue?.let { blocked ->
             hideSystemUi()
             setContent {
-                MaterialTheme(
-                    colorScheme = darkColorScheme(
-                        primary = Color(0xFFFF6A00),
-                        secondary = Color(0xFF00E5FF),
-                        background = Color(0xFF000000),
-                        surface = Color(0xFF10141C)
-                    )
-                ) {
+                McTheme {
                     Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
                         UpdateRequiredScreen(
                             versionName = BuildConfig.VERSION_NAME,
@@ -232,14 +224,7 @@ class MainActivity : ComponentActivity() {
         hardwareSensorManager.startImuAndLightSensors()
 
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Color(0xFFFF6A00),
-                    secondary = Color(0xFF00E5FF),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF10141C)
-                )
-            ) {
+            McTheme {
                 Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
                     MotoCrossClusterApp(
                         onZeroCalibrateNow = {

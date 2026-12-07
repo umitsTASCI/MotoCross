@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -44,6 +45,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -119,6 +130,7 @@ import com.oemcluster.pro.runtime.RideSessionState
 import com.oemcluster.pro.runtime.SimulationController
 import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
+import com.oemcluster.pro.ui.theme.McTheme
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -155,7 +167,7 @@ fun ControlCenterScreen(
     val admin = rememberAdminSession()
     // Kilit kapalıyken 5. sekme (ADMIN) restore edilemez.
     var tab by remember {
-        mutableIntStateOf(initialTab.coerceIn(0, if (admin.isUnlocked) 5 else 4))
+        mutableIntStateOf(initialTab.coerceIn(0, ControlCenterShell.sections.lastIndex))
     }
     val gaugeCatalog = remember(prefs.customGauges) {
         OemGaugeCatalog.fullCatalog(prefs.customGauges)
@@ -177,11 +189,13 @@ fun ControlCenterScreen(
         val wide = maxWidth >= 900.dp
         val selectTab: (Int) -> Unit = {
             tab = it
-            onTabChange(it)
+            // Sentinel (-1) ADMIN görünümü asla kalıcı olarak kaydedilmez:
+            // onTabChange yalnızca 0..6 arası gerçek sekme için çağrılır.
+            if (it in 0..ControlCenterShell.sections.lastIndex) onTabChange(it)
         }
-        // Panel açıkken kilit kapatılırsa boş ekranda kalma.
+        // Kilit kapanırsa admin görünümünden (sentinel) ilk sekmeye geri dön.
         LaunchedEffect(admin.isUnlocked) {
-            if (!admin.isUnlocked && tab > 4) selectTab(0)
+            if (!admin.isUnlocked && tab == ControlCenterShell.ADMIN_SECTION) selectTab(0)
         }
         Column(modifier = Modifier.fillMaxSize()) {
             ControlCenterHeader(
@@ -191,15 +205,15 @@ fun ControlCenterScreen(
                 telemetry = liveTelemetry,
                 useMph = prefs.useMph,
                 compact = !wide,
-                onClose = onClose
+                onClose = onClose,
+                adminUnlocked = admin.isUnlocked,
+                onOpenAdmin = { tab = ControlCenterShell.ADMIN_SECTION }
             )
 
             Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (wide) {
                     ControlCenterNavRail(
                         tab = tab,
-                        language = language,
-                        adminUnlocked = admin.isUnlocked,
                         onTab = selectTab
                     )
                 }
@@ -207,8 +221,6 @@ fun ControlCenterScreen(
                     if (!wide) {
                         ControlCenterTabStrip(
                             tab = tab,
-                            language = language,
-                            adminUnlocked = admin.isUnlocked,
                             onTab = selectTab
                         )
                     }
@@ -223,89 +235,126 @@ fun ControlCenterScreen(
                                 bottom = 10.dp
                             )
                     ) {
-                        when (tab) {
-                0 -> CcConsoleScaffold {
-                    GarageTab(
-                        activeBike = activeBike,
-                        garageBikes = garageBikes,
-                        onSelectBike = onSelectBike,
-                        onSaveBike = onSaveBike,
-                        onDeleteBike = onDeleteBike,
-                        onRestoreBike = onRestoreBike
-                    )
-                }
-                1 -> GalleryTab(
-                    prefs = prefs,
-                    catalog = gaugeCatalog,
-                    selectedSkinId = currentSpec.skinId,
-                    activeBike = activeBike,
-                    session = session,
-                    language = language,
-                    onSelectGauge = onSelectGauge,
-                    onPrefsChange = onPrefsChange,
-                    onToggleFavorite = { skinId ->
-                        onPrefsChange { p ->
-                            val favs = p.favoriteSkinIds.toMutableList()
-                            if (!favs.remove(skinId)) favs.add(skinId)
-                            p.copy(favoriteSkinIds = favs)
-                        }
-                    }
-                )
-                2 -> CcConsoleScaffold {
-                    SettingsTab(
-                        prefs = prefs,
-                        session = session,
-                        useMph = prefs.useMph,
-                        onPrefsChange = onPrefsChange,
-                        telemetry = liveTelemetry,
-                        language = language,
-                        activeBike = activeBike,
-                        onZeroCalibrateNow = onZeroCalibrateNow,
-                        onResetGarage = onResetGarage,
-                        onReplayLaunch = onReplayLaunch,
-                        onResetOdometer = onResetOdometer
-                    )
-                }
-                3 -> CcConsoleScaffold {
-                    RideDataTab(
-                        session = session,
-                        telemetry = liveTelemetry,
-                        rideRevision = rideRevision,
-                        activeBike = activeBike,
-                        fuelLevelRatio = prefs.fuelLevelRatio,
-                        fuelUnitCode = prefs.fuelUnitCode,
-                        serviceIntervalKm = prefs.serviceIntervalKm,
-                        lastServiceOdometerKm = prefs.lastServiceOdometerKm,
-                        useMph = prefs.useMph,
-                        onResetTripA = session::resetTripA,
-                        onResetTripB = session::resetTripB,
-                        onResetPeaks = session::resetPeaks,
-                        onResetDrag = session::resetDragRecords,
-                        onMarkServiced = {
-                            onPrefsChange { it.copy(lastServiceOdometerKm = session.odometerKm) }
-                        },
-                        onServiceIntervalChange = { km ->
-                            onPrefsChange { it.copy(serviceIntervalKm = km) }
-                        }
-                    )
-                }
-                5 -> AdminTab(
-                    admin = admin,
-                    prefs = prefs,
-                    language = language,
-                    simulation = simulation
-                )
-                else -> CcConsoleScaffold {
-                    SimulatorTab(
-                        simulation = simulation,
-                        activeBike = activeBike,
-                        spec = currentSpec,
-                        prefs = prefs,
-                        session = session,
-                        language = language,
-                        onAdminUnlocked = { selectTab(5) }
-                    )
-                }
+                        // Sekme geçişleri fade + yatay kayışla animasyonlu;
+                        // [Motion.base] (220 ms) süresinde, yönüne göre kayar.
+                        val density = LocalDensity.current.density
+                        val kaymaPx = (12f * density).roundToInt()
+                        AnimatedContent(
+                            targetState = tab,
+                            label = "cc-section",
+                            transitionSpec = {
+                                val enter = if (targetState > initialState) {
+                                    slideInHorizontally(
+                                        tween(durationMillis = McTheme.Motion.base), { kaymaPx }
+                                    ) + fadeIn(tween(durationMillis = McTheme.Motion.base))
+                                } else {
+                                    slideInHorizontally(
+                                        tween(durationMillis = McTheme.Motion.base), { -kaymaPx }
+                                    ) + fadeIn(tween(durationMillis = McTheme.Motion.base))
+                                }
+                                val exit = if (targetState > initialState) {
+                                    slideOutHorizontally(
+                                        tween(durationMillis = McTheme.Motion.base), { -kaymaPx }
+                                    ) + fadeOut(tween(durationMillis = McTheme.Motion.base))
+                                } else {
+                                    slideOutHorizontally(
+                                        tween(durationMillis = McTheme.Motion.base), { kaymaPx }
+                                    ) + fadeOut(tween(durationMillis = McTheme.Motion.base))
+                                }
+                                enter togetherWith exit
+                            }
+                        ) { targetTab ->
+                            when (targetTab) {
+                                0 -> CcConsoleScaffold {
+                                    GarageTab(
+                                        activeBike = activeBike,
+                                        garageBikes = garageBikes,
+                                        onSelectBike = onSelectBike,
+                                        onSaveBike = onSaveBike,
+                                        onDeleteBike = onDeleteBike,
+                                        onRestoreBike = onRestoreBike
+                                    )
+                                }
+                                1 -> GalleryTab(
+                                    prefs = prefs,
+                                    catalog = gaugeCatalog,
+                                    selectedSkinId = currentSpec.skinId,
+                                    activeBike = activeBike,
+                                    session = session,
+                                    language = language,
+                                    onSelectGauge = onSelectGauge,
+                                    onPrefsChange = onPrefsChange,
+                                    onToggleFavorite = { skinId ->
+                                        onPrefsChange { p ->
+                                            val favs = p.favoriteSkinIds.toMutableList()
+                                            if (!favs.remove(skinId)) favs.add(skinId)
+                                            p.copy(favoriteSkinIds = favs)
+                                        }
+                                    }
+                                )
+                                2 -> CcConsoleScaffold {
+                                    SimulatorTab(
+                                        simulation = simulation,
+                                        activeBike = activeBike,
+                                        spec = currentSpec,
+                                        prefs = prefs,
+                                        session = session,
+                                        language = language,
+                                        onAdminUnlocked = { tab = ControlCenterShell.ADMIN_SECTION }
+                                    )
+                                }
+                                3 -> CcConsoleScaffold {
+                                    SettingsTab(
+                                        prefs = prefs,
+                                        session = session,
+                                        useMph = prefs.useMph,
+                                        onPrefsChange = onPrefsChange,
+                                        telemetry = liveTelemetry,
+                                        language = language,
+                                        activeBike = activeBike,
+                                        onZeroCalibrateNow = onZeroCalibrateNow,
+                                        onResetGarage = onResetGarage,
+                                        onReplayLaunch = onReplayLaunch,
+                                        onResetOdometer = onResetOdometer
+                                    )
+                                }
+                                4 -> CcConsoleScaffold {
+                                    RideDataTab(
+                                        session = session,
+                                        telemetry = liveTelemetry,
+                                        rideRevision = rideRevision,
+                                        activeBike = activeBike,
+                                        fuelLevelRatio = prefs.fuelLevelRatio,
+                                        fuelUnitCode = prefs.fuelUnitCode,
+                                        serviceIntervalKm = prefs.serviceIntervalKm,
+                                        lastServiceOdometerKm = prefs.lastServiceOdometerKm,
+                                        useMph = prefs.useMph,
+                                        onResetTripA = session::resetTripA,
+                                        onResetTripB = session::resetTripB,
+                                        onResetPeaks = session::resetPeaks,
+                                        onResetDrag = session::resetDragRecords,
+                                        onMarkServiced = {
+                                            onPrefsChange { it.copy(lastServiceOdometerKm = session.odometerKm) }
+                                        },
+                                        onServiceIntervalChange = { km ->
+                                            onPrefsChange { it.copy(serviceIntervalKm = km) }
+                                        }
+                                    )
+                                }
+                                5 -> CcConsoleScaffold {
+                                    CcEmptySection(ShellSection.NAV)
+                                }
+                                6 -> CcConsoleScaffold {
+                                    CcEmptySection(ShellSection.STUDIO)
+                                }
+                                ControlCenterShell.ADMIN_SECTION -> AdminTab(
+                                    admin = admin,
+                                    prefs = prefs,
+                                    language = language,
+                                    simulation = simulation
+                                )
+                                else -> Unit
+                            }
                         }
                     }
                 }
@@ -322,11 +371,14 @@ private fun ControlCenterHeader(
     telemetry: UnifiedTelemetryState,
     useMph: Boolean,
     compact: Boolean,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    adminUnlocked: Boolean,
+    onOpenAdmin: () -> Unit
 ) {
     val speedValue = (telemetry.trueSpeedKmh * if (useMph) 0.621371 else 1.0).roundToInt()
     val batteryPercent by DeviceStatus.batteryPercent.collectAsState()
     val charging by DeviceStatus.charging.collectAsState()
+    var adminMenuExpanded by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -423,6 +475,49 @@ private fun ControlCenterHeader(
                     modifier = Modifier.padding(horizontal = if (compact) 10.dp else 13.dp, vertical = 9.dp)
                 )
             }
+            Spacer(Modifier.width(10.dp))
+            Box(modifier = Modifier.wrapContentSize()) {
+                Surface(
+                    color = Color.Transparent,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.clickable {
+                        if (ControlCenterShell.adminMenuItem(adminUnlocked) != null) {
+                            adminMenuExpanded = true
+                        }
+                    }
+                ) {
+                    Text(
+                        text = "⋯",
+                        color = CcColors.text,
+                        fontSize = if (compact) 10.5.sp else 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = if (compact) 10.dp else 13.dp, vertical = 9.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = adminMenuExpanded,
+                    onDismissRequest = { adminMenuExpanded = false }
+                ) {
+                    ControlCenterShell.adminMenuItem(adminUnlocked)?.let { label ->
+                        DropdownMenuItem(
+                            onClick = {
+                                adminMenuExpanded = false
+                                onOpenAdmin()
+                            },
+                            text = {
+                                Text(
+                                    text = label,
+                                    color = CcColors.orange,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
+                }
+            }
         }
         if (compact) {
             Row(
@@ -498,63 +593,36 @@ private fun CcHeaderDivider() {
     )
 }
 
-private data class CcNavEntry(
-    val index: String,
-    val label: String,
-    val detail: String
-)
+/**
+ * Kabuk sabit bölümleri. Sırası değiştirilmez; [ControlCenterScreen] içindeki
+ * `when (tab)` bu sıraya bağlıdır. ADMIN bu listede degildir —
+ * [ControlCenterShell.ADMIN_SECTION] (-1) sentineli ile sadece menüden açılır
+ * ve ray/şeritte hiçbir zaman seçili gözükmez.
+ */
+internal enum class ShellSection(val number: String, val label: String, val detail: String) {
+    GARAGE("01", "GARAGE", "BIKES"),
+    RIDE("02", "RIDE", "DASHBOARDS"),
+    ENGINE("03", "ENGINE", "BENCH"),
+    SETUP("04", "SETUP", "PREFERENCES"),
+    DATA("05", "DATA", "TELEMETRY"),
+    NAV("06", "NAV", "U2"),
+    STUDIO("07", "STUDIO", "U4")
+}
 
 /**
- * Menü girdileri. ADMIN yalnızca [adminUnlocked] true iken listeye girer:
- * kilit kapalıyken ne ray ne şerit ondan haberdar olur.
+ * Kontrol merkezi kabuk modeli. [sections] dizedeki yedi sabit sekme;
+ * [ADMIN_SECTION] (-1) yalnızca kilit açıkken menüden erişilebilir.
  */
-private fun ccNavEntries(language: AppLanguage, adminUnlocked: Boolean): List<CcNavEntry> =
-    buildList {
-        add(
-            CcNavEntry(
-                "01",
-                LocalizationManager.getString(StringKey.MENU_MY_GARAGE, language).substringBefore(" ("),
-                "GARAGE"
-            )
-        )
-        add(
-            CcNavEntry(
-                "02",
-                LocalizationManager.getString(StringKey.MENU_DASHBOARD_GALLERY, language).substringBefore(" ("),
-                "${OemGaugeCatalog.allModels.size} CLUSTERS"
-            )
-        )
-        add(
-            CcNavEntry(
-                "03",
-                LocalizationManager.getString(StringKey.MENU_SETTINGS, language),
-                "PREFERENCES"
-            )
-        )
-        add(
-            CcNavEntry(
-                "04",
-                LocalizationManager.getString(StringKey.MENU_TRIP_TELEMETRY, language).substringBefore(" &"),
-                "TELEMETRY"
-            )
-        )
-        add(
-            CcNavEntry(
-                "05",
-                LocalizationManager.getString(StringKey.MENU_SIMULATOR, language),
-                "BENCH"
-            )
-        )
-        if (adminUnlocked) {
-            add(CcNavEntry("06", "ADMIN", "DIAGNOSTICS"))
-        }
-    }
+internal object ControlCenterShell {
+    val sections = ShellSection.entries
+    const val ADMIN_LABEL = "ADMIN"
+    const val ADMIN_SECTION = -1
+    fun adminMenuItem(unlocked: Boolean): String? = if (unlocked) ADMIN_LABEL else null
+}
 
 @Composable
 private fun ControlCenterNavRail(
     tab: Int,
-    language: AppLanguage,
-    adminUnlocked: Boolean,
     onTab: (Int) -> Unit
 ) {
     Row(modifier = Modifier.fillMaxHeight()) {
@@ -576,7 +644,7 @@ private fun ControlCenterNavRail(
                 letterSpacing = 2.sp,
                 modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
             )
-            ccNavEntries(language, adminUnlocked).forEachIndexed { index, entry ->
+            ControlCenterShell.sections.forEachIndexed { index, section ->
                 val selected = tab == index
                 Row(
                     modifier = Modifier
@@ -599,7 +667,7 @@ private fun ControlCenterNavRail(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = entry.index,
+                        text = section.number,
                         color = if (selected) CcColors.orange else CcColors.muted.copy(alpha = 0.55f),
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
@@ -608,7 +676,7 @@ private fun ControlCenterNavRail(
                     Spacer(Modifier.width(9.dp))
                     Column {
                         Text(
-                            text = entry.label,
+                            text = section.label,
                             color = if (selected) CcColors.text else CcColors.muted,
                             fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
@@ -616,7 +684,7 @@ private fun ControlCenterNavRail(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = entry.detail,
+                            text = section.detail,
                             color = CcColors.muted.copy(alpha = 0.5f),
                             fontSize = 7.sp,
                             letterSpacing = 0.9.sp,
@@ -638,8 +706,6 @@ private fun ControlCenterNavRail(
 @Composable
 private fun ControlCenterTabStrip(
     tab: Int,
-    language: AppLanguage,
-    adminUnlocked: Boolean,
     onTab: (Int) -> Unit
 ) {
     Row(
@@ -650,7 +716,7 @@ private fun ControlCenterTabStrip(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ccNavEntries(language, adminUnlocked).forEachIndexed { index, entry ->
+        ControlCenterShell.sections.forEachIndexed { index, section ->
             val selected = tab == index
             Column(
                 modifier = Modifier
@@ -660,7 +726,7 @@ private fun ControlCenterTabStrip(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = entry.index,
+                        text = section.number,
                         color = if (selected) CcColors.orange else CcColors.muted.copy(alpha = 0.55f),
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
@@ -668,7 +734,7 @@ private fun ControlCenterTabStrip(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = entry.label,
+                        text = section.label,
                         color = if (selected) CcColors.text else CcColors.muted,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -687,6 +753,36 @@ private fun ControlCenterTabStrip(
                 )
             }
         }
+    }
+}
+
+/**
+ * NAV / STUDIO gibi henüz içeriklenmemiş bölümlerin sade boş-durum yüzü.
+ * [ShellSection] etiketini büyük, detayını (ör. "U2" / "U4") muted olarak gösterir.
+ */
+@Composable
+private fun CcEmptySection(section: ShellSection) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = section.label,
+            color = CcColors.muted,
+            fontSize = McTheme.Type.display,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 2.sp,
+            maxLines = 1
+        )
+        Spacer(Modifier.height(McTheme.Space.m))
+        Text(
+            text = section.detail,
+            color = CcColors.muted.copy(alpha = 0.6f),
+            fontSize = McTheme.Type.index,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1
+        )
     }
 }
 
@@ -4784,20 +4880,20 @@ private fun CcGearButton(label: String, selected: Boolean, onClick: () -> Unit) 
 // =====================================================================
 
 object CcColors {
-    val bg = Color(0xFF06080D)
-    val panel = Color(0xFF11161F)
-    val panel2 = Color(0xFF181E29)
-    val panel3 = Color(0xFF202837)
-    val border = Color(0xFF273041)
-    val borderAccent = Color(0x55FF6A00)
-    val orange = Color(0xFFFF6A00)
-    val orangeSoft = Color(0x26FF6A00)
-    val cyan = Color(0xFF00E5FF)
-    val green = Color(0xFF00E676)
-    val red = Color(0xFFFF3D2E)
-    val gold = Color(0xFFFFC400)
-    val text = Color(0xFFF2F5FA)
-    val muted = Color(0xFF97A5B9)
+    val bg = McTheme.Colors.bg
+    val panel = McTheme.Colors.panel
+    val panel2 = McTheme.Colors.panel2
+    val panel3 = McTheme.Colors.panel3
+    val border = McTheme.Colors.border
+    val borderAccent = McTheme.Colors.borderAccent
+    val orange = McTheme.Colors.orange
+    val orangeSoft = McTheme.Colors.orangeSoft
+    val cyan = McTheme.Colors.cyan
+    val green = McTheme.Colors.green
+    val red = McTheme.Colors.red
+    val gold = McTheme.Colors.gold
+    val text = McTheme.Colors.text
+    val muted = McTheme.Colors.muted
 }
 
 private fun GaugeDisplayCategory.label(): String = when (this) {
