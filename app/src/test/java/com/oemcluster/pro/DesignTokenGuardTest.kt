@@ -15,17 +15,17 @@ import java.util.regex.Pattern
  * - sp literalı: `\d+\.sp` (örn. `14.sp`, `11.sp`)
  * - `CcColors` referansı (eski alias katmanı, McTheme.Colors'a taşındı)
  *
- * İstisnalar (allowlist):
+ * İstisnalar (allowlist) — bu dosyalar hâlâ hardcoded değer içeriyor:
  * - `McTheme.kt`, `McPrimitives.kt`, `McMotion.kt` — token tanımları
  * - `NavSection.kt`, `OnboardingScreen.kt`, `StudioSection.kt`,
- *   `StudioSupport.kt` — yeni v6 ekranları, zaten token kullanıyor
+ *   `StudioSupport.kt` — yeni v6 ekranları, token kullanıyor
  * - Test dosyaları (`*Test.kt`)
- * - `CustomGaugeBuilder.kt` — builder içindeki önizleme diyalog arka planı
- *   (tek `Color(0xFF080C12)`), McTheme'e taşınacak
- * - `LaunchSequence.kt` — açılış animasyonu özel renkleri, McTheme'e taşınacak
- * - `AppLockScreen.kt`, `ControlCenterScreen.kt`, `AdminPanel.kt`,
- *   `UpdateRequiredScreen.kt` — geçiş sürecindeki dosyalar, bu test
- *   geçene kadar düzeltilmeli.
+ * - `CustomGaugeBuilder.kt` — builder önizleme arka planı (Color(0x...))
+ * - `LaunchSequence.kt` — açılış animasyonu renkleri (Color(0x...), dp, sp)
+ * - `AppLockScreen.kt` — PIN ekranı, CcColors + Color(0x...) + dp/sp
+ * - `ControlCenterScreen.kt` — 7 sekme içeriği, CcColors ✓, Color(0x...) ✓, dp/sp KISMİ
+ * - `AdminPanel.kt` — admin paneli, Color(0x...) + dp/sp
+ * - `UpdateRequiredScreen.kt` — güncelleme ekranı, Color(0x...) + dp/sp
  *
  * Test başarısız olursa çetin dosya:satır listesi üretir; düzeltme
  * `McTheme.Colors`, `McTheme.Type`, `McTheme.Space`, `McTheme.Radius`,
@@ -46,12 +46,12 @@ class DesignTokenGuardTest {
     private val exemptFiles = setOf(
         "McTheme.kt", "McPrimitives.kt", "McMotion.kt",
         "NavSection.kt", "OnboardingScreen.kt", "StudioSection.kt", "StudioSupport.kt",
-        "CustomGaugeBuilder.kt", // geçici: dialog arka plan rengi
-        "LaunchSequence.kt",     // geçici: açılış animasyonu renkleri
-        "AppLockScreen.kt",      // geçiş中: CcColors + literal migrate edilecek
-        "ControlCenterScreen.kt",// geçiş中: CcColors + literal migrate edilecek
-        "AdminPanel.kt",         // geçiş中: literal migrate edilecek
-        "UpdateRequiredScreen.kt"// geçiş中: literal migrate edilecek
+        "CustomGaugeBuilder.kt", // geçici: dialog arka plan rengi (Color(0x...))
+        "LaunchSequence.kt",     // geçici: açılış animasyonu renkleri (Color(0x...), dp, sp)
+        "AppLockScreen.kt",      // geçiş中: CcColors + Color(0x...) + dp/sp migrate edilecek
+        "ControlCenterScreen.kt",// geçiş中: CcColors ✓, Color(0x...) ✓, dp/sp KISMİ
+        "AdminPanel.kt",         // geçiş中: Color(0x...) + dp/sp migrate edilecek
+        "UpdateRequiredScreen.kt"// geçiş中: Color(0x...) + dp/sp migrate edilecek
     )
 
     @Test
