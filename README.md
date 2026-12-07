@@ -17,6 +17,18 @@
 
 ---
 
+## 🧪 v6.0.0 — The Rust Engine Is the Engine
+
+- **Release builds run on Rust.** `mc_engine_step`, telemetry and the cluster bridge come from `motocross-ffi`; C++20 is the debug fallback selected at compile time by `MOTOCROSS_RUST_ENGINE`. The 46-double telemetry pack and the 32-double cluster packet are unchanged, so the screens look the same and only the compute path moved.
+- **"Full Rust" means what it says.** Engine, telemetry, cluster and builder math are Rust; the Android UI is Compose/Kotlin. The README will not call the UI Rust.
+- **Twelve flagship clusters now carry sources.** `docs/refs/` holds KTM 390 Duke Gen3, Yamaha YZF-R1, Honda CBR1000RR-R SP, Ducati Panigale V4 Evo, Kawasaki ZX-10R, BMW S 1000 RR, BMW R 1300 GS, BMW R nineT, Aprilia RSV4 Factory, Triumph Street Triple 765 RS, Yamaha Ténéré 700 Raid and Suzuki Hayabusa Gen3, each with a manifest of at least two live OEM or press sources and a measurements file. `node tools/fidelity/gate.cjs` fails if a source is missing, proves nothing, or a model has fewer than two.
+- **The status vocabulary is honest.** `FidelityStatus` is `VERIFIED_SPEC / ESTIMATED / REFERANS_YOK / DIVERGED`. `VERIFIED_SPEC` needs two sources **and** measurable values traced to them; `ESTIMATED` marks geometry that was not traced (full-TFT dashes with no analog dial); everything outside the twelve stays `REFERANS-YOK`. No model is called "birebir" without a source.
+- **Evidence is generated, not narrated.** `tools/fidelity/overlay.cjs` writes one reference table per model from the JSON in this repo. There are no invented section numbers, page numbers or error metrics — an unknown value is shown as unknown.
+- **The shell is on design tokens.** Header, navigation, tab strip, panels and shared helpers read `McTheme`; 246 `CcColors` references and 18 raw hex colours are gone from `ControlCenterScreen.kt`, and `DesignTokenGuardTest` keeps them out. The tab bodies still contain `dp`/`sp` literals — that is the next step, and it is not claimed as finished.
+- **The Custom Studio is reachable from the control centre** (`ControlCenterScreen.kt` → `StudioSection`), not a mock-up.
+
+---
+
 ## 🧪 v5.11.0 — The Second Engine Runs Beside the First
 
 - **Nothing changes on screen — and that is the release.** The cluster you see is still the one v5.10.0 drew, produced by the same C++20 400 Hz engine. v5.11.0 builds the machinery that proves the Rust port is faithful, and keeps it invisible.

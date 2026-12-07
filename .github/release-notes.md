@@ -1,7 +1,17 @@
 ## 🏍️ MotoCross (`OEM-Cluster Pro`) v__VERSION__ — Ready-to-Install Android APK
-**Nine-language boot sequence · 307 Instrument Clusters · 400 Hz C++20 NDK 15-State EKF**
+**Nine-language boot sequence · 307 Instrument Clusters · Rust engine by default · 12 gauge references with live sources**
 
 ---
+
+### 🦀 New in v6.0.0 — "Çekirdek" (Core)
+
+- **The Rust engine is the default engine.** In release builds `mc_engine_step` and the cluster bridge run on `motocross-ffi` (Rust); the C++20 implementation stays as the debug fallback, selected at compile time by `MOTOCROSS_RUST_ENGINE`. The JNI bridge keeps the same 46-double telemetry pack and the same 32-double cluster packet, so nothing on screen changes — only who computes it.
+- **The Kotlin side stays Kotlin.** "Full Rust" here means the engine, telemetry, cluster and builder math are Rust; the Android UI is Compose/Kotlin and remains so. Saying otherwise would be a lie about the source tree.
+- **The gauges ship with sources, not with confidence.** `docs/refs/` holds 12 flagship clusters (KTM 390 Duke Gen3, Yamaha YZF-R1, Honda CBR1000RR-R SP, Ducati Panigale V4 Evo, Kawasaki ZX-10R, BMW S 1000 RR, BMW R 1300 GS, BMW R nineT, Aprilia RSV4 Factory, Triumph Street Triple 765 RS, Yamaha Ténéré 700 Raid, Suzuki Hayabusa Gen3). Each has a manifest with at least two live OEM or press sources and a measurements file; `node tools/fidelity/gate.cjs` fails the build of this evidence set if a source is missing, proves nothing, or a model has fewer than two.
+- **Statuses are explicit in code.** `FidelityStatus` is now `VERIFIED_SPEC / ESTIMATED / REFERANS_YOK / DIVERGED`. `VERIFIED_SPEC` requires two sources **and** measurable values traced to them; `ESTIMATED` marks clusters whose geometry could not be traced (full-TFT dashes with no analog dial, for example), and those are never labelled "birebir". Every model outside the 12 keeps `REFERANS-YOK` — it is honest about what was not verified.
+- **No invented precision.** The evidence files are generated: `tools/fidelity/overlay.cjs` reads `docs/refs/<model>/*.json` and writes a reference table per model. There are no section numbers, page numbers or error metrics that nobody measured; an unknown value is printed as it is.
+- **The UI shell moved onto design tokens.** The header, navigation, tab strip, panels and shared helpers in `ControlCenterScreen.kt` now read `McTheme` tokens instead of 246 `CcColors` references and 18 hardcoded hex colours; `DesignTokenGuardTest` fails the build if the shell reintroduces raw colours. The tab bodies still carry `dp`/`sp` literals — that migration is the next step and is not claimed as done.
+- **The Custom Studio entry is real.** The Studio is reachable from the control centre (`ControlCenterScreen.kt` → `StudioSection`) rather than being a preview.
 
 ### New in v5.11.0 — "Gölge" (Shadow)
 
