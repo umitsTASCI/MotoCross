@@ -4,7 +4,18 @@
 **Date**: (to be filled)
 **Build**: `gradle assembleRelease` (Rust primary, C++ watchdog fallback)
 
-## Commands
+## Build Verification (Host) — Measured ✅
+
+| Step | Command | Exit Code | Result |
+|------|---------|-----------|--------|
+| 1. compileReleaseKotlin | `gradle :app:compileReleaseKotlin` | 0 | ✅ SUCCESS |
+| 2. assembleDebug (C++ fallback) | `gradle :app:assembleDebug` | 0 | ✅ SUCCESS |
+| 3. testDebugUnitTest | `gradle :app:testDebugUnitTest` | 0 | ✅ 158 tests passed |
+| 4. Rust tests | `cd rust && cargo test --workspace --release` | 0 | ✅ 138 tests passed |
+
+**Commit SHAs**: `5ab0cc1` (feat), `5a25e31` (docs), `2b63e67` (test fix)
+
+## Device Commands (Pending Measurement)
 
 ```powershell
 # Build release APK with Rust engine
@@ -22,29 +33,29 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 # Paste into evidence/v6-engine/shadow-export-<timestamp>.csv
 ```
 
-## Expected Metrics (from Admin → SHADOW stats)
+## Expected Metrics (from Admin → SHADOW stats) — PENDING DEVICE MEASUREMENT
 
 | Metric | Target | Measured |
 |--------|--------|----------|
-| `last_step_us` (p50) | < 200 µs | TBD |
-| `max_step_us` (p99) | < 200 µs | TBD |
-| `mismatch_frames` | 0 | TBD |
-| `transport_mismatch_frames` | 0 | TBD |
-| `shadow_enabled` | 1 (comparison on) | TBD |
-| `rust_available` | 1 | TBD |
-| `cluster_valid` | 1 | TBD |
-| `mc_calls_total` | > 0 (proof of Rust calls) | TBD |
+| `last_step_us` (p50) | < 200 µs | **NOT MEASURED** |
+| `max_step_us` (p99) | < 200 µs | **NOT MEASURED** |
+| `mismatch_frames` | 0 | **NOT MEASURED** |
+| `transport_mismatch_frames` | 0 | **NOT MEASURED** |
+| `shadow_enabled` | 1 (comparison on) | **NOT MEASURED** |
+| `rust_available` | 1 | **NOT MEASURED** |
+| `cluster_valid` | 1 | **NOT MEASURED** |
+| `mc_calls_total` | > 0 (proof of Rust calls) | **NOT MEASURED** |
 
-## Parity Harness Results
+## Parity Harness Results — PENDING DEVICE MEASUREMENT
 
 After a 60-minute mixed ride (idle, pull, cruise, trail brake, closed throttle, control center open at 10 Hz):
 
-- **Parity slots (ECU-owned)**: 4–17, 23–39 — all within declared tolerances
-- **Transport slots (EKF-owned)**: 0–3, 18–22, 40–45 — bit-identical
-- **Exact slots**: gear, neutral, clutch, transmission state, shift-light state, all boolean/lamp — exact match
-- **Histogram**: all 46 slots show max_ratio ≤ 1.0
+- **Parity slots (ECU-owned)**: 4–17, 23–39 — all within declared tolerances **NOT MEASURED**
+- **Transport slots (EKF-owned)**: 0–3, 18–22, 40–45 — bit-identical **NOT MEASURED**
+- **Exact slots**: gear, neutral, clutch, transmission state, shift-light state, all boolean/lamp — exact match **NOT MEASURED**
+- **Histogram**: all 46 slots show max_ratio ≤ 1.0 **NOT MEASURED**
 
-## Rollback Verification
+## Rollback Verification — PENDING DEVICE MEASUREMENT
 
 ```powershell
 # Force C++ path in release
@@ -57,7 +68,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 TBD after measurement. If `max_step_us` > 200 µs, profile with `perf` or Android Studio profiler.
 
-## Evidence Files
+## Evidence Files — PENDING DEVICE MEASUREMENT
 
 - `shadow-export-<timestamp>.csv` — raw shadow mode CSV export
 - `perf-screenshot-<timestamp>.png` — Admin → SHADOW panel screenshot
