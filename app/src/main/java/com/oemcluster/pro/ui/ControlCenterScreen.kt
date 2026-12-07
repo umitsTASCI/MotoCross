@@ -1513,8 +1513,8 @@ private fun GarageField(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(label, color = CcColors.muted, fontSize = 8.sp, letterSpacing = 0.5.sp, maxLines = 1)
-        Spacer(Modifier.height(2.dp))
+        Text(label, color = Colors.muted, fontSize = Type.tiny, letterSpacing = Tracking.normal, maxLines = 1)
+        Spacer(Modifier.height(Space.xxs))
         CcTextField(
             value = value,
             onValueChange = onChange,
