@@ -5,6 +5,18 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# v6.0: IS_RELEASE_BUILD is passed from build.gradle.kts for release builds.
+# Default to OFF (debug) if not provided.
+if(NOT DEFINED IS_RELEASE_BUILD)
+    set(IS_RELEASE_BUILD 0)
+endif()
+
+# v6.0: MOTOCROSS_RUST_ENGINE=1 enables Rust as primary in release.
+# Rollback with `-Pmotocross.rustEngine=false` sets this to 0.
+if(NOT DEFINED MOTOCROSS_RUST_ENGINE)
+    set(MOTOCROSS_RUST_ENGINE ${IS_RELEASE_BUILD})
+endif()
+
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
     add_compile_options(-march=armv8-a+simd -O3 -fno-fast-math -ffp-contract=fast -funroll-loops)
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "arm")
@@ -12,6 +24,9 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "arm")
 else()
     add_compile_options(-O3 -fno-fast-math -ffp-contract=fast -funroll-loops)
 endif()
+
+add_compile_options(-DIS_RELEASE_BUILD=${IS_RELEASE_BUILD})
+add_compile_options(-DMOTOCROSS_RUST_ENGINE=${MOTOCROSS_RUST_ENGINE})
 
 add_library(
     oemcluster_native

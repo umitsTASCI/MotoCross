@@ -34,7 +34,10 @@ class ShadowCallGateContractTest {
         )
         val file = candidates.map(::File).firstOrNull { it.isFile }
             ?: error("TelemetryJniBridge.cpp bulunamadı: $candidates")
-        file.readText()
+        // Windows checkout (core.autocrlf=true) CRLF üretir; sözleşme metni
+        // satır sonuna bağlı değildir. Normalize et, aksi hâlde `\n}\n`
+        // gövde sonu aranmaz.
+        file.readText().replace("\r\n", "\n")
     }
 
     /** Yorumları atar: sözleşme metni değil, gerçek kod aranır. */

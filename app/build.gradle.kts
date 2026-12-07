@@ -15,6 +15,10 @@ plugins {
  * Environment değişkenleri yoksa (sıradan yerel derleme) release çıktısı
  * imzasız kalır; debug derlemesi etkilenmez.
  */
+/** v6.0 rollback: set `-Pmotocross.rustEngine=false` to force C++ in release. */
+val rustEngineEnabled = !project.hasProperty("motocross.rustEngine") ||
+    project.property("motocross.rustEngine").toString().toBoolean()
+
 val releaseKeystorePath = System.getenv("MOTOCROSS_KEYSTORE_PATH")
 val releaseKeystorePassword = System.getenv("MOTOCROSS_KEYSTORE_PASSWORD")
 val releaseKeyAlias = System.getenv("MOTOCROSS_KEY_ALIAS")
@@ -76,6 +80,8 @@ android {
         }
     }
 
+    // v6.0: pass build type to CMake so native code knows if it's release.
+    // Release builds use Rust as the primary engine; debug builds keep C++.
     buildTypes {
         release {
             // H-1: R8 kapalıyken APK bütün teşhis panelini, kullanılmayan
@@ -91,10 +97,25 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // v6.0: tell native code this is a release build so Rust becomes primary.
+            // Rollback with `-Pmotocross.rustEngine=false` forces C++ path.
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf(
+                        "-DIS_RELEASE_BUILD=1",
+                        "-DMOTOCROSS_RUST_ENGINE=${if (rustEngineEnabled) 1 else 0}"
+                    )
+                }
+            }
         }
         debug {
             isDebuggable = true
             isJniDebuggable = true
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf("-DMOTOCROSS_RUST_ENGINE=0")
+                }
+            }
         }
     }
 

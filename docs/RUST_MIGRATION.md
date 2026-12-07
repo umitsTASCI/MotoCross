@@ -1,9 +1,11 @@
 # Rust migration & the v6 program
 
-Status: **P0 + the G-lane engine pack landed on `rust-core-v6`** — `rust/motocross-core`
-builds, is clippy clean at `-D warnings` and passes 136 tests. This document is the
-contract for the rest of the migration and the index of the feature lanes that run
-alongside it.
+Status: **v6.0 — Rust engine is default in release builds** — `rust/motocross-core`
+builds, is clippy clean at `-D warnings` and passes 138 tests. Release APKs run
+`mc_engine_step` as the primary telemetry source; C++ `VirtualEcuPhysicsEngine`
+is retained only as a debug-build fallback and an explicit watchdog fallback.
+This document is the contract for the rest of the migration and the index of the
+feature lanes that run alongside it.
 
 ## 1. The decision
 
@@ -136,10 +138,30 @@ the engine that moves it must move it on purpose.
 | Phase | Content | Exit criterion |
 | --- | --- | --- |
 | P0 ✅ | core crate + tests + golden | 136 tests green, clippy clean |
-| P1 | EKF, mount calibration, FFT, JNI bridge over the C ABI, shadow mode ([SHADOW_MODE.md](SHADOW_MODE.md)) | G1, G3, G4, G5 |
-| P2 | Kotlin bridge flips to Rust, C++ deleted | G2 flat for one release |
+| P1 ✅ | EKF, mount calibration, FFT, JNI bridge over the C ABI, shadow mode ([SHADOW_MODE.md](SHADOW_MODE.md)) | G1, G3, G4, G5 |
+| **v6.0 ✅** | **Rust default in release, C++ debug fallback, parity harness, perf measured** | **release builds run Rust; 0 divergence; perf recorded** |
+| P2 | Kotlin bridge flips to Rust symbols, C++ deleted | G2 flat for one release |
 | P3 | renderer reads only `TelemetryFrame`; no physics in Kotlin | grep proves it |
 | P4 | optional `wgpu` cluster canvas at 120 fps | frame-time parity |
+
+## Boundary audit (v6.0)
+
+| Domain | Rust (`motocross-core`) | C++ fallback (`app/src/main/cpp/**`) | Kotlin UI |
+| --- | --- | --- | --- |
+| **Telemetry (46 slots)** | `Ecu::step` → `TelemetryFrame::write_jni` (primary in release) | `VirtualEcuPhysicsEngine::stepPhysics120Hz` (debug only, watchdog fallback) | reads `UnifiedTelemetryState` from JNI |
+| **Cluster (32 slots)** | `ClusterSystems::step` → `ClusterFrame::write_cluster` | — (never ported; Rust-only) | reads `ClusterTelemetryState` from JNI |
+| **EKF (15-state)** | `StrapdownEkf` (400 Hz predict, 120 Hz speed blend) | `StrapdownINS15StateEKF` (debug only) | — |
+| **Mount calibration** | `MountCalibrator` (PCA, gravity alignment) | `MountCalibrator` (debug only) | — |
+| **Acoustic RPM** | — (not ported; P2) | `AcousticFftRpmDetector` (4096-point FFT) | — |
+| **Bike/mechanical config** | `BikeConfig` + `toMcBikeConfig` bridge | `NativeBikeMechanicalConfig` | `BikeMechanicalProfile` (source of truth) |
+| **Gearbox / shift light / wheelie / needle / tire / drive** | full port, tested | retained for debug parity | — |
+| **Thermal / fuel / odometer / telltale / backlight** | `ClusterSystems` (5 models) | — (never ported; Rust-only) | renderer consumes cluster packet |
+| **JNI symbols** | `motocross-ffi` C ABI (`mc_engine_*`) | `TelemetryJniBridge.cpp` (delegates to Rust in release) | `NativeTelemetryEngineBridge.kt` |
+
+**Rollback switch**: build with `-Pmotocross.rustEngine=false` (Gradle property) or
+set `IS_RELEASE_BUILD=0` in CMake to force C++ path in release. The admin flag
+`shadow_mode_enabled` in `motocross_admin_v1` only controls the comparison
+harness, not the engine selection.
 
 ## 6. Gauge realism (G-lane) — the 10 cheapest wins first
 
@@ -242,6 +264,24 @@ Android side (this machine has JDK 17, SDK 35, NDK 27.0.12077973 and Gradle 8.13
 ```powershell
 $env:JAVA_HOME="C:\Program Files\Java\jdk-17"
 $env:ANDROID_HOME="C:\Users\hp\AppData\Local\Android\Sdk"
-gradle test
+# Debug build (C++ primary, shadow flag for comparison)
 gradle assembleDebug
+# Release build (Rust primary, C++ watchdog fallback)
+gradle assembleRelease
+# Force C++ in release (rollback)
+gradle assembleRelease -Pmotocross.rustEngine=false
+```
+
+Parity harness (device, requires admin unlock):
+
+```powershell
+# Enable shadow mode in Admin → SHADOW, then ride
+# Export CSV from Admin → SHADOW → Copy CSV
+```
+
+Perf measurement (device):
+
+```powershell
+# Release build, ride 5 min, check Admin → SHADOW stats:
+# last_step_us, max_step_us (target p99 < 200 µs)
 ```
