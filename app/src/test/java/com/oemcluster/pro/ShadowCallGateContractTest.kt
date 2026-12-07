@@ -124,8 +124,11 @@ class ShadowCallGateContractTest {
         val firstNativeCall = frame.indexOf("mc_engine_")
         assertTrue("kare kapıyla başlamalı", gate >= 0)
         assertTrue("kapı ilk mc_* çağrısından önce olmalı", firstNativeCall > gate)
-        assertTrue("far aynı karenin ECU çıktısından gelmeli", frame.contains("cppPack[25] > 0.5"))
-        assertTrue("kontak aynı karenin ECU çıktısından gelmeli", frame.contains("cppPack[26] > 0.5"))
+        // runShadowFrame calls stepClusterLocked with cppPack; stepClusterLocked reads cppPack[25] (lights_on) and cppPack[26] (ignition_on)
+        assertTrue("runShadowFrame stepClusterLocked'a cppPack ile çağrılmalı", frame.contains("stepClusterLocked(plan, cppPack)"))
+        val cluster = body("void stepClusterLocked(")
+        assertTrue("far aynı karenin ECU çıktısından gelmeli (slot 25)", cluster.contains("referencePack[25] > 0.5"))
+        assertTrue("kontak aynı karenin ECU çıktısından gelmeli (slot 26)", cluster.contains("referencePack[26] > 0.5"))
     }
 
     @Test
