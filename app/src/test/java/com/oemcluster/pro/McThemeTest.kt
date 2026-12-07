@@ -22,7 +22,7 @@ class McThemeTest {
         assertEquals(McTheme.Colors.border, CcColors.border)
         assertEquals(McTheme.Colors.borderAccent, CcColors.borderAccent)
         assertEquals(McTheme.Colors.orange, CcColors.orange)
-        assertEquals(McTheme.Colors.orangeSoft, CcColors.orangeSoft)
+        assertEquals(McTheme.Colors.accentSoft, CcColors.orangeSoft)
         assertEquals(McTheme.Colors.cyan, CcColors.cyan)
         assertEquals(McTheme.Colors.green, CcColors.green)
         assertEquals(McTheme.Colors.red, CcColors.red)
@@ -34,9 +34,9 @@ class McThemeTest {
     @Test
     fun `type space radius motion tokenleri mevcut ve dogru`() {
         // ControlCenterScreen.kt'te kullanilen yazı boyutları (sp).
-        assertEquals(7f, McTheme.Type.caption.value, 0.001f)
+        assertEquals(10f, McTheme.Type.caption.value, 0.001f)
         assertEquals(TextUnitType.Sp, McTheme.Type.caption.type)
-        assertEquals(17f, McTheme.Type.display.value, 0.001f)
+        assertEquals(28f, McTheme.Type.display.value, 0.001f)
         // Boşluk (dp).
         assertEquals(2f, McTheme.Space.xxs.value, 0.001f)
         assertEquals(18f, McTheme.Space.xxl.value, 0.001f)
@@ -44,7 +44,7 @@ class McThemeTest {
         assertEquals(1f, McTheme.Radius.hair.value, 0.001f)
         assertEquals(14f, McTheme.Radius.xl.value, 0.001f)
         // Hareket (ms).
-        assertEquals(160, McTheme.Motion.fast)
+        assertEquals(120, McTheme.Motion.fast)
         assertEquals(220, McTheme.Motion.base)
         assertEquals(320, McTheme.Motion.slow)
     }

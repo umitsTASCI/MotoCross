@@ -138,6 +138,7 @@ import com.oemcluster.pro.ui.theme.McTheme.Space
 import com.oemcluster.pro.ui.theme.McTheme.Type
 import com.oemcluster.pro.ui.theme.McTheme.Tracking
 import com.oemcluster.pro.ui.theme.McTheme.Motion
+import com.oemcluster.pro.ui.theme.McTheme.Breakpoint
 import com.oemcluster.pro.ui.theme.McEasing
 import com.oemcluster.pro.ui.theme.motionDuration
 import com.oemcluster.pro.ui.theme.reducedMotion

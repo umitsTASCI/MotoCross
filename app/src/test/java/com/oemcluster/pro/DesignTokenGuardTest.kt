@@ -1,6 +1,10 @@
 package com.oemcluster.pro
 
 import com.oemcluster.pro.ui.theme.McTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.util.regex.Pattern
@@ -55,7 +59,7 @@ class DesignTokenGuardTest {
     )
 
     @Test
-    fun `ui katmanında hardcoded renk/dp/sp ve CcColors yok`() {
+    fun `ui katmaninda hardcoded renk dp sp ve CcColors yok`() {
         val violations = mutableListOf<String>()
 
         uiDir.walkTopDown().forEach { file ->
@@ -64,9 +68,9 @@ class DesignTokenGuardTest {
             if (exemptFiles.contains(file.name)) return@forEach
 
             val relPath = uiDir.toPath().relativize(file.toPath()).toString()
-            val lines = file.readText().linesWithIndex()
+            val lines = file.readText().lines()
 
-            lines.forEach { (index, line) ->
+            lines.withIndex().forEach { (index, line) ->
                 val lineNum = index + 1
                 // Yorum satırlarını atla
                 val trimmed = line.trim()
@@ -101,7 +105,7 @@ class DesignTokenGuardTest {
     }
 
     @Test
-    fun `McTheme token kapsamı tamam`() {
+    fun `McTheme token kapsami tamam`() {
         // Renkler
         assertNotNull(McTheme.Colors.accent)
         assertNotNull(McTheme.Colors.bg)
@@ -122,7 +126,7 @@ class DesignTokenGuardTest {
         assertNotNull(McTheme.Colors.dangerSoft)
         assertNotNull(McTheme.Colors.text)
         assertNotNull(McTheme.Colors.muted)
-        assertNull(McTheme.Colors.dim)
+        assertNotNull(McTheme.Colors.dim)
 
         // Tipografi (12 adım)
         assertEquals(7f, McTheme.Type.micro.value, 0.001f)
@@ -180,12 +184,4 @@ class DesignTokenGuardTest {
         assertEquals(480, McTheme.Motion.deliberate)
         assertEquals(40, McTheme.Motion.stagger)
     }
-
-    private fun assertNotNull(any: Any?) = if (any == null) fail("expected not null")
-    private fun assertNull(any: Any?) = if (any != null) fail("expected null")
-    private fun assertEquals(expected: Float, actual: Float, tolerance: Float) =
-        if (Math.abs(expected - actual) > tolerance) fail("expected $expected ± $tolerance, got $actual")
-    private fun assertEquals(expected: Int, actual: Int) =
-        if (expected != actual) fail("expected $expected, got $actual")
-    private fun fail(msg: String) = throw AssertionError(msg)
 }

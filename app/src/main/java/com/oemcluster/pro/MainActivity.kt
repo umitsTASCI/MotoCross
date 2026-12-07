@@ -104,6 +104,7 @@ import com.oemcluster.pro.ui.theme.McTheme.Dim
 import com.oemcluster.pro.ui.theme.McTheme.Radius
 import com.oemcluster.pro.ui.theme.McTheme.Space
 import com.oemcluster.pro.ui.theme.McTheme.Type
+import com.oemcluster.pro.ui.theme.McTheme.Tracking
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import kotlin.math.PI
@@ -979,7 +980,7 @@ private fun ClusterChrome(
                             color = Colors.accent,
                             fontSize = Type.body,
                             fontWeight = FontWeight.Black,
-                            letterSpacing = Space.n4,
+                            letterSpacing = Tracking.wide,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
