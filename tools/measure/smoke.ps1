@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Install APK, launch, wait for first frame, capture logcat errors, screenshot.
 
@@ -96,8 +96,11 @@ if ($ApkPath) {
     if (-not (Test-Path $ApkPath)) { Fail "APK not found: $ApkPath" }
     Write-Host "Installing $ApkPath ..."
     $install = & $adb install -r -t $ApkPath 2>&1
-    if ($LASTEXITCODE -ne 0 -or $install -notmatch 'Success') {
-        Fail "APK install failed: $install"
+    # adb writes progress to stderr; Join first, because -match on an array
+    # returns the non-matching elements instead of a boolean.
+    $installText = ($install | Out-String)
+    if ($LASTEXITCODE -ne 0 -or ($installText -notmatch 'Success')) {
+        Fail "APK install failed: $installText"
     }
 } else {
     # Verify package exists
@@ -121,22 +124,29 @@ Write-Host "Launch output: $launch"
 
 $launchTime = Get-Date
 
-# 4. Wait for first frame (poll gfxinfo)
-Write-Host "Waiting for first frame (timeout: ${WaitForFrameTimeoutSec}s)..."
+# 4. Wait for the activity to be the focused window (first frame proxy).
+#    gfxinfo only reports "Total frames rendered" after the app has drawn, and
+#    on API 36 that section can appear late; the focused window plus a
+#    screenshot is the honest signal that the app is on screen.
+Write-Host "Waiting for the activity window (timeout: ${WaitForFrameTimeoutSec}s)..."
 $frameFound = $false
+$frames = 0
 for ($i = 1; $i -le $WaitForFrameTimeoutSec; $i++) {
     Start-Sleep -Seconds 1
-    $gfx = & $adb shell dumpsys gfxinfo $Package 2>&1
-    if ($gfx -match 'Total frames rendered:\s*(\d+)' -and [int]$matches[1] -gt 0) {
+    $gfx = & $adb shell dumpsys gfxinfo $Package 2>&1 | Out-String
+    if ($gfx -match 'Total frames rendered:\s*(\d+)') { $frames = [int]$matches[1] }
+    $focus = & $adb shell dumpsys window 2>&1 | Out-String
+    $isFocused = $focus -match "mCurrentFocus=.*$([regex]::Escape($Package))"
+    if ($isFocused -and ($frames -gt 0 -or $i -ge 5)) {
         $frameFound = $true
-        Write-Host "First frame detected at ${i}s (frames: $($matches[1]))"
+        Write-Host "Activity window focused at ${i}s (frames reported: $frames)"
         break
     }
-    if ($i % 5 -eq 0) { Write-Host "  ... ${i}s" }
+    if ($i % 5 -eq 0) { Write-Host "  ... ${i}s (frames: $frames)" }
 }
 
 if (-not $frameFound) {
-    Fail "Timeout waiting for first frame after ${WaitForFrameTimeoutSec}s. gfxinfo output:`n$gfx"
+    Fail "Timeout waiting for the activity window after ${WaitForFrameTimeoutSec}s. gfxinfo:`n$gfx`nwindow:`n$focus"
 }
 
 # 5. Capture logcat for the package
@@ -167,8 +177,8 @@ if ($logcatFatal -match "FATAL EXCEPTION|AndroidRuntime.*Error") {
     $crashReason += "; system FATAL"
 }
 # Check if process died (pid gone)
-$pid = & $adb shell pidof $Package 2>&1
-if ($LASTEXITCODE -ne 0 -or -not ($pid -match '^\d+$')) {
+$appPid = & $adb shell pidof $Package 2>&1
+if ($LASTEXITCODE -ne 0 -or -not ($appPid -match '^\d+$')) {
     $crashed = $true
     $crashReason += "; process not running (pidof failed)"
 }
@@ -187,7 +197,7 @@ $logcatCount = ($logcat -split "`r?`n" | Where-Object { $_ -match '\S' } | Measu
 Write-Host "Logcat lines:    $logcatCount"
 $fatalCount = ($logcatFatal -split "`r?`n" | Where-Object { $_ -match '\S' } | Measure-Object).Count
 Write-Host "Fatal lines:     $fatalCount"
-$procDisplay = if ([string]::IsNullOrEmpty($pid)) { 'NO' } else { "YES ($($pid.Trim()))" }
+$procDisplay = if ([string]::IsNullOrEmpty($appPid)) { 'NO' } else { "YES ($($appPid.Trim()))" }
 Write-Host "Process alive:   $procDisplay"
 $crashDisplay = if ([string]::IsNullOrEmpty($crashReason)) { 'NO' } else { "YES - $crashReason" }
 Write-Host "Crashed:         $crashDisplay"

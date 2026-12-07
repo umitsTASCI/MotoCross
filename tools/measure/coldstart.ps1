@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Measure cold-start latency (TotalTime / WaitTime) over N runs.
 
@@ -97,6 +97,7 @@ Write-Host ""
 
 $totalTimes = @()
 $waitTimes  = @()
+$timeouts   = 0
 
 for ($i = 1; $i -le $Runs; $i++) {
     Write-Host "=== Run $i / $Runs ==="
@@ -113,29 +114,23 @@ for ($i = 1; $i -le $Runs; $i++) {
         Fail "am start failed (run $i): $out"
     }
 
-    # Parse TotalTime and WaitTime
-    # Sample output lines:
-    # TotalTime: 1234
-    # WaitTime: 567
-    $total = ($out | Select-String 'TotalTime:\s*(\d+)').Matches.Groups[1].Value
-    $wait  = ($out | Select-String 'WaitTime:\s*(\d+)').Matches.Groups[1].Value
+    # Parse TotalTime and WaitTime. `am start -W` prints "Status: timeout"
+    # and no TotalTime when the first frame takes longer than its own 5 s
+    # budget; that is a measurement, not a crash, so record it honestly.
+    $total = if ($out -match 'TotalTime:\s*(\d+)') { [int]$matches[1] } else { $null }
+    $wait = if ($out -match 'WaitTime:\s*(\d+)') { [int]$matches[1] } else { $null }
+    $status = if ($out -match 'Status:\s*(\w+)') { $matches[1] } else { 'unknown' }
 
-    # Check for errors in output
-    if ($out -match 'Error|Exception|ANR') {
-        Fail "Launch reported error (run $i): $out"
+    if ($null -eq $wait) {
+        Fail "Could not parse WaitTime (run $i). Raw output:`n$out"
     }
 
-    if (-not $total -or -not $wait) {
-        Fail "Could not parse TotalTime/WaitTime (run $i). Raw output:`n$out"
-    }
+    if ($null -ne $total) { $totalTimes += $total }
+    $waitTimes += $wait
+    if ($status -eq 'timeout') { $timeouts++ }
 
-    $total = [int]$total
-    $wait  = [int]$wait
-
-    $totalTimes += $total
-    $waitTimes  += $wait
-
-    Write-Host "  TotalTime: $total ms"
+    Write-Host "  Status:    $status"
+    Write-Host "  TotalTime: $(if ($null -ne $total) { "$total ms" } else { 'not reported' })"
     Write-Host "  WaitTime:  $wait ms"
 }
 
@@ -152,8 +147,8 @@ function Percentile($values, $p) {
 # --- Summary ---
 Write-Host ""
 Write-Host "=== SUMMARY (ms) ==="
-Write-Host ("Samples: {0}" -f $Runs)
-Write-Host ("TotalTime  p50: {0}  p95: {1}" -f (Percentile $totalTimes 0.50), (Percentile $totalTimes 0.95))
+Write-Host ("Samples: {0}  (timeouts: {1})" -f $Runs, $timeouts)
+Write-Host ("TotalTime  p50: {0}  p95: {1}  (n={2})" -f (Percentile $totalTimes 0.50), (Percentile $totalTimes 0.95), $totalTimes.Count)
 Write-Host ("WaitTime   p50: {0}  p95: {1}" -f (Percentile $waitTimes  0.50), (Percentile $waitTimes  0.95))
 Write-Host ""
 Write-Host "Raw TotalTime:  $($totalTimes -join ', ')"

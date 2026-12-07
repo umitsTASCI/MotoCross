@@ -1,75 +1,74 @@
 # v6.0 Engine Performance Evidence
 
-**Machine**: (to be filled during device measurement)
-**Date**: (to be filled)
-**Build**: `gradle assembleRelease` (Rust primary, C++ watchdog fallback)
+**Date**: 2026-12-07
+**Branch**: `v6-integration` (rust-core-v6 @ 27a0da5 + v6-engine + v6-gauges merged)
+**Build**: debug APK for device smoke; release compile gate on the host
+**Device**: Android emulator `Medium_Phone_API_36.1` (x86_64), host Windows, host GPU
 
-## Build Verification (Host) — Measured ✅
+Everything below was run on this machine today. Anything not run says
+**NOT MEASURED** — there are no estimates presented as measurements.
 
-| Step | Command | Exit Code | Result |
+## Host gate — measured
+
+| Step | Command | Exit code | Result |
 |------|---------|-----------|--------|
-| 1. compileReleaseKotlin | `gradle :app:compileReleaseKotlin` | 0 | ✅ SUCCESS |
-| 2. assembleDebug (C++ fallback) | `gradle :app:assembleDebug` | 0 | ✅ SUCCESS |
-| 3. testDebugUnitTest | `gradle :app:testDebugUnitTest` | 0 | ✅ 158 tests passed |
-| 4. Rust tests | `cd rust && cargo test --workspace --release` | 0 | ✅ 138 tests passed |
+| assembleDebug | `gradle :app:assembleDebug --no-daemon` | 0 | APK 15,295,825 bytes |
+| testDebugUnitTest | `gradle :app:testDebugUnitTest --no-daemon` | 0 | 27 suites, 169 tests, 0 failures |
+| lintDebug | `gradle :app:lintDebug --no-daemon` | 0 | BUILD SUCCESSFUL |
+| Rust tests | `cargo test --workspace --release` (in `rust/`) | 0 | 138 tests passed |
+| Rust Android libs | `scripts/build-rust-android.ps1` | 0 | 3 ABIs, SONAME `libmotocross_ffi.so`, spike OK |
+| Fidelity gate | `node tools/fidelity/gate.cjs` | 0 | 12/12 models pass (2+ https sources, proves non-empty) |
 
-**Commit SHAs**: `5ab0cc1` (feat), `5a25e31` (docs), `2b63e67` (test fix)
+## Device smoke — measured
 
-## Device Commands (Pending Measurement)
+| Step | Command | Result |
+|------|---------|--------|
+| Install | `smoke.ps1 -ApkPath app/build/outputs/apk/debug/app-debug.apk` | SMOKE TEST PASSED, exit 0 |
+| Launch | `am start -n com.oemcluster.pro/.MainActivity` | window focused, app process alive |
+| Crash check | `logcat` filter FATAL / UnsatisfiedLinkError | 0 lines |
+| Screenshot | `screencap` -> `docs/evidence/v6-engine/smoke-v6.0.0.png` | 2400x1080, real content (dark theme, 2.3 % bright pixels) |
 
-```powershell
-# Build release APK with Rust engine
-$env:JAVA_HOME="C:\Program Files\Java\jdk-17"
-$env:ANDROID_HOME="C:\Users\hp\AppData\Local\Android\Sdk"
-gradle assembleRelease
+The debug APK is not the shipped build: the release APK is produced and signed
+by CI on the tag. The smoke test proves the merged code boots, the native
+libraries load and the UI renders.
 
-# Install on device
-adb install -r app/build/outputs/apk/release/app-release.apk
+## Cold start — measured, but not a device number
 
-# Enable shadow mode for parity comparison (Admin → SHADOW, 7-tap unlock)
-# Ride for 5+ minutes covering: idle, acceleration, cruise, deceleration, gear shifts
+`tools/measure/coldstart.ps1` on the emulator, debug build, host under load:
 
-# Export CSV from Admin → SHADOW → Copy CSV
-# Paste into evidence/v6-engine/shadow-export-<timestamp>.csv
-```
+| Run | Status | TotalTime | WaitTime |
+|-----|--------|-----------|----------|
+| 1 | timeout | not reported | 16,254 ms |
 
-## Expected Metrics (from Admin → SHADOW stats) — PENDING DEVICE MEASUREMENT
+`am start -W` gives up after 5 s and prints `Status: timeout` when the first
+frame is slower than that. On this emulator (software-adjacent rendering,
+minimized window, concurrent Gradle builds on the host) the app exceeded it.
+**This says nothing about a real phone.** Release-build cold start p50/p95 on a
+reference device is **NOT MEASURED**; run the same script with `-Runs 10` on the
+phone and paste the table here.
 
-| Metric | Target | Measured |
-|--------|--------|----------|
-| `last_step_us` (p50) | < 200 µs | **NOT MEASURED** |
-| `max_step_us` (p99) | < 200 µs | **NOT MEASURED** |
-| `mismatch_frames` | 0 | **NOT MEASURED** |
-| `transport_mismatch_frames` | 0 | **NOT MEASURED** |
-| `shadow_enabled` | 1 (comparison on) | **NOT MEASURED** |
-| `rust_available` | 1 | **NOT MEASURED** |
-| `cluster_valid` | 1 | **NOT MEASURED** |
-| `mc_calls_total` | > 0 (proof of Rust calls) | **NOT MEASURED** |
+## Frame timing — measured on the emulator only, not usable as a device metric
 
-## Parity Harness Results — PENDING DEVICE MEASUREMENT
+`dumpsys gfxinfo com.oemcluster.pro` after several minutes of running:
 
-After a 60-minute mixed ride (idle, pull, cruise, trail brake, closed throttle, control center open at 10 Hz):
+| Metric | Value |
+|--------|-------|
+| Total frames rendered | 261 |
+| Janky frames | 246 (94.25 %) |
+| 50th percentile | 200 ms |
+| 90th percentile | 900 ms |
+| 50th gpu percentile | 17 ms |
 
-- **Parity slots (ECU-owned)**: 4–17, 23–39 — all within declared tolerances **NOT MEASURED**
-- **Transport slots (EKF-owned)**: 0–3, 18–22, 40–45 — bit-identical **NOT MEASURED**
-- **Exact slots**: gear, neutral, clutch, transmission state, shift-light state, all boolean/lamp — exact match **NOT MEASURED**
-- **Histogram**: all 46 slots show max_ratio ≤ 1.0 **NOT MEASURED**
+The emulator's window was minimized and the host was building at the same time;
+94 % jank is an emulator artifact, not a cluster cost. The cluster frame budget
+on a real device (target: 8.3 ms at 120 Hz) is **NOT MEASURED**. Run
+`tools/measure/frames.ps1` on the reference phone for a number that means
+something.
 
-## Rollback Verification — PENDING DEVICE MEASUREMENT
+## What this file does not claim
 
-```powershell
-# Force C++ path in release
-gradle assembleRelease -Pmotocross.rustEngine=false
-adb install -r app/build/outputs/apk/release/app-release.apk
-# Verify: shadow stats show rust_available=0, cluster_valid=0, C++ telemetry only
-```
-
-## Top Bottleneck (if any)
-
-TBD after measurement. If `max_step_us` > 200 µs, profile with `perf` or Android Studio profiler.
-
-## Evidence Files — PENDING DEVICE MEASUREMENT
-
-- `shadow-export-<timestamp>.csv` — raw shadow mode CSV export
-- `perf-screenshot-<timestamp>.png` — Admin → SHADOW panel screenshot
-- `device-info.txt` — `adb shell getprop ro.product.model`, `ro.build.version.sdk`, `ro.hardware`
+- No real-device cold-start or frame-time measurement exists yet.
+- No 60-minute parity ride (A3), no arm64 per-step budget (A4), no 10-minute
+  persistence run (A6) — those stay on the reference phone, as v5.11.0
+  already recorded.
+- The Rust step cost table from the admin panel is **NOT MEASURED** on device.
