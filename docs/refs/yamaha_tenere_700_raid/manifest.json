@@ -1,0 +1,25 @@
+{
+  "modelId": "yamaha_tenere_700_raid",
+  "catalogIndex": 23,
+  "sources": [
+    {
+      "url": "https://www.motorcyclenews.com/bike-reviews/yamaha/tenere-700-world-raid/2022/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcycle News",
+      "dateAccessed": "2026-11-13",
+      "proves": ["5\" vertical TFT", "three screen modes", "rally tower layout"],
+      "licenseNote": "Motorcycle News copyright — reference only"
+    },
+    {
+      "url": "https://www.exhaustnotes.com.au/2023-yamaha-tenere-700-world-raid-bike-review/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Exhaust Notes Australia",
+      "dateAccessed": "2026-11-13",
+      "proves": ["vertical mount", "three visual styles", "roadbook mode"],
+      "licenseNote": "Exhaust Notes Australia copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

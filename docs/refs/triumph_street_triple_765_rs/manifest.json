@@ -1,0 +1,25 @@
+{
+  "modelId": "triumph_street_triple_765_rs",
+  "catalogIndex": 79,
+  "sources": [
+    {
+      "url": "https://korlas.com.tr/wp-content/uploads/2024/05/TRIUMPH_2023_STREET_TRIPLE_R-RS-MOTO2_EDITION_ENG.pdf",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "Triumph Motorcycles",
+      "dateAccessed": "2026-12-07",
+      "proves": ["5\" TFT pincer bar", "four themes", "Stylus/High Contrast/Chronos/Grid"],
+      "licenseNote": "Triumph copyright — reference only"
+    },
+    {
+      "url": "https://www.mcnews.com.au/2023-triumph-street-triple-765rs-review/",
+      "type": "PRESS_PHOTO",
+      "publisher": "MCNews",
+      "dateAccessed": "2026-12-07",
+      "proves": ["symmetric pincer bars", "red accent", "customizable layout"],
+      "licenseNote": "MCNews copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

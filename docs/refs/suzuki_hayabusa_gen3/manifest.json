@@ -1,0 +1,25 @@
+{
+  "modelId": "suzuki_hayabusa_gen3",
+  "catalogIndex": 65,
+  "sources": [
+    {
+      "url": "https://www1.suzuki.co.jp/motor/support/owners_manual_manage/files/Web99011-10L00.pdf",
+      "type": "OWNER_MANUAL",
+      "publisher": "Suzuki Motor Corp.",
+      "dateAccessed": "2026-12-07",
+      "proves": ["5-dial layout", "center TFT", "dual side shift LEDs"],
+      "licenseNote": "Suzuki copyright — reference only"
+    },
+    {
+      "url": "https://www.motorcyclenews.com/bike-reviews/suzuki/gsx1300r-hayabusa/2021/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcycle News",
+      "dateAccessed": "2026-12-07",
+      "proves": ["SDMS-alpha display", "amber/red shift LEDs both sides", "340 km/h speedo"],
+      "licenseNote": "Motorcycle News copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

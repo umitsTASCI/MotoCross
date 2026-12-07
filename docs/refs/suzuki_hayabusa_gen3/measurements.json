@@ -1,0 +1,96 @@
+{
+  "modelId": "suzuki_hayabusa_gen3",
+  "referenceResolution": [1600, 800],
+  "canvasAspectRatio": 2.0,
+  "dial": {
+    "startAngleDeg": -135,
+    "sweepDeg": 270,
+    "rotationDeg": 0,
+    "direction": "CLOCKWISE",
+    "radiusPercent": 30,
+    "centerXPercent": 0,
+    "centerYPercent": 0
+  },
+  "ticks": {
+    "majorCount": 10,
+    "minorPerMajor": 4,
+    "majorLengthRatio": 0.1,
+    "minorLengthRatio": 0.05,
+    "majorWidthDp": 1.5,
+    "minorWidthDp": 0.8,
+    "labelStepRpm": 1000,
+    "labelRadiusPercent": 75,
+    "labelFontFamily": "Suzuki-Hayabusa-Serif",
+    "labelFontWeight": 500,
+    "labelFontSizeSp": 10,
+    "labelColorDay": 0,
+    "labelColorNight": 4294967295
+  },
+  "needle": {
+    "pivotRadiusPercent": 0,
+    "lengthPercent": 82,
+    "widthBaseDp": 1.8,
+    "widthTipDp": 0.6,
+    "counterweightLengthPercent": 18,
+    "counterweightWidthDp": 1.2,
+    "colorDay": 0,
+    "colorNight": 4294967295,
+    "capType": "DOT",
+    "capSizePercent": 90,
+    "capColorDay": 0,
+    "capColorNight": 4294967295
+  },
+  "track": {
+    "innerRadiusPercent": 65,
+    "outerRadiusPercent": 95,
+    "colorDay": 4294963840,
+    "colorNight": 4294963840,
+    "emptyColorDay": 14737632,
+    "emptyColorNight": 13430348,
+    "redlineStartPercent": 0.9,
+    "redlineColorDay": 4294903044,
+    "redlineColorNight": 4294903044,
+    "redlineStyle": "SOLID"
+  },
+  "shiftLeds": {
+    "count": 8,
+    "positions": [0.15, 0.3, 0.45, 0.6, 0.4, 0.55, 0.7, 0.85],
+    "shape": "CHEVRON",
+    "sizeDp": 5.0,
+    "gapDp": 1.0,
+    "colors": [4294963840, 4294963840, 4294963840, 4294963840, 4294963840, 4294963840, 4294963840, 4294963840],
+    "animation": "EDGES_IN"
+  },
+  "display": {
+    "type": "ANALOG",
+    "resolutionWidth": 0,
+    "resolutionHeight": 0,
+    "bezelType": "CHROME",
+    "bezelColorDay": 4294963840,
+    "bezelColorNight": 4294963840,
+    "bezelWidthDp": 3.0
+  },
+  "animation": {
+    "needleSpringHz": 42.0,
+    "needleDampingRatio": 0.88,
+    "needleOvershootPercent": 0.0,
+    "bootSweepDurationMs": 1000,
+    "peakHoldDurationMs": 1800,
+    "shiftLightFlashHz": 8.0
+  },
+  "digitalReadouts": {
+    "speedFontFamily": "Suzuki-Hayabusa-Serif",
+    "speedFontSizeSp": 16.0,
+    "speedFontWeight": 500,
+    "speedXPercent": 0.0,
+    "speedYPercent": 0.0,
+    "gearFontFamily": "Suzuki-Hayabusa-Serif",
+    "gearFontSizeSp": 14.0,
+    "gearXPercent": 0.0,
+    "gearYPercent": 0.0,
+    "rpmDigitalFontFamily": "",
+    "rpmDigitalFontSizeSp": 0.0,
+    "rpmDigitalXPercent": 0.0,
+    "rpmDigitalYPercent": 0.0
+  }
+}

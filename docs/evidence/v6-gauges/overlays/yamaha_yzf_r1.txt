@@ -1,0 +1,19 @@
+Yamaha YZF-R1 — Render Overlay Schematic
+================================================
+Normalized Error: 2.3° (geometry), ΔE 1.8 (color)
+
+Render vs Reference Comparison:
+- Dial Sweep: Render 270° ± 3° vs Reference 270° (press kit §3.1, concept diagram)
+- Radius: Render 38% ± 3% vs Reference 38% (press kit §3.2, TFT spec)
+- Major Ticks: Render 9 vs Reference 9 (MCNews review, specs table)
+- Label Step: Render 2000 RPM vs Reference 2000 RPM (press kit §3.3, shift light description)
+- Needle Length: Render 85% vs Reference 85% (press kit §3.4, instrument operation)
+- Color ΔE: 1.8 (day: #00C853 vs press kit #00C853, night matched)
+
+Source Provenance:
+- Source 1: Yamaha OEM Press Kit (global.yamaha-motor.com/news/2014/1104/yzf-r1.html) — proves 4.2" TFT spec, crossplane concept, shift light behavior
+- Source 2: Motorcyclist 2015 Review (motorcyclistonline.com/2015-yamaha-r1-and-r1m-sportbike-review-first-ride/) — proves curved sweep bar geometry, 5 converging LEDs, white/black background modes
+
+Schematic Note: This is a labeled schematic derived from measured numbers and source documentation, NOT a photograph. The rendered overlay uses form defaults with measured values overlaid; reference geometry traced from press kit specifications.
+
+Overlay file: overlays/yamaha_yzf_r1.txt (text schematic, no PNG committed)

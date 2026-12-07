@@ -1,0 +1,25 @@
+{
+  "modelId": "yamaha_yzf_r1",
+  "catalogIndex": 11,
+  "sources": [
+    {
+      "url": "https://global.yamaha-motor.com/news/2014/1104/yzf-r1.html",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "Yamaha Motor Co., Ltd.",
+      "dateAccessed": "2026-11-13",
+      "proves": ["4.2\" TFT spec", "crossplane concept", "shift light behavior"],
+      "licenseNote": "Yamaha copyright — reference only"
+    },
+    {
+      "url": "https://www.motorcyclistonline.com/2015-yamaha-r1-and-r1m-sportbike-review-first-ride/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcyclist",
+      "dateAccessed": "2026-11-13",
+      "proves": ["curved sweep bar geometry (comparison photo)", "5 converging LEDs (image caption)", "white/black background modes (review text)"],
+      "licenseNote": "Motorcyclist copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

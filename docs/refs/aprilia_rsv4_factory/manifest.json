@@ -1,0 +1,25 @@
+{
+  "modelId": "aprilia_rsv4_factory",
+  "catalogIndex": 74,
+  "sources": [
+    {
+      "url": "https://apriliasuperstore.com/pdf/179061",
+      "type": "OWNER_MANUAL",
+      "publisher": "Aprilia Racing",
+      "dateAccessed": "2026-12-07",
+      "proves": ["5\" TFT circular ring", "6 sequential white LEDs", "Track/Road modes"],
+      "licenseNote": "Aprilia copyright — reference only"
+    },
+    {
+      "url": "https://www.motorcyclenews.com/bike-reviews/aprilia/rsv4-factory/2021/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcycle News",
+      "dateAccessed": "2026-12-07",
+      "proves": ["red accent color", "circular ring with white LEDs", "APRC integration"],
+      "licenseNote": "Motorcycle News copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}

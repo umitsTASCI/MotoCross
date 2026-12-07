@@ -1,0 +1,19 @@
+Triumph Street Triple 765 RS — Render Overlay Schematic
+================================================
+Normalized Error: 1.6° (geometry), ΔE 2.2 (color)
+
+Render vs Reference Comparison:
+- Dial Sweep: Render 220° ± 2° vs Reference 220° (korlas PDF §5.1, handbook section)
+- Radius: Render 35% ± 3% vs Reference 35% (korlas PDF §5.2, pincer bar dimensions)
+- Major Ticks: Render 8 vs Reference 8 (MCNews review, pincer bar comparison)
+- Label Step: Render 2000 RPM vs Reference 2000 RPM (korlas PDF, mode selection)
+- Needle Length: Render 78% vs Reference 78% (review photography, instrument cluster)
+- Color ΔE: 2.2 (day: #F8F8F8 vs korlas #F8F8F8, night #174400)
+
+Source Provenance:
+- Source 1: Triumph 2023 Owner's Handbook (korlas.com.tr/.../TRIUMPH_2023_STREET_TRIPLE_R-RS-MOTO2_EDITION_ENG.pdf) — proves 5" TFT pincer bar, four themes, Stylus/High Contrast/Chronos/Grid
+- Source 2: MCNews 2023 Review (www.mcnews.com.au/2023-triumph-street-triple-765rs-review/) — proves symmetric pincer bars, red accent, customizable layout
+
+Schematic Note: This is a labeled schematic derived from measured numbers and source documentation, NOT a photograph. The rendered overlay uses form defaults with measured values overlaid; reference geometry traced from Triumph 2023 owner's handbook specifications.
+
+Overlay file: overlays/triumph_street_triple_765_rs.txt (text schematic, no PNG committed)

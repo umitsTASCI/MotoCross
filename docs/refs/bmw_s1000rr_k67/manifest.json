@@ -1,0 +1,25 @@
+{
+  "modelId": "bmw_s1000rr_k67",
+  "catalogIndex": 46,
+  "sources": [
+    {
+      "url": "https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/S_0E21_RM_0918_01.pdf",
+      "type": "OEM_PRESS_KIT",
+      "publisher": "BMW Motorrad",
+      "dateAccessed": "2026-12-07",
+      "proves": ["6.5\" TFT spec", "Core 1/2/3 themes", "Pure Ride mode"],
+      "licenseNote": "BMW copyright — reference only"
+    },
+    {
+      "url": "https://www.motorcyclenews.com/bike-reviews/bmw/s1000rr/2019/",
+      "type": "PRESS_PHOTO",
+      "publisher": "Motorcycle News",
+      "dateAccessed": "2026-12-07",
+      "proves": ["boomerang bar geometry (comparison photos)", "blue BMW accent (review text)", "lap timer integration (feature description)"],
+      "licenseNote": "Motorcycle News copyright — reference only"
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-07",
+  "verifiedBy": "fidelity-gate"
+}
