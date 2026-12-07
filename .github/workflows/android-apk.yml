@@ -124,19 +124,26 @@ jobs:
           NDK_VERSION: "27.0.12077973"
         run: bash scripts/build-rust-android.sh
 
+      # The wrapper owns the Gradle version: gradle/wrapper/gradle-wrapper.properties
+      # pins 8.13 and ./gradlew downloads it. Provisioning Gradle through the action
+      # (its gradle-version input) died here on 2026-12-07 with "/usr/bin/gradle failed
+      # with exit code 1" and no captured output, and took the release down with it.
+      # setup-gradle keeps the caching and the wrapper validation; it no longer
+      # installs the distribution.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '8.13'
+
+      - name: Make the Gradle wrapper executable
+        run: chmod +x gradlew
 
       - name: Unit Tests (catalog, gear guard, GPS, ride math, i18n quality)
-        run: gradle test --stacktrace --no-daemon
+        run: ./gradlew test --stacktrace --no-daemon
 
       # The lint gate landed in v5.9.7 after the last two lint errors were cleared;
       # it is what keeps them from coming back. Warnings do not fail the build,
       # errors do.
       - name: Android Lint Gate
-        run: gradle lintDebug --stacktrace --no-daemon
+        run: ./gradlew lintDebug --stacktrace --no-daemon
 
       - name: Decode Release Signing Key
         env:
@@ -155,7 +162,7 @@ jobs:
           MOTOCROSS_KEYSTORE_PASSWORD: ${{ secrets.MOTOCROSS_KEYSTORE_PASSWORD }}
           MOTOCROSS_KEY_ALIAS: ${{ secrets.MOTOCROSS_KEY_ALIAS }}
           MOTOCROSS_KEY_PASSWORD: ${{ secrets.MOTOCROSS_KEY_PASSWORD }}
-        run: gradle assembleRelease --stacktrace --no-daemon
+        run: ./gradlew assembleRelease --stacktrace --no-daemon
 
       - name: Verify APK Signature
         run: |

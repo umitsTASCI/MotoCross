@@ -3,5 +3,9 @@
 # converted on checkout.
 rust/motocross-core/golden/** -text
 
+# The Gradle wrapper script runs on the Linux CI runner; a CRLF checkout
+# would make it fail with "bad interpreter".
+gradlew text eol=lf
+
 # Shell scripts run on the Linux CI runner.
 *.sh text eol=lf
