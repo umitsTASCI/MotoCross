@@ -1,0 +1,4 @@
+﻿# cargo clippy -p motocross-fidelity --all-targets -- -D warnings
+
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.37s
+EXIT=0

@@ -1,0 +1,16 @@
+﻿# Python reference tool self-test
+# python tools/fidelity/test_image_compare.py -v
+
+test_aspect_fit_crop_removes_side_margins (__main__.ImageCompareSelfTest.test_aspect_fit_crop_removes_side_margins) ... ok
+test_different_size_and_letterbox_is_measured_correctly (__main__.ImageCompareSelfTest.test_different_size_and_letterbox_is_measured_correctly) ... ok
+test_identical_image_passes_with_ssim_one (__main__.ImageCompareSelfTest.test_identical_image_passes_with_ssim_one) ... ok
+test_letterboxed_pair_with_changed_content_fails_not_not_measured (__main__.ImageCompareSelfTest.test_letterboxed_pair_with_changed_content_fails_not_not_measured) ... ok
+test_missing_argument_is_usage_error (__main__.ImageCompareSelfTest.test_missing_argument_is_usage_error) ... ok
+test_missing_image_is_not_measured (__main__.ImageCompareSelfTest.test_missing_image_is_not_measured) ... ok
+test_perspective_quad_recovers_similarity (__main__.ImageCompareSelfTest.test_perspective_quad_recovers_similarity) ... ok
+test_same_image_and_same_quad_pass_with_ssim_one (__main__.ImageCompareSelfTest.test_same_image_and_same_quad_pass_with_ssim_one) ... ok
+test_two_pixel_shift_fails (__main__.ImageCompareSelfTest.test_two_pixel_shift_fails) ... ok
+----------------------------------------------------------------------
+Ran 9 tests in 7.255s
+OK
+EXIT=0

@@ -1,0 +1,5 @@
+﻿# T03 Rust fidelity run
+# motocross-fidelity.exe --reference <bmw png> --render <46_s1_night.jpg> --reference-dial-box 0,0,2236,1170 --render-dial-box 0,0,2400,1080 --out <temp>
+
+FAIL ssim=0.5240 deltae_mean=22.752 deltae_p95=91.870 size=2236x1170
+EXIT=2 elapsed_ms=686

@@ -1,0 +1,61 @@
+{
+  "aspect_fit": "stretch",
+  "aspect_trim": null,
+  "box": {
+    "reference_px": [
+      0,
+      0,
+      2236,
+      1170
+    ],
+    "render_box_source": "pixels",
+    "render_px": [
+      0,
+      0,
+      2400,
+      1080
+    ],
+    "render_ratio": null
+  },
+  "deltae_max": 12.0,
+  "deltae_mean": 22.7516,
+  "deltae_p95": 91.8696,
+  "inputs": {
+    "reference": "C:\\Users\\hp\\AppData\\Local\\Temp\\opencode\\oem\\bmw-s1000rr-tft-race-interface.png",
+    "reference_size": [
+      2236,
+      1170
+    ],
+    "render": "C:\\Users\\hp\\AppData\\Local\\Temp\\opencode\\render\\46_s1_night.jpg",
+    "render_size": [
+      2400,
+      1080
+    ]
+  },
+  "mask_coverage": 0.9495,
+  "mask_rule": "compare unless luma<12 or >243 in both images (letterbox)",
+  "measured_at": "2026-12-11T16:06:45Z",
+  "note": "SSIM and dE are similarity measurements against one alignment, not proof of pixel identity.",
+  "quad": {
+    "corner_order": "clockwise from top-left",
+    "reference_px": null,
+    "render_px": null,
+    "warped_size": {
+      "reference": null,
+      "render": null
+    }
+  },
+  "size": [
+    2236,
+    1170
+  ],
+  "ssim": 0.523953,
+  "ssim_constants": {
+    "C1": 6.502500000000001,
+    "C2": 58.522499999999994,
+    "L": 255.0
+  },
+  "ssim_min": 0.9,
+  "ssim_window": 8,
+  "verdict": "FAIL"
+}

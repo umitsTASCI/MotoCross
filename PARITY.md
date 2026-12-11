@@ -1,0 +1,47 @@
+# Pixel parity ledger
+
+One row is one measurement against one alignment. A number here is not proof of
+pixel identity, and a row is never upgraded to PASS without both thresholds:
+**SSIM ≥ 0.90** and **mean ΔE76 ≤ 12**. Images are not committed; the URLs,
+temporary paths, SHA-256 hashes and dial boxes live in
+`docs/evidence/t03/inputs.txt`.
+
+| Date | Model | Screen | Reference SHA-256 | Dial box (reference → render) | Tool | SSIM | ΔE76 mean | ΔE76 p95 | Verdict |
+| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| 2026-12-11 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` | 0.523953 | 22.7516 | 91.8696 | **FAIL** |
+| 2026-12-11 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Python `image_compare.py` (v6 reference) | 0.524013 | 22.7442 | 91.8722 | **FAIL** |
+
+## T03 baseline
+
+- **Reference:** BMW S 1000 RR K67 RACE bar, 2236×1170, HMI Gallery
+  `https://www.hmi.gallery/wp-content/uploads/2026/07/bmw-s1000rr-tft-race-interface.png`.
+  The file is kept in `%TEMP%`, never in the repository.
+- **Render:** v6 capture `46_s1_night.jpg`, 2400×1080, `ClusterAuditActivity`
+  (`index 45`, `subMode 1`, `night 1`), SHA-256
+  `72baaec4ab3ec3d1a97d138a954f2f9ab89833ac7affae943bdaac147b6c71fc`.
+- **Rust command:** `motocross-fidelity --reference <bmw.png> --render
+  <46_s1_night.jpg> --reference-dial-box 0,0,2236,1170 --render-dial-box
+  0,0,2400,1080 --out <dir>`.
+- **Result:** `FAIL`, exit `2`, as expected for the v6 render. The v7 renderer
+  rows are added by T05/T06; this row is the regression floor, not a v7 success.
+
+## Cross-check
+
+| Metric | Difference (Rust − Python) | Required | Result |
+| --- | ---: | ---: | --- |
+| SSIM | 6.0e-5 | ≤ 1e-4 | ok |
+| ΔE76 mean | 0.0074 | ≤ 0.01 | ok |
+| ΔE76 p95 | 0.0026 | ≤ 0.01 | ok |
+
+The remaining difference is JPEG decoding: `jpeg-decoder 0.3.2` is not
+bit-identical to the libjpeg build used by Pillow. The Lanczos resize port was
+checked pixel-exact against Pillow on the same 2400×1080 → 2236×1170 pair
+(`docs/evidence/t03/resize_exactness.txt`), and the SSIM/ΔE window math follows
+the same contract. The Rust row is the measured value; it is not copied from
+the Python row.
+
+## Next rows
+
+- T05: v7 RACE bar render against the same reference and dial box.
+- T06: RACE PRO 1 photo, quad from `docs/refs/bmw_s1000rr_k67/reference.json`
+  once T08 records the full SHA and corners. No guessed quad.
