@@ -1,14 +1,30 @@
 [workspace]
-members = ["motocross-core", "motocross-ffi"]
+members = [
+    "motocross-core",
+    "motocross-data",
+    "motocross-ffi",
+    "motocross-fidelity",
+    "motocross-gauges",
+]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "7.0.0"
 edition = "2021"
+rust-version = "1.85"
 publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
 
 [profile.release]
 opt-level = 3
 lto = "thin"
 codegen-units = 1
 panic = "abort"
+
+[profile.dev]
+opt-level = 1
