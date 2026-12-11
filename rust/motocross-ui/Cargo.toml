@@ -1,0 +1,10 @@
+[package]
+name = "motocross-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "MotoCross v7 KTM-TFT-style cluster navigation and UI state."
+
+[dependencies]

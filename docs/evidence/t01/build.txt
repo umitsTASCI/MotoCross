@@ -1,0 +1,27 @@
+﻿command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-v7-apk.ps1 -Abi x86_64
+exit: 0
+host toolchain: stable-x86_64-pc-windows-msvc
+==> cargo ndk: x86_64 (API 26, debug)
+ 
+   Compiling motocross-app v7.0.0 (C:\Users\hp\MotoCross-v7\rust\motocross-app)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 4.05s
+     Copying libraries to C:\Users\hp\MotoCross-v7\rust\target\v7-apk\native
+==> aapt2 link
+==> add native libraries
+==> zipalign
+==> apksigner
+==> verify
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 60dc7e67b3dfe7d0dc3095961cf3c7273540d3124ae018e0b78a3015419b22c8
+Signer #1 certificate SHA-1 digest: 0dbffa1f7440701ca1a5ae30738fca50f9d0b2b9
+Signer #1 certificate MD5 digest: 71a65b160169b9f0cfa007a11b3ab556
+package: name='com.oemcluster.pro' versionCode='70000' versionName='7.0.0'
+minSdkVersion:'26'
+targetSdkVersion:'35'
+launchable-activity: name='android.app.NativeActivity'  label='' icon=''
+native-code: 'x86_64'
+native: lib/x86_64/libmotocross_app.so
+apk: C:\Users\hp\MotoCross-v7\rust\target\v7-apk\MotoCross-v7.0.0-debug.apk
+sha256: 9a7e3e0b285ced353d2885481bd705702aeda596fc60bbb9e5fcdaf29b3bd6b2
+size: 39096765 bytes
+C:\Users\hp\MotoCross-v7\rust\target\v7-apk\MotoCross-v7.0.0-debug.apk

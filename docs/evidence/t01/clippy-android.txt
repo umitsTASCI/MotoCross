@@ -1,0 +1,7 @@
+﻿command: cargo ndk -t x86_64 -P 26 clippy -p motocross-app -- -D warnings
+exit: 0
+cargo :     Building x86_64 (x86_64-linux-android)
+ 
+    Checking motocross-render v7.0.0 (C:\Users\hp\MotoCross-v7\rust\motocross-render)
+    Checking motocross-app v7.0.0 (C:\Users\hp\MotoCross-v7\rust\motocross-app)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1.73s

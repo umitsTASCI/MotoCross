@@ -1,0 +1,4 @@
+﻿  * Task{57d709c #43 type=standard A=10230:com.oemcluster.pro U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    topResumedActivity=ActivityRecord{71526633 u0 com.oemcluster.pro/android.app.NativeActivity t43}
+    * Hist  #0: ActivityRecord{71526633 u0 com.oemcluster.pro/android.app.NativeActivity t43}
+      packageName=com.oemcluster.pro processName=com.oemcluster.pro

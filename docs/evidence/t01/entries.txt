@@ -1,0 +1,6 @@
+﻿AndroidManifest.xml
+resources.arsc
+lib/x86_64/libmotocross_app.so
+META-INF/ANDROIDD.SF
+META-INF/ANDROIDD.RSA
+META-INF/MANIFEST.MF
