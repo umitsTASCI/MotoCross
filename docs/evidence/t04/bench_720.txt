@@ -1,0 +1,14 @@
+﻿cargo :     Finished `dev` profile [optimized + debuginfo] target(s) in 0.52s
+At line:1 char:998
++ ... n_run.txt"; cargo run -p motocross-render --bin bench_120 -- --frames ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `d...get(s) in 0.52s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running `target\debug\bench_120.exe --frames 600`
+frames=600 primitives=1000 texts=80 size=1280x720 static_sha256=1134358bae54a83ce7552a3f179c46aa4a9dd81c87a5e0845eb4a94c097e36c0
+max_bounds=421,141,859,579 max_dirty_bytes=770884
+last_bounds=422,340,660,380 last_dirty_bytes=39196
+cpu_frame_ms p50=0.390 p99=0.715 mean=0.378 total=226.5
+note=desktop CPU compositor only; device frame rate is not measured by this binary
+EXIT=0

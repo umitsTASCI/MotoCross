@@ -1,0 +1,8 @@
+﻿cargo :     Finished `dev` profile [optimized + debuginfo] target(s) in 1.69s
+At line:1 char:583
++ ... _test.txt"; cargo clippy -p motocross-render --all-targets -- -D warn ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `d...get(s) in 1.69s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+EXIT=0

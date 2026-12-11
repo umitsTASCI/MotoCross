@@ -1,0 +1,120 @@
+﻿cargo :    Compiling motocross-render v7.0.0 (C:\Users\hp\MotoCross-v7\rust\motocross-render)
+At line:1 char:399
++ ... dows-msvc'; cargo test -p motocross-render -- --nocapture 2>&1 | Out- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling mo...tocross-render):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `test` profile [optimized + debuginfo] target(s) in 21.27s
+     Running unittests src\lib.rs (target\debug\build\motocross-render/9b46ad6dd3178193\out\motocross_render-9b46ad6dd3
+178193.exe)
+
+running 35 tests
+test color::tests::hex_round_trip ... ok
+test color::tests::linear_round_trip_matches_table ... ok
+test color::tests::delta_e_is_zero_for_identical_and_large_for_inverse ... ok
+test color::tests::contrast_white_black_is_21 ... ok
+test draw_list::tests::rect_helpers ... ok
+test draw_list::tests::scaling_doubles_geometry_and_text ... ok
+test draw_list::tests::hash_hex_is_64_lowercase_chars ... ok
+test cache::tests::needle_extent_covers_the_tip_at_every_angle ... ok
+test draw_list::tests::scaling_by_one_is_identity ... ok
+test draw_list::tests::hash_is_stable_and_sensitive ... ok
+test color::tests::white_and_black_lab ... ok
+test effects::tests::blur_preserves_a_constant_field ... ok
+test effects::tests::blur_spreads_a_single_pixel ... ok
+test draw_list::tests::negative_zero_hashes_like_zero ... ok
+test effects::tests::mask_to_pixmap_is_premultiplied ... ok
+test effects::tests::inner_shadow_lights_the_top_edge ... ok
+test golden::tests::every_primitive_kind_has_a_case ... ok
+test raster::tests::clip_intersection_limits_marks ... ok
+test cache::tests::cached_layer_matches_its_spec ... ok
+test raster::tests::rects_cover_exact_pixels ... ok
+test cache::tests::diagonal_needles_stay_inside_their_bounds ... ok
+test scene::tests::demo_scene_has_primitives_and_needle ... ok
+test golden::tests::cases_are_deterministic ... ok
+test scene::tests::scene_is_deterministic ... ok
+test cache::tests::needle_changes_pixels_but_not_the_static_hash ... ok
+test cache::tests::a_rotated_needle_erases_the_previous_tip ... ok
+test shapes::tests::degenerate_inputs_are_none ... ok
+test shapes::tests::radius_is_clamped_to_half_the_short_side ... ok
+test shapes::tests::lyon_arc_hits_both_endpoints ... ok
+test shapes::tests::rounded_rect_is_inside_its_box ... ok
+test raster::tests::render_is_repeatable ... ok
+test shapes::tests::tick_count_and_angles ... ok
+test text::tests::latin_text_measures_non_zero ... ok
+test text::tests::rtl_arabic_shapes_and_paints ... ok
+test text::tests::shaping_is_repeatable ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\bin\bench_120.rs (target\debug\build\motocross-render/0ac3a14aa6843ca7\out\bench_120-0ac3a14
+aa6843ca7.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\gpu_parity.rs (target\debug\build\motocross-render/453695b45348a78d\out\gpu_parity-45369
+5b45348a78d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\render_golden.rs (target\debug\build\motocross-render/46c49381a9e6ea50\out\render_golden
+-46c49381a9e6ea50.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\alloc.rs (target\debug\build\motocross-render/d44e057ab3146ac3\out\alloc-d44e057ab3146ac3.exe)
+
+running 1 test
+test ten_compositor_frames_allocate_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\determinism.rs (target\debug\build\motocross-render/c3aabc8221ed3ff4\out\determinism-c3aabc8221ed3ff
+4.exe)
+
+running 3 tests
+test spec_hash_is_stable_across_scene_builds ... ok
+test scaled_golden_repeats_byte_identically ... ok
+test demo_scene_repeats_byte_identically ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests\golden.rs (target\debug\build\motocross-render/ee30bb3e1b48c7af\out\golden-ee30bb3e1b48c7af.exe)
+
+running 1 test
+test committed_goldens_are_reproducible ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests\gpu_parity.rs (target\debug\build\motocross-render/6ae400669f27c37d\out\gpu_parity-6ae400669f27c37d.
+exe)
+
+running 1 test
+skipped: set MOTOCROSS_GPU_TESTS=1 to exercise the GPU backend
+test vulkan_readback_is_byte_identical_to_the_cpu_pixmap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\static_cache.rs (target\debug\build\motocross-render/0ddf49b0df849054\out\static_cache-0ddf49b0df849
+054.exe)
+
+running 2 tests
+test a_changed_list_invalidates_the_cached_hash ... ok
+test six_hundred_frames_reuse_the_same_static_pixels ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Doc-tests motocross_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT=0

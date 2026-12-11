@@ -1,0 +1,10 @@
+﻿cargo :     Finished `dev` profile [optimized + debuginfo] target(s) in 0.52s
+At line:1 char:1897
++ ... ulkan.txt"; cargo run -p motocross-render --bin gpu_parity -- gl 2>&1 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `d...get(s) in 0.52s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running `target\debug\gpu_parity.exe gl`
+backend=gl size=480x320 cpu_sha256=54b3366440eaf349c80c1b59b006cf2f6e0a5b4abf6206561b2941539fa7adb4 gpu_sha256=54b3366440eaf349c80c1b59b006cf2f6e0a5b4abf6206561b2941539fa7adb4 max_abs_diff=0 differing_bytes=0
+EXIT=0

@@ -1,0 +1,10 @@
+﻿cargo :     Finished `dev` profile [optimized + debuginfo] target(s) in 0.51s
+At line:1 char:1702
++ ... _GPU_TESTS; cargo run -p motocross-render --bin gpu_parity -- vulkan  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `d...get(s) in 0.51s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running `target\debug\gpu_parity.exe vulkan`
+backend=vulkan size=480x320 cpu_sha256=54b3366440eaf349c80c1b59b006cf2f6e0a5b4abf6206561b2941539fa7adb4 gpu_sha256=54b3366440eaf349c80c1b59b006cf2f6e0a5b4abf6206561b2941539fa7adb4 max_abs_diff=0 differing_bytes=0
+EXIT=0

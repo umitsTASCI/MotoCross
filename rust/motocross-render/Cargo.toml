@@ -8,3 +8,14 @@ license.workspace = true
 description = "Deterministic MotoCross v7 scene renderer and wgpu presentation layer."
 
 [dependencies]
+cosmic-text.workspace = true
+log.workspace = true
+lyon.workspace = true
+motocross-gauges = { path = "../motocross-gauges" }
+pollster.workspace = true
+sha2.workspace = true
+tiny-skia.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

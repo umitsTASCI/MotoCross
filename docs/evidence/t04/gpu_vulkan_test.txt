@@ -1,0 +1,16 @@
+﻿cargo :     Finished `test` profile [optimized + debuginfo] target(s) in 0.62s
+At line:1 char:1453
++ ... _TESTS='1'; cargo test -p motocross-render --test gpu_parity -- --noc ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `t...get(s) in 0.62s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running tests\gpu_parity.rs (target\debug\build\motocross-render/6ae400669f27c37d\out\gpu_parity-6ae400669f27c37d.
+exe)
+
+running 1 test
+test vulkan_readback_is_byte_identical_to_the_cpu_pixmap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+EXIT=0

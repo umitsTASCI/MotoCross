@@ -1,0 +1,42 @@
+﻿cargo :     Finished `dev` profile [optimized + debuginfo] target(s) in 0.89s
+At line:1 char:787
++ ... lippy.txt"; cargo run -p motocross-render --bin render_golden -- --ou ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `d...get(s) in 0.89s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running `target\debug\render_golden.exe --out target\golden`
+rect@1x.png 256x256 sha256=b0be2f3f5636e27e37c81ceb8dd11cc4b61d2b5e5eead41ff60b30364438cf32
+rect@2x.png 512x512 sha256=571267f81d1f5d1b3032617a40090325a30f1a9f9b7c7d13f09c1d25f930f1e6
+rounded_rect@1x.png 256x256 sha256=d8dce6b1f7ce5a9ec28739b1a55272c88c90c52f11c241e6f8194c8eb7e2ceca
+rounded_rect@2x.png 512x512 sha256=a152c943d87c8391c46b71153e33aa373ca873ad22f3c9497e58fea25d47054a
+circle@1x.png 256x256 sha256=21d6d538eb91e40b3f453bc2c3bacf958f5c686d0427ce72bdf713449413715c
+circle@2x.png 512x512 sha256=a00cdeeae4503c73eada562ff70d7d86897042b438423c0626b3aae9241d93a2
+ring@1x.png 256x256 sha256=99f28b64ca28bc1f996ad7413874e15300afe8204a29b76d67d698a96b923dd1
+ring@2x.png 512x512 sha256=3308a92382c291201877167205bc0cf69ecc0d4bc8d757d831def840145a6320
+line@1x.png 256x256 sha256=9e237c1fdbfde030dcdb37f447c5cb649a01afaeef2f0402af882f20e8241ded
+line@2x.png 512x512 sha256=6eeb2443d376aff471217a3c47f361c88824b689b507c41f617cd3caf3e1e176
+arc@1x.png 256x256 sha256=b5df92291c56add547818a78264c7bdb616c0050580db77cdfcd7530fae1a210
+arc@2x.png 512x512 sha256=92a55a230cdba3841da4ae6df4b73e888ae7add0921349d90c24a4fb0bb3c54e
+polygon@1x.png 256x256 sha256=f95f18c3b9195797bb3bb6d5beee9cc7b68c802c1d84643e2677eeb4c2a33308
+polygon@2x.png 512x512 sha256=e795a461d4a55f68cd6b39a93c10d399cf45dabb4f7f85ef3b627f4c47c8a0e7
+linear_gradient@1x.png 256x256 sha256=7eb50aa7336358a1ed5b16444bbc9c4c5bd40e22e239aaee3f29aeb9e1461745
+linear_gradient@2x.png 512x512 sha256=24d9aa06c936c393f94fcbf828be45106808640c884d991828b68ad063efae88
+radial_gradient@1x.png 256x256 sha256=99defecb003fe375002af84061c39684a07d9abf24e0bea04c8262696d5ad618
+radial_gradient@2x.png 512x512 sha256=a58d3b2886a213d9d09c43bc1bbf026f9cd0ea67d45b96f59c4b30543b908bfd
+glow@1x.png 256x256 sha256=f312a4cdc23c55d93b7578f70114a62a2d3277ea55ea0aa6faa645bbb142024a
+glow@2x.png 512x512 sha256=55ccc0191e6e2b3ea98545498fe67086d226f58e997a290d96af46743f421e68
+drop_shadow@1x.png 256x256 sha256=097274a03acbec8131a3e3d1015e7a83e8fc4303c172707197726060a15005b6
+drop_shadow@2x.png 512x512 sha256=1504193c1da213af2c13a2e1b1c7a5137df28ee5e1a1250c3834d3cd3265703f
+inner_shadow@1x.png 256x256 sha256=0e85b8f28c0fcb927c98528060bd6dd0a55fb6fce9474dd0ab14128d6080d88e
+inner_shadow@2x.png 512x512 sha256=b32f98f531bc19428c004f82251977188826a780ff2de4c6b49cad4a68aac7ca
+text_latin@1x.png 256x256 sha256=7f1908460feadfcf88ae0a2cc31b3cab69da9f3f3fe6f0891028c033f6d48b55
+text_latin@2x.png 512x512 sha256=aa1687f2d6f1c58f2f82200d34332b740f30d108537e59b3dbd753b8915ee7cf
+text_arabic@1x.png 256x256 sha256=dafdb974ef6506781f005bd4a58fd2ce963e0524804d7a7f4c277348fc2c2b21
+text_arabic@2x.png 512x512 sha256=0e72fc17a7a43d6ae31c5f06738f7eedd5f2899d8766ae89c27325ce9fd5ee4c
+clip@1x.png 256x256 sha256=e14c5e1b439710af812e240e424f2a71d9a3fd8ceea141d79765dd9a41c659d4
+clip@2x.png 512x512 sha256=950d2d11a2ac2c75780eac9117fd95da5c1f168bab6c493c7de4d762c1383887
+demo_scene@1x.png 256x256 sha256=6351bc9d5e17fcb3030b28f357de57d3ce26584c17fc01da53ffcc1ea5e65d48
+demo_scene@2x.png 512x512 sha256=1de8730ce4ff812375c1cef9d1db516f0966c91720c10548854d6e450b6cd10e
+wrote 32 goldens to target\golden
+EXIT=0
