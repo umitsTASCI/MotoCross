@@ -1,0 +1,11 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.14s
+     Running tests\catalog_contract.rs (target\debug\build\motocross-gauges/7ce45ee9f3bc0d76\out\catalog_contract-7ce45ee9f3bc0d76.exe)
+
+running 3 tests
+test catalog_rejects_count_drift ... ok
+test manifest_rejects_catalog_hash_drift ... ok
+test catalog_rejects_duplicate_id ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+EXIT=0

@@ -60,3 +60,5 @@ build-*.log
 
 # Rust workspace
 rust/target/
+# Rust binary sources under src/bin are source, not Android build output
+!rust/**/src/bin/
