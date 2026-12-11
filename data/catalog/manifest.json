@@ -1,0 +1,50 @@
+{
+    "schemaVersion": 1,
+    "generatedAt": "2026-12-11T15:12:22.424600700Z",
+    "catalog": "v7-catalog.json",
+    "catalogSha256": "aed5dec62ad1d09c212654a36e16a3abc478b57ba64465bb534e4a15f5ce67e8",
+    "source": {
+        "oem": {
+            "ref": "v6.0.1",
+            "commit": "ed8a3ec444f672ec82eecf68f927da1644927fde",
+            "files": [
+                {
+                    "path": "app/src/main/java/com/oemcluster/pro/catalog/OemGaugeCatalog.kt",
+                    "sha256": "f301c1c918853daf253062b13b4e99df5ace5f35d2324d9c46bc004829cead81",
+                    "bytes": 206278
+                }
+            ]
+        },
+        "custom": {
+            "ref": "umitsTASCI/v6-studio-expand",
+            "commit": "85ebc6f6c504993351c610ae815a724837b60b33",
+            "files": [
+                {
+                    "path": "app/src/main/java/com/oemcluster/pro/catalog/CustomGaugeCatalog.kt",
+                    "sha256": "6eb25b3ec9c4c5895fb3eeee9c5a92307bc701b46650ded1a66ef7117a97fff8",
+                    "bytes": 82854
+                },
+                {
+                    "path": "app/src/main/java/com/oemcluster/pro/catalog/CustomGaugeDetail.kt",
+                    "sha256": "2c318bb519cab4df8f2e22ceeac3a86b2f4fde4b8d3f8f4f4ba21dd3acfdd785",
+                    "bytes": 14693
+                },
+                {
+                    "path": "app/src/main/java/com/oemcluster/pro/catalog/CustomGaugeWidgetOverride.kt",
+                    "sha256": "8c9a95a49c6b89abee14099fe528685fdad0a3dfc3f9fb9a0c8dbab12a6926c2",
+                    "bytes": 16640
+                }
+            ]
+        }
+    },
+    "counts": {
+        "oem": 307,
+        "custom": 96,
+        "total": 403
+    },
+    "idRule": {
+        "oem": "oem.<brand>.<model>.<year>.<variant>",
+        "custom": "custom.<slug>"
+    },
+    "idsUnique": true
+}

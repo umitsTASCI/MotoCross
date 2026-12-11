@@ -8,3 +8,7 @@ license.workspace = true
 description = "MotoCross v7 gauge catalog and OEM/custom gauge specifications."
 
 [dependencies]
+motocross-data = { path = "../motocross-data" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

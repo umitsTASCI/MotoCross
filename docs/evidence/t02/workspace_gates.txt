@@ -1,0 +1,89 @@
+﻿T02 WORKSPACE GATES - 2026-12-11T18:30:37.0075562+03:00
+
+cargo fmt --all -- --check
+EXIT=0
+
+cargo test --workspace
+EXIT=0
+     Running unittests src\lib.rs (target\debug\build\motocross-app/f456ac81e472fa3d\out\motocross_app-f456ac81e472fa3d.exe)
+running 2 tests
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-core/9805e074be9fa64e\out\motocross_core-9805e074be9fa64e.exe)
+running 104 tests
+test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests\cluster_contract.rs (target\debug\build\motocross-core/b11d13bebc1863a6\out\cluster_contract-b11d13bebc1863a6.exe)
+running 8 tests
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\contracts.rs (target\debug\build\motocross-core/42a8f01394320e64\out\contracts-42a8f01394320e64.exe)
+running 11 tests
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-data/b4be0ce67ff9e0a8\out\motocross_data-b4be0ce67ff9e0a8.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-ffi/5ffa02876e65256a\out\motocross_ffi-5ffa02876e65256a.exe)
+running 15 tests
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-fidelity/7f09dcf9bd226a09\out\motocross_fidelity-7f09dcf9bd226a09.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-gauges/ebca748e0286ccff\out\motocross_gauges-ebca748e0286ccff.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\bin\catalog_check.rs (target\debug\build\motocross-gauges/255048cf5885e6d7\out\catalog_check-255048cf5885e6d7.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\catalog_contract.rs (target\debug\build\motocross-gauges/7ce45ee9f3bc0d76\out\catalog_contract-7ce45ee9f3bc0d76.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests\catalog_counts.rs (target\debug\build\motocross-gauges/46793e7a7bbad3fc\out\catalog_counts-46793e7a7bbad3fc.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests\catalog_ids_unique.rs (target\debug\build\motocross-gauges/4449ba51fca6c962\out\catalog_ids_unique-4449ba51fca6c962.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running unittests src\lib.rs (target\debug\build\motocross-platform/1affd437f9cecdde\out\motocross_platform-1affd437f9cecdde.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-render/9c93bd13c5bd2b4f\out\motocross_render-9c93bd13c5bd2b4f.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-studio/2f39051f356deabc\out\motocross_studio-2f39051f356deabc.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\motocross-ui/8f2d6b47f2922662\out\motocross_ui-8f2d6b47f2922662.exe)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_app
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_core
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_data
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_ffi
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_fidelity
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_gauges
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_platform
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_render
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_studio
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests motocross_ui
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo clippy --workspace --all-targets -- -D warnings
+EXIT=0
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.31s

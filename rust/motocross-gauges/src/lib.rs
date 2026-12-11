@@ -1,10 +1,15 @@
 //! MotoCross v7 gauge catalog.
 //!
 //! T02 imports the 307 OEM and 96 custom v6 designs into the typed catalog.
-//! The count is asserted here so the contract cannot silently shrink while the
-//! crate is still a shell.
+//! The raw v6 spec is preserved per entry while the Rust-facing fields are
+//! validated and exposed through [`catalog`].
 
 #![forbid(unsafe_code)]
 
-/// The v6 catalog total: 307 OEM clusters plus 96 custom studio designs.
-pub const EXPECTED_CATALOG_ENTRIES: usize = 403;
+pub mod catalog;
+
+pub use catalog::{
+    Catalog, CatalogCounts, CatalogEntry, CatalogError, CatalogKind, CustomDesign, GaugeFamily,
+    GaugeGeometry, Manifest, OemSpec, EXPECTED_CATALOG_ENTRIES, EXPECTED_CUSTOM_ENTRIES,
+    EXPECTED_OEM_ENTRIES,
+};
