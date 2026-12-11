@@ -1,0 +1,288 @@
+﻿command: cargo test --workspace
+exit: 0
+cargo :    Compiling motocross-app v7.0.0 (C:\Users\hp\MotoCross-v7\rust\motocross-app)
+ 
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.59s
+     Running unittests src\lib.rs (target\debug\build\motocross-app/f456ac81e472fa3d\out\motocross_app-f456ac81e472fa3d
+.exe)
+
+running 2 tests
+test tests::manifest_starts_native_activity_without_jvm_code ... ok
+test tests::package_version_matches_the_v7_release ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-core/9805e074be9fa64e\out\motocross_core-9805e074be9fa6
+4e.exe)
+
+running 104 tests
+test backlight::tests::a_value_between_the_thresholds_keeps_the_current_theme ... ok
+test backlight::tests::the_cross_fade_takes_half_a_second ... ok
+test bike::tests::optimal_shift_points_are_monotonic_and_below_redline ... ok
+test bike::tests::sanitize_rejects_nan_and_impossible_values ... ok
+test backlight::tests::brightness_is_monotonic_and_bounded ... ok
+test bike::tests::default_curve_falls_back_to_eighty_five_percent ... ok
+test backlight::tests::hostile_light_reads_as_daylight ... ok
+test bike::tests::torque_curve_interpolates_and_clamps ... ok
+test backlight::tests::night_needs_darkness_and_day_needs_light ... ok
+test cluster_packet::tests::a_default_frame_packs_thirty_two_finite_values ... ok
+test cluster_packet::tests::each_temperature_zone_has_its_exact_code ... ok
+test cluster_packet::tests::every_lamp_bit_matches_the_documented_order ... ok
+test cluster_packet::tests::the_input_flags_round_trip_through_the_status ... ok
+test cluster_packet::tests::the_named_slots_are_dense_and_ordered ... ok
+test drive::tests::aggression_moves_the_target ... ok
+test drive::tests::economy_never_exceeds_sport_at_full_throttle ... ok
+test drive::tests::manual_lamp_mode_caps_the_target ... ok
+test drive::tests::degenerate_fractions_are_repaired ... ok
+test drive::tests::target_rises_with_throttle ... ok
+test ekf::tests::a_fresh_filter_is_stationary_and_finite ... ok
+test ekf::tests::bad_gnss_packets_are_rejected ... ok
+test ekf::tests::oem_bias_is_clamped_to_ten_percent ... ok
+test ekf::tests::a_gnss_fix_sets_the_speed_and_the_blend ... ok
+test ekf::tests::reset_returns_to_the_factory_state ... ok
+test ekf::tests::stationary_inputs_do_not_accumulate_lean ... ok
+test ekf::tests::the_japan_lock_caps_the_displayed_speed_at_299 ... ok
+test ekf::tests::the_speed_fades_out_between_two_and_a_half_and_four_and_a_half_seconds ... ok
+test fuel::tests::a_full_tank_reads_one_hundred_percent ... ok
+test fuel::tests::an_hour_at_108_kmh_burns_a_realistic_amount ... ok
+test fuel::tests::reserve_warns_below_twelve_percent ... ok
+test fuel::tests::slosh_is_bounded_and_symmetric ... ok
+test fuel::tests::the_gauge_is_damped_not_instantaneous ... ok
+test fuel::tests::the_tank_never_goes_negative_or_overfills ... ok
+test gearbox::tests::a_fresh_downshift_never_immediately_upshifts_back ... ok
+test ekf::tests::ten_thousand_steps_stay_finite ... ok
+test gearbox::tests::a_standing_bike_stays_in_neutral ... ok
+test gearbox::tests::confidence_always_in_range ... ok
+test gearbox::tests::cvt_never_reports_a_gear_above_one ... ok
+test gearbox::tests::hard_braking_downshifts_and_recovers ... ok
+test gearbox::tests::manual_override_reports_clutch_state ... ok
+test gearbox::tests::pull_away_enters_first_gear_only ... ok
+test gearbox::tests::accelerating_never_skips_a_gear ... ok
+test math3::tests::a_short_vector_normalizes_to_zero_instead_of_nan ... ok
+test math3::tests::cross_product_is_right_handed ... ok
+test gearbox::tests::an_upshift_is_flagged_for_the_peak_hold_refresh ... ok
+test math3::tests::jacobi_finds_the_dominant_axis_of_a_diagonal_covariance ... ok
+test math3::tests::jacobi_rotates_a_correlated_covariance_onto_the_diagonal ... ok
+test math3::tests::the_matrix_round_trips_a_vector ... ok
+test mount::tests::a_manual_zero_locks_the_current_accelerometer_vector ... ok
+test mount::tests::forty_eight_static_samples_align_the_gravity_axis ... ok
+test mount::tests::sixty_forward_acceleration_samples_align_the_forward_axis ... ok
+test mount::tests::the_bike_up_axis_maps_to_phone_z_in_the_default_mount ... ok
+test mount::tests::the_default_mount_is_orthonormal ... ok
+test needle::tests::a_slow_target_step_does_not_go_negative ... ok
+test needle::tests::converges_without_overshoot_beyond_two_percent ... ok
+test needle::tests::limiter_bounce_reaches_amplitude_then_decays ... ok
+test needle::tests::output_is_clamped_above_the_limiter_only_by_250 ... ok
+test needle::tests::peak_hold_holds_then_decays ... ok
+test needle::tests::refresh_peak_hold_rearms_the_timer_and_lifts_the_peak ... ok
+test needle::tests::substeps_stay_stable_on_a_long_frame ... ok
+test odometer::tests::a_new_odometer_reads_zero ... ok
+test odometer::tests::distance_reaches_total_and_both_trips ... ok
+test odometer::tests::formatting_pads_like_a_mechanical_counter ... ok
+test odometer::tests::hostile_distance_is_ignored ... ok
+test odometer::tests::rollover_wraps_at_six_digits_and_is_counted ... ok
+test odometer::tests::the_km_drum_carries_only_in_the_last_tenth_of_the_drum_below ... ok
+test odometer::tests::the_tenths_drum_turns_continuously_and_the_km_drum_waits ... ok
+test shift_light::tests::lamp_stages_and_flash_rates ... ok
+test shift_light::tests::manual_mode_uses_the_user_numbers ... ok
+test shift_light::tests::reaction_lead_is_capped ... ok
+test shift_light::tests::stage_one_always_precedes_stage_two ... ok
+test shift_light::tests::top_gear_tracks_the_redline ... ok
+test systems::tests::key_on_starts_the_flare_and_the_lamp_test ... ok
+test systems::tests::refuelling_never_exceeds_the_tank ... ok
+test systems::tests::a_parked_engine_with_the_key_on_does_not_warm_much ... ok
+test systems::tests::the_frame_is_finite_under_hostile_input ... ok
+test telemetry::tests::a_short_buffer_is_rejected_without_writing ... ok
+test telemetry::tests::every_default_is_finite ... ok
+test telemetry::tests::negative_satellite_counts_are_not_exported ... ok
+test telemetry::tests::the_ignition_sweep_forces_299_into_the_displayed_speed_slot ... ok
+test telemetry::tests::the_pack_covers_every_slot_in_the_cpp_order ... ok
+test telltale::tests::a_real_fault_survives_the_prove_out ... ok
+test telltale::tests::every_lamp_lights_at_key_on_then_returns_to_reality ... ok
+test telltale::tests::hostile_dt_does_not_stick_the_prove_out ... ok
+test telltale::tests::key_off_clears_everything_immediately ... ok
+test telltale::tests::the_lamp_test_button_restarts_the_prove_out ... ok
+test thermal::tests::a_parked_hot_engine_cools_slower_than_a_moving_one ... ok
+test thermal::tests::a_runaway_engine_clamps_at_130_and_reports_hot ... ok
+test thermal::tests::cold_start_flares_then_tapers_to_nothing ... ok
+test thermal::tests::the_dial_fraction_is_bounded ... ok
+test thermal::tests::coolant_warms_towards_the_operating_point_and_never_overshoots_it ... ok
+test thermal::tests::the_fan_has_hysteresis_and_a_zone ... ok
+test tire::tests::acceleration_squishes_and_slips ... ok
+test tire::tests::cvt_style_reverse_ratios_still_produce_finite_numbers ... ok
+test tire::tests::kinematic_rpm_drops_with_each_gear_and_is_zero_at_standstill ... ok
+test tire::tests::lean_shrinks_the_radius ... ok
+test tire::tests::radius_matches_the_documented_formula_at_rest ... ok
+test tire::tests::speed_grows_the_radius ... ok
+test wheelie::tests::a_gentle_uphill_is_not_a_wheelie ... ok
+test wheelie::tests::a_real_lift_off_starts_and_ends_with_hysteresis ... ok
+test wheelie::tests::disabling_ends_a_running_wheelie_and_keeps_records ... ok
+test wheelie::tests::lift_off_needs_forward_motion ... ok
+test wheelie::tests::slope_is_frozen_while_the_front_wheel_is_up ... ok
+test systems::tests::a_ten_second_ride_warms_up_burns_fuel_and_turns_the_wheels ... ok
+
+test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\cluster_contract.rs (target\debug\build\motocross-core/b11d13bebc1863a6\out\cluster_contract-b11d13b
+ebc1863a6.exe)
+
+running 8 tests
+test a_short_buffer_is_rejected_without_writing_a_single_slot ... ok
+test an_empty_buffer_is_rejected_without_writing ... ok
+test hostile_inputs_never_produce_a_nan_or_infinity ... ok
+test the_packet_is_thirty_two_slots_in_the_documented_order ... ok
+test every_slot_carries_the_field_the_table_names ... ok
+test every_slot_stays_inside_the_documented_range ... ok
+test the_seeded_odometer_and_fuel_survive_a_ride_and_the_trips_reset ... ok
+test the_same_input_stream_produces_the_same_bytes ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\contracts.rs (target\debug\build\motocross-core/42a8f01394320e64\out\contracts-42a8f01394320e64.exe)
+
+running 11 tests
+test ignition_self_test_runs_its_four_phases ... ok
+test a_parked_bike_idles_in_neutral ... ok
+test economy_is_earlier_than_sport_in_every_gear ... ok
+test hostile_inputs_produce_finite_telemetry ... ok
+test night_mode_cross_fades_in_half_a_second ... ok
+test integrator_is_stable_across_frame_rates ... ok
+test the_lamp_and_the_gearbox_read_the_same_target ... ok
+test a_wheelie_is_detected_through_the_engine ... ok
+test the_same_input_stream_produces_the_same_frames ... ok
+test the_shift_lamp_reaches_stage_two_during_a_pull ... ok
+test a_full_ride_never_skips_a_gear_and_never_leaves_the_limiter_envelope ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-data/b4be0ce67ff9e0a8\out\motocross_data-b4be0ce67ff9e0
+a8.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-ffi/5ffa02876e65256a\out\motocross_ffi-5ffa02876e65256a
+.exe)
+
+running 15 tests
+test tests::a_short_buffer_is_rejected_and_not_written ... ok
+test tests::a_bike_profile_round_trips_through_the_c_abi ... ok
+test tests::cluster_step_writes_the_thirty_two_slot_packet ... ok
+test tests::the_c_bike_struct_is_layout_identical_to_the_cpp_source_of_truth ... ok
+test tests::create_step_and_destroy_write_a_finite_pack ... ok
+test tests::cluster_null_pointers_and_foreign_handles_are_rejected ... ok
+test tests::hostile_cluster_input_stays_finite_through_the_c_abi ... ok
+test tests::cluster_seed_refuel_and_trip_reset_round_trip ... ok
+test tests::a_short_cluster_buffer_is_rejected_and_not_written ... ok
+test tests::the_abi_reports_the_real_pack_size ... ok
+test tests::the_c_cluster_input_struct_is_pinned ... ok
+test tests::the_default_c_profile_keeps_the_real_bike ... ok
+test tests::configuration_setters_accept_real_values ... ok
+test tests::null_pointers_are_rejected ... ok
+test tests::the_same_cluster_stream_produces_the_same_bytes_through_the_c_abi ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-fidelity/7f09dcf9bd226a09\out\motocross_fidelity-7f09dc
+f9bd226a09.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-gauges/020ca2572672f44a\out\motocross_gauges-020ca25726
+72f44a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-platform/1affd437f9cecdde\out\motocross_platform-1affd4
+37f9cecdde.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-render/9c93bd13c5bd2b4f\out\motocross_render-9c93bd13c5
+bd2b4f.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-studio/2f39051f356deabc\out\motocross_studio-2f39051f35
+6deabc.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\motocross-ui/8f2d6b47f2922662\out\motocross_ui-8f2d6b47f2922662.e
+xe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_data
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_ffi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_fidelity
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_gauges
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_platform
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_studio
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests motocross_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

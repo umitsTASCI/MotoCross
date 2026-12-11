@@ -1,0 +1,19 @@
+﻿package: name='com.oemcluster.pro' versionCode='70000' versionName='7.0.0'
+minSdkVersion:'26'
+targetSdkVersion:'35'
+application: label='MotoCross' icon=''
+launchable-activity: name='android.app.NativeActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature-not-required: name='android.hardware.location.gps'
+  uses-feature-not-required: name='android.hardware.sensor.accelerometer'
+  uses-feature-not-required: name='android.hardware.sensor.gyroscope'
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+  uses-feature: name='android.hardware.screen.landscape'
+  uses-implied-feature: name='android.hardware.screen.landscape' reason='one or more activities have specified a landscape orientation'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales:
+densities:
+native-code: 'x86_64'

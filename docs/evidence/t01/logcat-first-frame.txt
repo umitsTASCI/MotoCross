@@ -1,0 +1,7 @@
+﻿12-11 14:33:19.028  5379  5379 D nativeloader: Load /data/app/~~zO6JZ92RrcXOVhzCBhTp2w==/com.oemcluster.pro-ZZG0riJNWQmmzNhqCTWCfw==/lib/x86_64/libmotocross_app.so using class loader ns clns-9 (caller=<unknown>): ok
+12-11 14:33:19.058  5379  5402 I motocross: motocross_app::platform: android_main: MotoCross v7 NativeActivity (render 7.0.0)
+12-11 14:33:19.415  5379  5402 I motocross: motocross_app::platform: InitWindow
+12-11 14:33:19.457  5379  5402 I motocross: wgpu_hal::gles::egl: EGL says it can present to the window but not natively
+12-11 14:33:19.628  5379  5402 I motocross: motocross_app::platform: adapter: AdapterInfo { name: "Android Emulator OpenGL ES Translator (Google SwiftShader)", vendor: 0, device: 0, device_type: Cpu, device_pci_bus_id: "", driver: "", driver_info: "OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)", backend: Gl, subgroup_min_size: 4, subgroup_max_size: 128, transient_saves_memory: None, limit_bucket: None }
+12-11 14:33:19.668  5379  5402 I motocross: motocross_app::platform: surface configured: 2400x1080 Bgra8Unorm present_modes=[Fifo]
+12-11 14:33:20.068  5379  5402 I motocross: motocross_app::platform: first frame presented: clear Color { r: 0.015, g: 0.02, b: 0.028, a: 1.0 }

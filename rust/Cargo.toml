@@ -1,14 +1,38 @@
 [workspace]
-members = ["motocross-core", "motocross-ffi"]
+members = [
+    "motocross-app",
+    "motocross-core",
+    "motocross-data",
+    "motocross-ffi",
+    "motocross-fidelity",
+    "motocross-gauges",
+    "motocross-platform",
+    "motocross-render",
+    "motocross-studio",
+    "motocross-ui",
+]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "7.0.0"
 edition = "2021"
+rust-version = "1.85"
 publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+android-activity = { version = "0.6.1", features = ["native-activity"] }
+android_logger = "0.15.1"
+log = "0.4"
+pollster = "1.0.3"
+raw-window-handle = "0.6"
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "wgsl", "vulkan", "gles"] }
 
 [profile.release]
 opt-level = 3
 lto = "thin"
 codegen-units = 1
 panic = "abort"
+
+[profile.dev]
+opt-level = 1

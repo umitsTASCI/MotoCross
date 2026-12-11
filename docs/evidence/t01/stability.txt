@@ -1,0 +1,4 @@
+﻿pid-before=5379
+pid-after-10s=5379
+crash-buffer-matches=0
+    topResumedActivity=ActivityRecord{71526633 u0 com.oemcluster.pro/android.app.NativeActivity t43}
