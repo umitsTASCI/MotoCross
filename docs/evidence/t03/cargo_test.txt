@@ -1,0 +1,43 @@
+﻿# cargo test -p motocross-fidelity
+
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.14s
+     Running unittests src\lib.rs (target\debug\build\motocross-fidelity/cb9343768c34e05d\out\motocross_fidelity-cb9343768c34e05d.exe)
+
+running 6 tests
+test imageops::tests::centre_trim_records_the_removed_width ... ok
+test imageops::tests::identical_size_is_a_no_op ... ok
+test imageops::tests::resize_keeps_solid_colour ... ok
+test metrics::tests::lab_black_and_white_are_expected ... ok
+test metrics::tests::percentile_uses_linear_interpolation ... ok
+test metrics::tests::identical_images_have_zero_delta_e_and_one_ssim ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (target\debug\build\motocross-fidelity/be3303d41cc851ba\out\motocross_fidelity-be3303d41cc851ba.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fidelity_contract.rs (target\debug\build\motocross-fidelity/6aad579cb131059b\out\fidelity_contract-6aad579cb131059b.exe)
+
+running 9 tests
+test missing_arguments_are_a_usage_error ... ok
+test missing_reference_is_not_measured ... ok
+test letterbox_pair_is_measured_not_rejected ... ok
+test identical_pair_is_a_pass ... ok
+test aspect_crop_records_the_trim ... ok
+test uniform_crop_is_not_measured ... ok
+test quad_rectification_recovers_the_same_content ... ok
+test render_ratio_resolves_to_pixels ... ok
+test two_pixel_shift_is_a_fail ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Doc-tests motocross_fidelity
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT=0
