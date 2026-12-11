@@ -1,0 +1,29 @@
+{
+  "modelId": "bmw_s1000rr_k67",
+  "catalogIndex": 46,
+  "status": "FOUND",
+  "screenId": "race_bar",
+  "url": "https://www.hmi.gallery/wp-content/uploads/2026/07/bmw-s1000rr-tft-race-interface.png",
+  "publisher": "HMI Gallery",
+  "retrieved": "2026-12-11",
+  "licenseNote": "BMW Motorrad / HMI Gallery copyright. Reference-only; the image is not redistributed in this repository.",
+  "sha256": "72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96",
+  "width": 2236,
+  "height": 1170,
+  "dialBox": [0, 0, 2236, 1170],
+  "quad": null,
+  "additionalScreens": [],
+  "attempts": [
+    {
+      "date": "2026-12-11",
+      "target": "race_bar",
+      "url": "https://www.hmi.gallery/wp-content/uploads/2026/07/bmw-s1000rr-tft-race-interface.png",
+      "result": "FOUND",
+      "note": "Downloaded to a temporary path; byte length, 2236x1170 dimensions and SHA-256 verified. The full-frame dial box is the TFT content."
+    }
+  ],
+  "measurementsFile": "measurements.json",
+  "verifiedAt": "2026-12-11",
+  "verifiedBy": "T03 fidelity harness",
+  "notes": "T03 baseline is the RACE bar. The RACE PRO 1 photo named by T06 is not present in this checkout; T08 must add its full SHA-256 and quad before T06 measures. No corners are guessed here."
+}

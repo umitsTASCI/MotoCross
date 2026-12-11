@@ -5,6 +5,12 @@
 
 #![forbid(unsafe_code)]
 
+pub mod cli;
+pub mod compare;
+pub mod imageops;
+pub mod load;
+pub mod metrics;
+
 /// Flat-reference Tier A gate from the approved v7 plan.
 pub const TIER_A_FLAT_MIN_SSIM: f64 = 0.98;
 /// Flat-reference Tier A mean delta-E ceiling.

@@ -1,0 +1,20 @@
+﻿# T03 inputs (not committed)
+
+role=reference
+path=C:\Users\hp\AppData\Local\Temp\opencode\oem\bmw-s1000rr-tft-race-interface.png
+source=https://www.hmi.gallery/wp-content/uploads/2026/07/bmw-s1000rr-tft-race-interface.png
+bytes=1405272
+sha256=72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96
+dimensions=2236 x 1170
+dial_box=0,0,2236,1170
+
+role=render
+path=C:\Users\hp\AppData\Local\Temp\opencode\render\46_s1_night.jpg
+source=v6 ClusterAuditActivity index 45 / subMode 1 / night 1
+bytes=129741
+sha256=72baaec4ab3ec3d1a97d138a954f2f9ab89833ac7affae943bdaac147b6c71fc
+dimensions=2400 x 1080
+dial_box=0,0,2400,1080
+
+committed_images=0
+note=Temporary paths only; the images themselves are not part of the repository.

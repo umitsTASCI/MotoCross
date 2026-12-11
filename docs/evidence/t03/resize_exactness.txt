@@ -1,0 +1,10 @@
+﻿# T03 Lanczos resize exactness
+# Rust imageops::Rgb::resize_lanczos vs Pillow Image.Resampling.LANCZOS
+# input 2400x1080 synthetic deterministic RGB -> 2236x1170
+
+input=2400x1080 output=2236x1170
+expected_bytes=7848360 actual_bytes=7848360
+exact=True
+max_abs=0 differing_values=0
+pillow=12.1.1 numpy=2.4.4
+EXIT=0 elapsed_ms=646
