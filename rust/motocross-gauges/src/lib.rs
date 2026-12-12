@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 pub mod catalog;
+pub mod clusters;
 
 pub use catalog::{
     Catalog, CatalogCounts, CatalogEntry, CatalogError, CatalogKind, CustomDesign, GaugeFamily,

@@ -920,6 +920,7 @@ name = "motocross-gauges"
 version = "7.0.0"
 dependencies = [
  "motocross-data",
+ "motocross-render",
  "serde",
  "serde_json",
  "sha2",
@@ -936,7 +937,6 @@ dependencies = [
  "cosmic-text",
  "log",
  "lyon",
- "motocross-gauges",
  "pollster",
  "serde_json",
  "sha2",

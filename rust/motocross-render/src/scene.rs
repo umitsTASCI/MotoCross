@@ -4,8 +4,6 @@
 //! the catalog, draw every primitive kind in one list, and hand the static and
 //! dynamic parts to the compositor. OEM-specific geometry arrives with T05.
 
-use motocross_gauges::{CatalogEntry, CatalogKind, GaugeFamily};
-
 use crate::color::Srgba8;
 use crate::draw_list::{
     Cap, DrawList, FontFamily, GradientStop, Point, Rect, Stroke, TextAlign, TextStyle,
@@ -22,35 +20,28 @@ pub struct Scene {
     height: u32,
 }
 
-impl Scene {
-    /// Builds a scene for a catalog entry.
-    pub fn from_catalog(entry: &CatalogEntry, width: u32, height: u32) -> Self {
-        let max_rpm = match entry.kind {
-            CatalogKind::Oem => entry
-                .oem_spec()
-                .map(|spec| spec.gauge_max_rpm as f32)
-                .unwrap_or(16_000.0),
-            CatalogKind::Custom => entry
-                .custom_design()
-                .map(|design| design.gauge_max_rpm as f32)
-                .unwrap_or(16_000.0),
-        };
-        let title = format!("{} {} {}", entry.brand, entry.model, entry.year);
-        Self::build(title, max_rpm.max(1_000.0), entry.family, width, height)
-    }
+/// The demo scene's own family tag.
+///
+/// The render crate deliberately has no catalog dependency: gauge scenes live
+/// in `motocross-gauges`, which depends on this crate for drawing primitives.
+#[derive(Debug, Clone, Copy)]
+enum SceneFamily {
+    TftRing,
+}
 
+impl Scene {
     /// A catalog-free scene used by tests and the desktop golden renderer.
     pub fn demo(width: u32, height: u32) -> Self {
         Self::build(
             "MotoCross v7".to_owned(),
             16_000.0,
-            GaugeFamily::TftRing,
+            SceneFamily::TftRing,
             width,
             height,
         )
     }
 
-    fn build(title: String, max_rpm: f32, family: GaugeFamily, width: u32, height: u32) -> Self {
+    fn build(title: String, max_rpm: f32, family: SceneFamily, width: u32, height: u32) -> Self {
         let width = width.max(64);
         let height = height.max(64);
         let center = (width as f32 * 0.5, height as f32 * 0.5);

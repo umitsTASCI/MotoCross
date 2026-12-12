@@ -67,12 +67,19 @@ pub fn mask_to_pixmap(mask: &Mask, color: Srgba8) -> Option<Pixmap> {
             continue;
         }
         let a = u16::from(*alpha);
-        let scale = |channel: u8| -> u8 { ((u16::from(channel) * a + 127) / 255) as u8 };
+        // The pixmap is premultiplied: the stored colour is `channel * alpha`,
+        // where `alpha` already includes the requested colour's own alpha.
+        // Multiplying by the mask alone leaves translucent bright colours with
+        // rgb far above their alpha, which source-over then adds almost
+        // opaquely (an opaque white glow instead of a faint halo).
+        let alpha = ((a * u16::from(color.a) + 127) / 255) as u8;
+        let coverage = u16::from(alpha);
+        let scale = |channel: u8| -> u8 { ((u16::from(channel) * coverage + 127) / 255) as u8 };
         let offset = index * 4;
         data[offset] = scale(color.r);
         data[offset + 1] = scale(color.g);
         data[offset + 2] = scale(color.b);
-        data[offset + 3] = ((a * u16::from(color.a) + 127) / 255) as u8;
+        data[offset + 3] = alpha;
     }
     Some(pixmap)
 }
@@ -176,6 +183,16 @@ mod tests {
         mask.data_mut()[0] = 128;
         let pixmap = mask_to_pixmap(&mask, Srgba8::rgb(255, 0, 0)).expect("pixmap");
         assert_eq!(pixmap.data(), &[128, 0, 0, 128]);
+    }
+
+    #[test]
+    fn translucent_colour_stays_premultiplied() {
+        let mut mask = Mask::new(1, 1).expect("mask");
+        mask.data_mut()[0] = 255;
+        let pixmap = mask_to_pixmap(&mask, Srgba8::new(255, 255, 255, 12)).expect("pixmap");
+        // Premultiplied invariant: rgb <= alpha, so a 12/255 white glow is faint
+        // instead of an opaque white fill.
+        assert_eq!(pixmap.data(), &[12, 12, 12, 12]);
     }
 
     #[test]

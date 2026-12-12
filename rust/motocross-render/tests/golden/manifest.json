@@ -171,8 +171,8 @@
       "width": 256,
       "height": 256,
       "file": "glow@1x.png",
-      "sha256": "f312a4cdc23c55d93b7578f70114a62a2d3277ea55ea0aa6faa645bbb142024a",
-      "bytes": 20774
+      "sha256": "d8c9f9c76229aa351f75a3d6ec2e66cf8b4459475673ca1d657d7c61ca9a2f11",
+      "bytes": 16327
     },
     {
       "case": "glow",
@@ -180,8 +180,8 @@
       "width": 512,
       "height": 512,
       "file": "glow@2x.png",
-      "sha256": "55ccc0191e6e2b3ea98545498fe67086d226f58e997a290d96af46743f421e68",
-      "bytes": 59773
+      "sha256": "92b55a67caab18004cb51b4d1c508d6eade99d2f2e9d00d01df336a2d33a5d12",
+      "bytes": 45651
     },
     {
       "case": "drop_shadow",
@@ -279,8 +279,8 @@
       "width": 256,
       "height": 256,
       "file": "demo_scene@1x.png",
-      "sha256": "6351bc9d5e17fcb3030b28f357de57d3ce26584c17fc01da53ffcc1ea5e65d48",
-      "bytes": 59079
+      "sha256": "610b857c0b9c6a7b95c4fd2587ce9d299c089f02b1fd37226f500d2cd19ff063",
+      "bytes": 51125
     },
     {
       "case": "demo_scene",
@@ -288,8 +288,8 @@
       "width": 512,
       "height": 512,
       "file": "demo_scene@2x.png",
-      "sha256": "1de8730ce4ff812375c1cef9d1db516f0966c91720c10548854d6e450b6cd10e",
-      "bytes": 155023
+      "sha256": "233256771f9d432ef2e3fcfedfd54011133fe98f7a911631e2002fae344006cb",
+      "bytes": 129455
     }
   ]
 }

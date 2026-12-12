@@ -22,6 +22,7 @@ pub mod effects;
 pub mod golden;
 pub mod gpu;
 pub mod raster;
+pub mod resize;
 pub mod scene;
 pub mod shapes;
 pub mod text;
@@ -33,6 +34,7 @@ pub use draw_list::{
 };
 pub use gpu::{GpuError, Presenter};
 pub use raster::{draw_list_on, render_draw_list, Canvas};
+pub use resize::resize_lanczos;
 pub use scene::Scene;
 pub use text::TextEngine;
 

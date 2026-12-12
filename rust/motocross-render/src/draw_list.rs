@@ -135,14 +135,39 @@ pub enum FontFamily {
     BarlowCondensed,
     BarlowCondensedSemiBold,
     NotoSansArabic,
+    Barlow,
+    BarlowMedium,
+    BarlowSemiBold,
+    BarlowBold,
+    BarlowItalic,
+    BarlowBoldItalic,
+    BarlowCondensedBold,
+    BarlowCondensedBoldItalic,
 }
 
 impl FontFamily {
     pub const fn family_name(self) -> &'static str {
         match self {
-            Self::BarlowCondensed | Self::BarlowCondensedSemiBold => "Barlow Condensed",
+            Self::BarlowCondensed
+            | Self::BarlowCondensedSemiBold
+            | Self::BarlowCondensedBold
+            | Self::BarlowCondensedBoldItalic => "Barlow Condensed",
+            Self::Barlow
+            | Self::BarlowMedium
+            | Self::BarlowSemiBold
+            | Self::BarlowBold
+            | Self::BarlowItalic
+            | Self::BarlowBoldItalic => "Barlow",
             Self::NotoSansArabic => "Noto Sans Arabic",
         }
+    }
+
+    /// Whether the bundled face for this variant is an italic cut.
+    pub const fn is_italic(self) -> bool {
+        matches!(
+            self,
+            Self::BarlowItalic | Self::BarlowBoldItalic | Self::BarlowCondensedBoldItalic
+        )
     }
 }
 
@@ -168,7 +193,12 @@ pub struct TextStyle {
 impl TextStyle {
     pub fn new(family: FontFamily, size: f32, color: Srgba8) -> Self {
         let weight = match family {
-            FontFamily::BarlowCondensedSemiBold => 600,
+            FontFamily::BarlowMedium => 500,
+            FontFamily::BarlowSemiBold | FontFamily::BarlowCondensedSemiBold => 600,
+            FontFamily::BarlowBold
+            | FontFamily::BarlowBoldItalic
+            | FontFamily::BarlowCondensedBold
+            | FontFamily::BarlowCondensedBoldItalic => 700,
             _ => 400,
         };
         Self {
@@ -943,6 +973,14 @@ impl SpecHasher {
                     FontFamily::BarlowCondensed => 0,
                     FontFamily::BarlowCondensedSemiBold => 1,
                     FontFamily::NotoSansArabic => 2,
+                    FontFamily::Barlow => 3,
+                    FontFamily::BarlowMedium => 4,
+                    FontFamily::BarlowSemiBold => 5,
+                    FontFamily::BarlowBold => 6,
+                    FontFamily::BarlowItalic => 7,
+                    FontFamily::BarlowBoldItalic => 8,
+                    FontFamily::BarlowCondensedBold => 9,
+                    FontFamily::BarlowCondensedBoldItalic => 10,
                 });
                 self.f32(style.size);
                 self.f32(style.line_height);

@@ -11,7 +11,6 @@ description = "Deterministic MotoCross v7 scene renderer and wgpu presentation l
 cosmic-text.workspace = true
 log.workspace = true
 lyon.workspace = true
-motocross-gauges = { path = "../motocross-gauges" }
 pollster.workspace = true
 sha2.workspace = true
 tiny-skia.workspace = true

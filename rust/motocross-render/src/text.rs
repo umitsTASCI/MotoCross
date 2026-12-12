@@ -6,7 +6,7 @@
 //! images. RTL is handled by cosmic-text's bidi pass; the Arabic test pins it.
 
 use cosmic_text::{
-    Attrs, Buffer, Color as CosmicColor, Family, FontSystem, Metrics, Shaping, SwashCache,
+    Attrs, Buffer, Color as CosmicColor, Family, FontSystem, Metrics, Shaping, Style, SwashCache,
     SwashContent, Weight,
 };
 use tiny_skia::{Mask, Pixmap};
@@ -14,8 +14,19 @@ use tiny_skia::{Mask, Pixmap};
 use crate::color::Srgba8;
 use crate::draw_list::{Point, TextAlign, TextStyle};
 
-const BARLOW_REGULAR: &[u8] = include_bytes!("../assets/fonts/BarlowCondensed-Regular.ttf");
-const BARLOW_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/BarlowCondensed-SemiBold.ttf");
+const BARLOW_CONDENSED_REGULAR: &[u8] =
+    include_bytes!("../assets/fonts/BarlowCondensed-Regular.ttf");
+const BARLOW_CONDENSED_SEMIBOLD: &[u8] =
+    include_bytes!("../assets/fonts/BarlowCondensed-SemiBold.ttf");
+const BARLOW_CONDENSED_BOLD: &[u8] = include_bytes!("../assets/fonts/BarlowCondensed-Bold.ttf");
+const BARLOW_CONDENSED_BOLD_ITALIC: &[u8] =
+    include_bytes!("../assets/fonts/BarlowCondensed-BoldItalic.ttf");
+const BARLOW_REGULAR: &[u8] = include_bytes!("../assets/fonts/Barlow-Regular.ttf");
+const BARLOW_MEDIUM: &[u8] = include_bytes!("../assets/fonts/Barlow-Medium.ttf");
+const BARLOW_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Barlow-SemiBold.ttf");
+const BARLOW_BOLD: &[u8] = include_bytes!("../assets/fonts/Barlow-Bold.ttf");
+const BARLOW_ITALIC: &[u8] = include_bytes!("../assets/fonts/Barlow-Italic.ttf");
+const BARLOW_BOLD_ITALIC: &[u8] = include_bytes!("../assets/fonts/Barlow-BoldItalic.ttf");
 const NOTO_ARABIC: &[u8] = include_bytes!("../assets/fonts/NotoSansArabic-Variable.ttf");
 
 /// Font engine shared by every scene in a process.
@@ -27,10 +38,22 @@ pub struct TextEngine {
 impl TextEngine {
     pub fn new() -> Self {
         let mut db = cosmic_text::fontdb::Database::new();
-        db.load_font_data(BARLOW_REGULAR.to_vec());
-        db.load_font_data(BARLOW_SEMIBOLD.to_vec());
-        db.load_font_data(NOTO_ARABIC.to_vec());
-        db.set_sans_serif_family("Barlow Condensed");
+        for data in [
+            BARLOW_CONDENSED_REGULAR,
+            BARLOW_CONDENSED_SEMIBOLD,
+            BARLOW_CONDENSED_BOLD,
+            BARLOW_CONDENSED_BOLD_ITALIC,
+            BARLOW_REGULAR,
+            BARLOW_MEDIUM,
+            BARLOW_SEMIBOLD,
+            BARLOW_BOLD,
+            BARLOW_ITALIC,
+            BARLOW_BOLD_ITALIC,
+            NOTO_ARABIC,
+        ] {
+            db.load_font_data(data.to_vec());
+        }
+        db.set_sans_serif_family("Barlow");
         let font_system = FontSystem::new_with_locale_and_db("en-US".to_owned(), db);
         Self {
             font_system,
@@ -124,6 +147,11 @@ impl TextEngine {
         let attrs = Attrs::new()
             .family(Family::Name(family))
             .weight(Weight(style.weight))
+            .style(if style.family.is_italic() {
+                Style::Italic
+            } else {
+                Style::Normal
+            })
             .color(CosmicColor::rgba(
                 style.color.r,
                 style.color.g,
