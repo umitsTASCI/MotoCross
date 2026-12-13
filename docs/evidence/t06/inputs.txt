@@ -1,0 +1,169 @@
+MotoCross v7 - T06 RACE PRO 1 (BMW S1000RR K67) evidence
+================================================================
+Date: 2026-12-13
+Cluster: bmw_s1000rr_k67
+Sub-mode: race_pro_1
+Scene: 1340x720, 225 primitives at the OEM idle fixture
+Delivery frame: 2400x1080, one Lanczos-3 resample of the native scene
+
+1. Reference input (not committed)
+----------------------------------
+URL          https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-pro-one.jpg
+SHA-256      dab504efcaaf3ff706ecde5af191f3334cdc0a9317e24b0e0ae1a4d6597a2871
+Bytes        155,332
+Pixels       1600x900
+Temp path    C:\Users\hp\AppData\Local\Temp\opencode\refs\bmw-s1000rr-race-pro-one.jpg
+Coverage box 235,40,1300,830 (v6 axis-aligned crop 1065x790, dial mask 94.9%)
+Provenance   docs/refs/bmw_s1000rr_k67/reference.json
+             -> additionalScreens[screenId=race_pro_1]
+
+2. Rectification (why the run uses --reference-quad)
+----------------------------------------------------
+The photo is angled. The printed BRAKE box (a true axis-aligned UI rectangle)
+is mapped to 275x120:
+  photo (1077,319) (1288,262) (1311,353) (1099,411)
+    ->  (0,0)       (275,0)    (275,120)   (0,120)
+Homography H is metric: the white tach rail is circular under H (circle fit
+R = 336 px; horizontal vs vertical radius within 2%).
+Scene frame: H rectangle x=-1010..330, y=-220..500, i.e. 1340x720.
+Mapping: scene = H + (1010,220).
+Source quad = the scene frame corners back-mapped with H^-1:
+  TL 241.7,362.9   TR 1288.0,86.8   BR 1428.2,635.8   BL 350.8,942.6
+Quad space: source pixels of a 1600x980 copy of the photo, which is placed at
+(0,0) on a black canvas. BL y=942.6 lies in the 80 px pad because the screen's
+lower-left corner is cut off at native height; the missing triangle is screen
+background only (no UI content).
+Padded copy:
+  C:\Users\hp\AppData\Local\Temp\opencode\refs\measure\bmw-race-pro-one-pad.png
+  1600x980, 1,107,810 B
+  SHA-256 389088040ca7fab9a5272e884b4b36976cea7fdbe1f5c33ac8dc579c905de3f1
+Visual check of the warp:
+  C:\Users\hp\AppData\Local\Temp\opencode\refs\measure\ref_scene.png
+  1340x720, 1,112,615 B
+  SHA-256 8c8ffe010dd4c675ca7999435d51439bdfb37dbb78752a4742c01e7bac0a4cc9
+
+3. Render
+---------
+Authored straight in the rectified H space; no tilt is authored into the UI.
+Native 1340x720 SHA-256 (RGBA buffer)
+  48f202faddf2287e0a017f9da91f5f36c06a8f80f8758531f4e6ccd443c52585
+2400x1080 SHA-256 (RGBA buffer, one Lanczos-3 pass)
+  a6d78551d54f8a94e9ec8fa153be5fa53a30716d1e5c60fec3739558fb414133
+Fixture: data/fixtures/bmw_race_pro_1.json
+  OEM idle: 0 km/h, gear N, 0 rpm, 5.5 km, 10:30, DTC -2, brake 2, lean 00/00
+225 primitives at idle (the needle and hub are drawn only when rpm > 0)
+Spec SHA-256: b48c5ffc3e66c2bc496b7fc1d96242781f959096f69faf84c7d2c74595766fe1
+
+Render command (from rust/):
+  cargo run -p motocross-gauges --bin render_cluster -- \
+    --id bmw_s1000rr_k67 --submode race_pro_1 \
+    --telemetry ..\data\fixtures\bmw_race_pro_1.json \
+    --out ..\target\shots\bmw_race_pro_1_2400x1080.png
+
+4. Fidelity run
+---------------
+Command (from rust/):
+  cargo run -p motocross-fidelity -- \
+    --reference C:\Users\hp\AppData\Local\Temp\opencode\refs\measure\bmw-race-pro-one-pad.png \
+    --render C:\Users\hp\MotoCross-v7\target\shots\bmw_race_pro_1_2400x1080.png \
+    --reference-quad 241.7,362.9,1288.0,86.8,1428.2,635.8,350.8,942.6 \
+    --render-dial-box 0,0,2400,1080 \
+    --out ..\docs\evidence\t06\fidelity
+
+Result (docs/evidence/t06/fidelity/result.json, measured_at 2026-12-13T11:48:05Z):
+  FAIL ssim=0.451164 deltae_mean=21.8904 deltae_p95=59.7509
+       size=1101x578 mask=98.4% exit=2
+SSIM window 8, C1 6.5025, C2 58.5225, Rec.709 luma, CIE76 dE.
+The reference quad is warped bilinear to 1101x578; the render crop is resized
+Lanczos. The quad and the authored scene rectangle are the same H region, so
+the aspect is exact and nothing is cropped.
+
+Note on the ticket command: motocross-fidelity accepts exactly one of
+--reference-dial-box / --reference-quad. The quad is the reference region; the
+box 235,40,1300,830 is recorded for provenance only.
+
+5. v6 before rows (same photo, same box, no quad)
+-------------------------------------------------
+Source: docs/evidence/v6-pixel-fidelity/README.md at commit 8adcd07
+(2026-12-10), branch umitsTASCI/v6-oem-refs.
+  B night capture 46_s1_night.jpg (129,741 B, sha 72baaec4...):
+      SSIM 0.3555, dE 29.92 / 90.86, FAIL
+  C day capture   46_s1.jpg       (123,895 B, sha 3297958f...):
+      SSIM 0.2710, dE 66.42 / 87.61, FAIL
+Both used python tools/fidelity/image_compare.py with
+--reference-dial-box 235,40,1300,830 --render-dial-box 0,0,2400,1080.
+The v6 tool scaled the render into the axis-aligned crop, so the round dial was
+compared as an ellipse; the v6 README records B as a lower bound on a
+perspective photo. A later v6 slice improved row B to 0.3837 / 29.600 / 86.255
+(not the ticket's numbers); the ticket cites 0.3555 / 0.2710, so those are the
+rows recorded here.
+
+6. Ceiling on this photo (same SSIM/dE implementation as the tool)
+------------------------------------------------------------------
+Probe                          SSIM     dE mean / p95
+raw render                     0.4512   21.890 / 59.751
+per-channel histogram match    0.5667   18.940 / 52.221
+  + Gaussian blur sigma 0.5    0.5762   18.637 / 50.346
+  + Gaussian blur sigma 1.0    0.5902   18.101 / 45.244
+  + Gaussian blur sigma 1.5    0.5977   17.819 / 42.334
+  + Gaussian blur sigma 2.0    0.6012   17.686 / 40.549
+  + Gaussian blur sigma 3.0    0.6013   17.638 / 39.275
+best 1 px shift (0,1)          0.5606
+reference against itself
+  (1,0)                        0.9468
+  (0,1)                        0.9385
+  (1,1)                        0.8970
+  (2,0)                        0.8548
+  (0,2)                        0.8331
+  (2,2)                        0.7539
+  blur sigma 2.0               0.9023
+Any flat image carrying the reference's local means tops out at 0.5667; adding
+sigma-3 blur tops out at 0.6013 / 17.638. The 0.90 / 12 gate is unreachable
+against this photo: a one-pixel shift of the reference against itself already
+drops below 0.90, and a clean OEM render cannot reproduce the photo's lifted
+blacks, haze, glare and bloom. A PASS is not claimed.
+
+Photo vs render quiet areas (median RGB, 1340x720 scene space):
+  dial mid      ref (28,60,96)   ren (27,60,97)    match
+  dial low      ref (24,43,61)   ren (15,35,57)
+  dial up       ref (31,61,98)   ren (25,56,91)
+  bg right      ref (29,30,37)   ren ( 7,16,26)    photo haze
+  bg top        ref (37,35,51)   ren ( 5,14,22)    photo haze
+  bg left       ref (53,50,55)   ren ( 5,12,20)    photo haze
+  dtc row lo    ref (47,46,51)   ren (52,66,76)
+  dtc row hi    ref (75,85,89)   ren (52,66,76)
+  dtc box fill  ref (34,45,63)   ren (19,33,50)
+  badge fill    ref (27,39,68)   ren (19,34,52)
+  brake lit     ref (56,96,138)  ren (56,94,132)   match
+  brake unlit   ref (60,76,93)   ren (56,74,90)    match
+  red band      ref (185,50,62)  ren (190,48,58)   match
+Whole-scene luma: ref mean 74.2, p5/25/50/75/95 = 26.3/40.7/60.0/88.3/194.3;
+render mean 42.8, 11.0/15.0/26.0/44.7/163.3.
+On the warped comparison crop the tool replica reports ref percentiles
+[18.1,25.1,30.4,38.4,57.6,84.2,129.2,198.3,248.5] (mean 71.3) and render
+[7.3,9.3,10.9,13.4,23.8,40.9,78.9,172.5,247.1] (mean 40.4).
+
+7. Visual check
+---------------
+Side-by-side and 3x crops in
+C:\Users\hp\AppData\Local\Temp\opencode\refs\measure\:
+  cmp_full2.png   full scene, reference (warped) above, render below
+  cmp_lean2.png   lean panel at 3x
+  cmp_tach.png    tach at 2x
+  cmp_dtcbar.png, cmp_brake.png, cmp_clock.png, cmp_trip.png, cmp_badge.png
+Confirmed: circular rail and ticks, red band 197..346 deg, boxy 0 stop ring
+(58x54), hatched zero-stop flag, DTC badge and 10/20/30/40 % scale, lean arc
+with MAX and RPM x 1000, brake ladder with chevron and 12/8/4/m/s2 labels,
+TRIP 1 / 5.5 km / RACE PRO 1, clock 10:30.
+Remaining honest gaps: the photo's lifted blacks and glare around the dial
+(background medians above), its bloom on white glyphs, and small glyph-shape
+differences (Barlow is not the BMW face). The red band's fine stripes in the
+photo are TFT/camera moire, not authored texture.
+
+8. Reproducibility
+------------------
+The reference photo, padded copy, warped scene and comparison images are not
+committed. Only this file, reference.json, PARITY.md, the test suite and the
+fidelity result files live in the repository. Rebuild the padded copy by placing
+the 1600x900 photo at (0,0) on a 1600x980 black canvas; the quad above is in
+that space.

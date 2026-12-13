@@ -1,0 +1,68 @@
+{
+  "aspect_fit": "stretch",
+  "aspect_trim": null,
+  "box": {
+    "reference_px": null,
+    "render_box_source": "pixels",
+    "render_px": [
+      0,
+      0,
+      2400,
+      1080
+    ],
+    "render_ratio": null
+  },
+  "deltae_max": 12.0,
+  "deltae_mean": 21.8904,
+  "deltae_p95": 59.7509,
+  "inputs": {
+    "reference": "C:\\Users\\hp\\AppData\\Local\\Temp\\opencode\\refs\\measure\\bmw-race-pro-one-pad.png",
+    "reference_size": [
+      1600,
+      980
+    ],
+    "render": "C:\\Users\\hp\\MotoCross-v7\\target\\shots\\bmw_race_pro_1_2400x1080.png",
+    "render_size": [
+      2400,
+      1080
+    ]
+  },
+  "mask_coverage": 0.984,
+  "mask_rule": "compare unless luma<12 or >243 in both images (letterbox)",
+  "measured_at": "2026-12-13T11:48:05Z",
+  "note": "SSIM and dE are similarity measurements against one alignment, not proof of pixel identity.",
+  "quad": {
+    "corner_order": "clockwise from top-left",
+    "reference_px": [
+      241.7,
+      362.9,
+      1288.0,
+      86.8,
+      1428.2,
+      635.8,
+      350.8,
+      942.6
+    ],
+    "render_px": null,
+    "warped_size": {
+      "reference": [
+        1101,
+        578
+      ],
+      "render": null
+    }
+  },
+  "size": [
+    1101,
+    578
+  ],
+  "ssim": 0.451164,
+  "ssim_constants": {
+    "C1": 6.502500000000001,
+    "C2": 58.522499999999994,
+    "L": 255.0
+  },
+  "ssim_min": 0.9,
+  "ssim_window": 8,
+  "verdict": "FAIL"
+}

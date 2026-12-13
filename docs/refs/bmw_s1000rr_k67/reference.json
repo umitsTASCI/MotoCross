@@ -6,13 +6,56 @@
   "url": "https://www.hmi.gallery/wp-content/uploads/2026/07/bmw-s1000rr-tft-race-interface.png",
   "publisher": "HMI Gallery",
   "retrieved": "2026-12-11",
-  "licenseNote": "BMW Motorrad / HMI Gallery copyright. Reference-only; the image is not redistributed in this repository.",
+  "licenseNote": "BMW Motorrad / HMI Gallery copyright. Reference-only; the images are not redistributed in this repository.",
   "sha256": "72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96",
   "width": 2236,
   "height": 1170,
   "dialBox": [0, 0, 2236, 1170],
   "quad": null,
-  "additionalScreens": [],
+  "additionalScreens": [
+    {
+      "name": "RACE PRO 1 analogue screen (angled OEM cockpit photo)",
+      "screenId": "race_pro_1",
+      "status": "FOUND",
+      "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-pro-one.jpg",
+      "httpStatus": 200,
+      "contentType": "image/jpeg",
+      "retrieved": "2026-12-09",
+      "sha256": "dab504efcaaf3ff706ecde5af191f3334cdc0a9317e24b0e0ae1a4d6597a2871",
+      "bytes": 155332,
+      "width": 1600,
+      "height": 900,
+      "dialBox": [235, 40, 1300, 830],
+      "dialBoxMethod": "manual rectangle around the TFT screen content on the downloaded image (v6 axis-aligned crop 1065x790, dial mask 94.9%); recorded for provenance only, because the v7 measurement rectifies the angled plane with the quad",
+      "quad": [241.7, 362.9, 1288.0, 86.8, 1428.2, 635.8, 350.8, 942.6],
+      "quadOrder": "TL, TR, BR, BL (clockwise)",
+      "quadSpace": "source pixels of a 1600x980 copy of the 1600x900 photo placed at (0,0) on a black canvas; the BL corner (y=942.6) lies in the 80 px pad because the screen's lower-left corner is cut off at native height, and the missing triangle is screen background only",
+      "quadMethod": "homography H from the printed BRAKE box; the box is a true axis-aligned UI rectangle, so H is metric (the white tach rail is circular under H: circle fit R = 336 px, horizontal vs vertical radius within 2%). The scene frame is the H rectangle x=-1010..330, y=-220..500 (1340x720), mapped as scene = H + (1010,220); its four corners back-mapped with H^-1 are the quad above",
+      "rectification": {
+        "method": "homography from the printed BRAKE box",
+        "photoCorners": [[1077, 319], [1288, 262], [1311, 353], [1099, 411]],
+        "rectifiedCorners": [[0, 0], [275, 0], [275, 120], [0, 120]],
+        "circleCheck": "white tach rail circle fit R = 336 px; horizontal vs vertical radius within 2%",
+        "sceneFrameInH": {
+          "x0": -1010,
+          "y0": -220,
+          "x1": 330,
+          "y1": 500,
+          "width": 1340,
+          "height": 720
+        },
+        "sceneOffset": [1010, 220],
+        "paddedCopy": {
+          "size": [1600, 980],
+          "photoAt": [0, 0],
+          "bytes": 1107810,
+          "sha256": "389088040ca7fab9a5272e884b4b36976cea7fdbe1f5c33ac8dc579c905de3f1"
+        }
+      },
+      "screen": "RACE PRO 1: round analogue tachometer 0-15 with red band, DTC level badge and segmented DTC scale, lean arc with MAX, brake ladder with chevron, gear N, trip 5.5 km, clock 10:30",
+      "usedFor": "T06 v7.0.0 fidelity measurement on 2026-12-13; the authored scene is 1340x720, resampled once with Lanczos-3 to 2400x1080; quad-rectified result FAIL 0.4512 / 21.890 / 59.751, evidence in docs/evidence/t06/"
+    }
+  ],
   "attempts": [
     {
       "date": "2026-12-11",
@@ -20,10 +63,17 @@
       "url": "https://www.hmi.gallery/wp-content/uploads/2026/07/bmw-s1000rr-tft-race-interface.png",
       "result": "FOUND",
       "note": "Downloaded to a temporary path; byte length, 2236x1170 dimensions and SHA-256 verified. The full-frame dial box is the TFT content."
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-pro-one.jpg",
+      "result": "FOUND",
+      "note": "v6 photo re-verified byte-for-byte (155,332 B, 1600x900, SHA-256 dab504ef...2871). Plane rectified with the BRAKE box homography; the validated quad lives in additionalScreens. The ticket's dial box 235,40,1300,830 is kept for provenance."
     }
   ],
   "measurementsFile": "measurements.json",
-  "verifiedAt": "2026-12-11",
-  "verifiedBy": "T03 fidelity harness",
-  "notes": "T03 baseline is the RACE bar. The RACE PRO 1 photo named by T06 is not present in this checkout; T08 must add its full SHA-256 and quad before T06 measures. No corners are guessed here."
+  "verifiedAt": "2026-12-13",
+  "verifiedBy": "T06 fidelity measurement",
+  "notes": "T03 baseline is the RACE bar. T06 measured RACE PRO 1 against the angled OEM photo: the full SHA-256, the BRAKE-box rectification and the validated quad are in additionalScreens[self screenId=race_pro_1]. The photo's axis-aligned box 235,40,1300,830 is recorded for provenance; the v7 comparison uses the quad, because the photo's plane is tilted."
 }

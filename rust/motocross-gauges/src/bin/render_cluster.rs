@@ -6,22 +6,23 @@
 //!   --out target/shots/bmw_race_bar_2400x1080.png
 //! ```
 //!
-//! The scene is authored at the OEM reference resolution (2236x1170) and, for
-//! any other requested size, resampled exactly once with a separable Lanczos-3
-//! kernel. No cropping happens anywhere in this path.
+//! Each sub-mode is authored at its own measured reference resolution
+//! (`race_bar` 2236x1170, `race_pro_1` 1340x720) and, for any other requested
+//! size, resampled exactly once with a separable Lanczos-3 kernel. No cropping
+//! happens anywhere in this path.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use motocross_gauges::clusters::bmw_s1000rr_k67::race_bar::{
-    build_race_bar, load_fixture, CLUSTER_ID, REFERENCE_HEIGHT, REFERENCE_WIDTH, SUBMODE,
-};
+use motocross_gauges::clusters::bmw_s1000rr_k67::{race_bar, race_pro_1};
+use motocross_render::draw_list::DrawList;
 use motocross_render::text::TextEngine;
 use motocross_render::{render_draw_list, resize_lanczos};
 use sha2::{Digest, Sha256};
 
 const DEFAULT_WIDTH: u32 = 2400;
 const DEFAULT_HEIGHT: u32 = 1080;
+const CLUSTER_ID: &str = "bmw_s1000rr_k67";
 
 struct Args {
     id: String,
@@ -36,7 +37,7 @@ struct Args {
 fn parse_args() -> Result<Args, String> {
     let mut args = Args {
         id: CLUSTER_ID.to_owned(),
-        submode: SUBMODE.to_owned(),
+        submode: race_bar::SUBMODE.to_owned(),
         width: DEFAULT_WIDTH,
         height: DEFAULT_HEIGHT,
         native: false,
@@ -63,13 +64,13 @@ fn parse_args() -> Result<Args, String> {
                     .map_err(|_| "--height must be an integer")?
             }
             "--native" => args.native = true,
-            "--fixture" => {
+            "--fixture" | "--telemetry" => {
                 args.fixture = Some(PathBuf::from(iter.next().ok_or("--fixture needs a value")?))
             }
             "--out" => args.out = Some(PathBuf::from(iter.next().ok_or("--out needs a value")?)),
             "--help" | "-h" => {
                 return Err(
-                    "usage: render_cluster [--id ID] [--submode NAME] [--width N] [--height N] [--native] [--fixture PATH] [--out PATH]"
+                    "usage: render_cluster [--id ID] [--submode race_bar|race_pro_1] [--width N] [--height N] [--native] [--fixture PATH|--telemetry PATH] [--out PATH]"
                         .to_owned(),
                 );
             }
@@ -79,28 +80,62 @@ fn parse_args() -> Result<Args, String> {
     Ok(args)
 }
 
-fn default_fixture_path() -> PathBuf {
+fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
         .join("data")
         .join("fixtures")
-        .join("bmw_race_bar.json")
 }
 
-fn default_output(args: &Args) -> PathBuf {
-    let (width, height) = output_size(args);
+fn default_fixture_path(submode: &str) -> PathBuf {
+    fixtures_dir().join(format!("bmw_{submode}.json"))
+}
+
+fn default_output(args: &Args, width: u32, height: u32) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
         .join("target")
         .join("shots")
-        .join(format!("bmw_race_bar_{width}x{height}.png"))
+        .join(format!("bmw_{}_{width}x{height}.png", args.submode))
 }
 
-fn output_size(args: &Args) -> (u32, u32) {
+struct Scene {
+    list: DrawList,
+    reference_width: u32,
+    reference_height: u32,
+}
+
+fn load_scene(args: &Args) -> Result<Scene, String> {
+    let fixture_path = args
+        .fixture
+        .clone()
+        .unwrap_or_else(|| default_fixture_path(&args.submode));
+    match args.submode.as_str() {
+        race_bar::SUBMODE => {
+            let fixture = race_bar::load_fixture(&fixture_path)?;
+            Ok(Scene {
+                list: race_bar::build_race_bar(&fixture.telemetry),
+                reference_width: race_bar::REFERENCE_WIDTH,
+                reference_height: race_bar::REFERENCE_HEIGHT,
+            })
+        }
+        race_pro_1::SUBMODE => {
+            let fixture = race_pro_1::load_fixture(&fixture_path)?;
+            Ok(Scene {
+                list: race_pro_1::build_race_pro_1(&fixture.telemetry),
+                reference_width: race_pro_1::REFERENCE_WIDTH,
+                reference_height: race_pro_1::REFERENCE_HEIGHT,
+            })
+        }
+        other => Err(format!("unknown submode {other:?}")),
+    }
+}
+
+fn output_size(args: &Args, scene: &Scene) -> (u32, u32) {
     if args.native {
-        (REFERENCE_WIDTH, REFERENCE_HEIGHT)
+        (scene.reference_width, scene.reference_height)
     } else {
         (args.width, args.height)
     }
@@ -121,26 +156,28 @@ fn run() -> Result<(), String> {
     if args.id != CLUSTER_ID {
         return Err(format!("unknown cluster id {:?}", args.id));
     }
-    if args.submode != SUBMODE {
-        return Err(format!("unknown submode {:?}", args.submode));
-    }
-
-    let fixture_path = args.fixture.clone().unwrap_or_else(default_fixture_path);
-    let fixture = load_fixture(&fixture_path)?;
-    let list = build_race_bar(&fixture.telemetry);
+    let scene = load_scene(&args)?;
 
     let mut text = TextEngine::new();
-    let native = render_draw_list(&list, REFERENCE_WIDTH, REFERENCE_HEIGHT, &mut text)
-        .ok_or("could not allocate the native render target")?;
+    let native = render_draw_list(
+        &scene.list,
+        scene.reference_width,
+        scene.reference_height,
+        &mut text,
+    )
+    .ok_or("could not allocate the native render target")?;
 
-    let (width, height) = output_size(&args);
-    let pixmap = if (width, height) == (REFERENCE_WIDTH, REFERENCE_HEIGHT) {
+    let (width, height) = output_size(&args, &scene);
+    let pixmap = if (width, height) == (scene.reference_width, scene.reference_height) {
         native
     } else {
         resize_lanczos(&native, width, height).ok_or("could not allocate the resized target")?
     };
 
-    let out = args.out.clone().unwrap_or_else(|| default_output(&args));
+    let out = args
+        .out
+        .clone()
+        .unwrap_or_else(|| default_output(&args, width, height));
     if let Some(parent) = out.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|error| format!("create {}: {error}", parent.display()))?;
@@ -159,13 +196,18 @@ fn run() -> Result<(), String> {
     }
 
     println!(
-        "id={} submode={} fixture={} size={}x{} primitives={} sha256={}",
-        fixture.id,
-        fixture.submode,
-        fixture_path.display(),
+        "id={} submode={} fixture={} native={}x{} size={}x{} primitives={} sha256={}",
+        args.id,
+        args.submode,
+        args.fixture
+            .clone()
+            .unwrap_or_else(|| default_fixture_path(&args.submode))
+            .display(),
+        scene.reference_width,
+        scene.reference_height,
         width,
         height,
-        list.len(),
+        scene.list.len(),
         hex
     );
     println!("out={}", out.display());

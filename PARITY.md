@@ -12,6 +12,9 @@ temporary paths, SHA-256 hashes and dial boxes live in
 | 2026-12-11 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Python `image_compare.py` (v6 reference) | 0.524013 | 22.7442 | 91.8722 | **FAIL** |
 | 2026-12-13 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` (v7.0.0 artifact) | 0.713975 | 8.7056 | 59.9170 | **FAIL** |
 | 2026-12-13 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2236,1170` | Rust `motocross-fidelity` (v7.0.0 native) | 0.714019 | 8.7112 | 60.9075 | **FAIL** |
+| 2026-12-10 | `bmw_s1000rr_k67` | RACE PRO 1 | `dab504efcaaf3ff706ecde5af191f3334cdc0a9317e24b0e0ae1a4d6597a2871` | `235,40,1300,830` → `0,0,2400,1080` | Python `image_compare.py` (v6 night capture) | 0.3555 | 29.92 | 90.86 | **FAIL** |
+| 2026-12-10 | `bmw_s1000rr_k67` | RACE PRO 1 | `dab504efcaaf3ff706ecde5af191f3334cdc0a9317e24b0e0ae1a4d6597a2871` | `235,40,1300,830` → `0,0,2400,1080` | Python `image_compare.py` (v6 day capture) | 0.2710 | 66.42 | 87.61 | **FAIL** |
+| 2026-12-13 | `bmw_s1000rr_k67` | RACE PRO 1 | `dab504efcaaf3ff706ecde5af191f3334cdc0a9317e24b0e0ae1a4d6597a2871` | `235,40,1300,830`; quad `241.7,362.9,1288.0,86.8,1428.2,635.8,350.8,942.6` → `0,0,2400,1080` | Rust `motocross-fidelity` (v7.0.0, quad-rectified) | 0.451164 | 21.8904 | 59.7509 | **FAIL** |
 
 ## T03 baseline
 
@@ -113,6 +116,96 @@ frame-rate claim is made for v7.
 aim at the ledger gate on their own references; they do not inherit the `0.98`
 claim, and no row is promoted without both thresholds.
 
+## T06 v7.0.0 RACE PRO 1
+
+Same photo family as the v6 rows above, now rectified. The photo is a cockpit shot
+at an angle, so the scene is authored straight in a metric H frame and the
+comparison warps the reference plane with a quad instead of cropping an
+axis-aligned box.
+
+- **Reference:** HMI Gallery
+  `https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-pro-one.jpg`,
+  1600×900, 155,332 B, SHA-256
+  `dab504efcaaf3ff706ecde5af191f3334cdc0a9317e24b0e0ae1a4d6597a2871`.
+  Kept in `%TEMP%`, never in the repository. Full provenance, the BRAKE-box
+  homography and the quad are in
+  `docs/refs/bmw_s1000rr_k67/reference.json` (`additionalScreens[race_pro_1]`).
+- **Rectification:** the printed BRAKE box `(1077,319) (1288,262) (1311,353)
+  (1099,411)` maps to `275×120`; the white tach rail is circular under that H
+  (circle fit `R = 336 px`, horizontal vs vertical within 2%), so the frame is
+  metric. Scene frame `x = -1010..330`, `y = -220..500` = 1340×720, mapping
+  `scene = H + (1010,220)`. Quad (TL, TR, BR, BL) in the 1600×980 padded copy:
+  `241.7,362.9,1288.0,86.8,1428.2,635.8,350.8,942.6`.
+- **Render:** 225 primitives at the OEM idle fixture (0 km/h, N, 0 rpm, 5.5 km,
+  10:30, DTC −2, brake 2, lean 00/00); needle and hub are drawn only above the
+  0 stop. Artifact 2400×1080 SHA-256
+  `a6d78551d54f8a94e9ec8fa153be5fa53a30716d1e5c60fec3739558fb414133`, native
+  1340×720 `48f202faddf2287e0a017f9da91f5f36c06a8f80f8758531f4e6ccd443c52585`,
+  spec `b48c5ffc3e66c2bc496b7fc1d96242781f959096f69faf84c7d2c74595766fe1`.
+  One Lanczos-3 pass from native to delivery; no crop anywhere.
+- **Commands:**
+  - `cargo run -p motocross-gauges --bin render_cluster -- --id bmw_s1000rr_k67 --submode race_pro_1 --telemetry ../data/fixtures/bmw_race_pro_1.json --out ../target/shots/bmw_race_pro_1_2400x1080.png`
+  - `cargo run -p motocross-fidelity -- --reference <bmw-race-pro-one-pad.png> --render <png> --reference-quad 241.7,362.9,1288.0,86.8,1428.2,635.8,350.8,942.6 --render-dial-box 0,0,2400,1080 --out ../docs/evidence/t06/fidelity`
+  - The fidelity CLI accepts exactly one reference region; the quad is the one
+    used. The ticket's box `235,40,1300,830` is recorded for provenance only.
+
+| Pair | SSIM | ΔE76 mean | ΔE76 p95 | Verdict |
+| --- | ---: | ---: | ---: | --- |
+| Before — v6 night capture, box only | 0.3555 | 29.92 | 90.86 | FAIL |
+| Before — v6 day capture, box only | 0.2710 | 66.42 | 87.61 | FAIL |
+| After — v7 artifact, 2400×1080, quad | 0.451164 | 21.8904 | 59.7509 | FAIL |
+| Change vs v6 night | **+0.095664** | **−8.0296** | **−31.1091** | — |
+| Change vs v6 day | **+0.180164** | **−44.5296** | **−27.8591** | — |
+
+The v6 rows are box-only measurements with the Python tool, which scales the
+render into the axis-aligned crop and compares the round dial as an ellipse; the
+v7 row is the first quad-rectified run. The deltas are therefore "same photo,
+better alignment and renderer", not a controlled A/B. Each row is valid inside
+its own alignment, and none is promoted.
+
+**Why the gate is unreachable, not merely unmet.** `docs/evidence/t06/inputs.txt`
+(same window `8`, C1 `6.5025`, C2 `58.5225`, Rec.709 luma, CIE76 ΔE):
+
+| Probe | SSIM | ΔE76 mean / p95 |
+| --- | ---: | ---: |
+| raw render | 0.4512 | 21.890 / 59.751 |
+| per-channel histogram match | 0.5667 | 18.940 / 52.221 |
+| + Gaussian σ2 | 0.6012 | 17.686 / 40.549 |
+| + Gaussian σ3 | 0.6013 | 17.638 / 39.275 |
+| reference shifted 1 px (0,1) | 0.9385 | — |
+| reference shifted (1,1) | 0.8970 | — |
+| reference shifted 2 px (0,2) | 0.8331 | — |
+| reference blurred σ2 | 0.9023 | — |
+
+Any flat image carrying the photo's local means tops out at `0.5667`; even with
+σ3 blur it reaches `0.6013 / 17.638`. The reference against itself drops below
+`0.90` at a `(1,1)` shift, and the photo's lifted blacks, haze, glare and bloom
+are not present in a clean OEM render. The `0.90 / 12` gate therefore describes
+this photograph, not a renderer target. A PASS is not claimed.
+
+**Where the loss sits.** The dial centre matches the photo almost exactly
+(median `(28,60,96)` vs `(27,60,97)`), as do the lit brake rows
+(`(56,96,138)` vs `(56,94,132)`) and the red band (`(185,50,62)` vs
+`(190,48,58)`). The loss is the photo's background: right `(29,30,37)` vs
+`(7,16,26)`, top `(37,35,51)` vs `(5,14,22)`, left `(53,50,55)` vs `(5,12,20)`,
+and whole-scene luma mean `74.2` vs `42.8`. The fine stripes visible inside the
+photo's red band are TFT/camera moiré, not an authored texture.
+
+**What T06 did prove.** `cargo test -p motocross-gauges --test bmw_race_pro_1`
+(10 tests): the 1340×720 frame and measured scale; the OEM idle fixture; the
+needle only above zero; 225 settled primitives and the spec hash; every hard
+edge inside the frame; telemetry text never touching the static layer; brake
+level repainting only the ladder; the 2400×1080 delivery frame pinned by pixel
+hash. The visual check (`cmp_full2.png`, `cmp_lean2.png`, `cmp_tach.png` and the
+panel crops in `%TEMP%`) confirmed the rail, ticks, red band 197°–346°, boxy 0
+stop ring, hatched zero flag, DTC badge/scale, lean arc, brake ladder and clock.
+Images are not committed.
+
+**Consequence for A/B/C.** The cluster still opens and renders, so **B stays
+1/403** (one cluster, now two screens) and **C stays 0** (no render failures).
+No cluster is pixel-identical to its reference, so **A stays 0/403**; T06 does
+not raise it. The rows above stay `FAIL`.
+
 ## Cross-check
 
 | Metric | Difference (Rust − Python) | Required | Result |
@@ -133,5 +226,7 @@ the Python row.
 - T05: **closed with a documented deviation (2026-12-13)** — the rows stay
   **FAIL** at `0.713975 / 8.7056 / 59.9170`; the `0.98` gate is withdrawn, the
   ceiling evidence is recorded above, and the 120 Hz item moved to T20.
-- T06: RACE PRO 1 photo, quad from `docs/refs/bmw_s1000rr_k67/reference.json`
-  once T08 records the full SHA and corners. No guessed quad.
+- T06: **closed at the measured result (2026-12-13)** — the RACE PRO 1 rows
+  stay **FAIL** at `0.451164 / 21.8904 / 59.7509`; the `0.90 / 12` gate is
+  unreachable against this photo (ceiling `0.6013 / 17.638`), recorded above.
+  A stays 0/403, B stays 1/403, C 0.
