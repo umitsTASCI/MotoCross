@@ -1,0 +1,99 @@
+# APK build — gauge presenter wired (2026-12-13)
+
+The shell from T01 now builds a real gauge frame: the BMW RACE bar is
+rasterised once in the OEM 2236x1170 reference space, resampled with the
+renderer's Lanczos kernel to the surface size, uploaded as one texture and
+presented every frame. This run proves packaging only; it does not prove the
+frame is correct on a device (see "Not verified").
+
+## Command
+
+```powershell
+$env:CARGO_BUILD_JOBS='2'
+powershell -NoProfile -ExecutionPolicy Bypass `
+    -Command "& 'scripts\build-v7-apk.ps1' -Abi arm64-v8a,x86_64"
+```
+
+Exit code 0. Host toolchain selected by the script:
+`stable-x86_64-pc-windows-msvc` (the GNU host cannot emit the import
+libraries the host build-dependencies need).
+
+`cargo ndk` compilation, API level 26, debug profile:
+
+- `arm64-v8a` — finished in 5m 18s
+- `x86_64` — finished in 37m 42s
+
+## Signature
+
+```
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 60dc7e67b3dfe7d0dc3095961cf3c7273540d3124ae018e0b78a3015419b22c8
+Signer #1 certificate SHA-1 digest: 0dbffa1f7440701ca1a5ae30738fca50f9d0b2b9
+```
+
+This is the **debug** certificate. No release keystore exists on this host, so
+this APK cannot be a v7.0.0 release asset.
+
+## Badging
+
+```
+package: name='com.oemcluster.pro' versionCode='70000' versionName='7.0.0'
+minSdkVersion:'26'
+targetSdkVersion:'35'
+launchable-activity: name='android.app.NativeActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'x86_64'
+```
+
+Manifest permissions are unchanged from T01: `INTERNET` is still absent.
+
+## Contents
+
+```
+native: lib/arm64-v8a/libmotocross_app.so
+native: lib/x86_64/libmotocross_app.so
+```
+
+The build script fails the run if `classes.dex` appears in the archive; it did
+not appear, so the APK carries no JVM bytecode. Two ABIs were requested and two
+native libraries were found.
+
+```
+apk: rust\target\v7-apk\MotoCross-v7.0.0-debug.apk
+sha256: 0290cae412a1896232088f573cae94db3c700bd4834b2a63a9ae8073549ec989
+size: 123531788 bytes
+```
+
+The debug profile keeps symbols, which is why the archive is 123.5 MB. A
+release build stripped per ABI is the T22 packaging step and is not claimed
+here.
+
+## What changed in the application
+
+`rust/motocross-app/src/platform.rs` gained `GaugeFrame`:
+
+- builds `build_race_bar(&RaceBarTelemetry::default())` and rasterises it at
+  `REFERENCE_WIDTH x REFERENCE_HEIGHT` once, on surface init;
+- fits the pixmap to the surface with `resize_lanczos` on init and on every
+  resize — the whole frame is resampled, never cropped, so the authored
+  fractions survive any aspect ratio;
+- uploads the fitted pixmap through `motocross_render::Presenter` and draws it
+  as a single full-screen triangle per frame;
+- falls back to the previous clear colour when the frame cannot be built, and
+  logs which of the two paths presented the first frame.
+
+`RaceBarTelemetry::default()` is the measured idle frame. The T05 test
+`fixture_is_the_oem_idle_frame` now asserts that `default()` equals the values
+in `data/fixtures/bmw_race_bar.json`, so the APK's first frame cannot drift
+from the recorded fixture without failing the test suite.
+
+## Not verified
+
+- **No device or emulator run in this session.** The presenter has never
+  executed on Android hardware; "the APK starts and draws the bar" is not
+  claimed. The loop, surface lifetime and GL backend follow the T01 shape that
+  was compiled and reviewed, but a runtime launch is unproven.
+- **The frame is static.** Telemetry is the fixture frame; the 120 Hz dynamic
+  needle/text layer and the sensor path are later tickets.
+- **Debug signature**, so it is a development artifact.
+- **Frame pacing** is unmeasured: there is no `p99 < 8.3 ms` number for this
+  build and none is implied.

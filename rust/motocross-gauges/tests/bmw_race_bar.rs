@@ -152,7 +152,12 @@ fn reference_frame_is_the_measured_press_size() {
 #[test]
 fn fixture_is_the_oem_idle_frame() {
     let fixture = load_fixture(&fixture_path()).expect("fixture loads");
-    let t = fixture.telemetry;
+    let t = fixture.telemetry.clone();
+    assert_eq!(
+        t,
+        RaceBarTelemetry::default(),
+        "the Android shell renders RaceBarTelemetry::default(); it must stay the measured frame"
+    );
     assert_eq!(t.speed_kmh, 0, "OEM frame shows 0 km/h");
     assert_eq!(t.gear, "N", "OEM frame is neutral");
     assert_eq!(t.rpm, 1_400, "OEM frame is at idle");

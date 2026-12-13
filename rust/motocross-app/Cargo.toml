@@ -17,7 +17,9 @@ crate-type = ["cdylib", "rlib"]
 android-activity.workspace = true
 android_logger.workspace = true
 log.workspace = true
+motocross-gauges = { path = "../motocross-gauges" }
 motocross-render = { path = "../motocross-render" }
 pollster.workspace = true
 raw-window-handle.workspace = true
+tiny-skia.workspace = true
 wgpu.workspace = true

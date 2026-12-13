@@ -1,4 +1,4 @@
-//! Android lifecycle and the first wgpu frame.
+//! Android lifecycle and the gauge frame.
 //!
 //! `android.app.NativeActivity` owns the window and calls the exported
 //! `android_main` symbol from the Rust `cdylib`. The loop below follows
@@ -8,11 +8,13 @@
 //! - `poll_events` must be called regularly for the lifetime of the activity;
 //! - the `wgpu::Surface` is dropped before the `NativeWindow` it came from.
 //!
-//! The first frame is intentionally a single clear colour. Gauge content is
-//! added by the renderer tickets on top of this validated shell.
+//! The BMW RACE bar is rasterised once into a reference-space pixmap, resampled
+//! to the surface with Lanczos on init and on resize, and then presented every
+//! frame from that texture. Only the texture upload depends on the surface
+//! size; the scene itself is built exactly once.
 
 use std::ffi::c_void;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use android_activity::{AndroidApp, MainEvent, PollEvent};
 use log::{error, info, warn};
@@ -20,6 +22,12 @@ use raw_window_handle::{
     AndroidDisplayHandle, AndroidNdkWindowHandle, DisplayHandle, HasDisplayHandle,
     RawDisplayHandle, RawWindowHandle,
 };
+
+use motocross_gauges::clusters::bmw_s1000rr_k67::race_bar::{
+    build_race_bar, RaceBarTelemetry, REFERENCE_HEIGHT, REFERENCE_WIDTH,
+};
+use motocross_render::{render_draw_list, resize_lanczos, Presenter, TextEngine};
+use tiny_skia::Pixmap;
 
 /// Android has no display-server connection object. The empty display handle
 /// is valid for the platform and borrows nothing, so the `'static` lifetime
@@ -44,6 +52,49 @@ const CLEAR_COLOR: wgpu::Color = wgpu::Color {
     a: 1.0,
 };
 
+/// Reference-space render of the RACE bar plus its surface-sized copy.
+///
+/// `reference` is the 2236x1170 native raster and never changes while the
+/// activity lives; `presenter` owns the texture that the GPU draws.
+struct GaugeFrame {
+    reference: Pixmap,
+    presenter: Presenter,
+}
+
+impl GaugeFrame {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Option<Self> {
+        let list = build_race_bar(&RaceBarTelemetry::default());
+        let mut text = TextEngine::new();
+        let started = Instant::now();
+        let reference = render_draw_list(&list, REFERENCE_WIDTH, REFERENCE_HEIGHT, &mut text)?;
+        info!(
+            "static RACE bar rasterised: {}x{} primitives={} in {:?}",
+            reference.width(),
+            reference.height(),
+            list.len(),
+            started.elapsed()
+        );
+        Some(Self {
+            reference,
+            presenter: Presenter::new(device, format),
+        })
+    }
+
+    /// Resamples the reference frame to the surface and uploads it.
+    fn fit(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, width: u32, height: u32) {
+        let started = Instant::now();
+        let Some(scaled) = resize_lanczos(&self.reference, width, height) else {
+            error!("could not resample the gauge frame to {width}x{height}");
+            return;
+        };
+        self.presenter.upload(device, queue, &scaled);
+        info!(
+            "gauge frame fitted to {width}x{height} in {:?}",
+            started.elapsed()
+        );
+    }
+}
+
 struct Renderer {
     // Declaration order is intentional: the surface is dropped before the
     // window whose raw handle it holds.
@@ -54,6 +105,7 @@ struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
+    gauge: Option<GaugeFrame>,
     first_frame: bool,
 }
 
@@ -147,6 +199,13 @@ impl Renderer {
             width, height, format, caps.present_modes
         );
 
+        let mut gauge = GaugeFrame::new(&device, format);
+        if let Some(gauge) = gauge.as_mut() {
+            gauge.fit(&device, &queue, width, height);
+        } else {
+            warn!("gauge frame unavailable; presenting the clear colour");
+        }
+
         Some(Self {
             surface: Some(surface),
             window: Some(window),
@@ -155,6 +214,7 @@ impl Renderer {
             device,
             queue,
             config,
+            gauge,
             first_frame: true,
         })
     }
@@ -176,6 +236,9 @@ impl Renderer {
         if let Some(surface) = self.surface.as_ref() {
             surface.configure(&self.device, &self.config);
             info!("surface resized: {}x{}", width, height);
+        }
+        if let Some(gauge) = self.gauge.as_mut() {
+            gauge.fit(&self.device, &self.queue, width, height);
         }
     }
 
@@ -212,9 +275,11 @@ impl Renderer {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("motocross-clear"),
+                label: Some("motocross-frame"),
             });
-        {
+        if let Some(gauge) = self.gauge.as_ref() {
+            gauge.presenter.render(&mut encoder, &view);
+        } else {
             let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("motocross-clear-pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -240,7 +305,14 @@ impl Renderer {
         }
 
         if self.first_frame {
-            info!("first frame presented: clear {:?}", CLEAR_COLOR);
+            info!(
+                "first frame presented: {}",
+                if self.gauge.is_some() {
+                    "BMW RACE bar"
+                } else {
+                    "clear colour"
+                }
+            );
             self.first_frame = false;
         }
     }

@@ -884,9 +884,11 @@ dependencies = [
  "android-activity",
  "android_logger",
  "log",
+ "motocross-gauges",
  "motocross-render",
  "pollster",
  "raw-window-handle",
+ "tiny-skia",
  "wgpu",
 ]
 
