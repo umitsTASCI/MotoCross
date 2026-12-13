@@ -183,6 +183,16 @@ Any flat image carrying the photo's local means tops out at `0.5667`; even with
 are not present in a clean OEM render. The `0.90 / 12` gate therefore describes
 this photograph, not a renderer target. A PASS is not claimed.
 
+**T08 clean-source scan (2026-12-13).** No clean/flat OEM RACE PRO 1 source was
+found. The HMI 1600×900 photo and the BMW 2024 1920×1080 `mediacopy-02` photo
+are both cockpit photos (the latter is near-frontal but ~700 px wide, with
+handlebar-clamp occlusion and chromatic fringing); the 2018 PressClub set has
+the RACE bar and Sport 2, not RACE PRO 1; the manual illustration is 404×274
+annotated; the only clean digital OEM asset is the RACE bar (T03). Verdict
+`NOT_FOUND`, evidence `docs/evidence/t08/race-pro-1-reference-desk.md` and
+`reference.json#raceProOneCleanScan`. T06 therefore remains closed; no v7 PASS
+row is added.
+
 **Where the loss sits.** The dial centre matches the photo almost exactly
 (median `(28,60,96)` vs `(27,60,97)`), as do the lit brake rows
 (`(56,96,138)` vs `(56,94,132)`) and the red band (`(185,50,62)` vs

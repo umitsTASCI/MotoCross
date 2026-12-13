@@ -10,7 +10,12 @@
   "sha256": "72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96",
   "width": 2236,
   "height": 1170,
-  "dialBox": [0, 0, 2236, 1170],
+  "dialBox": [
+    0,
+    0,
+    2236,
+    1170
+  ],
   "quad": null,
   "additionalScreens": [
     {
@@ -25,16 +30,64 @@
       "bytes": 155332,
       "width": 1600,
       "height": 900,
-      "dialBox": [235, 40, 1300, 830],
+      "dialBox": [
+        235,
+        40,
+        1300,
+        830
+      ],
       "dialBoxMethod": "manual rectangle around the TFT screen content on the downloaded image (v6 axis-aligned crop 1065x790, dial mask 94.9%); recorded for provenance only, because the v7 measurement rectifies the angled plane with the quad",
-      "quad": [241.7, 362.9, 1288.0, 86.8, 1428.2, 635.8, 350.8, 942.6],
+      "quad": [
+        241.7,
+        362.9,
+        1288.0,
+        86.8,
+        1428.2,
+        635.8,
+        350.8,
+        942.6
+      ],
       "quadOrder": "TL, TR, BR, BL (clockwise)",
       "quadSpace": "source pixels of a 1600x980 copy of the 1600x900 photo placed at (0,0) on a black canvas; the BL corner (y=942.6) lies in the 80 px pad because the screen's lower-left corner is cut off at native height, and the missing triangle is screen background only",
       "quadMethod": "homography H from the printed BRAKE box; the box is a true axis-aligned UI rectangle, so H is metric (the white tach rail is circular under H: circle fit R = 336 px, horizontal vs vertical radius within 2%). The scene frame is the H rectangle x=-1010..330, y=-220..500 (1340x720), mapped as scene = H + (1010,220); its four corners back-mapped with H^-1 are the quad above",
       "rectification": {
         "method": "homography from the printed BRAKE box",
-        "photoCorners": [[1077, 319], [1288, 262], [1311, 353], [1099, 411]],
-        "rectifiedCorners": [[0, 0], [275, 0], [275, 120], [0, 120]],
+        "photoCorners": [
+          [
+            1077,
+            319
+          ],
+          [
+            1288,
+            262
+          ],
+          [
+            1311,
+            353
+          ],
+          [
+            1099,
+            411
+          ]
+        ],
+        "rectifiedCorners": [
+          [
+            0,
+            0
+          ],
+          [
+            275,
+            0
+          ],
+          [
+            275,
+            120
+          ],
+          [
+            0,
+            120
+          ]
+        ],
         "circleCheck": "white tach rail circle fit R = 336 px; horizontal vs vertical radius within 2%",
         "sceneFrameInH": {
           "x0": -1010,
@@ -44,10 +97,19 @@
           "width": 1340,
           "height": 720
         },
-        "sceneOffset": [1010, 220],
+        "sceneOffset": [
+          1010,
+          220
+        ],
         "paddedCopy": {
-          "size": [1600, 980],
-          "photoAt": [0, 0],
+          "size": [
+            1600,
+            980
+          ],
+          "photoAt": [
+            0,
+            0
+          ],
           "bytes": 1107810,
           "sha256": "389088040ca7fab9a5272e884b4b36976cea7fdbe1f5c33ac8dc579c905de3f1"
         }
@@ -70,10 +132,291 @@
       "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-pro-one.jpg",
       "result": "FOUND",
       "note": "v6 photo re-verified byte-for-byte (155,332 B, 1600x900, SHA-256 dab504ef...2871). Plane rectified with the BRAKE box homography; the validated quad lives in additionalScreens. The ticket's dial box 235,40,1300,830 is kept for provenance."
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW 2024 S1000RR model page, mediacopy-02",
+      "url": "https://www.bmwmotorcycles.com/content/dam/bmwmotorradnsc/common/images/models/sport/s1000rr/2024/mediacopy/nsc-s1000rr-P0N3H-mediacopy-02.jpg.asset.1729069227897.jpg",
+      "sha256": "fb39da6d424dca9c2a01d74f439aa9b7508f8a306669055fabd1caf2fb90598a",
+      "bytes": 4045356,
+      "width": 1920,
+      "height": 1080,
+      "screen": "RACE PRO 1 photo: 0 km/h, TOTAL 62 km, 11:50, brake 12/8/4, gear N",
+      "note": "Near-frontal OEM marketing photo, but still a photo: screen ~700 px wide, handlebar-clamp occlusion at the bottom centre, chromatic fringing. Best available visual cross-check; not gate-capable."
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW PressClub 2018 instrument panel set (ibike mirror)",
+      "note": "No RACE PRO 1. P90327374 is RACE PRO 2 / Sport 2 (analog + LAP/BEST). The official press.bmwgroup.com detail pages redirect to newsroom and are gone; these are 1020x680 mirror re-encodes, not the original HighRes files.",
+      "variants": [
+        {
+          "id": "P90327372",
+          "url": "http://www.ibike.com.hk/01_bike_report/19/bmw/s1000rr/slides/P90327372-highRes.jpg",
+          "sha256": "1818e6fb36108573bd676040b5febc55d9a26a2aecb9d89659cad36c88879606",
+          "bytes": 66696,
+          "width": 1020,
+          "height": 680,
+          "screen": "RACE bar (bar tach)",
+          "reason": "Not RACE PRO 1; photo."
+        },
+        {
+          "id": "P90327373",
+          "url": "http://www.ibike.com.hk/01_bike_report/19/bmw/s1000rr/slides/P90327373-highRes.jpg",
+          "sha256": "1891249feebf4903510bc2fc0b5d33b6fb3e2abb7a998eb3f1069b9b06bf37ec",
+          "bytes": 72271,
+          "width": 1020,
+          "height": 680,
+          "screen": "RACE bar with DTC, lap and lean",
+          "reason": "Not RACE PRO 1; photo."
+        },
+        {
+          "id": "P90327374",
+          "url": "http://www.ibike.com.hk/01_bike_report/19/bmw/s1000rr/slides/P90327374-highRes.jpg",
+          "sha256": "7745fb3d99f654b14ff9ad7fa8e0a9c6aa883d236381d3b1e73caf5600462980",
+          "bytes": 74109,
+          "width": 1020,
+          "height": 680,
+          "screen": "Analog tach + DTC + LAP/BEST = RACE PRO 2 / Sport 2",
+          "reason": "Not RACE PRO 1; photo."
+        },
+        {
+          "id": "P90327375",
+          "url": "http://www.ibike.com.hk/01_bike_report/19/bmw/s1000rr/slides/P90327375-highRes.jpg",
+          "sha256": "e63abb985ccd360ff4414ab4b5383c7dbf2a452ef0af2d3b2dd5e27b3438809d",
+          "bytes": 68558,
+          "width": 1020,
+          "height": 680,
+          "screen": "Start-up animation (RR logo)",
+          "reason": "Not a gauge."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "HMI Gallery 2023 S1000RR screen set",
+      "note": "Other screens, menu pages or photos; no flat RACE PRO 1 render.",
+      "variants": [
+        {
+          "name": "race-mode.jpg",
+          "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-mode.jpg",
+          "sha256": "477c83b6e241278d992dd27a28d9d31f06333991bfc7755e3cc55a87da0217bb",
+          "bytes": 132034,
+          "width": 1600,
+          "height": 900,
+          "screen": "RACE bar"
+        },
+        {
+          "name": "rev-counter.jpg",
+          "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-rev-counter.jpg",
+          "sha256": "f53acc293953ecf679ce952ad50cdc60e3850964ba1ea5e9f17853c355c462cb",
+          "bytes": 115498,
+          "width": 1600,
+          "height": 900,
+          "screen": "Rev counter / bar"
+        },
+        {
+          "name": "lap-timer.jpg",
+          "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-lap-timer.jpg",
+          "sha256": "c22e59f654caac8c63d84b5e93e59478b277dd97c509cce8755e1ec4315c9611",
+          "bytes": 135922,
+          "width": 1600,
+          "height": 900,
+          "screen": "Bar + lap timer"
+        },
+        {
+          "name": "race-pro-three.jpg",
+          "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-pro-three.jpg",
+          "sha256": "55859253aadb5b9141347729bbefb42a5321e6843db3f235293f0671342532fe",
+          "bytes": 141381,
+          "width": 1600,
+          "height": 900,
+          "screen": "RACE PRO 3 bar"
+        },
+        {
+          "name": "start-screen.jpg",
+          "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-start-screen.jpg",
+          "sha256": "3a35240c2db2ed2c3d8a8ef95f64feea786c07cd175e27a9877cc4d74f036687",
+          "bytes": 120933,
+          "width": 1600,
+          "height": 900,
+          "screen": "Start animation"
+        },
+        {
+          "name": "race-mode-configurator.jpg",
+          "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-mode-configurator.jpg",
+          "sha256": "1376ec2744ca1778a61992352c0fb6d649ec90b3ab3ff7bb38251d164a31c2a3",
+          "bytes": 140115,
+          "width": 1600,
+          "height": 900,
+          "screen": "Menu/settings"
+        },
+        {
+          "name": "race-pro-configurator.jpg",
+          "url": "https://www.hmi.gallery/wp-content/uploads/2023/08/bmw-s1000rr-race-pro-configurator.jpg",
+          "sha256": "612ff46a95593751a35d7dd561a601f1654a7d11f8c668a5ef0089288e3fb192",
+          "bytes": 155032,
+          "width": 1600,
+          "height": 900,
+          "screen": "RACE PRO 1/2/3 settings menu"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW PressClub 2023 S1000RR kit (09/2022)",
+      "note": "The only screen-on photo is RACE PRO 3 (bar tach); the other screen image is the start animation.",
+      "variants": [
+        {
+          "id": "P90479696",
+          "url": "https://content.presspage.com/uploads/3228/f2b4b439-4368-430f-8988-c470d60398c2/P90479696_highRes_the-new-bmw-s-1000-r.jpg?10000",
+          "sha256": "e547dc1229b1d5d1a81f17c50e7201e10b847446a0ebf4648f33ed0bfd0d19ca",
+          "bytes": 6026288,
+          "width": 5120,
+          "height": 2880,
+          "screen": "RACE PRO 3 bar-tach cockpit photo",
+          "reason": "Not RACE PRO 1; photo."
+        },
+        {
+          "id": "P90479739",
+          "url": "https://content.presspage.com/uploads/3228/612122a3-ebb3-4b81-99ad-a6f47a2c0407/P90479739_highRes_the-new-bmw-s-1000-r.jpg?10000",
+          "sha256": "82e6f276ddb63432d3a1b88ae9fe1e5794dfe03b918cd310f08ed78ad1dc86de",
+          "bytes": 16197117,
+          "width": 7951,
+          "height": 5304,
+          "screen": "Start-up animation",
+          "reason": "Not a gauge."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "2019 paultan S1000RR gallery, image 6",
+      "url": "https://paultan.org/image/2018/11/BMW-S1000RR-2019-6-1200x800.jpg",
+      "sha256": "474861a92864be561e52c7375c88330b9fa479546879c3cc1219bc1031a80d6a",
+      "bytes": 86634,
+      "width": 1200,
+      "height": 800,
+      "screen": "Sport 2 / RACE PRO 2: analog tach + DTC + LAP/BEST",
+      "note": "Different screen (no brake ladder, no lean MAX) and a photo."
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW Rider's Manual (US, 05/2022), page 152",
+      "sourceFile": "s1000rr_us_0522.pdf",
+      "page": 152,
+      "sha256": "8fa8a87bf96767934b03efb69124eb491fce3d1d5ec5899326a903b381b8cbcc",
+      "bytes": 77665,
+      "width": 404,
+      "height": 274,
+      "screen": "Sport 1 (RACE PRO 1) annotated illustration",
+      "note": "404x274 annotated schematic; too small and not a screen capture."
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "HMI Gallery 2026 digital TFT asset",
+      "url": "https://www.hmi.gallery/wp-content/uploads/2026/07/bmw-s1000rr-tft-race-interface.png",
+      "sha256": "72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96",
+      "bytes": 1405272,
+      "width": 2236,
+      "height": 1170,
+      "screen": "RACE bar (T03)",
+      "note": "Clean digital OEM render, but the wrong screen; no RACE PRO 1 equivalent was found."
+    },
+    {
+      "date": "2026-12-13",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW 2024/2027 S1000RR page, mediacopy 01/03/04",
+      "note": "Thumbnails inspected in the 1920x1620 contact sheet; no gauge in any of the three frames. Source dimensions were not recorded; the page URL is the provenance.",
+      "contactSheet": {
+        "sha256": "3cd495345f5fec6e88d95ca392ea909a0f09a3e0950e7c46b1705e3ff489f582",
+        "bytes": 3250499,
+        "width": 1920,
+        "height": 1620
+      },
+      "variants": [
+        {
+          "name": "2024 mediacopy-01",
+          "screen": "Front view, no gauge",
+          "sheetThumb": "960x540"
+        },
+        {
+          "name": "2027 mediacopy-03",
+          "screen": "Action shot, no gauge",
+          "sheetThumb": "960x540"
+        },
+        {
+          "name": "2027 mediacopy-04",
+          "screen": "Action shot, no gauge",
+          "sheetThumb": "960x540"
+        }
+      ],
+      "pageUrl": "https://www.bmwmotorcycles.com/en/models/sport/s1000rr.html"
     }
   ],
   "measurementsFile": "measurements.json",
   "verifiedAt": "2026-12-13",
   "verifiedBy": "T06 fidelity measurement",
-  "notes": "T03 baseline is the RACE bar. T06 measured RACE PRO 1 against the angled OEM photo: the full SHA-256, the BRAKE-box rectification and the validated quad are in additionalScreens[self screenId=race_pro_1]. The photo's axis-aligned box 235,40,1300,830 is recorded for provenance; the v7 comparison uses the quad, because the photo's plane is tilted."
+  "notes": "T03 baseline is the RACE bar. T06 measured RACE PRO 1 against the angled OEM photo: the full SHA-256, the BRAKE-box rectification and the validated quad are in additionalScreens[self screenId=race_pro_1]. The photo's axis-aligned box 235,40,1300,830 is recorded for provenance; the v7 comparison uses the quad, because the photo's plane is tilted. T08 clean-source scan 2026-12-13: NOT_FOUND; no gate-capable RACE PRO 1 source exists. The two RACE PRO 1 images are photos, the clean digital asset is the RACE bar, and the manual illustration is 404x274 annotated. T06 stays closed; see raceProOneCleanScan and docs/evidence/t08/race-pro-1-reference-desk.md.",
+  "raceProOneCleanScan": {
+    "date": "2026-12-13",
+    "target": "race_pro_1",
+    "gate": {
+      "ssimMin": 0.9,
+      "deltaEMeanMax": 12.0,
+      "tier": "A"
+    },
+    "verdict": "NOT_FOUND",
+    "summary": "No public OEM RACE PRO 1 source is clean/flat enough to be a gate-capable reference. The only RACE PRO 1 images are two cockpit photos (HMI 2023 1600x900 angled; BMW 2024 1920x1080 near-frontal) and a 404x274 annotated manual illustration. The only clean digital OEM TFT asset found is the RACE bar (T03), not RACE PRO 1.",
+    "bestAvailable": {
+      "source": "BMW 2024 S1000RR model page, mediacopy-02",
+      "url": "https://www.bmwmotorcycles.com/content/dam/bmwmotorradnsc/common/images/models/sport/s1000rr/2024/mediacopy/nsc-s1000rr-P0N3H-mediacopy-02.jpg.asset.1729069227897.jpg",
+      "sha256": "fb39da6d424dca9c2a01d74f439aa9b7508f8a306669055fabd1caf2fb90598a",
+      "bytes": 4045356,
+      "width": 1920,
+      "height": 1080,
+      "screen": "RACE PRO 1 photo: 0 km/h, TOTAL 62 km, 11:50, brake 12/8/4, gear N",
+      "whyNotGateCapable": "Still a photo: lit screen about 700 px wide, handlebar-clamp occlusion at the bottom centre, chromatic fringing and camera blur. The source JPEG is 356,572 B; the recorded SHA is of the local 1920x1080 canvas PNG."
+    },
+    "ceiling": {
+      "t06Raw": {
+        "ssim": 0.451164,
+        "deltaeMean": 21.8904,
+        "deltaeP95": 59.7509
+      },
+      "t06HistMatch": {
+        "ssim": 0.5667,
+        "deltaeMean": 18.94,
+        "deltaeP95": 52.221
+      },
+      "t06Sigma2": {
+        "ssim": 0.6012,
+        "deltaeMean": 17.686,
+        "deltaeP95": 40.549
+      },
+      "t06Sigma3": {
+        "ssim": 0.6013,
+        "deltaeMean": 17.638,
+        "deltaeP95": 39.275
+      },
+      "referenceSelfShift11": 0.897,
+      "referenceBlurSigma2": 0.9023
+    },
+    "evidence": "docs/evidence/t08/race-pro-1-reference-desk.md",
+    "impact": "T06 stays closed (status 2); no v7 PASS row; A 0/403, B 1/403, C 0."
+  }
 }
