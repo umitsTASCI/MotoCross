@@ -85,6 +85,11 @@ motocross_app::platform: first frame presented: clear Color { r: 0.015, g: 0.02,
 matches **0**. `foreground.txt`: `topResumedActivity` is
 `com.oemcluster.pro/android.app.NativeActivity`.
 
+The later gauge-presenter run (2026-12-13) is recorded in
+`apk-gauge-presenter.txt`: the RACE bar rasterised at 2236x1170, was fitted to
+2400x1080 and was presented on the same emulator. That file also documents the
+GLES vertex-shader bug that produced a black frame and the fix.
+
 ## Screenshot
 
 `emulator-first-frame.png`
@@ -94,6 +99,9 @@ matches **0**. `foreground.txt`: `topResumedActivity` is
 - 40,465 of 40,500 sampled pixels are dark (the clear frame); 35 are white
   system bars/antialiasing. The previous ANR-dialog screenshot was discarded.
 - No emulator dialog is visible.
+- The gauge-presenter capture is **not** committed: it reproduces the OEM
+  gauge design, so only its dimensions, SHA-256 and pixel statistics live in
+  `apk-gauge-presenter.txt`.
 
 ## Build path notes
 

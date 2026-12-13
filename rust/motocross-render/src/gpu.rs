@@ -19,19 +19,17 @@ struct VertexOutput {
 
 @vertex
 fn vs_main(@builtin(vertex_index) index: u32) -> VertexOutput {
-    let positions = array<vec2<f32>, 3>(
-        vec2<f32>(-1.0, -1.0),
-        vec2<f32>( 3.0, -1.0),
-        vec2<f32>(-1.0,  3.0),
-    );
-    let uvs = array<vec2<f32>, 3>(
-        vec2<f32>(0.0, 1.0),
-        vec2<f32>(2.0, 1.0),
-        vec2<f32>(0.0, -1.0),
-    );
     var out: VertexOutput;
-    out.position = vec4<f32>(positions[index], 0.0, 1.0);
-    out.uv = uvs[index];
+    // Full-screen triangle without array indexing: some GLES drivers
+    // miscompile a local array indexed by gl_VertexID and emit a degenerate
+    // triangle (observed on the emulator's SwiftShader stack).
+    let x = select(-1.0, 3.0, index == 1u);
+    let y = select(-1.0, 3.0, index == 2u);
+    out.position = vec4<f32>(x, y, 0.0, 1.0);
+    out.uv = vec2<f32>(
+        select(0.0, 2.0, index == 1u),
+        select(1.0, -1.0, index == 2u),
+    );
     return out;
 }
 

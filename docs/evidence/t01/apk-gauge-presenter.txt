@@ -3,8 +3,8 @@
 The shell from T01 now builds a real gauge frame: the BMW RACE bar is
 rasterised once in the OEM 2236x1170 reference space, resampled with the
 renderer's Lanczos kernel to the surface size, uploaded as one texture and
-presented every frame. This run proves packaging only; it does not prove the
-frame is correct on a device (see "Not verified").
+presented every frame. This run proves packaging and the emulator runtime
+path; the pixel fidelity of the bar is measured separately in T05.
 
 ## Command
 
@@ -86,14 +86,87 @@ here.
 in `data/fixtures/bmw_race_bar.json`, so the APK's first frame cannot drift
 from the recorded fixture without failing the test suite.
 
+## Emulator run (2026-12-13)
+
+Device: AVD `Medium_Phone_API_36.1` (API 36 image, ABI `x86_64`, 1080x2400,
+rotated to landscape), `Android Emulator OpenGL ES Translator (Google
+SwiftShader)`, OpenGL ES 3.0, headless (`-no-window`).
+
+The 123.5 MB two-ABI debug APK does not install on this AVD:
+`INSTALL_FAILED_INSUFFICIENT_STORAGE` with
+`installd: Failed to free up 4294967296 on /data; final free space
+1004478464`. Each debug `.so` is 261-263 MB and the emulator's `/data` has
+958 MB free, so the runtime gate used a stripped, x86_64-only test APK built
+from the same `libmotocross_app.so`:
+
+```text
+so:   lib/x86_64/libmotocross_app.so  263751640 -> 16435736 bytes
+      (llvm-strip --strip-debug, NDK 27.0.12077973)
+apk:  rust/target/v7-apk/emulator/MotoCross-emulator-test.apk
+size: 5685693 bytes
+sha256: 125544f7f01b9f4771f5b3d487773f91e332a7b788a21c341719df7beeea4699
+```
+
+Same manifest, `versionCode 70000`, `versionName 7.0.0`, debug certificate,
+one ABI. `adb install -r` exited 0.
+
+Logcat from the launch (PID 8107):
+
+```text
+motocross_app::platform: android_main: MotoCross v7 NativeActivity (render 7.0.0)
+motocross_app::platform: InitWindow
+motocross_app::platform: surface configured: 2400x1080 Bgra8Unorm present_modes=[Fifo]
+motocross_app::platform: static RACE bar rasterised: 2236x1170 primitives=634 in 2.597852s
+motocross_app::platform: gauge frame fitted to 2400x1080 in 458.4373ms mean_rgb=46.75 lit=2588110/2592000
+motocross_app::platform: first frame presented: BMW RACE bar
+```
+
+Capture: 2400x1080 PNG, 325,617 bytes, SHA-256
+`fc1482bc292d6e42aaa28563d12a67233611ffa8949ad255f38ca4894bc1ca9e`,
+1,382 distinct colours, most common colour `(8, 8, 8)` at 419,238 pixels. The
+capture is not committed because it reproduces the OEM gauge design; it is
+kept at `C:\Users\hp\AppData\Local\Temp\opencode\emulator-race-bar.png`.
+
+## The black frame and its cause
+
+The first APK runs presented a black frame although the log said
+`first frame presented: BMW RACE bar`. The evidence narrowed it down:
+
+- `screencap` captured the home screen correctly (35,195 distinct colours), so
+  the capture path was healthy.
+- T01's clear-colour frame had been visible, so the GL surface and the render
+  pass worked.
+- A one-shot off-screen readback probe read zero even for a cleared red
+  target. The driver logs `wgpu_hal::gles::adapter: Fake map` (no
+  `glGetBufferSubData`), so the probe's readback is unreliable on this driver;
+  it was removed instead of trusted.
+- Replacing the fragment shader with a constant colour still drew nothing
+  while a red `LoadOp::Clear` showed on screen: the clear worked, the triangle
+  did not.
+- Explicit `set_viewport` and `set_scissor_rect` changed nothing.
+- Rebuilding the vertex shader without the local `array<vec2<f32>, 3>`
+  indexed by `@builtin(vertex_index)` drew a half-screen triangle on the first
+  try.
+
+The cause is therefore the vertex shader: this GLES translation layer
+(gfxstream + SwiftShader) miscompiles a local array indexed by `gl_VertexID`
+and the triangle degenerates to nothing. `SHADER` in
+`rust/motocross-render/src/gpu.rs` now builds the three vertices
+arithmetically with `select`, keeping the same positions and UVs.
+`cargo test -p motocross-render` passes, including
+`vulkan_readback_is_byte_identical_to_the_cpu_pixmap`, so the presented bytes
+are unchanged on the host.
+
+The first raster takes 2.6 s and the fit 458 ms under SwiftShader, which
+emulates the CPU rasteriser far below device speed; no frame-rate claim is
+made from this run.
+
 ## Not verified
 
-- **No device or emulator run in this session.** The presenter has never
-  executed on Android hardware; "the APK starts and draws the bar" is not
-  claimed. The loop, surface lifetime and GL backend follow the T01 shape that
-  was compiled and reviewed, but a runtime launch is unproven.
 - **The frame is static.** Telemetry is the fixture frame; the 120 Hz dynamic
   needle/text layer and the sensor path are later tickets.
 - **Debug signature**, so it is a development artifact.
 - **Frame pacing** is unmeasured: there is no `p99 < 8.3 ms` number for this
   build and none is implied.
+- **Real hardware and the Vulkan backend** are unverified; this run used the
+  GL backend on an emulator.

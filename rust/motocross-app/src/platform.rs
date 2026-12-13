@@ -87,10 +87,23 @@ impl GaugeFrame {
             error!("could not resample the gauge frame to {width}x{height}");
             return;
         };
+        let mut sum_rgb = 0u64;
+        let mut lit = 0u64;
+        for pixel in scaled.data().chunks_exact(4) {
+            let rgb = u64::from(pixel[0]) + u64::from(pixel[1]) + u64::from(pixel[2]);
+            sum_rgb += rgb;
+            lit += u64::from(rgb > 0);
+        }
+        let pixels = u64::from(width) * u64::from(height);
         self.presenter.upload(device, queue, &scaled);
         info!(
-            "gauge frame fitted to {width}x{height} in {:?}",
-            started.elapsed()
+            "gauge frame fitted to {width}x{height} in {:?} mean_rgb={:.2} lit={lit}/{pixels}",
+            started.elapsed(),
+            if pixels == 0 {
+                0.0
+            } else {
+                sum_rgb as f64 / (pixels as f64 * 3.0)
+            }
         );
     }
 }
