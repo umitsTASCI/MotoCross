@@ -50,6 +50,69 @@ rendered by `motocross-gauges` and resampled once with Lanczos.
 - **0.98 is not reachable against this reference.** `docs/evidence/t05/ceiling.txt` measures the ceiling directly: any flat-filled image that carries the reference's local means scores at most `0.753803`, because the OEM frame contains its own dither/weave field that a clean render does not reproduce; and a perfect copy misaligned by one pixel scores `0.874874`, so the gate also demands sub-pixel registration everywhere. The three highest remaining structural gaps are the band weave, the RACE word and the number row (wide OEM glyphs).
 - **Renderer fix that moved this row:** `effects::mask_to_pixmap` premultiplied the glow mask by coverage only, so translucent bright glows rendered nearly opaque. It now premultiplies by coverage × colour alpha (`translucent_colour_stays_premultiplied`), which changed the golden images and required regenerating all 32 `motocross-render/tests/golden/` PNGs plus their manifest.
 
+## T05 deviation record (2026-12-13)
+
+**Decision.** The owner accepted closing T05 at the measured result instead of
+holding it open for the ticket's `SSIM ≥ 0.98 / ΔE ≤ 4` gate. This is a
+recorded deviation, not a pass:
+
+- **The rows above stay `FAIL`.** They are not upgraded, rounded or re-labelled.
+  The ledger gate (`SSIM ≥ 0.90`, mean ΔE ≤ 12) is not met either; only the ΔE
+  mean is inside it.
+- **What was accepted:** artifact `0.713975 / 8.7056 / 59.9170`, native
+  `0.714019 / 8.7112 / 60.9075`, against the reference above — `+0.190022` SSIM
+  and `−14.0460` mean ΔE over the v6 capture, measured with the same tool and
+  the same dial boxes.
+
+**Why the gate is withdrawn rather than met.** `docs/evidence/t05/ceiling.txt`
+(same window, C1 `6.5025`, C2 `58.5225`):
+
+| Probe | SSIM | Meaning |
+| --- | ---: | --- |
+| analytic mean-matched | 0.753803 | any flat-filled image carrying the reference's local means |
+| shipped render | 0.715304 | this render, measured by the probe |
+| render, 1 px blur | 0.721778 | the same render with only high frequencies removed |
+| reference shifted 1 px | 0.874874 | the reference against itself, one pixel off |
+| reference vs itself | 1.000000 | sanity |
+
+The best probe is `0.874874` against a `0.98` gate: unreachable for any image
+that does not reproduce the photographed panel's own dither field and its exact
+sub-pixel registration. `0.98` therefore describes the reference, not a target a
+renderer can reach, and it is not used to open later rows.
+
+`ceiling.py` reads the same native PNG with its own SSIM implementation and
+reports `0.715304` where the Rust tool reports `0.714019`; the probe's absolute
+values are only compared with each other (ceiling against render against
+one-pixel shift), never used as the ledger row.
+
+**Where the loss sits.** `docs/evidence/t05/regions.txt` (frame `0.715304`,
+summed regional loss `0.3684`): power band `0.6869` / 16.7% area, header
+`0.7585` / 18.4%, background bottom `0.7702` / 16.2%, red fan `0.5582` / 7.7%,
+background left `0.6900` / 10.6%, lap chips `0.6445` / 8.5%, DTC column `0.6644`
+/ 8.1%, number row `0.5667` / 5.9%; the clock (`0.4184`) and lean arc (`0.4097`)
+are the worst small regions.
+
+**Known structural gaps** (recorded, not hidden): the number row needs a
+horizontal `scale_x` because the OEM glyphs are ~1.76× wider; the power-band
+weave phase cannot be recovered from the press frame and matching its amplitude
+lowers SSIM (`0.689` → `0.478`); the red fan is a flat mass instead of tapered
+radial spokes; the lap chips are rectangular instead of clipped.
+
+**What T05 did prove.** 634 primitives, no label-only element, every element
+inside the frame (`cargo test -p motocross-gauges bmw_race_bar`, `9 passed`);
+the static layer is built once and telemetry never touches it
+(`animated_telemetry_never_touches_the_static_layer`); the Android presenter
+draws the same scene (stripped x86_64 APK, `first frame presented: BMW RACE
+bar`, `docs/evidence/t01/apk-gauge-presenter.txt`).
+
+**Transferred, not claimed.** The ticket's 120 Hz / p99 < 8.3 ms item was never
+measured on a device or emulator and moves to **T20** (hardening) unchanged. No
+frame-rate claim is made for v7.
+
+**Consequence for v7.0.0.** Pixel identity is `A = 0` of 403. Later clusters
+aim at the ledger gate on their own references; they do not inherit the `0.98`
+claim, and no row is promoted without both thresholds.
+
 ## Cross-check
 
 | Metric | Difference (Rust − Python) | Required | Result |
@@ -67,6 +130,8 @@ the Python row.
 
 ## Next rows
 
-- T05: open — the render is measured and committed, the ≥ 0.98 gate is not met and the ceiling evidence explains why.
+- T05: **closed with a documented deviation (2026-12-13)** — the rows stay
+  **FAIL** at `0.713975 / 8.7056 / 59.9170`; the `0.98` gate is withdrawn, the
+  ceiling evidence is recorded above, and the 120 Hz item moved to T20.
 - T06: RACE PRO 1 photo, quad from `docs/refs/bmw_s1000rr_k67/reference.json`
   once T08 records the full SHA and corners. No guessed quad.

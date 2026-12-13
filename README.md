@@ -1,3 +1,13 @@
+> [!IMPORTANT]
+> **v7 status (2026-12-13): the Rust rewrite is a preview, not this release.**
+> The default branch still ships the v6 Kotlin/Compose app described below. The
+> v7 rewrite lives on the `v7-rust` branch under `rust/`: a pure-Rust
+> `NativeActivity` app with one measured screen (BMW S 1000 RR K67 RACE bar,
+> `A = 0 / 403`, `B = 1 / 403`), no Kotlin UI, no `classes.dex`, debug-signed,
+> and **not released**. Measurements: [`PARITY.md`](PARITY.md). Release gate
+> and blockers: [`docs/adr/0005-release-gate.md`](docs/adr/0005-release-gate.md).
+> Everything below this banner describes v6 unless it says otherwise.
+
 <div align="center">
 
 <img src="docs/motocross-banner.svg" alt="MotoCross — OEM-Cluster Pro Banner" width="100%" />

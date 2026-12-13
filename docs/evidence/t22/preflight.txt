@@ -1,0 +1,34 @@
+MotoCross v7 - T22 documentation preflight (2026-12-13)
+repo: C:\Users\hp\MotoCross-v7
+branch: v7-rust
+head: 337f79d fix(v7): draw the presented frame on GLES with arithmetic vertices
+
+documents created / updated
+  PARITY.md                        updated: "T05 deviation record (2026-12-13)" at line 53,
+                                   Next rows bullet rewritten at line 128
+  .github/release-notes.md         rewritten for v7 (5838 bytes), keeps __VERSION__
+  CHANGELOG.md                     new
+  SECURITY.md                      new
+  docs/MIGRATION-v7.md             new
+  docs/ROLLBACK.md                 new
+  docs/adr/README.md + 0001..0007  new
+  README.md                        v7 status banner added above the v6 hero
+
+checks
+  git tag -l "v7*"                 no output (no v7 tag)
+  gh release view v7.0.0           "release not found"
+  ~/.android keystores             debug.keystore only (2618 bytes)
+  repo *.jks/*.p12/*.keystore      none
+  release notes A/B/C              0 / 403, 1 / 403, 0 (one screen only)
+  release notes fidelity           0.713975 / 8.7056 / 59.9170 artifact
+                                   0.714019 / 8.7112 / 60.9075 native
+  release notes ceiling            0.753803 mean-matched, 0.874874 one-pixel shift
+  manifest permissions             none (no uses-permission element)
+  version                          versionCode 70000, versionName 7.0.0, minSdk 26, targetSdk 35
+
+not done, by design
+  - no v7.0.0 tag or release: no release keystore, A = 0/403, T06-T21 absent (ADR 0005)
+  - no three-ABI release APK and no apksigner verification of a release build
+  - README full rewrite deferred to release time; the banner states the current truth
+  - release body is ready for a v7 pipeline, but the legacy android-apk.yml still
+    builds and publishes the v6 Gradle app on v* tags and on pushes to main
