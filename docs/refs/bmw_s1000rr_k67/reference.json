@@ -366,6 +366,87 @@
         }
       ],
       "pageUrl": "https://www.bmwmotorcycles.com/en/models/sport/s1000rr.html"
+    },
+    {
+      "date": "2026-12-14",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW UK 2023 S1000RR model page, mediacopy-02",
+      "url": "https://www.bmw-motorrad.co.uk/content/dam/bmwmotorradnsc/common/images/models/sport/s1000rr/2022/mediacopy/s1000rr-P0N3H-mediacopy-02.jpg.asset.1663668101524.jpg",
+      "sha256": "B14B5775EF9D3EE29CCCB287C9F8E7B88AE984853B76AE4B7538E5E50CF2ED6A",
+      "bytes": 427366,
+      "width": 1920,
+      "height": 1080,
+      "screen": "RACE PRO 1 photo: 0 km/h, N, TOTAL 62 km, 11:50, DTC 0, brake ladder",
+      "note": "Same candidate family as the BMW 2024 mediacopy-02: photo-class, lit screen roughly 620-700 px wide, steering-stem occlusion at the bottom centre, reflections. New UK URL/SHA; not gate-capable."
+    },
+    {
+      "date": "2026-12-14",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW UK 2018 S1000RR multigallery, TFT display image",
+      "url": "https://www.bmw-motorrad.co.uk/content/dam/bmwmotorradnsc/common/images/models/sport/s1000rr/2018/multigallery/3_desktop_1920x1080_s1000rr.jpg.asset.1539344030107.jpg",
+      "sha256": "5FEF30C02753EB303A0087C21583930DA80944FA6EBD37197710FA50159C686E",
+      "bytes": 198715,
+      "width": 1920,
+      "height": 1080,
+      "screen": "RACE bar (bar tach), not RACE PRO 1",
+      "note": "Angled cockpit photo; wrong screen. The 2021 UK page also links this 2018 asset as its 6.5-inch TFT image."
+    },
+    {
+      "date": "2026-12-14",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW Rider's Manual 2021 (S_0E21_RM_0421_01.pdf) and 2024 (S_0P21_RM_0724_01.pdf), page 148",
+      "sha256": "3051A166673A39B4953A2C8143B9C4024659DEF2FE4CD56ADA73B7D8BDA77D5D",
+      "bytes": 104804,
+      "width": 404,
+      "height": 274,
+      "screen": "Sport 1 (RACE PRO 1) annotated illustration: 203 km/h, gear 5, DTC -3, 10 RPM x1000, lean 48/MAX 51, brake 4/12 m/s2, range 245 km, clock 20:35",
+      "note": "Both editions embed the same 404x274 annotated Sport 1 screenshot (separate JPEG encodings); no higher-resolution or unannotated edition. The blue callout mask covers 4.83% (2021) / 4.48% (2024) of the image and crosses the speed digits, DTC scale, range/gear block, brake ladder, lean/MAX readout and RPM label. Masking them would remove the exact UI regions the gate measures; not gate-capable.",
+      "variants": [
+        {
+          "edition": "2021",
+          "pdf": "S_0E21_RM_0421_01.pdf",
+          "pdfSha256": "D97B96245C776894959D87E206D7FEB5F64BA11DD875057D8EE8444517D63081",
+          "pdfBytes": 8267240,
+          "imageSha256": "8CDDB936486EDAA9D2A7742418F783AAD1952F0ABD5BC95ED25650DBD078D20F",
+          "imageBytes": 107639
+        },
+        {
+          "edition": "2024",
+          "pdf": "S_0P21_RM_0724_01.pdf",
+          "pdfSha256": "EDD2733D78754D5CCD9AE6B223C0C382E919AB0DCC1A1A793E7FFA8B024E3C43",
+          "pdfBytes": 5718591,
+          "imageSha256": "3051A166673A39B4953A2C8143B9C4024659DEF2FE4CD56ADA73B7D8BDA77D5D",
+          "imageBytes": 104804
+        }
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "ibike.com.hk 2019 S1000RR press gallery, full set",
+      "galleryUrl": "http://www.ibike.com.hk/01_bike_report/19/bmw/s1000rr/",
+      "note": "Full gallery checked: 49 available files (P90327336-P90327393 with gaps, plus P90327820-P90327826); 12 listed IDs return 404. The early 18 files are action, studio, engine and frame shots with no TFT. The later 31 files contain the TFT screen set, still only P90327372 (RACE bar), P90327373 (RACE + DTC/lap/lean), P90327374 (RACE PRO 2 / Sport 2) and P90327375 (start animation). No RACE PRO 1. The extra IDs are detail, parts and action photos."
+    },
+    {
+      "date": "2026-12-14",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "access": "BLOCKED",
+      "source": "BMW Motorrad Canada 2020 S1000RR brochure",
+      "url": "https://www.bmw-motorrad.ca/content/dam/bmwmotorradnsc/marketCA/bmw-motorrad_ca/ca_en/modelbrochures/2020_brochures/2020_S1000RR_CAE.pdf",
+      "note": "No image obtained. Direct curl (also -k, --http1.1, --tlsv1.2) returned no bytes; allorigins, corsproxy and thingproxy returned nothing; codetabs returned 'error code: 521'; the in-app browser returned net::ERR_ABORTED; Google Docs viewer returned no preview. Blocked, not evaluated; not a gate candidate."
+    },
+    {
+      "date": "2026-12-14",
+      "target": "race_pro_1",
+      "result": "REJECTED",
+      "source": "BMW Motorrad support article, S 1000 RR 2023 TFT Core Ride screens",
+      "url": "https://support.bmw-motorrad.com/s/article/S-1000-RR-2023-TFT-Display-Core-Ride-Screens-EgOQq",
+      "note": "Text-only article about Pure Ride and Core Ride screens 1-3; the rendered page has no screen images and no attachments. No candidate."
     }
   ],
   "measurementsFile": "measurements.json",
@@ -417,6 +498,12 @@
       "referenceBlurSigma2": 0.9023
     },
     "evidence": "docs/evidence/t08/race-pro-1-reference-desk.md",
-    "impact": "T06 stays closed (status 2); no v7 PASS row; A 0/403, B 1/403, C 0."
+    "impact": "T06 stays closed (status 2); no v7 PASS row; A 0/403, B 1/403, C 0.",
+    "followUp": {
+      "date": "2026-12-14",
+      "verdict": "NOT_FOUND",
+      "summary": "Individual asset sweep: BMW UK 2023 mediacopy-02 is the same photo family as the 2024 image; the BMW UK 2018 TFT image is the RACE bar; the 2021 and 2024 Rider's Manuals still embed the same 404x274 annotated Sport 1 screenshot (separate encodings); the full ibike 2019 gallery (49 available files) has no RACE PRO 1; the Canada 2020 brochure is blocked; the BMW support article is text-only. Verdict unchanged.",
+      "evidence": "docs/evidence/t08/race-pro-1-reference-desk.md (section 10)"
+    }
   }
 }

@@ -216,3 +216,87 @@ this host) and saved through a canvas element; the source JPEG URL and the
 local PNG SHA are both recorded. The 2018 PressClub mirror files are 1020x680
 re-encodes, not the original HighRes files; that is enough to identify the
 screens, and it is another reason they cannot be gate references.
+
+10. 2026-12-14 follow-up - individual asset sweep
+-------------------------------------------------
+The desk was re-run as a one-by-one asset sweep. The verdict is unchanged:
+NOT_FOUND.
+
+10.1 BMW UK official assets
+A. BMW UK 2023 cockpit photo (mediacopy-02)
+   URL     https://www.bmw-motorrad.co.uk/content/dam/bmwmotorradnsc/common/images/models/sport/s1000rr/2022/mediacopy/s1000rr-P0N3H-mediacopy-02.jpg.asset.1663668101524.jpg
+   SHA-256 B14B5775EF9D3EE29CCCB287C9F8E7B88AE984853B76AE4B7538E5E50CF2ED6A
+   Bytes   427,366
+   Pixels  1920x1080
+   Screen  RACE PRO 1; 0 km/h, N, TOTAL 62 km, 11:50, DTC 0, brake ladder
+   Result  REJECTED. This is the same candidate family as the 2024
+           mediacopy-02 in section 3B: a photo-class cockpit frame with a
+           lit screen only about 620-700 px wide, steering-stem occlusion at
+           the bottom centre and reflections. The UK asset is a new URL/SHA,
+           not a new reference class.
+
+B. BMW UK 2018 "TFT display" gallery image
+   URL     https://www.bmw-motorrad.co.uk/content/dam/bmwmotorradnsc/common/images/models/sport/s1000rr/2018/multigallery/3_desktop_1920x1080_s1000rr.jpg.asset.1539344030107.jpg
+   SHA-256 5FEF30C02753EB303A0087C21583930DA80944FA6EBD37197710FA50159C686E
+   Bytes   198,715
+   Pixels  1920x1080
+   Screen  RACE bar (bar tach), not RACE PRO 1
+   Result  REJECTED. Angled cockpit photo of the wrong screen. The 2021 UK
+           model page also links this 2018 asset as its 6.5-inch TFT image.
+
+10.2 Rider's Manual editions
+The 2021 (S_0E21_RM_0421_01.pdf) and 2024 (S_0P21_RM_0724_01.pdf) manuals
+were checked against the 2022 US edition in section 3C. All three embed the
+same 404x274 annotated Sport 1 screenshot (separate JPEG encodings); no
+higher-resolution or unannotated edition was found. The 2024 PDF page 148 (printed page 142) is titled
+"SPORT 1 DISPLAY" and carries the same staged values: 203 km/h, gear 5,
+DTC -3, 10 RPM x1000, lean 48/MAX 51, brake 4/12 m/s2, range 245 km, clock
+20:35. Both PDFs are served from
+https://manuals.bmw-motorrad.com/manuals/BA-Extern/IN/BA-INTERNET-COM/PDF/.
+
+  2021 PDF   8,267,240 B  SHA-256 D97B96245C776894959D87E206D7FEB5F64BA11DD875057D8EE8444517D63081
+  2021 image   107,639 B  SHA-256 8CDDB936486EDAA9D2A7742418F783AAD1952F0ABD5BC95ED25650DBD078D20F
+  2024 PDF   5,718,591 B  SHA-256 EDD2733D78754D5CCD9AE6B223C0C382E919AB0DCC1A1A793E7FFA8B024E3C43
+  2024 image   104,804 B  SHA-256 3051A166673A39B4953A2C8143B9C4024659DEF2FE4CD56ADA73B7D8BDA77D5D
+
+Callout measurement (no fidelity run): the blue annotation mask covers
+5,344 px = 4.83% of the 2021 image and 4,961 px = 4.48% of the 2024 image.
+Callouts 1-9 cross the speed digits (203), the DTC scale, the range/gear
+block, the brake ladder, the lean/MAX readout and the RPM label. Masking
+them would remove the exact UI regions the gate measures, so a new quad or
+a matching fixture would still measure the annotations, not the TFT. No T06
+rerun was made; the image cannot be a gate-capable reference.
+
+10.3 Full 2019 press gallery
+The full ibike.com.hk 2019 S1000RR gallery was checked: 49 available files
+(P90327336-P90327393 with gaps, plus P90327820-P90327826); 12 listed IDs
+return 404. The early 18 files are action, studio, engine and frame shots
+with no TFT. The later 31 files contain the TFT screen set, still only:
+  P90327372  RACE bar
+  P90327373  RACE + DTC/lap/lean
+  P90327374  RACE PRO 2 / Sport 2 (analog + LAP/BEST)
+  P90327375  start animation
+No RACE PRO 1 image exists in the gallery. The extra IDs are detail, parts
+and action photos.
+
+10.4 Access-blocked and non-image sources
+- BMW Motorrad Canada 2020 brochure:
+  https://www.bmw-motorrad.ca/content/dam/bmwmotorradnsc/marketCA/bmw-motorrad_ca/ca_en/modelbrochures/2020_brochures/2020_S1000RR_CAE.pdf
+  Direct curl (also -k, --http1.1, --tlsv1.2): no bytes.
+  allorigins: no response; codetabs: "error code: 521"; corsproxy: no
+  response; thingproxy: no response.
+  In-app browser: net::ERR_ABORTED.
+  Google Docs viewer: no preview.
+  No image was obtained; this is not evidence for or against the gate.
+- BMW support article "What are the differences between the different screens
+  on the TFT display?" (S 1000 RR 2023, Core Ride screens):
+  https://support.bmw-motorrad.com/s/article/S-1000-RR-2023-TFT-Display-Core-Ride-Screens-EgOQq
+  The rendered article has no screen images and no attachments; it is
+  text-only.
+
+10.5 Verdict
+Unchanged. The only public RACE PRO 1 images are two cockpit-photo families
+(HMI 2023 and BMW 2024/UK 2023) and the 404x274 annotated manual screenshot.
+There is still no clean/flat OEM RACE PRO 1 source that can pass SSIM >= 0.90
+and dE mean <= 12. T06 remains status 2; no v7 PASS row; A 0/403, B 1/403,
+C 0.

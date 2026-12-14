@@ -191,7 +191,10 @@ the RACE bar and Sport 2, not RACE PRO 1; the manual illustration is 404×274
 annotated; the only clean digital OEM asset is the RACE bar (T03). Verdict
 `NOT_FOUND`, evidence `docs/evidence/t08/race-pro-1-reference-desk.md` and
 `reference.json#raceProOneCleanScan`. T06 therefore remains closed; no v7 PASS
-row is added.
+row is added. A 2026-12-14 follow-up re-checked the BMW UK 2023/2018 assets,
+the 2021 and 2024 manual editions, the full ibike gallery (49 available
+files) and the Canada 2020 brochure; it found no new gate-capable source and
+the verdict is unchanged.
 
 **Where the loss sits.** The dial centre matches the photo almost exactly
 (median `(28,60,96)` vs `(27,60,97)`), as do the lit brake rows
