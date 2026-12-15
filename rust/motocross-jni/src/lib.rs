@@ -559,6 +559,119 @@ pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativeSurfaceDe
 ) {
 }
 
+/// What-if sprocket/tire calculator (MOTOR screen backend).
+///
+/// Mirrors the v6 `BikeMechanicalProfile.theoreticalSpeedKmh` formulas:
+/// loaded radius from tire size and squish, wheel speed from
+/// `rpm / (primary * final * gear)`. Returns a packed 16-double array:
+/// `[gear_count, speed_g1..g8 (0-padded), top_speed, top_speed_delta_pct,
+/// torque_delta_pct, cruise_100_rpm, cruise_120_rpm, chain_links_delta,
+/// final_ratio]`. Chain delta uses the standard approximation
+/// `Δlinks ≈ (Δfront + Δrear) / 2` at fixed centre distance.
+#[allow(clippy::too_many_arguments)]
+pub fn what_if(
+    front: i32,
+    rear: i32,
+    primary: f64,
+    redline: f64,
+    gear_ratios: &[f64],
+    tire_width_mm: f64,
+    tire_aspect_percent: f64,
+    rim_inch: f64,
+    squish: f64,
+    stock_front: i32,
+    stock_rear: i32,
+) -> [f64; 16] {
+    let mut out = [0.0f64; 16];
+    let gears = gear_ratios.len().min(8);
+    if gears == 0 || front <= 0 || rear <= 0 || stock_front <= 0 || stock_rear <= 0 {
+        return out;
+    }
+    let final_ratio = f64::from(rear) / f64::from(front);
+    let stock_final = f64::from(stock_rear) / f64::from(stock_front);
+    let r_unloaded_mm = rim_inch * 25.4 * 0.5 + tire_width_mm * (tire_aspect_percent / 100.0);
+    let circumference_m = 2.0 * std::f64::consts::PI * (r_unloaded_mm * squish) / 1000.0;
+    if circumference_m <= 0.0 || primary <= 0.0 || final_ratio <= 0.0 {
+        return out;
+    }
+
+    out[0] = gears as f64;
+    let mut speeds = [0.0f64; 8];
+    for (i, &gear) in gear_ratios.iter().take(gears).enumerate() {
+        if gear <= 0.0 {
+            continue;
+        }
+        let wheel_rpm = redline / (primary * final_ratio * gear);
+        speeds[i] = wheel_rpm * circumference_m * 60.0 / 1000.0;
+        out[1 + i] = speeds[i];
+    }
+    let top_gear = gear_ratios[gears - 1];
+    let top_speed = speeds[gears - 1];
+    let stock_top = redline / (primary * stock_final * top_gear) * circumference_m * 60.0 / 1000.0;
+    out[9] = top_speed;
+    out[10] = if stock_top > 0.0 {
+        (top_speed / stock_top - 1.0) * 100.0
+    } else {
+        0.0
+    };
+    out[11] = (final_ratio / stock_final - 1.0) * 100.0;
+    for (slot, kmh) in [(12usize, 100.0f64), (13usize, 120.0f64)] {
+        let wheel_rpm = kmh * 1000.0 / (60.0 * circumference_m);
+        out[slot] = wheel_rpm * primary * final_ratio * top_gear;
+    }
+    out[14] = ((front - stock_front) + (rear - stock_rear)) as f64 / 2.0;
+    out[15] = final_ratio;
+    out
+}
+
+/// MOTOR ekranı hesap köprüsü (bkz. `what_if`).
+#[no_mangle]
+pub extern "system" fn Java_com_oemcluster_pro_cockpit_EngineCalc_nativeWhatIf(
+    mut env: JNIEnv<'_>,
+    _this: JObject<'_>,
+    front: jni::sys::jint,
+    rear: jni::sys::jint,
+    primary: jni::sys::jdouble,
+    redline: jni::sys::jdouble,
+    gear_ratios: JObject<'_>,
+    tire_width_mm: jni::sys::jdouble,
+    tire_aspect: jni::sys::jdouble,
+    rim_inch: jni::sys::jdouble,
+    squish: jni::sys::jdouble,
+    stock_front: jni::sys::jint,
+    stock_rear: jni::sys::jint,
+) -> jni::sys::jdoubleArray {
+    let ratios: Vec<f64> = {
+        let array = jni::objects::JDoubleArray::from(gear_ratios);
+        let len = usize::try_from(env.get_array_length(&array).unwrap_or(0)).unwrap_or(0);
+        let mut values = vec![0.0f64; len];
+        if len > 0 {
+            let _ = env.get_double_array_region(&array, 0, &mut values);
+        }
+        values
+    };
+    let packed = what_if(
+        front,
+        rear,
+        primary,
+        redline,
+        &ratios,
+        tire_width_mm,
+        tire_aspect,
+        rim_inch,
+        squish,
+        stock_front,
+        stock_rear,
+    );
+    match env.new_double_array(16) {
+        Ok(array) => {
+            let _ = env.set_double_array_region(&array, 0, &packed);
+            array.into_raw()
+        }
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::BRIDGE_VERSION;
@@ -566,5 +679,26 @@ mod tests {
     #[test]
     fn bridge_version_matches_package() {
         assert_eq!(BRIDGE_VERSION, env!("CARGO_PKG_VERSION"));
+    }
+
+    #[test]
+    fn what_if_matches_profile_formulas() {
+        let gears = [2.923, 2.062, 1.545, 1.3, 1.15, 1.045];
+        let out = super::what_if(13, 45, 2.0, 11_000.0, &gears, 150.0, 60.0, 17.0, 0.92, 13, 45);
+        assert_eq!(out[0], 6.0);
+        assert!((out[9] - 161.3).abs() < 0.5, "top speed {}", out[9]);
+        assert!(out[10].abs() < 1e-9, "stock delta must be zero");
+        assert!((out[12] - 6819.0).abs() < 5.0, "cruise100 {}", out[12]);
+
+        let taller = super::what_if(14, 45, 2.0, 11_000.0, &gears, 150.0, 60.0, 17.0, 0.92, 13, 45);
+        assert!((taller[11] + 7.14).abs() < 0.05, "torque delta {}", taller[11]);
+        assert!(taller[9] > out[9], "taller gearing must raise top speed");
+        assert_eq!(taller[14], 0.5, "one extra front tooth adds half a link (approx)");
+    }
+
+    #[test]
+    fn what_if_guards_bad_input() {
+        let out = super::what_if(0, 45, 2.0, 11_000.0, &[2.9], 150.0, 60.0, 17.0, 0.92, 13, 45);
+        assert_eq!(out, [0.0; 16]);
     }
 }
