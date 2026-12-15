@@ -181,7 +181,7 @@ private fun DrawScope.drawVerticalBarCell(x: Float, y: Float, w: Float, h: Float
 private fun DrawScope.drawYrcBottomMatrix(ctx: GaugeContext, x: Float, y: Float, w: Float, h: Float) {
     val t = ctx.telemetry
     val cells = listOf(
-        Triple("MODE", ctx.subMode.take(4).ifBlank { "A" }.uppercase(), false),
+        Triple("MODE", ctx.subMode.take(6).ifBlank { "A" }.uppercase(), false),
         Triple("PWR", "1", false),
         Triple("TCS", if (t.isTcLampFlashing()) "ACT" else "3", t.isTcLampFlashing()),
         Triple("SCS", "2", false),

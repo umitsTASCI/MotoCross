@@ -100,9 +100,9 @@ private fun DrawScope.drawDucatiTrackEvoLayout(ctx: GaugeContext) {
         val ratio = i.toFloat() / (segCount - 1).coerceAtLeast(1)
         val x0 = startX + i * stepX
         val curve = if (ratio < 0.25f) ratio * 0.15f else 0.0375f + ((ratio - 0.25f) / 0.75f)
-        val lift = curve * h * 0.115f
-        val barH = h * (0.036f + curve * 0.068f)
-        val topY = h * 0.275f - lift - barH
+        val lift = curve * h * 0.110f
+        val barH = h * (0.036f + curve * 0.064f)
+        val topY = h * 0.305f - lift - barH
 
         val inRed = ratio >= ctx.redlineRatio
         val lit = ctx.rpmRatio >= ratio
@@ -127,8 +127,8 @@ private fun DrawScope.drawDucatiTrackEvoLayout(ctx: GaugeContext) {
     if (ctx.peakRatio in 0.05f..1f) {
         val px = startX + ctx.peakRatio * (spanX - stepX)
         val pCurve = if (ctx.peakRatio < 0.25f) ctx.peakRatio * 0.15f else 0.0375f + ((ctx.peakRatio - 0.25f) / 0.75f)
-        val pTop = h * 0.275f - pCurve * h * 0.115f - h * (0.036f + pCurve * 0.068f)
-        drawLine(Color.White, Offset(px + slant, pTop - 3f), Offset(px, pTop + h * 0.085f), strokeWidth = 3f)
+        val pTop = h * 0.305f - pCurve * h * 0.110f - h * (0.036f + pCurve * 0.064f)
+        drawLine(Color.White, Offset(px + slant, pTop - 3f), Offset(px, pTop + h * 0.080f), strokeWidth = 3f)
     }
 
     val stepK = if (maxScaleK > 12f) 2 else 1
@@ -137,7 +137,7 @@ private fun DrawScope.drawDucatiTrackEvoLayout(ctx: GaugeContext) {
         val r = (k / maxScaleK).coerceIn(0f, 1f)
         val curve = if (r < 0.25f) r * 0.15f else 0.0375f + ((r - 0.25f) / 0.75f)
         val lx = startX + r * (spanX - stepX)
-        val ly = h * 0.275f - curve * h * 0.115f - h * (0.036f + curve * 0.068f) - h * 0.014f
+        val ly = h * 0.305f - curve * h * 0.110f - h * (0.036f + curve * 0.064f) - h * 0.012f
         gText(k.toString(), lx, ly, h * 0.030f, if (r >= ctx.redlineRatio) DUC_RED else DUC_INK, Paint.Align.CENTER, digits, true, italic = true)
         k += stepK
     }
