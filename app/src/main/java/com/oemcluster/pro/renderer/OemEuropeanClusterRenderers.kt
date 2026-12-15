@@ -421,9 +421,9 @@ private fun DrawScope.drawKtm390DukeGen3Real(ctx: GaugeContext, ktmOrange: Color
         peakRatio = ctx.peakRatio,
         u = u
     )
-    // 9..10k üstündeki ince turuncu redline şeridi (ref-01.jpg sağ üst)
+    // 9..10k üstündeki ince turuncu redline şeridi (ref-01.jpg sağ üst, rakamların üstünde)
     val redStartPt = pointAndNormalAt(curvePts, ctx.redlineRatio.coerceIn(0.75f, 0.92f)).first
-    drawLine(ktmOrange, Offset(redStartPt.x, workH * 0.21f), Offset(curvePts.last().x, workH * 0.21f), strokeWidth = u * 0.7f)
+    drawLine(ktmOrange, Offset(redStartPt.x, workH * 0.165f), Offset(curvePts.last().x, workH * 0.165f), strokeWidth = u * 0.7f)
 
     for (k in 1..10) {
         val f = (k / 10f).coerceIn(0f, 1f)

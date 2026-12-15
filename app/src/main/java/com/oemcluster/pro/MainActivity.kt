@@ -276,14 +276,14 @@ class MainActivity : ComponentActivity() {
                 // the Rust wgpu surface full-bleed.
                 var activeTheme by remember { mutableStateOf(themePrefs.themeId) }
                 val ignitionBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
-                val liveTelemetry by NativeTelemetryEngineBridge.telemetryState.collectAsState()
+                var focusSpeedKmh by remember { mutableStateOf(0.0) }
                 var rideModeActive by remember { mutableStateOf(true) }
                 LaunchedEffect(rideModeActive) {
                     while (rideModeActive) {
-                        withFrameNanos { frameNanos ->
-                            NativeTelemetryEngineBridge.tick120HzFrame(frameNanos)
-                            hardwareSensorManager.stepGpsDisplay(SystemClock.elapsedRealtimeNanos())
-                        }
+                        NativeTelemetryEngineBridge.tick120HzFrame(SystemClock.elapsedRealtimeNanos())
+                        hardwareSensorManager.stepGpsDisplay(SystemClock.elapsedRealtimeNanos())
+                        focusSpeedKmh = NativeTelemetryEngineBridge.telemetryState.value.displayedSpeedKmh
+                        delay(if (focusSpeedKmh > 2.0) 16L else 100L)
                     }
                 }
                 CompositionLocalProvider(LocalTftColorScheme provides TftColorScheme.of(activeTheme)) {
@@ -300,7 +300,7 @@ class MainActivity : ComponentActivity() {
                             haptics = ignitionHaptics,
                             handlebarBus = handlebarKeyBus,
                             reduceMotion = ignitionSettings.reduceMotion(),
-                            liveSpeedKmh = liveTelemetry.displayedSpeedKmh,
+                            liveSpeedKmh = focusSpeedKmh,
                             onRideModeChanged = { inRide ->
                                 rideModeActive = inRide
                                 handlebarKeysActive = inRide
