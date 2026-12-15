@@ -238,8 +238,8 @@ fun RideScreen(
                         style = CockpitTokens.monoMicro,
                         color = scheme.cyan,
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(10.dp)
+                            .align(Alignment.BottomStart)
+                            .padding(start = 10.dp, bottom = 8.dp)
                             .background(scheme.panel.copy(alpha = 0.85f), CutCornerShape(4.dp))
                             .border(1.dp, scheme.cyan.copy(alpha = 0.6f), CutCornerShape(4.dp))
                             .clickable(role = Role.Button) { useWgpuSurface = !useWgpuSurface }
