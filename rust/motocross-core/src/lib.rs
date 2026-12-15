@@ -26,6 +26,7 @@ pub mod dyno;
 pub mod ekf;
 pub mod fuel;
 pub mod gearbox;
+pub mod gpx;
 pub mod lean;
 pub mod math3;
 pub mod mount;
@@ -63,6 +64,7 @@ pub use dyno::{
 pub use ekf::{EkfOutput, StrapdownEkf, GRAVITY_MPS2, SPEED_HARD_LIMIT_MS};
 pub use fuel::{FuelFrame, FuelModel};
 pub use gearbox::{GearSolution, Gearbox, ManualOverride, TransmissionState};
+pub use gpx::{EastNorth, EnuProjection, WGS84_A_M, WGS84_F};
 pub use lean::{LeanConfig, LeanFrame, LeanGForce};
 pub use math3::{Mat3d, Vec3d};
 pub use mount::MountCalibrator;
