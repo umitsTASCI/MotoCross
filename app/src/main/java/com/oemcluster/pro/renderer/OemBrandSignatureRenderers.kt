@@ -35,10 +35,15 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
     val handled = when {
         // 1. AVRUPA MARKALARI
         spec.brand == "BMW Motorrad" && isTft -> {
+            val k67 = bmwClusterScreen(spec, ctx.subModeIndex)
             val mTrack = ctx.subMode.contains("Track", true) || ctx.subMode.contains("Race", true) ||
                 ctx.subMode.contains("Pro", true) ||
                 skin.contains("m1000") || skin.contains("s1000rr") || skin.contains("hp4")
             when {
+                k67 != null -> {
+                    drawBmwK67Cluster(ctx, k67)
+                    true
+                }
                 // G310RR kendi dikey rally yerleşimini kullanır (6.5" TFT değil).
                 skin.contains("g310rr") -> false
                 mTrack -> {
