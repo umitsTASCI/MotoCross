@@ -1,0 +1,30 @@
+﻿
+12-15 13:55:48.280 15217 15217 I motocross-jni: motocross_jni: motocross_jni loaded (bridge 7.0.0)
+12-15 13:55:48.280 15217 15217 I MotoCrossRust: motocross_jni 7.0.0 ok
+12-15 13:55:48.280 15217 15217 I MotoCrossRust: RustBridge haz─▒r=true
+12-15 13:55:53.551 15217 15275 I motocross-jni: wgpu_hal::gles::egl: EGL says it can present to the window but not nati
+vely
+12-15 13:55:53.636 15217 15275 I motocross-jni: motocross_jni::platform: adapter: AdapterInfo { name: "Android Emulator
+ OpenGL ES Translator (Google SwiftShader)", vendor: 0, device: 0, device_type: Cpu, device_pci_bus_id: "", driver: "",
+ driver_info: "OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)", backend: Gl, subgroup_min_size: 4, subgroup_max_size
+: 128, transient_saves_memory: None, limit_bucket: None }
+12-15 13:55:53.655 15217 15275 I motocross-jni: motocross_jni::platform: text engine ready in 2.487ms
+12-15 13:55:58.429 15217 15275 I motocross-jni: motocross_jni::platform: raster pass in 4.7736829s
+12-15 13:55:58.430 15217 15275 I motocross-jni: motocross_jni::platform: static RACE bar rasterised: 2236x1170 primitiv
+es=634 in 4.7739531s
+12-15 13:55:59.253 15217 15275 I motocross-jni: motocross_jni: first frame presented in 5.7290361s (surface worker)
+12-15 13:56:04.313 15217 15217 I motocross-jni: motocross_jni: surface destroyed; worker notified
+12-15 13:56:04.353 15217 15275 I motocross-jni: motocross_jni: surface worker exiting
+12-15 13:56:06.846 15217 15305 I motocross-jni: wgpu_hal::gles::egl: EGL says it can present to the window but not nati
+vely
+12-15 13:56:07.204 15217 15305 I motocross-jni: motocross_jni::platform: adapter: AdapterInfo { name: "Android Emulator
+ OpenGL ES Translator (Google SwiftShader)", vendor: 0, device: 0, device_type: Cpu, device_pci_bus_id: "", driver: "",
+ driver_info: "OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)", backend: Gl, subgroup_min_size: 4, subgroup_max_size
+: 128, transient_saves_memory: None, limit_bucket: None }
+12-15 13:56:07.282 15217 15305 I motocross-jni: motocross_jni::platform: text engine ready in 3.4956ms
+12-15 13:56:13.632 15217 15305 I motocross-jni: motocross_jni::platform: raster pass in 6.3498616s
+12-15 13:56:13.632 15217 15305 I motocross-jni: motocross_jni::platform: static RACE bar rasterised: 2236x1170 primitiv
+es=634 in 6.350354s
+12-15 13:56:14.650 15217 15305 I motocross-jni: motocross_jni: first frame presented in 7.928454s (surface worker)
+
+
