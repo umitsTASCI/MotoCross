@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -68,6 +69,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.oemcluster.pro.bridge.RustBridge
+import com.oemcluster.pro.platform.HandlebarKeyBus
+import com.oemcluster.pro.platform.HardwareKeyMapper
 import com.oemcluster.pro.platform.TftHaptics
 import com.oemcluster.pro.ignition.IgnitionSettings
 import com.oemcluster.pro.ignition.IgnitionScreen
@@ -135,6 +138,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var hardwareSensorManager: AndroidHardwareSensorManager
     private var ignitionAudioRef: MotoAudioBridge? = null
+    private val handlebarKeyBus = HandlebarKeyBus()
+    private var handlebarKeysActive: Boolean = true
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -312,6 +317,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val action = HardwareKeyMapper.mapKeyCode(
+            keyCode = event.keyCode,
+            isDown = event.action == KeyEvent.ACTION_DOWN,
+            repeatCount = event.repeatCount,
+            enabled = handlebarKeysActive,
+        )
+        if (action != null) {
+            handlebarKeyBus.emit(action)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onDestroy() {
