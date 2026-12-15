@@ -542,58 +542,7 @@ internal fun DrawScope.drawHusqvarnaNordenAdventureTft(ctx: GaugeContext) {
 // 5. APRILIA — RSV4 / Tuono V4 / RS 660 "A-PRC MIA WING" TFT
 // =========================================================================
 internal fun DrawScope.drawApriliaMiaWingTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val apRed = Color(0xFFFF1E27)
-    val apOrange = Color(0xFFFF6D00)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.34f, u)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.055f, ctx.h * 0.075f, u * 4.2f, u, apRed)
-    gText("APRILIA A-PRC // ${ctx.subMode.uppercase()}", ctx.w * 0.115f, ctx.h * 0.082f, u * 1.75f, apRed, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.082f, u * 2.1f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-
-    val wingPts = List(30) { i ->
-        val f = i / 29f
-        val x = ctx.w * (0.04f + f * 0.92f)
-        val y = if (f < 0.25f) {
-            ctx.h * (0.34f - (f / 0.25f) * 0.17f)
-        } else {
-            ctx.h * (0.17f + ((f - 0.25f) / 0.75f) * 0.03f)
-        }
-        Offset(x, y)
-    }
-    drawPolylineBar(wingPts, 46, ctx.rpmRatio, u * 4.5f, apOrange, p.track, ctx.redlineRatio, ctx.peakRatio, u)
-
-    if (ctx.wide) {
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.36f, ctx.h * 0.56f, u * 21.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearPod(ctx.w * 0.60f, ctx.h * 0.49f, u * 14.0f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
-
-        val ax = ctx.w * 0.73f
-        val aw = ctx.w * 0.24f
-        drawPanel(ax, ctx.h * 0.28f, aw, ctx.h * 0.50f, p, accentEdge = true)
-        gText("A-PRC TELEMETRY", ax + u * 1.8f, ctx.h * 0.335f, u * 1.45f, apRed, Paint.Align.LEFT, ctx.type.label, true)
-        val rows = listOf(
-            "ATC (TRACTION)" to (if (t.isTcLampFlashing()) "ACT" else "3"),
-            "AWC (WHEELIE)" to (if (t.wheelieAngleDeg > 5.0) "ACT" else "2"),
-            "AEB (ENG BRAKE)" to "2",
-            "AEM (ENGINE MAP)" to "1",
-            "LEAN ANGLE" to "${abs(t.leanAngleDeg).roundToInt()}°"
-        )
-        rows.forEachIndexed { idx, (lbl, v) ->
-            val ry = ctx.h * (0.41f + idx * 0.072f)
-            gText(lbl, ax + u * 1.8f, ry, u * 1.45f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-            gText(v, ax + aw - u * 1.8f, ry, u * 1.75f, if (v == "ACT") RL_AMBER else apOrange, Paint.Align.RIGHT, ctx.type.digits, true)
-        }
-    } else {
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.49f, u * 20.5f, p.fg, p.muted, ctx.type.digits)
-        drawGearPod(ctx.w * 0.50f, ctx.h * 0.66f, u * 12.5f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
-        gText("ATC • AWC • AEB  |  LEAN ${abs(t.leanAngleDeg).roundToInt()}°", ctx.w * 0.50f, ctx.h * 0.79f, u * 1.75f, apRed, Paint.Align.CENTER, ctx.type.label, true)
-    }
-
-    drawSubModeChip(ctx, ctx.w * 0.055f, ctx.h - railH - u * 3.0f)
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawApriliaRsv4OemCluster(ctx)
 }
 
 // =========================================================================
