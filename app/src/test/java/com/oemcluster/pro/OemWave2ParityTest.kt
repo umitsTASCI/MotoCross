@@ -4,6 +4,7 @@ import com.oemcluster.pro.renderer.AfricaTwinTheme
 import com.oemcluster.pro.renderer.ApriliaMode
 import com.oemcluster.pro.renderer.HayabusaCenterMode
 import com.oemcluster.pro.renderer.KtmAdventureMode
+import com.oemcluster.pro.renderer.MultistradaMode
 import com.oemcluster.pro.renderer.NordenRideMode
 import com.oemcluster.pro.renderer.SuzukiTftTheme
 import com.oemcluster.pro.renderer.TriumphTheme
@@ -11,6 +12,7 @@ import com.oemcluster.pro.renderer.africaTwinThemeFor
 import com.oemcluster.pro.renderer.apriliaModeFor
 import com.oemcluster.pro.renderer.hayabusaCenterModeFor
 import com.oemcluster.pro.renderer.ktmAdventureModeFor
+import com.oemcluster.pro.renderer.multistradaModeFor
 import com.oemcluster.pro.renderer.nordenRideModeFor
 import com.oemcluster.pro.renderer.suzukiTftThemeFor
 import com.oemcluster.pro.renderer.triumphThemeFor
@@ -50,5 +52,8 @@ class OemWave2ParityTest {
         assertEquals(KtmAdventureMode.SPORT, ktmAdventureModeFor("Sport", 2))
         assertEquals(NordenRideMode.EXPLORER, nordenRideModeFor("Explorer", 0))
         assertEquals(NordenRideMode.OFFROAD, nordenRideModeFor("Offroad", 2))
+        assertEquals(MultistradaMode.TOURING, multistradaModeFor("Touring", 0))
+        assertEquals(MultistradaMode.SPORT, multistradaModeFor("Sport", 1))
+        assertEquals(MultistradaMode.ENDURO, multistradaModeFor("Enduro", 2))
     }
 }

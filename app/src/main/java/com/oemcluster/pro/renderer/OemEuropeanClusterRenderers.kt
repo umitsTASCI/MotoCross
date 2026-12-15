@@ -200,43 +200,7 @@ internal fun DrawScope.drawBmwMTrackRibbonTft(ctx: GaugeContext) {
 // 2. DUCATI — Multistrada V4 / DesertX Touring Radar & Map TFT
 // =========================================================================
 internal fun DrawScope.drawDucatiMultistradaTouringTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val ducRed = Color(0xFFFF1E27)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.6f, ctx.w * 0.28f, u)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.055f, ctx.h * 0.075f, u * 4.2f, u, ducRed)
-    gText("${ctx.spec.modelName.uppercase()}  •  RADAR TOURING", ctx.w * 0.11f, ctx.h * 0.082f, u * 1.65f, ducRed, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.965f, ctx.h * 0.082f, u * 2.1f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-
-    if (ctx.wide) {
-        val cx = ctx.w * 0.27f
-        val cy = ctx.h * 0.49f
-        val r = min(ctx.w * 0.21f, ctx.h * 0.36f)
-        drawSegmentedArc(cx, cy, r, 138f, 264f, 44, ctx.rpmRatio, u * 3.6f, ducRed, p.track, ctx.redlineRatio, RL_RED, ctx.peakRatio, Color.White, 1.0f)
-        drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 15.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx, cx, cy + r * 0.58f, u * 10.5f, ducRed, p.fg, ctx.type.digits)
-
-        val mx = ctx.w * 0.52f
-        val mw = ctx.w * 0.45f
-        val my = ctx.h * 0.16f
-        val mh = ctx.h * 0.67f
-        drawPanel(mx, my, mw, mh, p, accentEdge = true)
-        drawCompassStrip(ctx, my + u * 1.8f, u * 4.2f)
-        gText("BSD / ACC RADAR  •  SKYHOOK EVO", mx + u * 2.2f, my + u * 9.0f, u * 1.55f, ducRed, Paint.Align.LEFT, ctx.type.label, true)
-        gText("RANGE     ${ctx.formatRange()}", mx + u * 2.2f, my + u * 14.5f, u * 2.3f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("CONSUMP   ${ctx.formatInstantFuel()}  (AVG ${ctx.formatAvgFuel()})", mx + u * 2.2f, my + u * 19.5f, u * 1.75f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-        gText("TRIP A    ${ctx.formatTrip()}   |   TRIP B  ${ctx.formatTripB()}", mx + u * 2.2f, my + u * 24.5f, u * 1.85f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("DTC ${if (t.isTcLampFlashing()) "ACT" else "3"}  •  DWC 2  •  ABS ${if (t.isAbsLampOn()) "ACT" else "3"}  •  ${t.gpsSatelliteCount} SAT", mx + u * 2.2f, my + mh - u * 3.0f, u * 1.55f, RL_GREEN, Paint.Align.LEFT, ctx.type.label, true)
-    } else {
-        drawCircularRingTft(ctx)
-        return
-    }
-
-    drawSubModeChip(ctx, ctx.w * 0.055f, ctx.h - railH - u * 3.2f)
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawDucatiMultistradaOemCluster(ctx)
 }
 
 // =========================================================================
@@ -549,39 +513,7 @@ internal fun DrawScope.drawApriliaMiaWingTft(ctx: GaugeContext) {
 // 6. MV AGUSTA — Brutale / Superveloce / F3 Circular Ring TFT
 // =========================================================================
 internal fun DrawScope.drawMvAgustaTurismoRingTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val mvRed = Color(0xFFD50000)
-    val mvGold = Color(0xFFFFD54F)
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.30f, u)
-    gText("MV AGUSTA // MOTORCYCLE ART", ctx.w * 0.50f, ctx.h * 0.085f, u * 1.75f, mvGold, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.16f)
-
-    val cx = ctx.w * 0.50f
-    val cy = ctx.h * (if (ctx.wide) 0.50f else 0.44f)
-    val r = min(ctx.w * (if (ctx.wide) 0.29f else 0.41f), ctx.h * 0.37f)
-
-    drawSegmentedArc(cx, cy, r, 135f, 270f, 50, ctx.rpmRatio, u * 3.8f, mvRed, p.track, ctx.redlineRatio, mvGold, ctx.peakRatio, Color.White, 1.0f)
-    drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 17.5f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx, cx, cy + r * 0.58f, u * 11.5f, mvGold, p.fg, ctx.type.digits)
-
-    if (ctx.wide) {
-        drawPanel(ctx.w * 0.025f, ctx.h * 0.26f, ctx.w * 0.19f, ctx.h * 0.48f, p, accentEdge = true)
-        gText("MVICS 2.1", ctx.w * 0.045f, ctx.h * 0.32f, u * 1.45f, mvGold, Paint.Align.LEFT, ctx.type.label, true)
-        gText("MODE   ${ctx.subMode.uppercase()}", ctx.w * 0.045f, ctx.h * 0.40f, u * 1.7f, p.fg, Paint.Align.LEFT, ctx.type.label, true)
-        gText("LEAN   ${abs(t.leanAngleDeg).roundToInt()}°", ctx.w * 0.045f, ctx.h * 0.48f, u * 1.9f, mvRed, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("FLC    ACTIVE", ctx.w * 0.045f, ctx.h * 0.56f, u * 1.6f, RL_GREEN, Paint.Align.LEFT, ctx.type.label, true)
-        gText("EAS 3.0 ${if (t.isQuickshifterActive()) "SHIFT" else "BI-DIR"}", ctx.w * 0.045f, ctx.h * 0.64f, u * 1.6f, if (t.isQuickshifterActive()) RL_CYAN else p.muted, Paint.Align.LEFT, ctx.type.label, true)
-
-        drawPanel(ctx.w * 0.785f, ctx.h * 0.26f, ctx.w * 0.19f, ctx.h * 0.48f, p)
-        gText("PERFORMANCE", ctx.w * 0.805f, ctx.h * 0.32f, u * 1.45f, mvRed, Paint.Align.LEFT, ctx.type.label, true)
-        gText("0-100  ${ctx.formatBest0to100()}", ctx.w * 0.805f, ctx.h * 0.41f, u * 1.85f, RL_GREEN, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("PEAK   ${ctx.formatPeakSpeed()}", ctx.w * 0.805f, ctx.h * 0.50f, u * 1.75f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("RANGE  ${ctx.formatRange()}", ctx.w * 0.805f, ctx.h * 0.59f, u * 1.75f, mvGold, Paint.Align.LEFT, ctx.type.digits, true)
-    }
-
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawMvAgustaOemCluster(ctx)
 }
 
 // =========================================================================
