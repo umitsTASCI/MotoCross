@@ -219,16 +219,16 @@ private fun AccessibleControls(
 @Composable
 private fun SkipButton(modifier: Modifier, onSkip: () -> Unit) {
     val scheme = CockpitTokens.scheme()
-    val shape = CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp)
+    val shape = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
     Box(
         modifier = modifier
-            .padding(end = 28.dp, bottom = 28.dp)
-            .size(width = 104.dp, height = 56.dp)
+            .padding(end = 24.dp, bottom = 24.dp)
+            .size(width = 112.dp, height = 56.dp)
             .background(scheme.panelRaised, shape)
-            .border(2.dp, scheme.accent, shape)
+            .border(1.5.dp, scheme.accent, shape)
             .clickable(onClickLabel = "Kontak sekansını geç", role = Role.Button, onClick = onSkip),
         contentAlignment = Alignment.Center,
     ) {
-        Text("GEÇ", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1)
+        Text("GEÇ ›", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1, softWrap = false)
     }
 }
