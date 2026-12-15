@@ -1,5 +1,6 @@
 package com.oemcluster.pro.cockpit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,318 +8,175 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.oemcluster.pro.data.BikePresetCatalog
-
-private data class TirePreset(
-    val label: String,
-    val widthMm: Double,
-    val aspectPercent: Double,
-    val rimInch: Double,
-)
+import com.oemcluster.pro.bridge.MotoAudioBridge
+import com.oemcluster.pro.catalog.OemGaugeCatalog
+import com.oemcluster.pro.data.AppPreferencesRepository
+import com.oemcluster.pro.data.BikeDatabaseRepository
+import com.oemcluster.pro.platform.HapticEvent
+import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.runtime.SimulationController
+import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 
 /**
- * MOTOR ekranı (M3 Step 2): dişli/lastik "what-if" hesaplayıcısı.
- *
- * Tüm matematik Rust `EngineCalc` köprüsünde; bu ekran yalnızca
- * eldiven dostu stepper kontrolleri ve sonuç tablosunu çizer. Stok
- * değerler seçili motor profilinden gelir.
+ * MOD 2 (`MOTOR`): 4 mühendislik alt sekmeli kokpit tezgahı.
+ * - 2A `SİMÜLASYON`: Canlı OEM kadran + yaylı gaz/fren + quick-shifter + 6 senaryo
+ * - 2B `AKTARMA & WHAT-IF`: Dişli/lastik oranları (Rust EngineCalc FFI)
+ * - 2C `DYNO & PERFORMANS`: Road Dyno Canvas + Drag/Fren kronometreleri + 3 sektör
+ * - 2D `KALİBRASYON`: 3 sn su terazisi + 32-bant akustik FFT + GPS vites auto-learn
  */
 @Composable
-fun EngineScreen() {
-    val palette = CockpitTokens.palette()
-    val profile = remember {
-        BikePresetCatalog.all.firstOrNull {
-            it.gearRatios.size >= 5 && it.frontSprocketTeeth > 0
-        }
+fun EngineScreen(
+    simulation: SimulationController = remember { SimulationController() },
+    activeScenario: SimulationScenario? = null,
+    audioBridge: MotoAudioBridge? = null,
+    haptics: TftHaptics? = null,
+    reduceMotion: Boolean = false,
+    micEnabled: Boolean = false,
+    onSelectScenario: (SimulationScenario) -> Unit = { scenario ->
+        simulation.start()
+        simulation.selectGear(scenario.targetGear)
+        simulation.setSpeed(scenario.targetSpeedKmh.toFloat())
+        simulation.setLean(scenario.targetLeanDeg)
+        simulation.setWheelie(scenario.targetWheelieDeg)
+    },
+    onToggleAcousticMic: (Boolean) -> Unit = {},
+    onOpenInRide: () -> Unit = {},
+) {
+    val scheme = CockpitTokens.scheme()
+    val prefs by AppPreferencesRepository.state.collectAsState()
+    val activeBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
+    val telemetry by NativeTelemetryEngineBridge.telemetryState.collectAsState()
+    val catalog = remember(prefs.customGauges) { OemGaugeCatalog.fullCatalog(prefs.customGauges) }
+    val selectedIndex = remember(catalog, prefs.selectedGaugeSkinId, prefs.selectedGaugeIndex) {
+        OemGaugeCatalog.resolveSelectedIndex(catalog, prefs.selectedGaugeSkinId, prefs.selectedGaugeIndex)
     }
-    val stockFront = profile?.frontSprocketTeeth ?: 13
-    val stockRear = profile?.rearSprocketTeeth ?: 45
-    val primary = profile?.primaryReductionRatio ?: 2.0
-    val redline = profile?.redlineRpm ?: 11000.0
-    val ratios = profile?.gearRatios ?: listOf(2.923, 2.062, 1.545, 1.3, 1.15, 1.045)
-    val squish = profile?.rearTire?.staticSquishFactor ?: 0.972
-    val stockTire = profile?.rearTire
-    val tirePresets = remember(stockTire) {
-        val stock = TirePreset(
-            label = stockTire?.let { "${it.widthMm.toInt()}/${it.aspectRatioPercent.toInt()}-${it.rimDiameterInch.toInt()} STOK" }
-                ?: "150/60-17 STOK",
-            widthMm = stockTire?.widthMm ?: 150.0,
-            aspectPercent = stockTire?.aspectRatioPercent ?: 60.0,
-            rimInch = stockTire?.rimDiameterInch ?: 17.0
-        )
-        listOf(
-            stock,
-            TirePreset("140/70-17", 140.0, 70.0, 17.0),
-            TirePreset("150/60-17", 150.0, 60.0, 17.0),
-            TirePreset("160/60-17", 160.0, 60.0, 17.0),
-            TirePreset("180/55-17", 180.0, 55.0, 17.0),
-        )
-    }
+    val spec = catalog[selectedIndex]
 
-    var front by remember { mutableIntStateOf(stockFront) }
-    var rear by remember { mutableIntStateOf(stockRear) }
-    var tireIndex by remember { mutableIntStateOf(0) }
-    val tire = tirePresets[tireIndex]
+    var activeTab by remember { mutableStateOf(MotorSubTab.SIMULATION) }
+    var audioEnabled by remember { mutableStateOf(false) }
 
-    val result = remember(front, rear, tireIndex) {
-        EngineCalc.compute(
-            front = front,
-            rear = rear,
-            primary = primary,
-            redline = redline,
-            gearRatios = ratios,
-            tireWidthMm = tire.widthMm,
-            tireAspect = tire.aspectPercent,
-            rimInch = tire.rimInch,
-            squish = squish,
-            stockFront = stockFront,
-            stockRear = stockRear,
-        )
+    BackHandler(enabled = activeTab != MotorSubTab.SIMULATION) {
+        activeTab = MotorSubTab.SIMULATION
     }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.bg)
+            .background(scheme.bg),
     ) {
-        // Controls column.
-        Column(
+        Row(
             modifier = Modifier
-                .width(330.dp)
-                .fillMaxHeight()
-                .background(palette.panel)
-                .padding(CockpitTokens.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxWidth()
+                .height(52.dp)
+                .background(scheme.panel)
+                .border(1.dp, scheme.line)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("MOTOR", style = CockpitTokens.stripLabel, color = palette.ink)
-            Text(
-                text = profile?.let { "${it.brand} ${it.modelName}" } ?: "STOK PROFİL",
-                style = CockpitTokens.body,
-                color = palette.dimInk
-            )
-            StepperCard(
-                label = "ÖN DİŞLİ",
-                value = "${front}T",
-                onMinus = { if (front > 10) front-- },
-                onPlus = { if (front < 20) front++ },
-                palette = palette
-            )
-            StepperCard(
-                label = "ARKA DİŞLİ",
-                value = "${rear}T",
-                onMinus = { if (rear > 30) rear-- },
-                onPlus = { if (rear < 60) rear++ },
-                palette = palette
-            )
-            Text("LASTİK (ARKA)", style = CockpitTokens.sideLabel, color = palette.dimInk)
-            tirePresets.forEachIndexed { index, preset ->
-                val selected = index == tireIndex
+            MotorSubTab.entries.forEach { tab ->
+                val selected = activeTab == tab
+                val tabColor = if (selected) scheme.accent else scheme.dimInk
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(CockpitTokens.minTouchTarget)
-                        .background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.bg)
+                        .fillMaxHeight()
+                        .padding(vertical = 6.dp)
+                        .background(
+                            if (selected) scheme.accent.copy(alpha = 0.16f) else scheme.bg,
+                            RoundedCornerShape(CockpitTokens.sharpCorner),
+                        )
                         .border(
                             1.dp,
-                            if (selected) palette.accent else palette.line,
-                            RoundedCornerShape(CockpitTokens.sharpCorner)
+                            if (selected) scheme.accent else scheme.line,
+                            RoundedCornerShape(CockpitTokens.sharpCorner),
                         )
-                        .clickable { tireIndex = index }
+                        .clickable {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            activeTab = tab
+                        }
                         .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.CenterStart
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = preset.label,
-                        style = CockpitTokens.sideValue,
-                        color = if (selected) palette.accent else palette.ink
+                        text = "${tab.shortCode} · ${tab.title}",
+                        style = CockpitTokens.stripLabel.copy(
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        color = tabColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
                     )
                 }
             }
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = "Bakla farkı yaklaşık değerdir; merkez mesafesi ayarı gerekir.",
-                style = CockpitTokens.body,
-                color = palette.dimInk
-            )
-        }
 
-        // Results column.
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(CockpitTokens.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (result == null) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 Text(
-                    text = "Hesap köprüsü yüklenemedi",
-                    style = CockpitTokens.navDistance,
-                    color = palette.red
+                    text = "${activeBike.brand} ${activeBike.modelName} · ${activeBike.displacementCc}cc",
+                    style = CockpitTokens.monoMicro,
+                    color = scheme.dimInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
                 )
-            } else {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "%.1f".format(result.topSpeedKmh),
-                        style = CockpitTokens.speedHero,
-                        color = palette.ink
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "km/h son hız",
-                        style = CockpitTokens.navManeuver,
-                        color = palette.dimInk
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    val delta = result.topSpeedDeltaPct
-                    Text(
-                        text = (if (delta >= 0) "+" else "") + "%.1f%%".format(delta),
-                        style = CockpitTokens.navDistance,
-                        color = if (delta >= 0) palette.green else palette.red
-                    )
-                }
-                result.speedsKmh.forEachIndexed { index, kmh ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "V${index + 1}",
-                            style = CockpitTokens.sideLabel,
-                            color = palette.dimInk
-                        )
-                        Text(
-                            text = "%.1f".format(kmh),
-                            style = CockpitTokens.sideValue,
-                            color = palette.ink,
-                            textAlign = TextAlign.End
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    MetricBox(
-                        label = "TEKERLEK TORKU Δ",
-                        value = (if (result.torqueDeltaPct >= 0) "+" else "") +
-                            "%.1f%%".format(result.torqueDeltaPct),
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MetricBox(
-                        label = "SEYİR 100 km/h",
-                        value = "${result.cruise100Rpm} rpm",
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    MetricBox(
-                        label = "SEYİR 120 km/h",
-                        value = "${result.cruise120Rpm} rpm",
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MetricBox(
-                        label = "ZİNCİR BAKLA Δ",
-                        value = (if (result.chainLinksDelta > 0) "+" else "") +
-                            "%.1f".format(result.chainLinksDelta),
-                        palette = palette,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
         }
-    }
-}
 
-@Composable
-private fun StepperCard(
-    label: String,
-    value: String,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit,
-    palette: CockpitTokens.Palette,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(palette.bg)
-            .border(1.dp, palette.line, RoundedCornerShape(CockpitTokens.sharpCorner))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(label, style = CockpitTokens.sideLabel, color = palette.dimInk)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            StepButton("−", palette, onMinus)
-            Text(text = value, style = CockpitTokens.sideValue, color = palette.ink)
-            StepButton("+", palette, onPlus)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (activeTab) {
+                MotorSubTab.SIMULATION -> MotorSimulationTab(
+                    simulation = simulation,
+                    activeBike = activeBike,
+                    spec = spec,
+                    prefs = prefs,
+                    telemetry = telemetry,
+                    activeScenario = activeScenario,
+                    audioEnabled = audioEnabled,
+                    audioBridge = audioBridge,
+                    haptics = haptics,
+                    reduceMotion = reduceMotion,
+                    onToggleAudio = { audioEnabled = !audioEnabled },
+                    onSelectScenario = onSelectScenario,
+                    onOpenInRide = onOpenInRide,
+                )
+
+                MotorSubTab.GEARING -> MotorGearingTab(
+                    activeBike = activeBike,
+                    haptics = haptics,
+                )
+
+                MotorSubTab.DYNO -> MotorDynoTab(
+                    activeBike = activeBike,
+                    prefs = prefs,
+                    telemetry = telemetry,
+                    haptics = haptics,
+                )
+
+                MotorSubTab.CALIBRATION -> MotorCalibrationTab(
+                    activeBike = activeBike,
+                    telemetry = telemetry,
+                    micEnabled = micEnabled,
+                    haptics = haptics,
+                    onToggleAcousticMic = onToggleAcousticMic,
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun StepButton(text: String, palette: CockpitTokens.Palette, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size64()
-            .border(1.dp, palette.line, RoundedCornerShape(CockpitTokens.sharpCorner))
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = text, style = CockpitTokens.navDistance, color = palette.ink)
-    }
-}
-
-private fun Modifier.size64(): Modifier = this.then(
-    Modifier.fillMaxWidth(0.28f).height(64.dp)
-)
-
-@Composable
-private fun MetricBox(
-    label: String,
-    value: String,
-    palette: CockpitTokens.Palette,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .background(palette.panel)
-            .border(1.dp, palette.line, RoundedCornerShape(CockpitTokens.sharpCorner))
-            .padding(14.dp)
-    ) {
-        Text(label, style = CockpitTokens.sideLabel, color = palette.dimInk)
-        Text(
-            text = value,
-            style = CockpitTokens.sideValue,
-            color = palette.ink,
-            modifier = Modifier.padding(top = 6.dp)
-        )
     }
 }
