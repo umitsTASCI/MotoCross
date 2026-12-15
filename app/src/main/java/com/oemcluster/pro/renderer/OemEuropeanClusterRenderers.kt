@@ -493,7 +493,7 @@ internal fun DrawScope.drawKtm250Duke2024Lcd(ctx: GaugeContext) {
 }
 
 internal fun DrawScope.drawKtmAdventureSplitTft(ctx: GaugeContext) {
-    drawPanoramicSplit(ctx)
+    drawKtmAdventureOemCluster(ctx)
 }
 
 // =========================================================================
@@ -535,7 +535,7 @@ internal fun DrawScope.drawHusqvarnaRoundPuckTft(ctx: GaugeContext) {
 }
 
 internal fun DrawScope.drawHusqvarnaNordenAdventureTft(ctx: GaugeContext) {
-    drawPanoramicSplit(ctx)
+    drawHusqvarnaNordenOemCluster(ctx)
 }
 
 // =========================================================================
