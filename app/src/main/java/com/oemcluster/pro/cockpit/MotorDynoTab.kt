@@ -83,25 +83,28 @@ fun MotorDynoTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = "SANAL ROAD DYNO · ${activeBike.brand} ${activeBike.modelName}",
+                        text = "ROAD DYNO · ${activeBike.brand} ${activeBike.modelName}",
                         style = CockpitTokens.sideLabel,
                         color = scheme.ink,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                     )
-                    Text("Dokun / sürükle ile RPM taraması", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                    Text("Dokun / sürükle ile RPM taraması", style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "${curve.peakHp.roundToInt()} HP @ ${curve.peakHpRpm}",
                         style = CockpitTokens.monoMicro.live().copy(fontWeight = FontWeight.Bold),
                         color = scheme.cyan,
+                        softWrap = false,
                     )
                     Text(
                         text = "${curve.peakTorqueNm.roundToInt()} Nm @ ${curve.peakTorqueRpm}",
                         style = CockpitTokens.monoMicro.live().copy(fontWeight = FontWeight.Bold),
                         color = scheme.amber,
+                        softWrap = false,
                     )
                 }
             }
@@ -317,10 +320,10 @@ private fun ChronoTile(
         modifier = modifier
             .background(scheme.bg, RoundedCornerShape(CockpitTokens.sharpCorner))
             .border(1.dp, scheme.line, RoundedCornerShape(CockpitTokens.sharpCorner))
-            .padding(10.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
-        Text(label, style = CockpitTokens.monoMicro, color = scheme.dimInk)
-        Text(value, style = CockpitTokens.sideValue.live(), color = scheme.ink)
+        Text(label, style = CockpitTokens.monoMicro.copy(fontSize = 10.sp), color = scheme.dimInk, maxLines = 1)
+        Text(value, style = CockpitTokens.sideValue.copy(fontSize = 19.sp).live(), color = scheme.ink, maxLines = 1)
     }
 }
 

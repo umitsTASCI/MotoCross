@@ -234,8 +234,8 @@ private fun AcousticFftWizardCard(
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("CANLI DEVİR: ${telemetry.actualEngineRpm.roundToInt()} RPM", style = CockpitTokens.monoMicro.live(), color = scheme.ink)
-            Text(if (micEnabled) "MİKROFON AÇIK" else "MİKROFON BEKLEMEDE", style = CockpitTokens.monoMicro, color = if (micEnabled) scheme.green else scheme.dimInk)
+            Text("DEVİR: ${telemetry.actualEngineRpm.roundToInt()} RPM", style = CockpitTokens.monoMicro.live(), color = scheme.ink, maxLines = 1)
+            Text(if (micEnabled) "MİK. AÇIK" else "MİK. PASİF", style = CockpitTokens.monoMicro, color = if (micEnabled) scheme.green else scheme.dimInk, maxLines = 1)
         }
 
         Box(

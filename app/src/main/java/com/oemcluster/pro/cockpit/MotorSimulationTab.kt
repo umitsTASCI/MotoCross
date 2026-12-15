@@ -266,7 +266,7 @@ private fun SimulationPreviewColumn(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2.15f)
+                .weight(1f)
                 .clip(RoundedCornerShape(CockpitTokens.sharpCorner))
                 .background(Color.Black)
                 .border(1.dp, if (simulation.active) palette.amber else palette.line, RoundedCornerShape(CockpitTokens.sharpCorner)),
@@ -300,8 +300,6 @@ private fun SimulationPreviewColumn(
             SimKpiCell("YATIŞ", "${telemetry.leanAngleDeg.roundToInt()}°", palette, Modifier.weight(0.85f))
             SimKpiCell("GÜÇ", "${telemetry.estimatedWheelHorsepower.roundToInt()} HP", palette, Modifier.weight(0.9f))
         }
-
-        Spacer(Modifier.weight(1f))
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
@@ -344,10 +342,11 @@ private fun SimulationPreviewColumn(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "SİMÜLASYONU SÜRÜŞ EKRANINDA AÇ",
+                    text = "SÜRÜŞ EKRANINDA AÇ",
                     style = CockpitTokens.stripLabel.copy(fontWeight = FontWeight.Bold),
                     color = Color(0xFF0A0D10),
                     maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
