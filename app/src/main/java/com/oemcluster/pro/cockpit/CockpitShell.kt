@@ -131,10 +131,7 @@ fun CockpitShell(garageContent: @Composable () -> Unit) {
             when (mode) {
                 CockpitMode.RIDE -> RideScreen()
                 CockpitMode.GARAGE -> garageContent()
-                CockpitMode.ENGINE -> ModePlaceholder(
-                    title = "MOTOR",
-                    detail = "Dişli ve lastik hesaplayıcısı, kalibrasyon sihirbazları — M3 Adım 2"
-                )
+                CockpitMode.ENGINE -> EngineScreen()
                 CockpitMode.STUDIO -> ModePlaceholder(
                     title = "STÜDYO",
                     detail = "Per-pixel kadran stüdyosu ve katalog — M4"
