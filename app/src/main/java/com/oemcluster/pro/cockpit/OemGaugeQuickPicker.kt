@@ -36,7 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 
 private val BrandChips = listOf(
-    "TÜMÜ", "KTM", "BMW", "DUCATI", "YAMAHA", "KAWASAKI", "HONDA", "SUZUKI", "APRILIA", "TRIUMPH"
+    "TÜMÜ", "KTM", "BMW", "DUCATI", "YAMAHA", "KAWASAKI", "HONDA", "SUZUKI",
+    "APRILIA", "TRIUMPH", "HUSQVARNA", "MV AGUSTA", "CFMOTO", "ROYAL ENFIELD", "INDIAN", "HARLEY"
 )
 
 /**

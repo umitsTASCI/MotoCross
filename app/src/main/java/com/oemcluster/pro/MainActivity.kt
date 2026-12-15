@@ -409,32 +409,7 @@ class MainActivity : ComponentActivity() {
                                 if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
                                 else hardwareSensorManager.stopAcousticMicrophone()
                             },
-                            garageContent = {
-                        Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
-                            MotoCrossClusterApp(
-                                onZeroCalibrateNow = {
-                                    NativeTelemetryEngineBridge.triggerZeroLeanCalibrationNow()
-                                },
-                                onToggleAcousticMic = { enabled ->
-                                    if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
-                                    else hardwareSensorManager.stopAcousticMicrophone()
-                                },
-                                onThemeModeChanged = { mode ->
-                                    hardwareSensorManager.setThemeOverrideMode(mode)
-                                },
-                                onUpdateGpsFilter = { deadband, maxErr ->
-                                    hardwareSensorManager.updateGpsFilterConfig(
-                                        stationaryDeadbandKmh = deadband.toDouble(),
-                                        maxAccuracyMeters = maxErr
-                                    )
-                                },
-                                onStepGpsDisplay = { nowNs ->
-                                    hardwareSensorManager.stepGpsDisplay(nowNs)
-                                }
-                            )
-                        }
-                    }
-                )
+                        )
                     }
                 }
             }

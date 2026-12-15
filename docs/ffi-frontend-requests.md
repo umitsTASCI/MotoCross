@@ -59,3 +59,10 @@ Mevcut durumda `RustBridge` yalnızca statik BMW RACE barını sunuyor. Tüm 307
 - `imu_set_filter(notch_hz: u16)` (`SystemEngineerTab`, yerel depo: `SystemPreferencesStore`)
 - `audio_set_wind_gate(gate_db: i16)` (`SystemEngineerTab`, yerel depo: `SystemPreferencesStore`)
 - `diagnostics_snapshot() -> DiagnosticsSnapshot` (`SystemDiagnosticsTab`: IMU Hz, GPS HDOP, wgpu p50/p95/p99 ms)
+
+
+## 5. FAZ 5 & FAZ 6 — `GARAJ` ve `STÜDYO` FFI İstekleri
+
+- `fidelity_compare_snapshot(skin_id: &str) -> FidelityMetrics { ssim: f32, delta_e76: f32 }` (`StudioAbInspectorTab`, geçici önizleme: `studioFidelityMetrics`)
+- `studio_export_mcgauge(config_json: &str) -> Result<Vec<u8>>` (`StudioDesignerTab`, şimdilik SAF JSON `.mcgauge` + `serializeMcGauge`)
+- `trip_replay_stream(trip_id: &str, progress: f32) -> TelemetrySnapshot` (`CockpitShell` Replay, geçici önizleme: `SimulationController` eğri oynatımı)
