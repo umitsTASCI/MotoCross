@@ -5,3 +5,4 @@
 //! crate depends on it for the drawing primitives.
 
 pub mod bmw_s1000rr_k67;
+pub mod family_tft_bar;
