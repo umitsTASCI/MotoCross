@@ -66,8 +66,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import com.oemcluster.pro.bridge.GaugeSurfaceView
 import com.oemcluster.pro.bridge.RustBridge
+import com.oemcluster.pro.cockpit.CockpitShell
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
@@ -248,41 +248,36 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             McTheme {
-                Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
-                  Box(modifier = Modifier.fillMaxSize()) {
-                    MotoCrossClusterApp(
-                        onZeroCalibrateNow = {
-                            NativeTelemetryEngineBridge.triggerZeroLeanCalibrationNow()
-                        },
-                        onToggleAcousticMic = { enabled ->
-                            if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
-                            else hardwareSensorManager.stopAcousticMicrophone()
-                        },
-                        onThemeModeChanged = { mode ->
-                            hardwareSensorManager.setThemeOverrideMode(mode)
-                        },
-                        onUpdateGpsFilter = { deadband, maxErr ->
-                            hardwareSensorManager.updateGpsFilterConfig(
-                                stationaryDeadbandKmh = deadband.toDouble(),
-                                maxAccuracyMeters = maxErr
+                // M3: 5-mode TFT cockpit shell. GARAJ hosts the existing v6
+                // app content until its M3 step replaces it; SÜRÜŞ embeds
+                // the Rust wgpu surface full-bleed.
+                CockpitShell(
+                    garageContent = {
+                        Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
+                            MotoCrossClusterApp(
+                                onZeroCalibrateNow = {
+                                    NativeTelemetryEngineBridge.triggerZeroLeanCalibrationNow()
+                                },
+                                onToggleAcousticMic = { enabled ->
+                                    if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
+                                    else hardwareSensorManager.stopAcousticMicrophone()
+                                },
+                                onThemeModeChanged = { mode ->
+                                    hardwareSensorManager.setThemeOverrideMode(mode)
+                                },
+                                onUpdateGpsFilter = { deadband, maxErr ->
+                                    hardwareSensorManager.updateGpsFilterConfig(
+                                        stationaryDeadbandKmh = deadband.toDouble(),
+                                        maxAccuracyMeters = maxErr
+                                    )
+                                },
+                                onStepGpsDisplay = { nowNs ->
+                                    hardwareSensorManager.stepGpsDisplay(nowNs)
+                                }
                             )
-                        },
-                        onStepGpsDisplay = { nowNs ->
-                            hardwareSensorManager.stepGpsDisplay(nowNs)
                         }
-                    )
-                    // T01 kanıt önizlemesi: Rust wgpu kadranı inset olarak;
-                    // tam ekran SÜRÜŞ modu M3 kabuğunda gelecek.
-                    AndroidView(
-                        factory = { context -> GaugeSurfaceView(context) },
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(16.dp)
-                            .size(320.dp, 180.dp)
-                            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                    )
-                  }
-                }
+                    }
+                )
             }
         }
     }
