@@ -31,7 +31,8 @@ class SecurityAuditTest {
         "android.permission.ACCESS_FINE_LOCATION" to "GNSS Doppler hızı",
         "android.permission.ACCESS_COARSE_LOCATION" to "GNSS yaklaşık konum",
         "android.permission.RECORD_AUDIO" to "akustik FFT devir (isteğe bağlı)",
-        "android.permission.WAKE_LOCK" to "sürüş sırasında ekran/CPU"
+        "android.permission.WAKE_LOCK" to "sürüş sırasında ekran/CPU",
+        "android.permission.VIBRATE" to "kontak, vites ve uyarı haptic geri bildirimi"
     )
 
     /** Ağ erişimi anlamına gelen her izin adı parçası. */

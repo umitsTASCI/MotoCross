@@ -1,11 +1,14 @@
 package com.oemcluster.pro.platform
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 
 /** Haptic sözlüğü: her olayın tek bir anlamı ve deseni vardır. */
 enum class HapticEvent { KEY_CLICK, STARTER_PULSE, GEAR_SHIFT, DETENT_STEP, SHIFT_WARNING }
@@ -49,6 +52,7 @@ object HapticPatterns {
  * sistem hata verirse sessizce hiçbir şey yapar; asla fırlatmaz.
  */
 class TftHaptics(context: Context, private val enabled: () -> Boolean = { true }) {
+    private val appContext = context.applicationContext
     private val vibrator: Vibrator? = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
@@ -61,8 +65,14 @@ class TftHaptics(context: Context, private val enabled: () -> Boolean = { true }
         null
     }
 
+    private fun hasVibratePermission(): Boolean = try {
+        ContextCompat.checkSelfPermission(appContext, Manifest.permission.VIBRATE) == PackageManager.PERMISSION_GRANTED
+    } catch (_: Throwable) {
+        false
+    }
+
     fun play(event: HapticEvent) {
-        if (!enabled()) return
+        if (!enabled() || !hasVibratePermission()) return
         val v = vibrator ?: return
         try {
             if (!v.hasVibrator()) return
@@ -81,6 +91,7 @@ class TftHaptics(context: Context, private val enabled: () -> Boolean = { true }
 
     /** Sonsuz tekrarlı desenleri (marş) keser. */
     fun stop() {
+        if (!hasVibratePermission()) return
         try {
             vibrator?.cancel()
         } catch (error: Throwable) {
