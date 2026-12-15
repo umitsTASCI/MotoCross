@@ -43,3 +43,11 @@ Mevcut durumda `RustBridge` yalnızca statik BMW RACE barını sunuyor. Tüm 307
 `nativeClusterStep`/`mc_engine_cluster_step` JNI sarmalayıcısı (`SÜRÜŞ` canlı veri), `mc_engine_set_shift_light`,
 `mc_engine_set_drive_mode`, `mc_engine_set_wheelie`, `mc_engine_cluster_refuel`,
 `mc_engine_cluster_reset_trip`.
+
+
+## 3. FAZ 3 — `MOTOR` Mühendislik Tezgahı FFI İstekleri
+
+- `road_dyno_curve_snapshot(profile_id: &str) -> Vec<DynoPoint>` (`MotorDynoTab`, geçici önizleme: `buildPreviewDynoCurve`)
+- `audio_fft_spectrum_bands(band_count: usize) -> Vec<f32>` (`MotorCalibrationTab`, geçici önizleme: `buildPreviewFftBands`)
+- `gear_autolearn_status() -> Vec<GearLearnSlot>` (`MotorCalibrationTab`, geçici önizleme: `buildInitialGearSlots`)
+- `lap_timer_summary() -> LapTelemetrySummary` (`MotorDynoTab`, geçici önizleme: `buildPreviewLapSummary`)

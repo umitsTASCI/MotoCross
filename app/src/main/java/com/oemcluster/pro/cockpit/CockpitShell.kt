@@ -30,8 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.oemcluster.pro.bridge.MotoAudioBridge
 import com.oemcluster.pro.platform.HandlebarKeyBus
 import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.runtime.SimulationController
 import kotlin.math.roundToInt
 
 /** Five-mode cockpit shell (M3). Replaces the v6 control-center tab bar. */
@@ -62,6 +64,15 @@ fun CockpitShell(
     onStopSimulation: () -> Unit = {},
     liveSpeedKmh: Double = 0.0,
     onRideModeChanged: (Boolean) -> Unit = {},
+    simulation: SimulationController = remember { SimulationController() },
+    activeScenario: SimulationScenario? = null,
+    audioBridge: MotoAudioBridge? = null,
+    crashState: CrashCountdownState = CrashCountdownState.Idle,
+    micEnabled: Boolean = false,
+    onSelectScenario: (SimulationScenario) -> Unit = {},
+    onCancelCrash: () -> Unit = {},
+    onDismissIce: () -> Unit = {},
+    onToggleAcousticMic: (Boolean) -> Unit = {},
     garageContent: @Composable () -> Unit,
 ) {
     val scheme = CockpitTokens.scheme()
@@ -81,7 +92,7 @@ fun CockpitShell(
         mode = CockpitMode.RIDE
     }
 
-    val focusLocked = liveSpeedKmh >= 30.0 && !focusLockOverride && mode != CockpitMode.RIDE
+    val focusLocked = !simulationActive && liveSpeedKmh >= 30.0 && !focusLockOverride && mode != CockpitMode.RIDE
 
     val railWidth by animateDpAsState(
         targetValue = if (railExpanded) CockpitTokens.railExpandedWidth else CockpitTokens.railCollapsedWidth,
@@ -224,9 +235,26 @@ fun CockpitShell(
                     haptics = haptics,
                     handlebarBus = handlebarBus,
                     reduceMotion = reduceMotion,
+                    crashState = crashState,
+                    activeScenario = activeScenario,
+                    onCancelCrash = onCancelCrash,
+                    onDismissIce = onDismissIce,
                 )
                 CockpitMode.GARAGE -> garageContent()
-                CockpitMode.ENGINE -> EngineScreen()
+                CockpitMode.ENGINE -> EngineScreen(
+                    simulation = simulation,
+                    activeScenario = activeScenario,
+                    audioBridge = audioBridge,
+                    haptics = haptics,
+                    reduceMotion = reduceMotion,
+                    micEnabled = micEnabled,
+                    onSelectScenario = { scenario ->
+                        onSelectScenario(scenario)
+                        if (scenario.triggersCrashPreview) mode = CockpitMode.RIDE
+                    },
+                    onToggleAcousticMic = onToggleAcousticMic,
+                    onOpenInRide = { mode = CockpitMode.RIDE },
+                )
                 CockpitMode.STUDIO -> ModePlaceholder(
                     title = "STÜDYO",
                     detail = "Per-pixel kadran stüdyosu ve katalog — FAZ 6"

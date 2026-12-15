@@ -67,6 +67,7 @@ fun RideScreen(
     onReplayStop: () -> Unit = {},
     crashState: CrashCountdownState = CrashCountdownState.Idle,
     iceCard: IceCardData = IceCardData(),
+    activeScenario: SimulationScenario? = null,
     onCancelCrash: () -> Unit = {},
     onDismissIce: () -> Unit = {},
 ) {
@@ -145,14 +146,31 @@ fun RideScreen(
         reduceMotion = reduceMotion,
     )
 
-    val turnBanner = remember(telemetry, prefs) {
-        TurnByTurnState(
-            hasRoute = false,
-            avgSpeedKmh = telemetry.displayedSpeedKmh.roundToInt(),
-            elapsedSec = prefs.rideTimeSeconds.roundToInt(),
-            peakLeanDeg = max(abs(prefs.peakLeanLeftDeg), abs(prefs.peakLeanRightDeg)).roundToInt(),
-            reserveWarning = prefs.fuelLevelRatio <= 0.15f,
-        ).activeBanner()
+    val turnBanner = remember(telemetry, prefs, activeScenario) {
+        when (activeScenario) {
+            SimulationScenario.CITY_TURN_BY_TURN -> TurnByTurnState(
+                hasRoute = true,
+                direction = TurnDirection.RIGHT,
+                distanceM = 180,
+                maneuverText = "SAĞA DÖN",
+            )
+            SimulationScenario.CANYON_TWISTY -> TurnByTurnState(
+                hasRoute = false,
+                cornerAlert = GpxCornerAlert(
+                    direction = TurnDirection.SHARP_LEFT,
+                    distanceM = 140,
+                    recommendedSpeedKmh = 55,
+                    isBlindCorner = true,
+                ),
+            )
+            else -> TurnByTurnState(
+                hasRoute = false,
+                avgSpeedKmh = telemetry.displayedSpeedKmh.roundToInt(),
+                elapsedSec = prefs.rideTimeSeconds.roundToInt(),
+                peakLeanDeg = max(abs(prefs.peakLeanLeftDeg), abs(prefs.peakLeanRightDeg)).roundToInt(),
+                reserveWarning = prefs.fuelLevelRatio <= 0.15f || activeScenario == SimulationScenario.FAULT_MATRIX,
+            )
+        }.activeBanner()
     }
 
     Box(modifier = Modifier.fillMaxSize().background(scheme.bg)) {

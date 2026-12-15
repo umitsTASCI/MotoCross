@@ -79,7 +79,10 @@ import com.oemcluster.pro.bridge.RustMotoCrossBridge
 import com.oemcluster.pro.bridge.PreviewAudioAdapter
 import com.oemcluster.pro.bridge.MotoAudioBridge
 import com.oemcluster.pro.cockpit.CockpitShell
+import com.oemcluster.pro.cockpit.CrashCountdownController
+import com.oemcluster.pro.cockpit.CrashCountdownState
 import com.oemcluster.pro.cockpit.LocalTftColorScheme
+import com.oemcluster.pro.cockpit.SimulationScenario
 import com.oemcluster.pro.cockpit.TftColorScheme
 import com.oemcluster.pro.cockpit.TftThemePreferences
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
@@ -278,12 +281,39 @@ class MainActivity : ComponentActivity() {
                 val ignitionBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
                 var focusSpeedKmh by remember { mutableStateOf(0.0) }
                 var rideModeActive by remember { mutableStateOf(true) }
-                LaunchedEffect(rideModeActive) {
-                    while (rideModeActive) {
-                        NativeTelemetryEngineBridge.tick120HzFrame(SystemClock.elapsedRealtimeNanos())
-                        hardwareSensorManager.stepGpsDisplay(SystemClock.elapsedRealtimeNanos())
+                val simulation = remember { SimulationController() }
+                var activeScenario by remember { mutableStateOf<SimulationScenario?>(null) }
+                val crashController = remember { CrashCountdownController(countdownSeconds = 10) }
+                var crashState by remember { mutableStateOf(crashController.state) }
+                var micEnabled by remember { mutableStateOf(false) }
+
+                LaunchedEffect(crashState) {
+                    if (crashState is CrashCountdownState.CountingDown) {
+                        delay(1000L)
+                        crashController.tickSecond()
+                        crashState = crashController.state
+                    }
+                }
+                LaunchedEffect(rideModeActive, simulation.active) {
+                    var lastNs = SystemClock.elapsedRealtimeNanos()
+                    while (rideModeActive || simulation.active) {
+                        val nowNs = SystemClock.elapsedRealtimeNanos()
+                        val dtSec = ((nowNs - lastNs) * 1e-9).coerceIn(0.004, 0.25)
+                        lastNs = nowNs
+                        if (simulation.active) {
+                            publishSimulationTelemetry(
+                                profile = ignitionBike,
+                                sim = simulation,
+                                prefs = AppPreferencesRepository.state.value,
+                                timestampNanos = nowNs,
+                                dtSec = dtSec,
+                            )
+                        } else {
+                            NativeTelemetryEngineBridge.tick120HzFrame(nowNs)
+                            hardwareSensorManager.stepGpsDisplay(nowNs)
+                        }
                         focusSpeedKmh = NativeTelemetryEngineBridge.telemetryState.value.displayedSpeedKmh
-                        delay(if (focusSpeedKmh > 2.0) 16L else 100L)
+                        delay(if (simulation.active || focusSpeedKmh > 2.0) 16L else 100L)
                     }
                 }
                 CompositionLocalProvider(LocalTftColorScheme provides TftColorScheme.of(activeTheme)) {
@@ -300,10 +330,50 @@ class MainActivity : ComponentActivity() {
                             haptics = ignitionHaptics,
                             handlebarBus = handlebarKeyBus,
                             reduceMotion = ignitionSettings.reduceMotion(),
+                            simulationActive = simulation.active,
+                            onStopSimulation = {
+                                simulation.stop()
+                                activeScenario = null
+                                crashController.cancel()
+                                crashState = crashController.state
+                            },
                             liveSpeedKmh = focusSpeedKmh,
                             onRideModeChanged = { inRide ->
                                 rideModeActive = inRide
                                 handlebarKeysActive = inRide
+                            },
+                            simulation = simulation,
+                            activeScenario = activeScenario,
+                            audioBridge = ignitionAudio,
+                            crashState = crashState,
+                            micEnabled = micEnabled,
+                            onSelectScenario = { scenario ->
+                                activeScenario = scenario
+                                simulation.start()
+                                simulation.selectGear(scenario.targetGear)
+                                simulation.setSpeed(scenario.targetSpeedKmh.toFloat())
+                                simulation.setLean(scenario.targetLeanDeg)
+                                simulation.setWheelie(scenario.targetWheelieDeg)
+                                if (scenario.triggersCrashPreview) {
+                                    crashController.trigger()
+                                    crashState = crashController.state
+                                } else {
+                                    crashController.cancel()
+                                    crashState = crashController.state
+                                }
+                            },
+                            onCancelCrash = {
+                                crashController.cancel()
+                                crashState = crashController.state
+                            },
+                            onDismissIce = {
+                                crashController.dismissIce()
+                                crashState = crashController.state
+                            },
+                            onToggleAcousticMic = { enabled ->
+                                micEnabled = enabled
+                                if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
+                                else hardwareSensorManager.stopAcousticMicrophone()
                             },
                             garageContent = {
                         Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
