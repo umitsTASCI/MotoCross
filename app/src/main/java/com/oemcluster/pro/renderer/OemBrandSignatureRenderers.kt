@@ -461,7 +461,7 @@ internal fun DrawScope.drawDucatiCorseTrackEvoTft(ctx: GaugeContext) {
 // 6. TRIUMPH — MyTriumph Symmetric Pincer Wing TFT
 // =========================================================================
 internal fun DrawScope.drawTriumphMyTriumphPincerTft(ctx: GaugeContext) {
-    drawSymmetricPincer(ctx)
+    drawTriumphMyTriumphOemCluster(ctx)
 }
 
 // =========================================================================
