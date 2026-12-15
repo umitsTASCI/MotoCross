@@ -32,7 +32,7 @@ import kotlin.math.sin
  */
 
 // =========================================================================
-// 1. BMW MOTORRAD — M1000RR / S1000RR "CORE SCREEN M-TRACK"
+// 1. BMW MOTORRAD — M1000RR / S1000RR "CORE SCREEN RACE BAR" (1:1 OEM PARİTE)
 // =========================================================================
 internal fun DrawScope.drawBmwMTrackRibbonTft(ctx: GaugeContext) {
     val p = ctx.palette
@@ -42,83 +42,156 @@ internal fun DrawScope.drawBmwMTrackRibbonTft(ctx: GaugeContext) {
     val mCyan = Color(0xFF00A0E1)
     val mRed = Color(0xFFE4002B)
     val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
+    val workH = ctx.h - railH
 
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.6f, ctx.w * 0.36f, u, count = 9)
+    // Üst başlık barı: M tricolor, büyük hız, TRIP 1 / RACE ve çerçeveli vites kutusu
     val stripeX = ctx.w * 0.03f
-    val stripeY = ctx.h * 0.055f
-    val stripeW = u * 8.5f
-    val stripeH = u * 1.1f
+    val stripeY = workH * 0.045f
+    val stripeW = u * 7.2f
+    val stripeH = u * 0.9f
     drawRect(mCyan, Offset(stripeX, stripeY), Size(stripeW * 0.33f, stripeH))
     drawRect(mBlue, Offset(stripeX + stripeW * 0.33f, stripeY), Size(stripeW * 0.33f, stripeH))
     drawRect(mRed, Offset(stripeX + stripeW * 0.66f, stripeY), Size(stripeW * 0.34f, stripeH))
 
-    gText("M CORE SCREEN  //  ${ctx.subMode.uppercase()}", stripeX + stripeW + u * 1.8f, stripeY + u * 1.0f, u * 1.75f, mCyan, Paint.Align.LEFT, ctx.type.label, true, spacing = 0.12f)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.97f, stripeY + u * 1.0f, u * 2.1f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
+    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.50f, u * 2.2f, ctx.w * 0.30f, u, count = 9)
 
-    val barLeft = ctx.w * 0.03f
-    val barRight = ctx.w * 0.97f
-    val barTop = ctx.h * 0.135f
-    val barH = u * 6.4f
-    val totalW = barRight - barLeft
-    val segs = 46
-    val segW = totalW / segs
-    val filledSegs = (ctx.rpmRatio * segs).roundToInt()
-    val redSeg = (ctx.redlineRatio * segs).roundToInt()
-    val peakSeg = if (ctx.peakRatio > 0f) (ctx.peakRatio * segs).roundToInt() else -1
+    drawSpeed(
+        speedValue = ctx.speedValue,
+        unit = ctx.speedUnit,
+        x = ctx.w * 0.27f,
+        y = workH * 0.175f,
+        digitSize = u * 13.5f,
+        fg = p.fg,
+        muted = p.muted,
+        family = ctx.type.digits,
+        italic = true
+    )
 
-    for (i in 0 until segs) {
-        val x0 = barLeft + i * segW
-        val slant = u * 1.4f
-        val path = Path().apply {
-            moveTo(x0 + slant, barTop)
-            lineTo(x0 + segW * 0.78f + slant, barTop)
-            lineTo(x0 + segW * 0.78f, barTop + barH)
-            lineTo(x0, barTop + barH)
-            close()
+    gText("TRIP 1", ctx.w * 0.56f, workH * 0.105f, u * 1.9f, p.fg, Paint.Align.LEFT, ctx.type.label, true)
+    gText(ctx.formatTrip(), ctx.w * 0.77f, workH * 0.105f, u * 2.15f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
+    gText(ctx.subMode.uppercase(), ctx.w * 0.67f, workH * 0.185f, u * 2.6f, mCyan, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.10f)
+
+    // Sağ üst çerçeveli vites kutusu (N yeşil, 1-6 beyaz/kırmızı)
+    val gBoxSize = u * 11.5f
+    val gBoxX = ctx.w * 0.84f
+    val gBoxY = workH * 0.045f
+    val gearCol = when {
+        ctx.isNeutral -> RL_GREEN
+        t.shiftLightState != ShiftLightState.NORMAL -> mRed
+        else -> p.fg
+    }
+    drawRoundRect(p.panel, Offset(gBoxX, gBoxY), Size(gBoxSize, gBoxSize), CornerRadius(u * 0.9f))
+    drawRoundRect(gearCol.copy(alpha = 0.45f), Offset(gBoxX, gBoxY), Size(gBoxSize, gBoxSize), CornerRadius(u * 0.9f), style = Stroke(u * 0.35f))
+    gTextCenter(ctx.gearText, gBoxX + gBoxSize * 0.5f, gBoxY + gBoxSize * 0.53f, u * 8.6f, gearCol, ctx.type.digits, true)
+
+    drawLine(p.fg.copy(alpha = 0.18f), Offset(ctx.w * 0.03f, workH * 0.24f), Offset(ctx.w * 0.97f, workH * 0.24f), strokeWidth = u * 0.25f)
+
+    // Sol DTC 10/20/30/40% merdiven grafiği
+    val dtcX = ctx.w * 0.055f
+    gText("DTC", dtcX, workH * 0.34f, u * 3.2f, p.fg, Paint.Align.LEFT, ctx.type.label, true)
+    val dtcSteps = listOf("10", "20", "30", "40", "%")
+    val barX = ctx.w * 0.145f
+    val barW = ctx.w * 0.095f
+    val activeDtc = if (t.isTcLampFlashing()) 7 else 2
+    for (i in 0 until 8) {
+        val by = workH * (0.285f + i * 0.030f)
+        val segFraction = (i + 1) / 8f
+        val fillCol = if (i >= 8 - activeDtc && t.isTcLampFlashing()) RL_AMBER else p.track
+        drawRect(fillCol, Offset(barX + barW * (1f - segFraction) * 0.5f, by), Size(barW * segFraction, workH * 0.020f))
+    }
+    dtcSteps.forEachIndexed { idx, lbl ->
+        gText(lbl, barX + barW + u * 1.1f, workH * (0.31f + idx * 0.048f), u * 1.45f, p.muted, Paint.Align.LEFT, ctx.type.digits, true)
+    }
+
+    // İkonik BMW RACE rampa + 8..16 devir şeridi
+    val rampLeft = ctx.w * 0.22f
+    val rampKneeX = ctx.w * 0.31f
+    val scaleRight = ctx.w * 0.93f
+    val baseLineY = workH * 0.625f
+    val topLineY = workH * 0.375f
+    val redStartX = rampKneeX + (scaleRight - rampKneeX) * (6f / 8.2f)
+
+    // Aktif devir alanı dolgusu (rampa altında)
+    val totalRpmSpan = scaleRight - rampLeft
+    val fillX = (rampLeft + totalRpmSpan * ctx.rpmRatio.coerceIn(0f, 1f)).coerceIn(rampLeft, scaleRight)
+    val fillPath = Path().apply {
+        moveTo(rampKneeX * 0.85f + rampLeft * 0.15f, baseLineY)
+        if (fillX <= rampKneeX) {
+            val k = ((fillX - rampLeft) / (rampKneeX - rampLeft)).coerceIn(0f, 1f)
+            val yAt = baseLineY - (baseLineY - topLineY) * k
+            lineTo(fillX, yAt)
+            lineTo(fillX, baseLineY)
+        } else {
+            lineTo(rampKneeX, topLineY)
+            lineTo(fillX, topLineY)
+            lineTo(fillX - u * 4.5f, baseLineY)
         }
-        val col = when {
-            i < filledSegs && i >= redSeg -> mRed
-            i < filledSegs && i >= (segs * 0.72f).roundToInt() -> RL_AMBER
-            i < filledSegs -> if (i % 2 == 0) Color.White else mCyan
-            i == peakSeg && peakSeg > filledSegs -> Color.White
-            i >= redSeg -> mRed.copy(alpha = 0.24f)
-            else -> p.track
+        close()
+    }
+    drawPath(fillPath, p.fg.copy(alpha = 0.20f))
+
+    // Alt taban çizgisi & rampa konturu
+    val tracePath = Path().apply {
+        moveTo(ctx.w * 0.04f, baseLineY)
+        lineTo(rampLeft, baseLineY)
+        lineTo(rampKneeX, topLineY)
+        lineTo(redStartX, topLineY)
+    }
+    drawPath(tracePath, p.fg, style = Stroke(width = u * 0.95f, cap = StrokeCap.Square))
+    drawLine(mRed, Offset(redStartX, topLineY), Offset(scaleRight, topLineY), strokeWidth = u * 1.1f)
+
+    // Redline kama dolgusu (14..16)
+    val redWedge = Path().apply {
+        moveTo(redStartX, topLineY + u * 0.7f)
+        lineTo(scaleRight, topLineY + u * 0.7f)
+        lineTo(scaleRight * 0.985f, topLineY + u * 3.2f)
+        lineTo(redStartX - u * 2.2f, baseLineY)
+        lineTo(redStartX - u * 2.8f, baseLineY)
+        close()
+    }
+    drawPath(redWedge, mRed.copy(alpha = 0.65f))
+
+    // 8..16 büyük rakamlar + ince ölçek çentikleri
+    for (k in 8..16) {
+        val x = rampKneeX + (scaleRight - rampKneeX) * ((k - 8) / 8.2f)
+        val col = if (k >= 14) mRed else p.fg
+        drawLine(col, Offset(x, topLineY), Offset(x, topLineY + u * 1.6f), strokeWidth = u * 0.45f)
+        gText(k.toString(), x, topLineY - u * 1.5f, u * 2.35f, col, Paint.Align.CENTER, ctx.type.digits, true, italic = true)
+        if (k < 16) {
+            for (sub in 1..4) {
+                val sx = x + (scaleRight - rampKneeX) * (sub * 0.2f / 8.2f)
+                drawLine(col.copy(alpha = 0.75f), Offset(sx, topLineY + u * 0.3f), Offset(sx, topLineY + u * 1.0f), strokeWidth = u * 0.25f)
+            }
         }
-        drawPath(path, col)
     }
+    gText("RPM x 1000", ctx.w * 0.145f, workH * 0.68f, u * 1.55f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
 
-    val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(8, 16)
-    var k = 0
-    while (k <= maxK) {
-        val f = (k * 1000.0 / ctx.maxRpm).toFloat().coerceIn(0f, 1f)
-        val x = barLeft + totalW * f
-        gText(k.toString(), x, barTop + barH + u * 3.1f, u * 1.95f, if (f >= ctx.redlineRatio) mRed else p.muted, Paint.Align.CENTER, ctx.type.digits, true)
-        k += 2
-    }
+    // Sağ yatış açısı podu (00° MAX)
+    val leanCx = ctx.w * 0.855f
+    val leanCy = workH * 0.585f
+    val leanR = u * 9.5f
+    drawLeanArc(leanCx, leanCy, leanR, t.leanAngleDeg, mCyan, p.track, u)
+    gText("${abs(t.leanAngleDeg).roundToInt().toString().padStart(2, '0')}°", leanCx, leanCy + u * 2.2f, u * 3.6f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
+    gText("MAX", leanCx, leanCy + u * 5.6f, u * 1.45f, mCyan, Paint.Align.CENTER, ctx.type.label, true)
+    gText("${ctx.peakLeanLeftDeg.roundToInt().toString().padStart(2, '0')}°", leanCx - leanR * 1.05f, leanCy + u * 5.4f, u * 2.1f, mCyan, Paint.Align.CENTER, ctx.type.digits, true)
+    gText("${ctx.peakLeanRightDeg.roundToInt().toString().padStart(2, '0')}°", leanCx + leanR * 1.05f, leanCy + u * 5.4f, u * 2.1f, mCyan, Paint.Align.CENTER, ctx.type.digits, true)
 
-    if (ctx.wide) {
-        drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.49f, u * 19.5f, if (t.isQuickshifterActive()) RL_CYAN else mRed, p.fg, ctx.type.digits)
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.22f, ctx.h * 0.57f, u * 19.0f, p.fg, p.muted, ctx.type.digits)
+    // Alt LAP / BEST zamanlama şeridi
+    val lapY = workH * 0.72f
+    val lapH = u * 5.8f
+    drawRoundRect(p.panel, Offset(ctx.w * 0.16f, lapY), Size(ctx.w * 0.24f, lapH), CornerRadius(u * 0.7f))
+    drawRoundRect(mCyan.copy(alpha = 0.7f), Offset(ctx.w * 0.16f, lapY), Size(ctx.w * 0.24f, lapH), CornerRadius(u * 0.7f), style = Stroke(u * 0.28f))
+    gText("Δ± --:--", ctx.w * 0.28f, lapY + lapH * 0.68f, u * 2.15f, mCyan, Paint.Align.CENTER, ctx.type.digits, true)
 
-        val leanCx = ctx.w * 0.19f
-        val leanCy = ctx.h * 0.76f
-        drawLeanArc(leanCx, leanCy, u * 8.5f, t.leanAngleDeg, mCyan, p.track, u)
-        gText("LEAN  L ${ctx.peakLeanLeftDeg.roundToInt()}°  |  ${abs(t.leanAngleDeg).roundToInt()}°  |  R ${ctx.peakLeanRightDeg.roundToInt()}°", leanCx, ctx.h * 0.855f, u * 1.55f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
+    drawRoundRect(p.fg.copy(alpha = 0.90f), Offset(ctx.w * 0.415f, lapY), Size(ctx.w * 0.22f, lapH), CornerRadius(u * 0.7f))
+    gText(ctx.formatRideTime(), ctx.w * 0.525f, lapY + lapH * 0.68f, u * 2.2f, Color(0xFF07090C), Paint.Align.CENTER, ctx.type.digits, true)
 
-        val rx = ctx.w * 0.68f
-        val rw = ctx.w * 0.29f
-        drawPanel(rx, ctx.h * 0.33f, rw, ctx.h * 0.50f, p, accentEdge = true)
-        gText("M GPS LAPTIMING", rx + u * 2.0f, ctx.h * 0.385f, u * 1.45f, mCyan, Paint.Align.LEFT, ctx.type.label, true, spacing = 0.12f)
-        gText("0-100   ${ctx.formatBest0to100()}", rx + u * 2.0f, ctx.h * 0.465f, u * 2.35f, RL_GREEN, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("0-60    ${ctx.formatBest0to60()}", rx + u * 2.0f, ctx.h * 0.535f, u * 2.0f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("VMAX    ${ctx.formatPeakSpeed()}", rx + u * 2.0f, ctx.h * 0.610f, u * 1.95f, mCyan, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("DTC     ${if (t.isTcLampFlashing()) "INTERVENTION" else "SLIP +1"}", rx + u * 2.0f, ctx.h * 0.685f, u * 1.65f, if (t.isTcLampFlashing()) RL_AMBER else p.muted, Paint.Align.LEFT, ctx.type.label, true)
-        gText("BRAKE   ${if (t.isAbsLampOn()) "ABS PRO ACT" else "RACE PRO"}", rx + u * 2.0f, ctx.h * 0.755f, u * 1.65f, if (t.isAbsLampOn()) mRed else p.fg, Paint.Align.LEFT, ctx.type.label, true)
-    } else {
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.45f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearBadge(ctx, ctx.w * 0.50f, ctx.h * 0.63f, u * 15.0f, mRed, p.fg, ctx.type.digits)
-        gText("LEAN ${abs(t.leanAngleDeg).roundToInt()}°  •  0-100 ${ctx.formatBest0to100()}  •  VMAX ${ctx.formatPeakSpeed()}", ctx.w * 0.50f, ctx.h * 0.78f, u * 1.75f, mCyan, Paint.Align.CENTER, ctx.type.digits, true)
-    }
+    drawRoundRect(p.panel, Offset(ctx.w * 0.65f, lapY), Size(ctx.w * 0.18f, lapH), CornerRadius(u * 0.7f))
+    gText(ctx.formatBest0to100(), ctx.w * 0.74f, lapY + lapH * 0.68f, u * 2.0f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
+
+    gText("LAP", ctx.w * 0.16f, lapY + lapH + u * 2.3f, u * 1.4f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
+    gText("BEST", ctx.w * 0.74f, lapY + lapH + u * 2.3f, u * 1.4f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, workH * 0.87f, u * 3.1f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
 
     drawStatusRail(ctx, RailStyle.TFT)
 }
@@ -177,15 +250,18 @@ internal fun DrawScope.drawKtmSniperGen3Tft(ctx: GaugeContext) {
     val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
     val skin = ctx.spec.skinId
 
-    // "READY TO RACE" boomerang çerçevesi yalnızca Super Duke ailesine aittir.
-    // Duke 390/125, RC ve 890 kendi yerleşimlerini kullanır.
+    // "READY TO RACE" boomerang çerçevesi Super Duke ailesine aittir;
+    // 390 Duke Gen 3 kendi bonded-glass TFT düzenini (ref-01.jpg 1:1) kullanır.
+    if (skin.contains("390_duke_gen3")) {
+        drawKtm390DukeGen3Real(ctx, ktmOrange)
+        return
+    }
     val superDuke = skin.contains("1290_super_duke") || skin.contains("1390_super_duke")
     if (!superDuke) {
         drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.36f, u)
         drawLcdHeader(ctx, ktmOrange, "READY TO RACE // ${ctx.spec.modelName.substringBefore(" (").uppercase()}")
         val form = when {
             skin.contains("390_duke_gen2") -> LcdForm.ARC_LEFT
-            skin.contains("390_duke_gen3") -> LcdForm.BAR_TOP
             skin.contains("rc_390") -> LcdForm.VERTICAL_LEFT
             skin.contains("890_duke_r") -> LcdForm.DUAL_VERTICAL
             skin.contains("690_duke") -> LcdForm.STAIRCASE
@@ -280,6 +356,117 @@ internal fun DrawScope.drawKtmSniperGen3Tft(ctx: GaugeContext) {
         drawGearPod(ctx.w * 0.50f, ctx.h * 0.67f, u * 12.5f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
         gText("${ctx.subMode.uppercase()}  •  MTC  •  RANGE ${ctx.formatRange()}", ctx.w * 0.50f, ctx.h * 0.80f, u * 1.8f, ktmOrange, Paint.Align.CENTER, ctx.type.label, true)
     }
+
+    drawStatusRail(ctx, RailStyle.TFT)
+}
+
+/** KTM 390 Duke Gen 3 (2024–2026) Bonded Glass TFT — ref-01.jpg ile 1:1 parite. */
+private fun DrawScope.drawKtm390DukeGen3Real(ctx: GaugeContext, ktmOrange: Color) {
+    val p = ctx.palette
+    val t = ctx.telemetry
+    val u = ctx.u
+    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
+    val workH = ctx.h - railH
+
+    // Sol üst: büyük vites (N yeşil / 1–6 beyaz) + saat & hararet
+    val gearCol = when {
+        ctx.isNeutral -> RL_GREEN
+        t.shiftLightState != ShiftLightState.NORMAL -> ktmOrange
+        else -> p.fg
+    }
+    gTextCenter(ctx.gearText, ctx.w * 0.115f, workH * 0.19f, u * 16.5f, gearCol, ctx.type.digits, true)
+    gText(clusterClockText(ctx.clock24h), ctx.w * 0.21f, workH * 0.145f, u * 2.35f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
+    gText(formatTemp(t.coolantTempCelsius, ctx.useFahrenheit), ctx.w * 0.21f, workH * 0.215f, u * 2.15f, p.fg.copy(alpha = 0.85f), Paint.Align.LEFT, ctx.type.digits, true)
+
+    // Sol çapraz yakıt çubuğu (N altında eğik çubuk + pompa ikonu)
+    val fStart = Offset(ctx.w * 0.075f, workH * 0.56f)
+    val fEnd = Offset(ctx.w * 0.185f, workH * 0.34f)
+    drawLine(p.track, fStart, fEnd, strokeWidth = u * 1.6f, cap = StrokeCap.Butt)
+    val fuelFill = t.fuelLevelRatio.coerceIn(0f, 1f)
+    if (fuelFill > 0.02f) {
+        val fCur = Offset(fStart.x + (fEnd.x - fStart.x) * fuelFill, fStart.y + (fEnd.y - fStart.y) * fuelFill)
+        val fuelCol = if (fuelFill <= 0.15f) RL_RED else p.fg
+        drawLine(fuelCol, fStart, fCur, strokeWidth = u * 1.6f, cap = StrokeCap.Butt)
+    }
+    drawRoundRect(p.muted, Offset(ctx.w * 0.048f, workH * 0.44f), Size(u * 1.9f, u * 2.4f), CornerRadius(u * 0.3f), style = Stroke(u * 0.28f))
+
+    // İkonik yumuşak eğimli KTM 390 boomerang eğrisi (1..10k)
+    val curvePts = rememberBoomerangCurve(
+        Offset(ctx.w * 0.145f, workH * 0.625f),
+        Offset(ctx.w * 0.295f, workH * 0.245f),
+        Offset(ctx.w * 0.885f, workH * 0.245f)
+    )
+    // Eğri altındaki hafif mat alan
+    val areaPath = Path().apply {
+        moveTo(curvePts.first().x, workH * 0.65f)
+        curvePts.forEach { lineTo(it.x, it.y + u * 2.5f) }
+        lineTo(curvePts.last().x, workH * 0.65f)
+        close()
+    }
+    drawPath(areaPath, Brush.verticalGradient(listOf(p.fg.copy(alpha = 0.08f), Color.Transparent), workH * 0.24f, workH * 0.66f))
+
+    val barCol = when (t.shiftLightState) {
+        ShiftLightState.NORMAL -> ktmOrange
+        ShiftLightState.STAGE_1_APPROACHING -> Color(0xFFFFAB00)
+        else -> if (t.shiftFlashPhaseOn) RL_RED else Color.White
+    }
+    drawPolylineBar(
+        points = curvePts,
+        segments = 40,
+        filled = ctx.rpmRatio,
+        width = u * 2.4f,
+        color = barCol,
+        track = p.track,
+        redlineRatio = ctx.redlineRatio,
+        peakRatio = ctx.peakRatio,
+        u = u
+    )
+    // 9..10k üstündeki ince turuncu redline şeridi (ref-01.jpg sağ üst)
+    val redStartPt = pointAndNormalAt(curvePts, ctx.redlineRatio.coerceIn(0.75f, 0.92f)).first
+    drawLine(ktmOrange, Offset(redStartPt.x, workH * 0.21f), Offset(curvePts.last().x, workH * 0.21f), strokeWidth = u * 0.7f)
+
+    for (k in 1..10) {
+        val f = (k / 10f).coerceIn(0f, 1f)
+        val (pt, nrm) = pointAndNormalAt(curvePts, f)
+        gText(
+            text = k.toString(),
+            x = pt.x + nrm.x * u * 3.4f,
+            y = pt.y + nrm.y * u * 3.4f + u * 0.7f,
+            size = u * 2.15f,
+            color = if (k == 10) ktmOrange else p.muted,
+            align = Paint.Align.CENTER,
+            family = ctx.type.digits,
+            bold = true
+        )
+    }
+
+    // Sağ orta: büyük geometrik hız rakamı + km/h
+    drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.76f, workH * 0.56f, u * 23.0f, p.fg, p.muted, ctx.type.digits)
+
+    // Alt 4 sütunlu motorsport durum barı + KTM turuncu ince yatay çizgi
+    val rowTop = workH * 0.665f
+    val rowH = workH * 0.295f
+    drawLine(p.fg.copy(alpha = 0.18f), Offset(ctx.w * 0.04f, rowTop), Offset(ctx.w * 0.96f, rowTop), strokeWidth = u * 0.25f)
+    val orangeY = rowTop + rowH * 0.44f
+    drawLine(ktmOrange.copy(alpha = 0.85f), Offset(ctx.w * 0.04f, orangeY), Offset(ctx.w * 0.96f, orangeY), strokeWidth = u * 0.38f)
+
+    val cols = listOf(ctx.w * 0.04f, ctx.w * 0.22f, ctx.w * 0.40f, ctx.w * 0.77f, ctx.w * 0.96f)
+    for (cIdx in 1..3) {
+        drawLine(p.fg.copy(alpha = 0.18f), Offset(cols[cIdx], rowTop), Offset(cols[cIdx], rowTop + rowH), strokeWidth = u * 0.22f)
+    }
+    val topMidY = rowTop + rowH * 0.28f
+    val botMidY = rowTop + rowH * 0.76f
+    gText("ABS", (cols[0] + cols[1]) * 0.5f, topMidY, u * 1.75f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    gText(if (ctx.subMode.contains("Track", true)) "SUPERMOTO" else "ROAD", (cols[0] + cols[1]) * 0.5f, botMidY, u * 2.15f, p.fg, Paint.Align.CENTER, ctx.type.label, true)
+
+    gText("MTC", (cols[1] + cols[2]) * 0.5f, topMidY, u * 1.75f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    gText(if (t.isTcLampFlashing()) "ACTIVE" else "ON", (cols[1] + cols[2]) * 0.5f, botMidY, u * 2.25f, if (t.isTcLampFlashing()) ktmOrange else p.fg, Paint.Align.CENTER, ctx.type.label, true)
+
+    gText("CHRONO", (cols[2] + cols[3]) * 0.5f, topMidY, u * 1.65f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    gText(ctx.formatRideTime(), (cols[2] + cols[3]) * 0.5f, botMidY, u * 2.75f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
+
+    gText("LAP", (cols[3] + cols[4]) * 0.5f, topMidY, u * 1.75f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    gText("1", (cols[3] + cols[4]) * 0.5f, botMidY, u * 2.75f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
 
     drawStatusRail(ctx, RailStyle.TFT)
 }
