@@ -13,6 +13,12 @@
 //! rasteriser until the M1 GPU-scene gate). This crate only moves those
 //! pixels onto the screen.
 
+// This crate is the only place in the workspace where the NDK window handle
+// and the wgpu raw-surface target meet, so the two lints that keep those
+// boundaries auditable are enforced here crate-wide instead of per review.
+#![deny(unsafe_op_in_unsafe_fn)]
+#![deny(clippy::undocumented_unsafe_blocks)]
+
 #[cfg(target_os = "android")]
 use std::ffi::c_void;
 #[cfg(target_os = "android")]
@@ -101,6 +107,7 @@ mod platform {
         pub fn size(&self) -> (u32, u32) {
             // SAFETY: `self.0` stays valid until `WindowHandle::drop`.
             let width = unsafe { ANativeWindow_getWidth(self.0) };
+            // SAFETY: same live `self.0`, still owned by this handle.
             let height = unsafe { ANativeWindow_getHeight(self.0) };
             let width = u32::try_from(width).ok().filter(|w| *w > 0);
             let height = u32::try_from(height).ok().filter(|h| *h > 0);
@@ -131,7 +138,11 @@ mod platform {
     /// SAFETY: `env`/`surface` are the live JNI arguments of the calling
     /// exported function; the returned reference is owned by the caller.
     pub unsafe fn window_from_surface(env: *mut c_void, surface: *mut c_void) -> Option<WindowHandle> {
-        let ptr = ANativeWindow_fromSurface(env, surface);
+        // SAFETY: `env`/`surface` are the live JNI arguments of the calling
+        // exported function, as required by `ANativeWindow_fromSurface`; the
+        // returned reference is already an owned acquire, handed to
+        // `from_owned` which takes that ownership.
+        let ptr = unsafe { ANativeWindow_fromSurface(env, surface) };
         // SAFETY: forwarded straight into the owning wrapper contract.
         unsafe { WindowHandle::from_owned(ptr) }
     }
@@ -480,12 +491,14 @@ pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativeSurfaceCr
     _this: JObject<'_>,
     surface: JObject<'_>,
 ) {
-    // SAFETY: env/surface are the live JNI arguments of this call; each
-    // fromSurface call returns a new owned ANativeWindow reference that
-    // the worker thread releases after its wgpu surface is gone.
+    // SAFETY: env/surface are the live JNI arguments of this call; the
+    // returned ANativeWindow is a new owned reference that the worker thread
+    // releases after its wgpu surface is gone.
     let first = unsafe {
         platform::window_from_surface(env.get_raw() as *mut c_void, surface.as_raw() as *mut c_void)
     };
+    // SAFETY: same live env/surface; the second reference is acquired
+    // independently and owned the same way as `first`.
     let second = unsafe {
         platform::window_from_surface(env.get_raw() as *mut c_void, surface.as_raw() as *mut c_void)
     };
