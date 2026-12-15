@@ -627,7 +627,7 @@ pub fn what_if(
 /// MOTOR ekranı hesap köprüsü (bkz. `what_if`).
 #[no_mangle]
 pub extern "system" fn Java_com_oemcluster_pro_cockpit_EngineCalc_nativeWhatIf(
-    mut env: JNIEnv<'_>,
+    env: JNIEnv<'_>,
     _this: JObject<'_>,
     front: jni::sys::jint,
     rear: jni::sys::jint,
