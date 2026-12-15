@@ -1,0 +1,4 @@
+--------- beginning of main
+12-15 19:13:49.852 11785 11785 I motocross-jni: motocross_jni: motocross_jni loaded (bridge 7.0.0)
+12-15 19:13:49.853 11785 11785 I MotoCrossRust: motocross_jni 7.0.0 ok
+12-15 19:13:49.853 11785 11785 I MotoCrossRust: RustBridge hazır=true
