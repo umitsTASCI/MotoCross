@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_cmp)]
 
+pub mod autoalign;
 pub mod backlight;
 pub mod bike;
 pub mod cluster_packet;
@@ -36,6 +37,7 @@ pub mod thermal;
 pub mod tire;
 pub mod wheelie;
 
+pub use autoalign::{AlignState, AutoAlignCalibrator, AutoAlignConfig};
 pub use backlight::{BacklightFrame, BacklightModel};
 pub use bike::{BikeConfig, TransmissionType};
 pub use cluster_packet::{
