@@ -1,0 +1,61 @@
+{
+  "aspect_fit": "stretch",
+  "aspect_trim": null,
+  "box": {
+    "reference_px": [
+      0,
+      0,
+      1620,
+      1080
+    ],
+    "render_box_source": "pixels",
+    "render_px": [
+      0,
+      0,
+      2400,
+      1080
+    ],
+    "render_ratio": null
+  },
+  "deltae_max": 12.0,
+  "deltae_mean": 73.3665,
+  "deltae_p95": 93.8258,
+  "inputs": {
+    "reference": "C:\\Users\\hp\\AppData\\Local\\Temp\\opencode\\oem\\ducati_panigale_v4_evo_frame.jpg",
+    "reference_size": [
+      1620,
+      1080
+    ],
+    "render": "C:\\Users\\hp\\MotoCross-v7\\docs\\evidence\\m1-pilots\\captures\\ducati_panigale_v4_evo.jpg",
+    "render_size": [
+      2400,
+      1080
+    ]
+  },
+  "mask_coverage": 0.9983,
+  "mask_rule": "compare unless luma<12 or >243 in both images (letterbox)",
+  "measured_at": "2026-12-15T15:19:27Z",
+  "note": "SSIM and dE are similarity measurements against one alignment, not proof of pixel identity.",
+  "quad": {
+    "corner_order": "clockwise from top-left",
+    "reference_px": null,
+    "render_px": null,
+    "warped_size": {
+      "reference": null,
+      "render": null
+    }
+  },
+  "size": [
+    1620,
+    1080
+  ],
+  "ssim": 0.189865,
+  "ssim_constants": {
+    "C1": 6.502500000000001,
+    "C2": 58.522499999999994,
+    "L": 255.0
+  },
+  "ssim_min": 0.9,
+  "ssim_window": 8,
+  "verdict": "FAIL"
+}

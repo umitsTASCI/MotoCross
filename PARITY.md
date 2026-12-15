@@ -43,6 +43,19 @@ checked pixel-exact against Pillow on the same 2400×1080 → 2236×1170 pair
 the same contract. The Rust row is the measured value; it is not copied from
 the Python row.
 
+## Pilot baseline (M1, 2026-12-15)
+
+Full-frame stretch protocol (no homography quads exist for any pilot).
+Detail: `docs/evidence/m1-pilots/README.md`.
+
+| Pilot | Reference | SSIM | ΔE76 | Verdict |
+| --- | --- | ---: | ---: | --- |
+| `bmw_s1000rr_k67` (v7 iter3) | flat graphic 2236x1170 | 0.7232 | 8.46 | FAIL vs 0.90 |
+| `bmw_s1000rr_k67` (v6) | flat graphic 2236x1170 | 0.5240 | 22.74 | FAIL |
+| `ducati_panigale_v4_evo` (v6) | cockpit photo 1620x1080 | 0.1899 | 73.37 | FAIL (no quad) |
+| `triumph_street_triple_765_rs` (v6) | cockpit photo 1024x661 | 0.1765 | 80.36 | FAIL (no quad) |
+| other 9 pilots | no frame-grade reference | — | — | NOT MEASURED |
+
 ## Next rows
 
 - T05 (2026-12-15): measured **FAIL** — SSIM 0.7140 < 0.90 (ΔE76 mean
