@@ -1,0 +1,10 @@
+--------- beginning of main
+12-15 18:00:32.047  8057  8057 I motocross-jni: motocross_jni: motocross_jni loaded (bridge 7.0.0)
+12-15 18:00:32.047  8057  8057 I MotoCrossRust: motocross_jni 7.0.0 ok
+12-15 18:00:32.048  8057  8057 I MotoCrossRust: RustBridge hazır=true
+12-15 18:00:42.600  8057  8151 I motocross-jni: wgpu_hal::gles::egl: EGL says it can present to the window but not natively
+12-15 18:00:42.827  8057  8151 I motocross-jni: motocross_jni::platform: adapter: AdapterInfo { name: "Android Emulator OpenGL ES Translator (Google SwiftShader)", vendor: 0, device: 0, device_type: Cpu, device_pci_bus_id: "", driver: "", driver_info: "OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)", backend: Gl, subgroup_min_size: 4, subgroup_max_size: 128, transient_saves_memory: None, limit_bucket: None }
+12-15 18:00:42.891  8057  8151 I motocross-jni: motocross_jni::platform: text engine ready in 5.2518ms
+12-15 18:00:49.689  8057  8151 I motocross-jni: motocross_jni::platform: raster pass in 6.7918824s
+12-15 18:00:49.690  8057  8151 I motocross-jni: motocross_jni::platform: static RACE bar rasterised: 2236x1170 primitives=631 in 6.7925401s
+12-15 18:00:50.391  8057  8151 I motocross-jni: motocross_jni: first frame presented in 7.8442995s (surface worker)
