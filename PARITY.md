@@ -67,6 +67,14 @@ Detail: `docs/evidence/m1-pilots/README.md`.
 | `triumph_street_triple_765_rs` (v6) | cockpit photo 1024x661 | 0.1765 | 80.36 | FAIL (no quad) |
 | other 9 pilots | no frame-grade reference | — | — | NOT MEASURED |
 
+## Family baseline (M2, 2026-12-15)
+
+Parameterized TFT-bar program (`family_tft_bar`) rendered all 50
+`tft_bar` entries deterministically (`docs/evidence/m2-family/`).
+Fidelity status for the family: NOT MEASURED (no frame-grade
+references yet, except BMW's bespoke program above). Rows are added
+per gauge as references arrive.
+
 ## Next rows
 
 - T05 (2026-12-15): measured **FAIL** — SSIM 0.7140 < 0.90 (ΔE76 mean
