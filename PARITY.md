@@ -10,6 +10,7 @@ temporary paths, SHA-256 hashes and dial boxes live in
 | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
 | 2026-12-11 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` | 0.523953 | 22.7516 | 91.8696 | **FAIL** |
 | 2026-12-11 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Python `image_compare.py` (v6 reference) | 0.524013 | 22.7442 | 91.8722 | **FAIL** |
+| 2026-12-15 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` (v7 render, idle fixture) | 0.713975 | 8.7056 | 59.9170 | **FAIL** |
 
 ## T03 baseline
 
@@ -42,6 +43,8 @@ the Python row.
 
 ## Next rows
 
-- T05: v7 RACE bar render against the same reference and dial box.
+- T05 (2026-12-15): measured **FAIL** — SSIM 0.7140 < 0.90 (ΔE76 mean
+  8.71 ≤ 12 passes). Evidence and root-cause notes:
+  `docs/evidence/t05/README.md`. M2 stays blocked until a re-measure passes.
 - T06: RACE PRO 1 photo, quad from `docs/refs/bmw_s1000rr_k67/reference.json`
   once T08 records the full SHA and corners. No guessed quad.
