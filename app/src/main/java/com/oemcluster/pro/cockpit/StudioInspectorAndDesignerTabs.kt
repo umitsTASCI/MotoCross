@@ -233,12 +233,12 @@ fun StudioAbInspectorTab(
                     Text("OEM TEKNİK REFERANS PLANI", style = CockpitTokens.stripLabel, color = scheme.amber, maxLines = 1)
                     Text("KATMAN: ${spec.geometryType.name}", style = CockpitTokens.monoMicro, color = scheme.ink, maxLines = 1)
                     Text("REDLINE: ${spec.gaugeRedlineRpm.roundToInt()} / ${spec.gaugeMaxRpm.roundToInt()} RPM", style = CockpitTokens.monoMicro, color = scheme.red, maxLines = 1)
-                    Text(
-                        "REFERANS: ${fm.displayResolutionWidth}x${fm.displayResolutionHeight} · ${fm.dialStartAngleDeg}°..+${fm.dialSweepDeg}° · MODLAR: ${spec.availableSubModes.size}",
-                        style = CockpitTokens.monoMicro,
-                        color = scheme.cyan,
-                        maxLines = 1,
-                    )
+                    val specSummary = if (fm.displayResolutionWidth > 0) {
+                        "REFERANS: ${fm.displayResolutionWidth}x${fm.displayResolutionHeight} · ${fm.dialStartAngleDeg}°..+${fm.dialSweepDeg}°"
+                    } else {
+                        "REFERANS: ${spec.displayCategory.name} · ${spec.availableSubModes.size} OEM MOD"
+                    }
+                    Text(specSummary, style = CockpitTokens.monoMicro, color = scheme.cyan, maxLines = 1)
                 }
             }
 
