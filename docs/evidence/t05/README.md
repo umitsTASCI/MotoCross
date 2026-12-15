@@ -90,3 +90,30 @@ italic shear) across every label — SSIM with an 8 px window punishes
 exactly that. Closing it needs a font-matching workstream (measure glyph
 outlines from the reference, or accept a lower tier with documented
 deviation). Gate remains closed; M2 stays blocked.
+
+## Iteration 4 — font trials (T05.3, 2026-12-15)
+
+Reference glyphs measured first: scale digits are wide (bbox ratio 1.23
+for `8` sheared, ~10° slant, stroke ~8 px at 61 px cap height); our
+Barlow digits measure 42 px wide where the reference measures 76 px at
+the same centres. Seven OFL candidates were downloaded and measured by
+true-outline bbox ratio, then trialled in the BoldItalic slot (family
+renamed to Barlow via fontTools so fontdb selection stays valid):
+
+| Font (BoldItalic slot) | SSIM | ΔE76 mean | Note |
+| --- | ---: | ---: | --- |
+| Barlow (iter3 baseline) | 0.7232 | 8.464 | incumbent |
+| Roboto Condensed 700i | 0.7211 | 8.574 | valid trial, worse |
+| Montserrat 700i | 0.7220 | 8.401 | valid trial; `1` ratio 0.47 ≈ ref 0.48 |
+| Inter 800i / Arimo 700i / Fira / Asap / Plex | 0.7238 | 8.436 | **invalid**: renamed files fell back (identical fallback signature) |
+
+Process trap found: `cargo clean -p <pkg>` removed 0 files in this
+workspace, so early swap trials silently reused stale binaries;
+touching `text.rs` is the reliable rebuild trigger for `include_bytes!`
+font changes. All trial scores above are from touch-rebuilt binaries.
+
+Conclusion: font choice inside the sans-italic family moves SSIM by
+±0.002 — glyphs are **not** the dominant residual. The ~0.72 plateau is
+structural (chip interiors, band/pool forms, full-frame stretch
+alignment), so vector glyph extraction alone cannot reach 0.90 either.
+Gate remains closed pending a user decision (see PARITY.md next rows).
