@@ -68,6 +68,8 @@ fun RideScreen(
     crashState: CrashCountdownState = CrashCountdownState.Idle,
     iceCard: IceCardData = IceCardData(),
     activeScenario: SimulationScenario? = null,
+    coldRedlineEnabled: Boolean = true,
+    oledPixelShiftOffset: Offset = Offset.Zero,
     onCancelCrash: () -> Unit = {},
     onDismissIce: () -> Unit = {},
 ) {
@@ -137,7 +139,7 @@ fun RideScreen(
 
     val shiftState = computeShiftLightBar(
         rpmNorm = telemetry.normalizedRpmRatio.toFloat(),
-        coolantTempC = telemetry.coolantTempCelsius,
+        coolantTempC = if (coldRedlineEnabled) telemetry.coolantTempCelsius else 80.0,
         realRedlineNorm = if (telemetry.bikeRedlineRpm > 0.0) {
             (telemetry.bikeRedlineRpm / telemetry.bikeRevLimiterRpm.coerceAtLeast(telemetry.bikeRedlineRpm)).toFloat()
         } else 0.88f,
@@ -215,7 +217,7 @@ fun RideScreen(
                         clock24h = prefs.clock24h,
                         fuelUnitCode = prefs.fuelUnitCode,
                         chromaKeyGreenScreen = prefs.chromaKeyGreen,
-                        oledPixelShiftOffset = Offset.Zero,
+                        oledPixelShiftOffset = oledPixelShiftOffset,
                         language = language,
                         tripKm = prefs.tripAKm,
                         odometerKm = prefs.odometerKm,

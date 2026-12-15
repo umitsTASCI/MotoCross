@@ -51,3 +51,11 @@ Mevcut durumda `RustBridge` yalnızca statik BMW RACE barını sunuyor. Tüm 307
 - `audio_fft_spectrum_bands(band_count: usize) -> Vec<f32>` (`MotorCalibrationTab`, geçici önizleme: `buildPreviewFftBands`)
 - `gear_autolearn_status() -> Vec<GearLearnSlot>` (`MotorCalibrationTab`, geçici önizleme: `buildInitialGearSlots`)
 - `lap_timer_summary() -> LapTelemetrySummary` (`MotorDynoTab`, geçici önizleme: `buildPreviewLapSummary`)
+
+
+## 4. FAZ 4 — `SİSTEM` Mühendis & Teşhis FFI İstekleri
+
+- `ekf_set_tuning(q_imu: f32, r_gps: f32)` (`SystemEngineerTab`, yerel depo: `SystemPreferencesStore`)
+- `imu_set_filter(notch_hz: u16)` (`SystemEngineerTab`, yerel depo: `SystemPreferencesStore`)
+- `audio_set_wind_gate(gate_db: i16)` (`SystemEngineerTab`, yerel depo: `SystemPreferencesStore`)
+- `diagnostics_snapshot() -> DiagnosticsSnapshot` (`SystemDiagnosticsTab`: IMU Hz, GPS HDOP, wgpu p50/p95/p99 ms)

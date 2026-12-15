@@ -1,7 +1,12 @@
 package com.oemcluster.pro.cockpit
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
+import com.oemcluster.pro.ignition.IgnitionSettings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,6 +62,7 @@ enum class CockpitMode(val label: String) {
 fun CockpitShell(
     activeTheme: TftThemeId = TftThemeId.NIGHT,
     onToggleTheme: () -> Unit = {},
+    onSelectTheme: (TftThemeId) -> Unit = {},
     haptics: TftHaptics? = null,
     handlebarBus: HandlebarKeyBus? = null,
     reduceMotion: Boolean = false,
@@ -69,10 +75,17 @@ fun CockpitShell(
     audioBridge: MotoAudioBridge? = null,
     crashState: CrashCountdownState = CrashCountdownState.Idle,
     micEnabled: Boolean = false,
+    ignitionSettings: IgnitionSettings = LocalContext.current.let { ctx -> remember(ctx) { IgnitionSettings(ctx) } },
+    systemStore: SystemPreferencesStore = LocalContext.current.let { ctx -> remember(ctx) { SystemPreferencesStore(ctx) } },
+    focusLockSpeedKmh: Int = 30,
+    coldRedlineEnabled: Boolean = true,
+    oledPixelShiftOffset: Offset = Offset.Zero,
+    iceCard: IceCardData = IceCardData(),
     onSelectScenario: (SimulationScenario) -> Unit = {},
     onCancelCrash: () -> Unit = {},
     onDismissIce: () -> Unit = {},
     onToggleAcousticMic: (Boolean) -> Unit = {},
+    onKeepScreenOnChanged: (Boolean) -> Unit = {},
     garageContent: @Composable () -> Unit,
 ) {
     val scheme = CockpitTokens.scheme()
@@ -92,7 +105,7 @@ fun CockpitShell(
         mode = CockpitMode.RIDE
     }
 
-    val focusLocked = !simulationActive && liveSpeedKmh >= 30.0 && !focusLockOverride && mode != CockpitMode.RIDE
+    val focusLocked = !simulationActive && focusLockSpeedKmh > 0 && liveSpeedKmh >= focusLockSpeedKmh && !focusLockOverride && mode != CockpitMode.RIDE
 
     val railWidth by animateDpAsState(
         targetValue = if (railExpanded) CockpitTokens.railExpandedWidth else CockpitTokens.railCollapsedWidth,
@@ -230,39 +243,52 @@ fun CockpitShell(
                 .weight(1f)
                 .fillMaxHeight()
         ) {
-            when (mode) {
-                CockpitMode.RIDE -> RideScreen(
-                    haptics = haptics,
-                    handlebarBus = handlebarBus,
-                    reduceMotion = reduceMotion,
-                    crashState = crashState,
-                    activeScenario = activeScenario,
-                    onCancelCrash = onCancelCrash,
-                    onDismissIce = onDismissIce,
-                )
-                CockpitMode.GARAGE -> garageContent()
-                CockpitMode.ENGINE -> EngineScreen(
-                    simulation = simulation,
-                    activeScenario = activeScenario,
-                    audioBridge = audioBridge,
-                    haptics = haptics,
-                    reduceMotion = reduceMotion,
-                    micEnabled = micEnabled,
-                    onSelectScenario = { scenario ->
-                        onSelectScenario(scenario)
-                        if (scenario.triggersCrashPreview) mode = CockpitMode.RIDE
-                    },
-                    onToggleAcousticMic = onToggleAcousticMic,
-                    onOpenInRide = { mode = CockpitMode.RIDE },
-                )
-                CockpitMode.STUDIO -> ModePlaceholder(
-                    title = "STÜDYO",
-                    detail = "Per-pixel kadran stüdyosu ve katalog — FAZ 6"
-                )
-                CockpitMode.SYSTEM -> ModePlaceholder(
-                    title = "SİSTEM",
-                    detail = "Ayarlar, sensör sağlığı ve teşhis — FAZ 4"
-                )
+            Crossfade(
+                targetState = mode,
+                animationSpec = tween(durationMillis = if (reduceMotion) 0 else 160),
+                label = "cockpitMode",
+            ) { currentMode ->
+                when (currentMode) {
+                    CockpitMode.RIDE -> RideScreen(
+                        haptics = haptics,
+                        handlebarBus = handlebarBus,
+                        reduceMotion = reduceMotion,
+                        crashState = crashState,
+                        iceCard = iceCard,
+                        activeScenario = activeScenario,
+                        coldRedlineEnabled = coldRedlineEnabled,
+                        oledPixelShiftOffset = oledPixelShiftOffset,
+                        onCancelCrash = onCancelCrash,
+                        onDismissIce = onDismissIce,
+                    )
+                    CockpitMode.GARAGE -> garageContent()
+                    CockpitMode.ENGINE -> EngineScreen(
+                        simulation = simulation,
+                        activeScenario = activeScenario,
+                        audioBridge = audioBridge,
+                        haptics = haptics,
+                        reduceMotion = reduceMotion,
+                        micEnabled = micEnabled,
+                        onSelectScenario = { scenario ->
+                            onSelectScenario(scenario)
+                            if (scenario.triggersCrashPreview) mode = CockpitMode.RIDE
+                        },
+                        onToggleAcousticMic = onToggleAcousticMic,
+                        onOpenInRide = { mode = CockpitMode.RIDE },
+                    )
+                    CockpitMode.STUDIO -> ModePlaceholder(
+                        title = "STÜDYO",
+                        detail = "Per-pixel kadran stüdyosu ve katalog — FAZ 6"
+                    )
+                    CockpitMode.SYSTEM -> SystemScreen(
+                        activeTheme = activeTheme,
+                        ignitionSettings = ignitionSettings,
+                        systemStore = systemStore,
+                        haptics = haptics,
+                        onSelectTheme = onSelectTheme,
+                        onKeepScreenOnChanged = onKeepScreenOnChanged,
+                    )
+                }
             }
 
             if (focusLocked) {

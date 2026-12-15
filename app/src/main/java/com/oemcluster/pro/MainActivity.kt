@@ -78,13 +78,18 @@ import com.oemcluster.pro.bridge.SilentAudioBridge
 import com.oemcluster.pro.bridge.RustMotoCrossBridge
 import com.oemcluster.pro.bridge.PreviewAudioAdapter
 import com.oemcluster.pro.bridge.MotoAudioBridge
+import androidx.compose.runtime.mutableIntStateOf
 import com.oemcluster.pro.cockpit.CockpitShell
 import com.oemcluster.pro.cockpit.CrashCountdownController
 import com.oemcluster.pro.cockpit.CrashCountdownState
 import com.oemcluster.pro.cockpit.LocalTftColorScheme
 import com.oemcluster.pro.cockpit.SimulationScenario
+import com.oemcluster.pro.cockpit.SystemPreferencesStore
 import com.oemcluster.pro.cockpit.TftColorScheme
+import com.oemcluster.pro.cockpit.TftThemeId
 import com.oemcluster.pro.cockpit.TftThemePreferences
+import com.oemcluster.pro.platform.applyKeepScreenOn
+import com.oemcluster.pro.platform.oledPixelShiftOffset
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
@@ -287,6 +292,22 @@ class MainActivity : ComponentActivity() {
                 var crashState by remember { mutableStateOf(crashController.state) }
                 var micEnabled by remember { mutableStateOf(false) }
 
+                val systemStore = remember { SystemPreferencesStore(this@MainActivity) }
+                val sysPrefs = systemStore.state
+                var oledShiftTick by remember { mutableIntStateOf(0) }
+                LaunchedEffect(activeTheme, sysPrefs.engineer.oledShiftIntervalSec) {
+                    val intervalSec = sysPrefs.engineer.oledShiftIntervalSec
+                    if (activeTheme == TftThemeId.OLED && intervalSec > 0) {
+                        while (true) {
+                            delay(intervalSec * 1000L)
+                            oledShiftTick++
+                        }
+                    } else {
+                        oledShiftTick = 0
+                    }
+                }
+                val (shiftX, shiftY) = oledPixelShiftOffset(oledShiftTick, activeTheme == TftThemeId.OLED && sysPrefs.engineer.oledShiftIntervalSec > 0)
+
                 LaunchedEffect(crashState) {
                     if (crashState is CrashCountdownState.CountingDown) {
                         delay(1000L)
@@ -327,6 +348,10 @@ class MainActivity : ComponentActivity() {
                         CockpitShell(
                             activeTheme = activeTheme,
                             onToggleTheme = { activeTheme = themePrefs.toggleLightDark() },
+                            onSelectTheme = { id ->
+                                themePrefs.themeId = id
+                                activeTheme = id
+                            },
                             haptics = ignitionHaptics,
                             handlebarBus = handlebarKeyBus,
                             reduceMotion = ignitionSettings.reduceMotion(),
@@ -347,6 +372,15 @@ class MainActivity : ComponentActivity() {
                             audioBridge = ignitionAudio,
                             crashState = crashState,
                             micEnabled = micEnabled,
+                            ignitionSettings = ignitionSettings,
+                            systemStore = systemStore,
+                            focusLockSpeedKmh = sysPrefs.focusLockSpeedKmh,
+                            coldRedlineEnabled = sysPrefs.coldRedlineEnabled,
+                            oledPixelShiftOffset = Offset(shiftX, shiftY),
+                            iceCard = sysPrefs.iceCard,
+                            onKeepScreenOnChanged = { enabled ->
+                                applyKeepScreenOn(this@MainActivity, enabled)
+                            },
                             onSelectScenario = { scenario ->
                                 activeScenario = scenario
                                 simulation.start()
