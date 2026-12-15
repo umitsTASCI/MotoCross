@@ -450,32 +450,11 @@ internal fun DrawScope.drawKawasakiZ900CRingLcdReal(ctx: GaugeContext) {
 // 4. SUZUKI — Hayabusa Gen3 SDMS-α, GSX-8S/GX TFT, SV650/DR-Z LCD
 // =========================================================================
 internal fun DrawScope.drawSuzukiHayabusaGen3Real(ctx: GaugeContext) {
-    drawHayabusaFiveDial(ctx)
-    val t = ctx.telemetry
-    val u = ctx.u
-    val cx = ctx.w * 0.50f
-    val cy = if (ctx.wide) ctx.h * 0.54f else ctx.h * 0.49f
-    gText("SDMS-α  •  LEAN ${abs(t.leanAngleDeg).roundToInt()}°", cx, cy + u * 10.5f, u * 1.55f, ctx.palette.accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawSuzukiHayabusaOemCluster(ctx)
 }
 
 internal fun DrawScope.drawSuzukiGsx8sGtTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val suzBlue = Color(0xFF0091EA)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.28f, u)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.055f, ctx.h * 0.068f, u * 4.0f, u, suzBlue)
-    gText("SDMS ${ctx.subMode.uppercase()}  •  QS", ctx.w * 0.12f, ctx.h * 0.075f, u * 1.65f, suzBlue, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.075f, u * 2.0f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-
-    drawLinearBar(ctx.w * 0.045f, ctx.h * 0.155f, ctx.w * 0.91f, u * 4.0f, ctx.rpmRatio, suzBlue, p.track, ctx.redlineRatio, RL_RED, u * 0.7f)
-    drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.42f else 0.50f), ctx.h * 0.49f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.74f else 0.50f), ctx.h * (if (ctx.wide) 0.49f else 0.67f), u * 15.5f, suzBlue, p.fg, ctx.type.digits)
-    gText("STCS ${if (t.isTcLampFlashing()) "ACT" else "ON"}  •  RANGE ${ctx.formatRange()}  •  ${ctx.formatAvgFuel()}", ctx.w * 0.50f, ctx.h * 0.78f, u * 1.8f, if (t.isTcLampFlashing()) RL_AMBER else p.fg, Paint.Align.CENTER, ctx.type.label, true)
-    drawSubModeChip(ctx, ctx.w * 0.05f, ctx.h - railH - u * 3.0f)
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawSuzukiGsxTftOemCluster(ctx)
 }
 
 internal fun DrawScope.drawSuzukiSv650NegativeLcd(ctx: GaugeContext) {
