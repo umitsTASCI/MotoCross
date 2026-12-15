@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,16 +24,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.oemcluster.pro.bridge.GaugeSurfaceView
 
 /**
  * Demo ride state for the M3 skeleton. Real telemetry (Rust snapshot via
- * JNI) replaces this in the M3 sensor step; GPX routing arrives with the
- * navigation layer — until then [hasRoute] stays false and the nav card
- * shows the contextual summary layout.
+ * JNI) replaces this in FAZ 2; GPX routing arrives with the navigation layer.
  */
 data class RideDemoState(
     val fuelPercent: Int = 64,
@@ -50,45 +52,47 @@ data class RideDemoState(
 
 @Composable
 fun RideScreen(state: RideDemoState = RideDemoState()) {
-    val palette = CockpitTokens.palette()
+    val scheme = CockpitTokens.scheme()
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.bg)
+            .background(scheme.bg)
     ) {
-        RpmStrip(state, palette)
+        RpmStrip(state, scheme)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            LeftRailInfo(state, palette)
-            CenterGauge(state, palette, Modifier.weight(1f))
-            RightRailInfo(state, palette)
+            LeftRailInfo(state, scheme)
+            Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.line))
+            CenterViewport(state, scheme, Modifier.weight(1f))
+            Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.line))
+            RightRailInfo(state, scheme)
         }
     }
 }
 
 @Composable
-private fun RpmStrip(state: RideDemoState, palette: CockpitTokens.Palette) {
+private fun RpmStrip(state: RideDemoState, scheme: TftColorScheme) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(CockpitTokens.stripHeight)
-            .background(palette.panel)
+            .background(scheme.panel)
             .padding(horizontal = CockpitTokens.screenPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        val segments = 28
+        val segments = 32
         for (i in 0 until segments) {
             val frac = i.toFloat() / segments
             val base = when {
-                frac < 0.55f -> palette.green
-                frac < 0.80f -> palette.amber
-                else -> palette.red
+                frac < 0.55f -> scheme.green
+                frac < 0.80f -> scheme.amber
+                else -> scheme.red
             }
-            val color = if (frac < state.rpmRatio) base else base.copy(alpha = 0.16f)
+            val color = if (frac < state.rpmRatio) base else scheme.line.copy(alpha = 0.45f)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -100,33 +104,35 @@ private fun RpmStrip(state: RideDemoState, palette: CockpitTokens.Palette) {
         Text(
             text = state.rideMode,
             style = CockpitTokens.stripLabel,
-            color = palette.accent,
+            color = scheme.accent,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier
-                .border(1.dp, palette.accent, RoundedCornerShape(CockpitTokens.sharpCorner))
+                .border(1.dp, scheme.accent, RoundedCornerShape(CockpitTokens.sharpCorner))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(2.dp)
-            .background(palette.line)
+            .height(1.dp)
+            .background(scheme.line)
     )
 }
 
 @Composable
-private fun LeftRailInfo(state: RideDemoState, palette: CockpitTokens.Palette) {
+private fun LeftRailInfo(state: RideDemoState, scheme: TftColorScheme) {
     Column(
         modifier = Modifier
-            .width(112.dp)
+            .width(126.dp)
             .fillMaxHeight()
-            .background(palette.panel)
-            .padding(CockpitTokens.screenPadding),
+            .background(scheme.panel)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("YAKIT", style = CockpitTokens.sideLabel, color = palette.dimInk)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("F", style = CockpitTokens.sideLabel, color = palette.dimInk)
+        Text("YAKIT", style = CockpitTokens.sideLabel, color = scheme.dimInk, maxLines = 1, softWrap = false)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text("F", style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
         Column(
             verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier = Modifier.padding(vertical = 4.dp)
@@ -135,88 +141,127 @@ private fun LeftRailInfo(state: RideDemoState, palette: CockpitTokens.Palette) {
             val lit = (state.fuelPercent * levels + 50) / 100
             for (i in levels - 1 downTo 0) {
                 val color = when {
-                    i < lit && state.fuelPercent <= 15 -> palette.red
-                    i < lit -> palette.amber
-                    else -> palette.line
+                    i < lit && state.fuelPercent <= 15 -> scheme.red
+                    i < lit -> scheme.amber
+                    else -> scheme.line
                 }
                 Box(
                     modifier = Modifier
-                        .width(56.dp)
-                        .height(14.dp)
+                        .width(64.dp)
+                        .height(11.dp)
                         .background(color)
                 )
             }
         }
-        Text("E", style = CockpitTokens.sideLabel, color = palette.dimInk)
+        Text("E", style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
         Spacer(modifier = Modifier.weight(1f))
-        Text(state.clock, style = CockpitTokens.sideValue, color = palette.ink)
-        Text(state.rideMode, style = CockpitTokens.sideLabel, color = palette.accent)
+        Text(
+            text = state.clock,
+            style = CockpitTokens.sideValue,
+            color = scheme.ink,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = state.rideMode,
+            style = CockpitTokens.sideLabel,
+            color = scheme.accent,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
 @Composable
-private fun CenterGauge(
+private fun CenterViewport(
     state: RideDemoState,
-    palette: CockpitTokens.Palette,
+    scheme: TftColorScheme,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.fillMaxHeight()) {
-        // Rust wgpu gauge surface (BMW RACE bar in M3 skeleton).
-        AndroidView(
-            factory = { context -> GaugeSurfaceView(context) },
-            modifier = Modifier.fillMaxSize()
+    Column(modifier = modifier.fillMaxHeight()) {
+        // Rust wgpu kadran yüzeyi (Turn-by-Turn altta sabitlendiği için kadranı kapatmaz).
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .background(Color.Black)
+        ) {
+            AndroidView(
+                factory = { context -> GaugeSurfaceView(context) },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(scheme.line)
         )
-        TurnByTurnCard(state, palette)
+        NavCardDocked(state, scheme)
     }
 }
 
 @Composable
-private fun TurnByTurnCard(state: RideDemoState, palette: CockpitTokens.Palette) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        NavCardContent(state, palette)
-    }
-}
-
-@Composable
-private fun NavCardContent(state: RideDemoState, palette: CockpitTokens.Palette) {
+private fun NavCardDocked(state: RideDemoState, scheme: TftColorScheme) {
     Row(
         modifier = Modifier
-            .padding(bottom = 16.dp)
-            .fillMaxWidth(0.72f)
-            .background(palette.panel.copy(alpha = 0.92f))
-            .border(1.dp, palette.line, RoundedCornerShape(CockpitTokens.sharpCorner))
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .fillMaxWidth()
+            .height(74.dp)
+            .background(scheme.panel)
+            .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TurnArrow(palette.ink, modifier = Modifier.size(56.dp))
+        TurnArrow(if (state.hasRoute) scheme.accent else scheme.ink, modifier = Modifier.size(40.dp))
         Spacer(modifier = Modifier.width(16.dp))
         if (state.hasRoute) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${state.nextTurnDistanceM} m",
-                    style = CockpitTokens.navDistance,
-                    color = palette.ink
+                    style = CockpitTokens.sideValue,
+                    color = if (state.nextTurnDistanceM < 200) scheme.accent else scheme.ink,
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 Text(
                     text = state.nextTurnText,
                     style = CockpitTokens.navManeuver,
-                    color = palette.accent
+                    color = scheme.accent,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         } else {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Sonraki viraj · 180 m",
-                    style = CockpitTokens.navDistance,
-                    color = palette.ink
+                    text = "SONRAKİ VİRAJ · 180 m",
+                    style = CockpitTokens.sideValue.copy(fontSize = 20.sp),
+                    color = scheme.ink,
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 Text(
-                    text = "ORT ${state.avgSpeedKmh} km/h",
-                    style = CockpitTokens.navManeuver,
-                    color = palette.dimInk
+                    text = "ROTA YOK · GÜZERGÂH BEKLENİYOR",
+                    style = CockpitTokens.monoMicro,
+                    color = scheme.dimInk,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "ORT HIZ",
+                    style = CockpitTokens.sideLabel,
+                    color = scheme.dimInk,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Text(
+                    text = "${state.avgSpeedKmh} km/h",
+                    style = CockpitTokens.sideValue.copy(fontSize = 20.sp),
+                    color = scheme.cyan,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
@@ -244,55 +289,78 @@ private fun TurnArrow(color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RightRailInfo(state: RideDemoState, palette: CockpitTokens.Palette) {
+private fun RightRailInfo(state: RideDemoState, scheme: TftColorScheme) {
     Column(
         modifier = Modifier
-            .width(112.dp)
+            .width(126.dp)
             .fillMaxHeight()
-            .background(palette.panel)
-            .padding(CockpitTokens.screenPadding),
+            .background(scheme.panel)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("TRIP", style = CockpitTokens.sideLabel, color = palette.dimInk)
+        Text("TRIP", style = CockpitTokens.sideLabel, color = scheme.dimInk, maxLines = 1, softWrap = false)
         Text(
             text = "%.1f".format(state.tripKm),
             style = CockpitTokens.sideValue,
-            color = palette.ink,
-            textAlign = TextAlign.Center
+            color = scheme.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
         )
-        Text("km", style = CockpitTokens.sideLabel, color = palette.dimInk)
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("ODO", style = CockpitTokens.sideLabel, color = palette.dimInk)
+        Text("km", style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("ODO", style = CockpitTokens.sideLabel, color = scheme.dimInk, maxLines = 1, softWrap = false)
         Text(
             text = "%.0f".format(state.odoKm),
             style = CockpitTokens.sideValue,
-            color = palette.ink,
-            textAlign = TextAlign.Center
+            color = scheme.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
         )
         Spacer(modifier = Modifier.weight(1f))
-        Text("GEAR", style = CockpitTokens.sideLabel, color = palette.dimInk)
-        Text(
-            text = state.gear.toString(),
-            style = CockpitTokens.speedHero,
-            color = palette.accent,
-            textAlign = TextAlign.Center
-        )
+        val gearShape = CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(scheme.panelRaised, gearShape)
+                .border(1.5.dp, scheme.accent, gearShape)
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("GEAR", style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
+            Text(
+                text = if (state.gear == 0) "N" else state.gear.toString(),
+                style = CockpitTokens.speedHero.copy(
+                    fontSize = 46.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontStyle = FontStyle.Italic,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (state.gear == 0) scheme.green else scheme.accent,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip("BT", palette)
-            Chip("GPS", palette)
+            Chip("BT", scheme)
+            Chip("GPS", scheme)
         }
     }
 }
 
 @Composable
-private fun Chip(text: String, palette: CockpitTokens.Palette) {
+private fun Chip(text: String, scheme: TftColorScheme) {
     Text(
         text = text,
-        style = CockpitTokens.sideLabel,
-        color = palette.dimInk,
+        style = CockpitTokens.monoMicro,
+        color = scheme.dimInk,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier
-            .border(1.dp, palette.line, RoundedCornerShape(CockpitTokens.sharpCorner))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .border(1.dp, scheme.line, RoundedCornerShape(CockpitTokens.sharpCorner))
+            .padding(horizontal = 7.dp, vertical = 3.dp)
     )
 }
