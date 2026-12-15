@@ -205,7 +205,7 @@ internal fun DrawScope.drawK67RoundDial(ctx: GaugeContext, lapBox: Boolean) {
     for (i in 0..3) {
         gText(((i + 1) * 10).toString(), w * 0.1010f, h * (0.6180f + i * 0.0770f), h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)
     }
-    gText("%", w * 0.1010f, h * 0.8490f, h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)
+    gText("%", w * 0.1010f, h * 0.8800f, h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)
     gText(clusterClockText(ctx.clock24h), w * 0.9850f, h * 0.6350f, h * 0.0560f, K67_INK, Paint.Align.RIGHT, digits, true)
 }
 
@@ -251,8 +251,8 @@ internal fun DrawScope.drawK67PureRide(ctx: GaugeContext) {
     gText(ctx.speedValue.toString(), w * 0.0750f, h * 0.6100f, h * 0.3000f, K67_INK, Paint.Align.LEFT, digits, true)
     gText(ctx.speedUnit.lowercase(), w * 0.3500f, h * 0.6100f, h * 0.0700f, K67_DIM, Paint.Align.LEFT, labels, true)
     drawK67GearBox(ctx, w * 0.7900f, h * 0.4800f, w * 0.0750f, h * 0.1200f)
-    gText("TRIP  ${ctx.formatTrip()} km", w * 0.0750f, h * 0.7600f, h * 0.0400f, K67_INK, Paint.Align.LEFT, digits, true)
-    gText("ODO   ${ctx.formatOdometer()} km", w * 0.0750f, h * 0.8300f, h * 0.0360f, K67_DIM, Paint.Align.LEFT, digits, true)
+    gText("TRIP  ${ctx.formatTrip()}", w * 0.0750f, h * 0.7600f, h * 0.0400f, K67_INK, Paint.Align.LEFT, digits, true)
+    gText("ODO   ${ctx.formatOdometer()}", w * 0.0750f, h * 0.8300f, h * 0.0360f, K67_DIM, Paint.Align.LEFT, digits, true)
     gText("RANGE ${ctx.formatRange()}", w * 0.0750f, h * 0.8950f, h * 0.0320f, K67_DIM, Paint.Align.LEFT, labels, true)
 
     drawK67DtcLadder(ctx)

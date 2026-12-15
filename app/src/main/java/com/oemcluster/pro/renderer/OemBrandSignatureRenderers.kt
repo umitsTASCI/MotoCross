@@ -649,46 +649,7 @@ internal fun DrawScope.drawKawasakiRideologyTrackTft(ctx: GaugeContext) {
 // 5. DUCATI — Corse Track Evo TFT
 // =========================================================================
 internal fun DrawScope.drawDucatiCorseTrackEvoTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val ducRed = Color(0xFFFF1E27)
-    val itaGreen = Color(0xFF009246)
-
-    val tw = ctx.w * 0.18f
-    val tx = ctx.w * 0.5f - tw * 0.5f
-    drawRect(itaGreen, Offset(tx, u * 0.8f), Size(tw * 0.33f, u * 0.7f))
-    drawRect(Color.White, Offset(tx + tw * 0.33f, u * 0.8f), Size(tw * 0.34f, u * 0.7f))
-    drawRect(ducRed, Offset(tx + tw * 0.67f, u * 0.8f), Size(tw * 0.33f, u * 0.7f))
-
-    drawSharpHorizontalEvo(ctx)
-
-    if (ctx.wide) {
-        val bx = ctx.w * 0.47f
-        val by = ctx.h * 0.815f
-        val pills = listOf(
-            "DTC" to (if (t.isTcLampFlashing()) "ACT" else "2"),
-            "DWC" to (if (t.wheelieAngleDeg > 5.0) "ACT" else "2"),
-            "DSC" to "1",
-            "EBC" to "2",
-            "DQS" to (if (t.isQuickshifterActive()) "SHIFT" else "U/D")
-        )
-        val totalW = ctx.w * 0.48f
-        val step = totalW / pills.size
-        val x0 = bx - totalW * 0.5f
-        pills.forEachIndexed { idx, (kName, vVal) ->
-            val px = x0 + idx * step
-            val active = vVal == "ACT" || vVal == "SHIFT"
-            drawRoundRect(
-                color = if (active) RL_AMBER.copy(alpha = 0.25f) else p.panel,
-                topLeft = Offset(px, by),
-                size = Size(step * 0.88f, u * 4.0f),
-                cornerRadius = CornerRadius(u * 0.7f, u * 0.7f)
-            )
-            gTextCenter("$kName $vVal", px + step * 0.44f, by + u * 2.0f, u * 1.45f, if (active) RL_AMBER else p.fg, ctx.type.label, true)
-        }
-    }
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawDucatiV4OemCluster(ctx)
 }
 
 // =========================================================================
