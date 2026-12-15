@@ -1,0 +1,25 @@
+[package]
+name = "motocross-jni"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "MotoCross v7 Kotlin/JNI bridge: Compose SurfaceView lifecycle to the wgpu presenter."
+
+[lib]
+name = "motocross_jni"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+log.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.15.1"
+motocross-gauges = { path = "../motocross-gauges" }
+motocross-render = { path = "../motocross-render" }
+pollster.workspace = true
+raw-window-handle.workspace = true
+tiny-skia.workspace = true
+wgpu.workspace = true

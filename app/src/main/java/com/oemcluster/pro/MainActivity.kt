@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +55,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +66,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.oemcluster.pro.bridge.GaugeSurfaceView
+import com.oemcluster.pro.bridge.RustBridge
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
@@ -238,9 +243,13 @@ class MainActivity : ComponentActivity() {
         requestSensorPermissionsIfNeeded()
         hardwareSensorManager.startImuAndLightSensors()
 
+        // v7 hibrit köprü sağlık kontrolü (T01 kapısı): sonuç logcat'te aranır.
+        Log.i("MotoCrossRust", "RustBridge hazır=${RustBridge.available}")
+
         setContent {
             McTheme {
                 Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
+                  Box(modifier = Modifier.fillMaxSize()) {
                     MotoCrossClusterApp(
                         onZeroCalibrateNow = {
                             NativeTelemetryEngineBridge.triggerZeroLeanCalibrationNow()
@@ -262,6 +271,17 @@ class MainActivity : ComponentActivity() {
                             hardwareSensorManager.stepGpsDisplay(nowNs)
                         }
                     )
+                    // T01 kanıt önizlemesi: Rust wgpu kadranı inset olarak;
+                    // tam ekran SÜRÜŞ modu M3 kabuğunda gelecek.
+                    AndroidView(
+                        factory = { context -> GaugeSurfaceView(context) },
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(16.dp)
+                            .size(320.dp, 180.dp)
+                            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                    )
+                  }
                 }
             }
         }

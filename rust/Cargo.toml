@@ -5,6 +5,7 @@ members = [
     "motocross-ffi",
     "motocross-fidelity",
     "motocross-gauges",
+    "motocross-jni",
     "motocross-render",
 ]
 resolver = "2"
