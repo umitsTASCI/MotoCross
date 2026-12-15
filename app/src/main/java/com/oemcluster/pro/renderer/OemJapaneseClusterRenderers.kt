@@ -427,37 +427,7 @@ internal fun DrawScope.drawKawasakiZx10rLedArchLcd(ctx: GaugeContext) {
 }
 
 internal fun DrawScope.drawKawasakiH2ChronographBoostReal(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val h2Green = Color(0xFF00E676)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    val dialCx = ctx.w * (if (ctx.wide) 0.34f else 0.50f)
-    val dialCy = ctx.h * (if (ctx.wide) 0.48f else 0.38f)
-    val dialR = min(ctx.w * (if (ctx.wide) 0.26f else 0.36f), (ctx.h - railH) * 0.40f)
-    drawCircle(Color(0xFF0A0C0F), dialR * 1.08f, Offset(dialCx, dialCy))
-    drawCircle(Color(0xFF707888), dialR * 1.08f, Offset(dialCx, dialCy), style = Stroke(width = u * 0.9f))
-    drawDialFace(dialCx, dialCy, dialR * 0.94f, p, chrome = true, cream = false, u = u)
-    drawTickRing(dialCx, dialCy, dialR * 0.94f - u * 1.4f, 135f, 270f, 15, 2, p.fg, ctx.redlineRatio, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.1f) {
-        it.toString()
-    }
-    drawNeedle(dialCx, dialCy, 135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f), dialR * 0.82f, u, h2Green)
-    drawBrandMark(ctx.spec, p, dialCx, dialCy - dialR * 0.42f, u * 3.8f, u, h2Green)
-    gText("SUPERCHARGED", dialCx, dialCy + dialR * 0.48f, u * 1.45f, h2Green, Paint.Align.CENTER, ctx.type.label, true)
-
-    val panelX = if (ctx.wide) ctx.w * 0.63f else ctx.w * 0.06f
-    val panelY = if (ctx.wide) ctx.h * 0.16f else ctx.h * 0.62f
-    val panelW = if (ctx.wide) ctx.w * 0.34f else ctx.w * 0.88f
-    val panelH = if (ctx.wide) ctx.h * 0.66f else ctx.h * 0.22f
-    drawPanel(panelX, panelY, panelW, panelH, Color(0xFF0B0E14), h2Green.copy(alpha = 0.5f), u * 1.6f)
-    drawSpeed(ctx.speedValue, ctx.speedUnit, panelX + panelW * 0.38f, panelY + panelH * 0.44f, u * 14.0f, Color.White, p.muted, ctx.type.digits)
-    drawGearBadge(ctx, panelX + panelW * 0.80f, panelY + panelH * 0.38f, u * 11.5f, h2Green, Color.White, ctx.type.digits)
-
-    val boostRatio = ((ctx.rpmRatio * 0.72f + (t.wheelieAngleDeg / 35.0).toFloat() * 0.28f)).coerceIn(0f, 1f)
-    gText("SUPERCHARGER LOAD", panelX + u * 2.0f, panelY + panelH * 0.72f, u * 1.45f, h2Green, Paint.Align.LEFT, ctx.type.label, true)
-    drawLinearBar(panelX + u * 2.0f, panelY + panelH * 0.77f, panelW - u * 4.0f, u * 2.6f, boostRatio, h2Green, p.track, 0.85f, RL_RED, u * 0.6f)
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawKawasakiRaceBoostOemCluster(ctx, supercharged = true)
 }
 
 internal fun DrawScope.drawKawasakiZ900CRingLcdReal(ctx: GaugeContext) {
