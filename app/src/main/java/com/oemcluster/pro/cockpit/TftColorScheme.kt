@@ -1,5 +1,6 @@
 package com.oemcluster.pro.cockpit
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
@@ -52,10 +53,10 @@ data class TftColorScheme(
     companion object {
         val Night = TftColorScheme(
             id = TftThemeId.NIGHT, isDark = true,
-            bg = Color(0xFF07090C), panel = Color(0xFF0E1218), panelRaised = Color(0xFF161C24),
-            ink = Color(0xFFF4F7FA), dimInk = Color(0xFF8E98A4),
+            bg = Color(0xFF07090C), panel = Color(0xFF0C1016), panelRaised = Color(0xFF141B24),
+            ink = Color(0xFFF4F7FA), dimInk = Color(0xFF8C97A6),
             accent = Color(0xFFFFB020), amber = Color(0xFFFFB020), red = Color(0xFFFF2A3C),
-            green = Color(0xFF16E07B), cyan = Color(0xFF00D4FF), line = Color(0xFF2A323C),
+            green = Color(0xFF16E07B), cyan = Color(0xFF00D4FF), line = Color(0xFF1F2833),
         )
 
         val Oled = Night.copy(
@@ -65,10 +66,10 @@ data class TftColorScheme(
 
         val Daylight = TftColorScheme(
             id = TftThemeId.DAYLIGHT, isDark = false,
-            bg = Color(0xFFE9EEF2), panel = Color(0xFFD6DCE2), panelRaised = Color(0xFFC6CED6),
+            bg = Color(0xFFE9EEF2), panel = Color(0xFFDCE2E8), panelRaised = Color(0xFFCED6DF),
             ink = Color(0xFF0D1117), dimInk = Color(0xFF414C57),
             accent = Color(0xFF9A5B00), amber = Color(0xFF9A5B00), red = Color(0xFFB3121F),
-            green = Color(0xFF0F7A3D), cyan = Color(0xFF0A6E8A), line = Color(0xFF3A444E),
+            green = Color(0xFF0F7A3D), cyan = Color(0xFF0A6E8A), line = Color(0xFF9BA7B4),
         )
 
         val NightVision = TftColorScheme(
@@ -119,12 +120,31 @@ fun tftContrast(a: Color, b: Color): Float {
     return (hi + 0.05f) / (lo + 0.05f)
 }
 
-/** null ise sistem gün/gece varsayılanı kullanılır. */
+/** Kalıcı tema tercihi; varsayılan minimalist koyu kokpit ([TftThemeId.NIGHT]). */
+class TftThemePreferences(context: Context) {
+    private val prefs = context.getSharedPreferences("cockpit_v7", Context.MODE_PRIVATE)
+
+    var themeId: TftThemeId
+        get() = TftThemeId.fromKey(prefs.getString(KEY_THEME, null)) ?: TftThemeId.NIGHT
+        set(v) = prefs.edit().putString(KEY_THEME, v.key).apply()
+
+    fun toggleLightDark(): TftThemeId {
+        val next = if (themeId == TftThemeId.DAYLIGHT) TftThemeId.NIGHT else TftThemeId.DAYLIGHT
+        themeId = next
+        return next
+    }
+
+    private companion object {
+        const val KEY_THEME = "theme_id"
+    }
+}
+
+/** null ise minimalist koyu kokpit ([TftColorScheme.Night]) varsayılır. */
 val LocalTftColorScheme = compositionLocalOf<TftColorScheme?> { null }
 
 /** Tüm canlı sayılar için tabular rakam (`tnum`) zorunluluğu. */
 fun TextStyle.live(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 @Composable
-fun tftScheme(systemDark: Boolean): TftColorScheme =
-    LocalTftColorScheme.current ?: TftColorScheme.auto(systemDark)
+fun tftScheme(@Suppress("UNUSED_PARAMETER") systemDark: Boolean): TftColorScheme =
+    LocalTftColorScheme.current ?: TftColorScheme.Night

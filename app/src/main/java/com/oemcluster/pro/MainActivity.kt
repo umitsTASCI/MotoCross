@@ -36,6 +36,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -75,6 +76,9 @@ import com.oemcluster.pro.bridge.RustMotoCrossBridge
 import com.oemcluster.pro.bridge.PreviewAudioAdapter
 import com.oemcluster.pro.bridge.MotoAudioBridge
 import com.oemcluster.pro.cockpit.CockpitShell
+import com.oemcluster.pro.cockpit.LocalTftColorScheme
+import com.oemcluster.pro.cockpit.TftColorScheme
+import com.oemcluster.pro.cockpit.TftThemePreferences
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
@@ -254,6 +258,7 @@ class MainActivity : ComponentActivity() {
         // v7 hibrit köprü sağlık kontrolü (T01 kapısı): sonuç logcat'te aranır.
         Log.i("MotoCrossRust", "RustBridge hazır=${RustBridge.available}")
 
+        val themePrefs = TftThemePreferences(this)
         val ignitionSettings = IgnitionSettings(this)
         val ignitionHaptics = TftHaptics(this) { ignitionSettings.hapticEnabled }
         val ignitionAudio: MotoAudioBridge = if (ignitionSettings.silentStart) SilentAudioBridge else PreviewAudioAdapter(this)
@@ -264,16 +269,20 @@ class MainActivity : ComponentActivity() {
                 // M3: 5-mode TFT cockpit shell. GARAJ hosts the existing v6
                 // app content until its M3 step replaces it; SÜRÜŞ embeds
                 // the Rust wgpu surface full-bleed.
+                var activeTheme by remember { mutableStateOf(themePrefs.themeId) }
                 val ignitionBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
-                IgnitionScreen(
-                    settings = ignitionSettings,
-                    profileName = "${ignitionBike.brand} ${ignitionBike.modelName}".uppercase(),
-                    audio = ignitionAudio,
-                    haptics = ignitionHaptics,
-                    bridge = RustMotoCrossBridge,
-                ) {
-                CockpitShell(
-                    garageContent = {
+                CompositionLocalProvider(LocalTftColorScheme provides TftColorScheme.of(activeTheme)) {
+                    IgnitionScreen(
+                        settings = ignitionSettings,
+                        profileName = "${ignitionBike.brand} ${ignitionBike.modelName}".uppercase(),
+                        audio = ignitionAudio,
+                        haptics = ignitionHaptics,
+                        bridge = RustMotoCrossBridge,
+                    ) {
+                        CockpitShell(
+                            activeTheme = activeTheme,
+                            onToggleTheme = { activeTheme = themePrefs.toggleLightDark() },
+                            garageContent = {
                         Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
                             MotoCrossClusterApp(
                                 onZeroCalibrateNow = {
@@ -299,6 +308,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 )
+                    }
                 }
             }
         }

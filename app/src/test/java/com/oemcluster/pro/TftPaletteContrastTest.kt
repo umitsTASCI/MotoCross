@@ -73,4 +73,12 @@ class TftPaletteContrastTest {
         assertEquals(TftColorScheme.Night.bg, p.bg)
         assertEquals(TftColorScheme.Night.ink, p.ink)
     }
+
+    @Test
+    fun `koyu ve aydinlik temalar isDark bayragini dogru tasir`() {
+        assertTrue(TftColorScheme.Night.isDark)
+        assertTrue(TftColorScheme.Oled.isDark)
+        assertTrue(TftColorScheme.NightVision.isDark)
+        assertTrue(!TftColorScheme.Daylight.isDark)
+    }
 }

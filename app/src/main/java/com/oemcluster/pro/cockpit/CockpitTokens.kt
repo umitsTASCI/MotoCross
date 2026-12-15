@@ -115,7 +115,7 @@ object CockpitTokens {
     val sideValue = TextStyle(
         fontFamily = PlexMono,
         fontWeight = FontWeight.Medium,
-        fontSize = 28.sp,
+        fontSize = 22.sp,
         fontFeatureSettings = tnum,
     )
 
@@ -124,6 +124,22 @@ object CockpitTokens {
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         letterSpacing = 1.5.sp,
+    )
+
+    val monoMicro = TextStyle(
+        fontFamily = PlexMono,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        letterSpacing = 1.sp,
+        fontFeatureSettings = tnum,
+    )
+
+    val phaseStatus = TextStyle(
+        fontFamily = PlexMono,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        letterSpacing = 1.2.sp,
+        fontFeatureSettings = tnum,
     )
 
     val railLabel = TextStyle(
@@ -147,7 +163,7 @@ object CockpitTokens {
     )
 
     val minTouchTarget = 56.dp
-    val railExpandedWidth = 80.dp
+    val railExpandedWidth = 96.dp
     val railCollapsedWidth = 26.dp
     val screenPadding = 16.dp
     val sharpCorner = 4.dp
