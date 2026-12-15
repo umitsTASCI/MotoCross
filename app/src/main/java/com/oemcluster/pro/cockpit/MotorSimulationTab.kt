@@ -276,7 +276,7 @@ private fun SimulationPreviewColumn(
                 subModeIndex = prefs.selectedSubModeIndex,
                 telemetry = telemetry,
                 rpmScalingMode = RpmScalingMode.MODE_B_NATIVE_1_TO_1,
-                wheelieDisplayMode = WheelieGaugeDisplayMode.ALWAYS_VISIBLE,
+                wheelieDisplayMode = WheelieGaugeDisplayMode.HIDDEN_OEM_PURE,
                 useMph = prefs.useMph,
                 useFahrenheit = prefs.useFahrenheit,
                 clock24h = prefs.clock24h,

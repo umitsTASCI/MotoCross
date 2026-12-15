@@ -203,9 +203,9 @@ internal fun DrawScope.drawK67RoundDial(ctx: GaugeContext, lapBox: Boolean) {
         drawRect(K67_SLOT, Offset(w * 0.1080f, h * (0.6000f + i * 0.0270f)), Size(w * (0.0200f + i * 0.0058f), h * 0.0180f))
     }
     for (i in 0..3) {
-        gText(((i + 1) * 10).toString(), w * 0.1010f, h * (0.6180f + i * 0.0770f), h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)
+        gText(((i + 1) * 10).toString(), w * 0.1010f, h * (0.6150f + i * 0.0660f), h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)
     }
-    gText("%", w * 0.1010f, h * 0.8800f, h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)
+    gText("%", w * 0.1010f, h * 0.8880f, h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)
     gText(clusterClockText(ctx.clock24h), w * 0.9850f, h * 0.6350f, h * 0.0560f, K67_INK, Paint.Align.RIGHT, digits, true)
 }
 

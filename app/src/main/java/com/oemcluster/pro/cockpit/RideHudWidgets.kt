@@ -58,8 +58,8 @@ fun ShiftColdRedlineStrip(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(20.dp)
-            .background(scheme.panel)
+            .height(10.dp)
+            .background(scheme.bg)
     ) {
         val s = state()
         val padX = 12.dp.toPx()
@@ -67,8 +67,8 @@ fun ShiftColdRedlineStrip(
         val n = 44
         val gap = 2.5.dp.toPx()
         val segW = (usableW - gap * (n - 1)) / n
-        val topY = 4.dp.toPx()
-        val segH = size.height - 8.dp.toPx()
+        val topY = 2.dp.toPx()
+        val segH = (size.height - 4.dp.toPx()).coerceAtLeast(2f)
 
         for (i in 0 until n) {
             val k = i / (n - 1f)
@@ -79,13 +79,13 @@ fun ShiftColdRedlineStrip(
                 k >= s.realRedlineNorm -> scheme.red
                 inColdBand -> IceBlue
                 k >= 0.65f -> scheme.amber
-                else -> scheme.green
+                else -> scheme.dimInk.copy(alpha = 0.45f)
             }
             val color = when {
                 isLit -> baseCol
-                inColdBand -> IceBlue.copy(alpha = 0.34f)
-                k >= s.realRedlineNorm -> scheme.red.copy(alpha = 0.25f)
-                else -> scheme.line.copy(alpha = 0.55f)
+                inColdBand -> IceBlue.copy(alpha = 0.28f)
+                k >= s.realRedlineNorm -> scheme.red.copy(alpha = 0.20f)
+                else -> scheme.line.copy(alpha = 0.35f)
             }
             drawRect(color, Offset(left, topY), Size(segW, segH))
         }
