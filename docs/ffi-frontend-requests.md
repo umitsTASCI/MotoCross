@@ -1,0 +1,36 @@
+# Frontend → Backend FFI istekleri (v7 FAZ 1)
+
+Bu belge Kotlin/Compose hattının Rust hattından beklediği uçların tek sözleşmesidir.
+Frontend dalı `rust/` klasörüne dokunmaz; aşağıdaki uçlar eklenene kadar Kotlin tarafı
+`// TODO(rust-ffi)` işaretli yerel adaptörlerle çalışır. Tümü JNI sınıfı:
+`com.oemcluster.pro.bridge.RustBridge` (aksi belirtilmedikçe). Thread kuralı: ana thread'den
+çağrılır, hepsi < 1 ms döner, hiçbiri fırlatmaz.
+
+## 1. wgpu kadran
+
+| Kotlin imzası | Rust JNI adı | Anlam |
+|---|---|---|
+| `external fun nativeTriggerIgnitionSweep()` | `Java_com_oemcluster_pro_bridge_RustBridge_nativeTriggerIgnitionSweep` | wgpu kadranında tam devir süpürmesi (şimdilik v6 `NativeTelemetryEngineBridge.triggerIgnitionSweep` kullanılıyor). |
+| `external fun nativeSetSurfaceVisible(visible: Boolean)` | `..._nativeSetSurfaceVisible` | Ön yüklemede yüzey ısınır ama ilk kare sunumu, kontak bitene dek bastırılabilir (Z-order için yedek plan). |
+| `external fun nativeWarmUp()` | `..._nativeWarmUp` | `wgpu` cihazı + 403 katalog + pipeline'ları asenkron ısıt; hazır olunca `nativeIsReady()` true. |
+| `external fun nativeIsReady(): Boolean` | `..._nativeIsReady` | Zero-wait kontrolü. |
+
+## 2. Motor sesi (`MotoAudioBridge`)
+
+Kotlin `PreviewAudioAdapter` yalnızca sunum sesidir (klik, pompa, marş, ateşleme, rölanti).
+Gerçek motor sentezleyici şu uçlarla gelecek:
+
+| Kotlin imzası | Anlam |
+|---|---|
+| `external fun audioEngineStart(profileId: Int)` | Aktif motosiklet ses profilini yükle ve başlat. |
+| `external fun audioEngineSetRpm(rpm: Float)` | Canlı devir. |
+| `external fun audioEngineSetLoad(load: Float)` | Gaz/yük 0..1. |
+| `external fun audioEngineCue(cue: Int)` | 0=prime 1=marş 2=ateşle (bark) 3=rölanti. |
+| `external fun audioEngineStop()` | Durdur ve kaynakları bırak. |
+
+## 3. Sonraki fazlar için ön bildirim (henüz gerekmiyor)
+
+`nativeClusterStep`/`mc_engine_cluster_step` JNI sarmalayıcısı (SÜRÜŞ canlı veri), `mc_engine_set_shift_light`,
+`mc_engine_set_drive_mode`, `mc_engine_set_wheelie`, `mc_engine_cluster_refuel`,
+`mc_engine_cluster_reset_trip` — mevcut `NativeTelemetryEngineBridge` kapsamını FAZ 2 başında
+doğrulayıp eksik olanları bu belgeye ekleyeceğiz.
