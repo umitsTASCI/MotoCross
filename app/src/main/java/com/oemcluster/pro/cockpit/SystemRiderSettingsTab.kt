@@ -112,7 +112,7 @@ fun SystemRiderSettingsTab(
                                     SwatchDot(pal.cyan, scheme.line)
                                 }
                                 Text(
-                                    text = pal.id.label,
+                                    text = compactThemeLabel(pal.id),
                                     style = CockpitTokens.monoMicro.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
                                     color = if (selected) scheme.accent else scheme.ink,
                                     maxLines = 1,
@@ -275,6 +275,13 @@ internal fun SectionFrame(
         Text(title, style = CockpitTokens.sideLabel.copy(fontWeight = FontWeight.Bold), color = scheme.dimInk)
         content()
     }
+}
+
+private fun compactThemeLabel(id: TftThemeId): String = when (id) {
+    TftThemeId.DEUTERANOPIA -> "RK · DEUTERAN"
+    TftThemeId.PROTANOPIA -> "RK · PROTAN"
+    TftThemeId.TRITANOPIA -> "RK · TRİTAN"
+    else -> id.label
 }
 
 @Composable
