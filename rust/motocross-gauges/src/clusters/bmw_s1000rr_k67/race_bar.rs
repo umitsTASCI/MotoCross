@@ -167,20 +167,20 @@ fn background(list: &mut DrawList) {
         (0.0, 170.0),
         (REFERENCE_WIDTH as f32, 170.0),
         vec![
-            GradientStop::new(0.00, rgb(19, 20, 24)),
-            GradientStop::new(0.08, rgb(21, 22, 27)),
-            GradientStop::new(0.20, rgb(24, 26, 32)),
-            GradientStop::new(0.27, rgb(33, 37, 44)),
-            GradientStop::new(0.36, rgb(34, 38, 45)),
-            GradientStop::new(0.47, rgb(35, 37, 43)),
-            GradientStop::new(0.58, rgb(43, 47, 54)),
-            GradientStop::new(0.64, rgb(30, 33, 40)),
-            GradientStop::new(0.67, rgb(17, 21, 29)),
-            GradientStop::new(0.73, rgb(17, 21, 29)),
-            GradientStop::new(0.80, rgb(25, 28, 35)),
-            GradientStop::new(0.87, rgb(20, 22, 28)),
-            GradientStop::new(0.94, rgb(15, 17, 22)),
-            GradientStop::new(1.00, rgb(13, 15, 20)),
+            GradientStop::new(0.00, rgb(34, 34, 37)),
+            GradientStop::new(0.08, rgb(20, 21, 26)),
+            GradientStop::new(0.20, rgb(19, 22, 29)),
+            GradientStop::new(0.27, rgb(29, 33, 40)),
+            GradientStop::new(0.36, rgb(32, 36, 43)),
+            GradientStop::new(0.47, rgb(34, 36, 43)),
+            GradientStop::new(0.58, rgb(28, 32, 39)),
+            GradientStop::new(0.64, rgb(18, 23, 30)),
+            GradientStop::new(0.67, rgb(6, 10, 18)),
+            GradientStop::new(0.73, rgb(7, 11, 19)),
+            GradientStop::new(0.80, rgb(16, 18, 24)),
+            GradientStop::new(0.87, rgb(15, 17, 22)),
+            GradientStop::new(0.94, rgb(14, 8, 18)),
+            GradientStop::new(1.00, rgb(24, 24, 28)),
         ],
     );
 
@@ -252,11 +252,11 @@ fn divider(list: &mut DrawList) {
         vec![
             GradientStop::new(0.00, rgb(20, 55, 85)),
             GradientStop::new(0.10, rgb(22, 60, 90)),
-            GradientStop::new(0.18, rgb(70, 150, 190)),
+            GradientStop::new(0.18, rgb(52, 105, 135)),
             GradientStop::new(0.25, rgb(150, 220, 248)),
             GradientStop::new(0.45, rgb(170, 230, 252)),
             GradientStop::new(0.65, rgb(150, 210, 240)),
-            GradientStop::new(0.75, rgb(90, 170, 210)),
+            GradientStop::new(0.75, rgb(60, 120, 150)),
             GradientStop::new(0.85, rgb(30, 85, 125)),
             GradientStop::new(1.00, rgb(20, 50, 80)),
         ],
@@ -443,7 +443,7 @@ fn dtc_panel(list: &mut DrawList, telemetry: &RaceBarTelemetry) {
             top,
             70.0,
             value,
-            FontFamily::BarlowMedium,
+            FontFamily::BarlowSemiBold,
             size,
             rgb(220, 230, 235),
             TextAlign::Left,
@@ -1003,7 +1003,7 @@ fn lap_chips(list: &mut DrawList) {
         ],
     );
     list.clip_pop();
-    list.polygon(chip1, None, Some(Stroke::new(4.0)), rgb(110, 200, 230));
+    list.polygon(chip1, None, Some(Stroke::new(6.0)), rgb(180, 232, 248));
     list.polygon(
         vec![(232.0, 932.0), (270.0, 872.0), (308.0, 932.0)],
         None,
@@ -1011,11 +1011,11 @@ fn lap_chips(list: &mut DrawList) {
         CYAN,
     );
     for &(a, b) in &[
-        ((346.0_f32, 890.0_f32), (402.0, 890.0)),
+        ((346.0_f32, 893.0_f32), (402.0, 893.0)),
         ((374.0, 862.0), (374.0, 918.0)),
-        ((346.0, 932.0), (402.0, 932.0)),
+        ((346.0, 935.0), (402.0, 935.0)),
     ] {
-        list.line(a, b, 9.0, CYAN, Cap::Round);
+        list.line(a, b, 13.0, CYAN, Cap::Round);
     }
     for &(x, y, w, h) in &[
         (490.0_f32, 902.0_f32, 30.0_f32, 9.0_f32),
@@ -1216,19 +1216,9 @@ fn lap_chips(list: &mut DrawList) {
         );
     }
 
-    // Cyan rail with the centre notch.
-    list.glow(
-        rect_poly(176.0, 1056.0, 1814.0, 14.0),
-        rgba(80, 190, 220, 30),
-        7.0,
-    );
-    list.line(
-        (180.0, 1065.0),
-        (1093.0, 1065.0),
-        3.0,
-        rgb(100, 205, 232),
-        Cap::Butt,
-    );
+    // Centre notch only: the long cyan rail measured in an earlier frame
+    // is absent (background-level) in the T05 reference frame, so the
+    // rail segments and their glow are not drawn.
     list.line(
         (1093.0, 1065.0),
         (1105.0, 1090.0),
@@ -1239,13 +1229,6 @@ fn lap_chips(list: &mut DrawList) {
     list.line(
         (1105.0, 1090.0),
         (1117.0, 1065.0),
-        3.0,
-        rgb(100, 205, 232),
-        Cap::Butt,
-    );
-    list.line(
-        (1117.0, 1065.0),
-        (1985.0, 1065.0),
         3.0,
         rgb(100, 205, 232),
         Cap::Butt,

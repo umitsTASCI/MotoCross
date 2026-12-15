@@ -12,7 +12,7 @@ use motocross_render::draw_list::{DrawList, Primitive};
 
 /// SHA-256 of the settled primitive stream, straight from
 /// [`DrawList::spec_hash_hex`]. Regenerate only from a measured change.
-const SETTLED_SPEC_HASH: &str = "09807340b106438b5fc3af97b8fe0081018ae4eaed0f83cdec0513bdf94c7035";
+const SETTLED_SPEC_HASH: &str = "f0e467855bf246f379b7b1836cdc37a30b6b8dc1573168c25d42df42789a2ca0";
 
 fn fixture_path() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -186,7 +186,7 @@ fn band_polygon_is_the_measured_parallelogram() {
 #[test]
 fn primitive_count_is_settled() {
     let list = build_race_bar(&RaceBarTelemetry::default());
-    assert_eq!(list.len(), 634, "settled primitive count");
+    assert_eq!(list.len(), 631, "settled primitive count");
 }
 
 #[test]
