@@ -56,8 +56,9 @@ pub use drivetrain::{
     compute_drivetrain_what_if, DrivetrainGeometry, DrivetrainWhatIf, Sprockets, WHATIF_SLOTS,
 };
 pub use dyno::{
-    BrakeTest, PerformanceRun, RunConfig, RunSplits, Split, SPLIT_0_100, SPLIT_0_400M, SPLIT_0_60,
-    SPLIT_100_200, SPLIT_100_KMH_MS, SPLIT_200_KMH_MS, SPLIT_60_KMH_MS, SPLIT_COUNT,
+    BrakeTest, DynoConfig, DynoInput, DynoPoint, DynoPull, PerformanceRun, RunConfig, RunSplits,
+    Split, MAX_DYNO_BINS, SPLIT_0_100, SPLIT_0_400M, SPLIT_0_60, SPLIT_100_200, SPLIT_100_KMH_MS,
+    SPLIT_200_KMH_MS, SPLIT_60_KMH_MS, SPLIT_COUNT, WATTS_PER_HP,
 };
 pub use ekf::{EkfOutput, StrapdownEkf, GRAVITY_MPS2, SPEED_HARD_LIMIT_MS};
 pub use fuel::{FuelFrame, FuelModel};

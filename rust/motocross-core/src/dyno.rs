@@ -24,8 +24,25 @@
 //!
 //! The stopwatch is fixed-size and allocation-free: `step` only copies, adds and
 //! compares, never allocates, never reads a clock.
+//!
+//! The virtual dyno turns the same frames into a power and torque curve by
+//! reconstructing the road load the engine had to overcome:
+//!
+//! ```text
+//!   F = m*a + 0.5*rho*CdA*v^2 + m*g*crr*cos(slope) + m*g*sin(slope)   [N]
+//!   T = F * r_wheel / (ratio * efficiency)                            [Nm]
+//!   P = T * rpm * pi / 30 / 745.7                                     [hp]
+//! ```
+//!
+//! Only frames that are actually pulling are binned (`a < 0` is a coast, not a
+//! measurement), and the rpm stream runs through the same Savitzky-Golay kernel
+//! as the rest of the display, because a tachometer reading that jumps a band
+//! moves the point to the wrong column of the curve. Bands are fixed: the pull
+//! is `MAX_DYNO_BINS` running means, so a curve costs the same no matter how
+//! long the pull runs.
 
-use crate::bike::GRAVITY;
+use crate::bike::{GRAVITY, PI};
+use crate::savgol::{SavgolConfig, SavitzkyGolay};
 
 /// Number of acceleration splits a run can measure.
 pub const SPLIT_COUNT: usize = 4;
@@ -485,6 +502,340 @@ impl PerformanceRun {
     }
 }
 
+/// Mechanical horsepower in watts: `550 ft*lbf/s`.
+pub const WATTS_PER_HP: f64 = 745.699_871_582_270_2;
+
+/// Number of rpm bands a pull accumulates into.
+pub const MAX_DYNO_BINS: usize = 24;
+
+const _: () = assert!(MAX_DYNO_BINS > 1);
+
+/// Narrowest rpm span a curve may be evaluated over.
+const MIN_DYNO_SPAN_RPM: f64 = 500.0;
+
+/// Highest engine speed the pull accepts, so a mis-scaled tachometer cannot
+/// open a curve past any real engine.
+const MAX_DYNO_RPM: f64 = 25_000.0;
+
+/// Fixed-point quantum the rpm is snapped to before it picks a band.
+const BIN_QUANTUM: f64 = 1_000_000.0;
+
+/// Returns `value` clamped into `low..=high`, with `fallback` standing in for
+/// anything non-finite.
+fn clamp_or(value: f64, low: f64, high: f64, fallback: f64) -> f64 {
+    finite_or(value, fallback).clamp(low, high)
+}
+
+/// One frame of a pull, as the telemetry stream delivers it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DynoInput {
+    /// Engine speed in rpm.
+    pub rpm: f64,
+    /// Ground speed in m/s.
+    pub speed_ms: f64,
+    /// Longitudinal acceleration in m/s^2; zero is a steady-speed pull.
+    pub accel_ms2: f64,
+    /// Total reduction from crank to wheel, `primary * gear * final`.
+    pub ratio: f64,
+    /// Grade as `sin(slope)`, positive uphill.
+    pub slope_sin: f64,
+}
+
+/// How a virtual dyno pull is measured.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DynoConfig {
+    /// `false` makes [`DynoPull::push`] inert.
+    pub enabled: bool,
+    /// Mass of bike plus rider, in kg.
+    pub mass_kg: f64,
+    /// Drag area `Cd * A`, in m^2.
+    pub cda_m2: f64,
+    /// Air density at the test conditions, in kg/m^3.
+    pub air_density: f64,
+    /// Dimensionless rolling-resistance coefficient.
+    pub rolling_resistance: f64,
+    /// Drivetrain efficiency, `0.5..=1.0`.
+    pub efficiency: f64,
+    /// Loaded wheel radius, in metres.
+    pub wheel_radius_m: f64,
+    /// Lowest rpm the curve reports.
+    pub rpm_min: f64,
+    /// Highest rpm the curve reports.
+    pub rpm_max: f64,
+    /// Gravity the grade term uses.
+    pub gravity: f64,
+    /// Smoother applied to the rpm before it picks a band.
+    pub smoothing: SavgolConfig,
+}
+
+impl Default for DynoConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            mass_kg: 200.0,
+            cda_m2: 0.40,
+            air_density: 1.2,
+            rolling_resistance: 0.015,
+            efficiency: 0.90,
+            wheel_radius_m: 0.306,
+            rpm_min: 3000.0,
+            rpm_max: 12_000.0,
+            gravity: GRAVITY,
+            smoothing: SavgolConfig {
+                enabled: true,
+                ..SavgolConfig::default()
+            },
+        }
+    }
+}
+
+impl DynoConfig {
+    /// Replaces every non-finite field with its default and clamps the rest
+    /// into a range the road-load model can integrate.
+    #[must_use]
+    pub fn sanitized(self) -> Self {
+        let default = Self::default();
+        let rpm_min = clamp_or(
+            self.rpm_min,
+            1_000.0,
+            MAX_DYNO_RPM - MIN_DYNO_SPAN_RPM,
+            default.rpm_min,
+        );
+        Self {
+            enabled: self.enabled,
+            mass_kg: clamp_or(self.mass_kg, 50.0, 500.0, default.mass_kg),
+            cda_m2: clamp_or(self.cda_m2, 0.05, 1.5, default.cda_m2),
+            air_density: clamp_or(self.air_density, 0.5, 1.5, default.air_density),
+            rolling_resistance: clamp_or(
+                self.rolling_resistance,
+                0.0,
+                0.05,
+                default.rolling_resistance,
+            ),
+            efficiency: clamp_or(self.efficiency, 0.5, 1.0, default.efficiency),
+            wheel_radius_m: clamp_or(self.wheel_radius_m, 0.15, 0.5, default.wheel_radius_m),
+            rpm_min,
+            // The ceiling is held a full span above the sanitized floor, so the
+            // band width can never collapse whatever the caller passed in.
+            rpm_max: clamp_or(
+                self.rpm_max,
+                rpm_min + MIN_DYNO_SPAN_RPM,
+                MAX_DYNO_RPM,
+                default.rpm_max,
+            ),
+            gravity: clamp_or(self.gravity, 0.0, 50.0, default.gravity),
+            smoothing: self.smoothing.sanitized(),
+        }
+    }
+}
+
+/// One band of the curve: the mean of every frame that landed in it.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct DynoPoint {
+    /// Mean measured engine speed in the band.
+    pub rpm: f64,
+    /// Wheel torque the load implies, referred back to the crank.
+    pub torque_nm: f64,
+    /// Crank power at that torque and speed.
+    pub power_hp: f64,
+    /// Frames averaged into the point.
+    pub samples: u32,
+}
+
+/// Accumulates one pull into a fixed set of rpm bands.
+///
+/// A band holds running sums rather than samples, so a curve costs
+/// [`MAX_DYNO_BINS`] doubles no matter how long the pull runs.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DynoPull {
+    config: DynoConfig,
+    smoother: SavitzkyGolay,
+    /// Frames the smoother has seen since the last reset.
+    rpm_filled: usize,
+    rpm_sums: [f64; MAX_DYNO_BINS],
+    torque_sums: [f64; MAX_DYNO_BINS],
+    power_sums: [f64; MAX_DYNO_BINS],
+    counts: [u32; MAX_DYNO_BINS],
+}
+
+impl Default for DynoPull {
+    fn default() -> Self {
+        Self::new(DynoConfig::default())
+    }
+}
+
+impl DynoPull {
+    pub fn new(config: DynoConfig) -> Self {
+        let config = config.sanitized();
+        Self {
+            config,
+            smoother: SavitzkyGolay::new(config.smoothing),
+            rpm_filled: 0,
+            rpm_sums: [0.0; MAX_DYNO_BINS],
+            torque_sums: [0.0; MAX_DYNO_BINS],
+            power_sums: [0.0; MAX_DYNO_BINS],
+            counts: [0; MAX_DYNO_BINS],
+        }
+    }
+
+    /// Replace the configuration in flight. Bands that already have samples
+    /// stay, so a pull can be re-armed mid-run without losing its curve; the
+    /// smoother restarts, because its old window belonged to the old design.
+    pub fn set_config(&mut self, config: DynoConfig) {
+        self.config = config.sanitized();
+        self.smoother = SavitzkyGolay::new(self.config.smoothing);
+        self.rpm_filled = 0;
+    }
+
+    /// Clear the curve and the smoother, keeping the configuration.
+    pub fn reset(&mut self) {
+        self.smoother.reset();
+        self.rpm_filled = 0;
+        self.rpm_sums = [0.0; MAX_DYNO_BINS];
+        self.torque_sums = [0.0; MAX_DYNO_BINS];
+        self.power_sums = [0.0; MAX_DYNO_BINS];
+        self.counts = [0; MAX_DYNO_BINS];
+    }
+
+    pub fn config(&self) -> DynoConfig {
+        self.config
+    }
+
+    /// Bands that have seen at least one sample.
+    pub fn filled_bins(&self) -> usize {
+        self.counts.iter().filter(|count| **count > 0).count()
+    }
+
+    /// The point in `bin`, if that band has a sample.
+    pub fn point(&self, bin: usize) -> Option<DynoPoint> {
+        let count = *self.counts.get(bin)?;
+        if count == 0 {
+            return None;
+        }
+        let inverse = 1.0 / f64::from(count);
+        Some(DynoPoint {
+            rpm: self.rpm_sums[bin] * inverse,
+            torque_nm: self.torque_sums[bin] * inverse,
+            power_hp: self.power_sums[bin] * inverse,
+            samples: count,
+        })
+    }
+
+    /// The point of the band that contains `rpm`, if that band has a sample.
+    pub fn point_at(&self, rpm: f64) -> Option<DynoPoint> {
+        self.point(self.bin_for(rpm))
+    }
+
+    /// The band with the highest mean torque, or `None` while the pull is empty.
+    pub fn peak_torque(&self) -> Option<DynoPoint> {
+        self.peak(|point| point.torque_nm)
+    }
+
+    /// The band with the highest mean power, or `None` while the pull is empty.
+    pub fn peak_power(&self) -> Option<DynoPoint> {
+        self.peak(|point| point.power_hp)
+    }
+
+    fn peak(&self, select: impl Fn(&DynoPoint) -> f64) -> Option<DynoPoint> {
+        let mut best: Option<DynoPoint> = None;
+        for (bin, count) in self.counts.iter().enumerate() {
+            if *count == 0 {
+                continue;
+            }
+            let Some(candidate) = self.point(bin) else {
+                continue;
+            };
+            let better = match &best {
+                Some(current) => select(&candidate).total_cmp(&select(current)).is_gt(),
+                None => true,
+            };
+            if better {
+                best = Some(candidate);
+            }
+        }
+        best
+    }
+
+    /// Feed one frame. Returns `true` when the frame landed in the curve.
+    ///
+    /// Only a frame that is pulling can be binned: a closed throttle or an
+    /// over-run has no positive road load to attribute to the engine, so it is
+    /// a coast rather than a measurement.
+    pub fn push(&mut self, input: DynoInput) -> bool {
+        if !self.config.enabled {
+            return false;
+        }
+        let config = self.config;
+        if !(config.rpm_min..=config.rpm_max).contains(&input.rpm) {
+            return false;
+        }
+        if !input.speed_ms.is_finite() || input.speed_ms < 0.0 {
+            return false;
+        }
+        if !input.accel_ms2.is_finite() || input.accel_ms2 < 0.0 {
+            return false;
+        }
+        if !input.ratio.is_finite() || input.ratio <= 0.0 {
+            return false;
+        }
+
+        // The filter is fed before the load guards below, so one bad frame
+        // cannot stall the window for the rest of the pull. While it fills, the
+        // centre estimate still carries the zeros that primed it, so nothing is
+        // binned yet.
+        let rpm = self.smoother.process(input.rpm);
+        if self.smoother.is_enabled() {
+            let window = self.smoother.config().window;
+            self.rpm_filled = (self.rpm_filled + 1).min(window);
+            if self.rpm_filled < window {
+                return false;
+            }
+        }
+
+        let slope = finite_or(input.slope_sin, 0.0).clamp(-MAX_SLOPE_SIN, MAX_SLOPE_SIN);
+        let cos_slope = (1.0 - slope * slope).max(0.0).sqrt();
+        let mass = config.mass_kg;
+        let speed = input.speed_ms;
+        let load = mass * input.accel_ms2
+            + 0.5 * config.air_density * config.cda_m2 * speed * speed
+            + mass * config.gravity * config.rolling_resistance * cos_slope
+            + mass * config.gravity * slope;
+        if !load.is_finite() || load <= 0.0 {
+            return false;
+        }
+        let torque = load * config.wheel_radius_m / (input.ratio * config.efficiency);
+        if !torque.is_finite() || torque <= 0.0 {
+            return false;
+        }
+        let power = torque * rpm * PI / 30.0 / WATTS_PER_HP;
+        if !power.is_finite() || power <= 0.0 {
+            return false;
+        }
+
+        let bin = self.bin_for(rpm);
+        self.rpm_sums[bin] += rpm;
+        self.torque_sums[bin] += torque;
+        self.power_sums[bin] += power;
+        self.counts[bin] = self.counts[bin].saturating_add(1);
+        true
+    }
+
+    /// Band index for `rpm`, snapped to a fixed quantum first so a value
+    /// sitting a hair below a boundary cannot fall into the band below it.
+    fn bin_for(&self, rpm: f64) -> usize {
+        let span = self.config.rpm_max - self.config.rpm_min;
+        let scaled = (rpm - self.config.rpm_min) / span * MAX_DYNO_BINS as f64 * BIN_QUANTUM;
+        let scaled = scaled.round() / BIN_QUANTUM;
+        if !scaled.is_finite() {
+            return 0;
+        }
+        // Float-to-int casts saturate, so an rpm below the floor lands in band
+        // zero instead of wrapping.
+        let bin = scaled.max(0.0) as usize;
+        bin.min(MAX_DYNO_BINS - 1)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -684,5 +1035,200 @@ mod tests {
         close_to(config.brake_arm_speed_ms, 150.0, 1e-12);
         close_to(config.brake_trigger_decel, 2.5, 1e-12);
         close_to(config.gravity, GRAVITY, 1e-12);
+    }
+
+    #[test]
+    fn curve_waits_for_the_smoothing_window() {
+        let mut pull = DynoPull::new(DynoConfig {
+            enabled: true,
+            ..DynoConfig::default()
+        });
+        for _ in 0..10 {
+            assert!(!pull.push(sample(6000.0, 20.0, 2.0)));
+        }
+        assert_eq!(pull.filled_bins(), 0);
+
+        assert!(pull.push(sample(6000.0, 20.0, 2.0)));
+        let first = point(&pull, 6000.0);
+        close_to(first.rpm, 6000.0, 1e-9);
+        close_to(first.torque_nm, 29.7738, 1e-3);
+        close_to(first.power_hp, 25.0871, 5e-3);
+        assert_eq!(first.samples, 1);
+        assert_eq!(pull.filled_bins(), 1);
+    }
+
+    #[test]
+    fn curve_bins_by_rpm_band() {
+        let mut pull = DynoPull::new(dyno_config());
+        for _ in 0..20 {
+            assert!(pull.push(sample(4000.0, 12.0, 3.0)));
+        }
+        for _ in 0..20 {
+            assert!(pull.push(sample(9000.0, 30.0, 2.0)));
+        }
+        assert_eq!(pull.filled_bins(), 2);
+
+        let torque_peak = pull.peak_torque().expect("a filled pull has a torque peak");
+        close_to(torque_peak.rpm, 4000.0, 1e-9);
+        close_to(torque_peak.torque_nm, 37.62553, 1e-3);
+        let power_peak = pull.peak_power().expect("a filled pull has a power peak");
+        close_to(power_peak.rpm, 9000.0, 1e-9);
+        close_to(power_peak.power_hp, 46.2250, 5e-3);
+        assert_eq!(power_peak.samples, 20);
+
+        assert!(pull.point(MAX_DYNO_BINS).is_none());
+        assert!(pull.point_at(6000.0).is_none());
+    }
+
+    #[test]
+    fn coasting_and_bad_samples_do_not_bin() {
+        let mut pull = DynoPull::new(dyno_config());
+        // A closed throttle and an over-run are coasts, not measurements.
+        assert!(!pull.push(sample(6000.0, 20.0, -9.0)));
+        // Outside the configured window: 2500 is below it, 13 000 above.
+        assert!(!pull.push(sample(2500.0, 20.0, 2.0)));
+        assert!(!pull.push(sample(13_000.0, 20.0, 2.0)));
+        assert!(!pull.push(sample(f64::NAN, 20.0, 2.0)));
+        // A frame without a usable vehicle state is dropped too.
+        assert!(!pull.push(DynoInput {
+            speed_ms: f64::NAN,
+            ..sample(6000.0, 20.0, 2.0)
+        }));
+        assert!(!pull.push(DynoInput {
+            speed_ms: -1.0,
+            ..sample(6000.0, 20.0, 2.0)
+        }));
+        assert!(!pull.push(DynoInput {
+            ratio: 0.0,
+            ..sample(6000.0, 20.0, 2.0)
+        }));
+        assert!(!pull.push(DynoInput {
+            ratio: -3.0,
+            ..sample(6000.0, 20.0, 2.0)
+        }));
+        assert!(!pull.push(DynoInput {
+            ratio: f64::NAN,
+            ..sample(6000.0, 20.0, 2.0)
+        }));
+        // Down a steep grade at part throttle the bike sheds energy on its own,
+        // so the load the engine would have to make is negative: a coast.
+        assert!(!pull.push(DynoInput {
+            slope_sin: -MAX_SLOPE_SIN,
+            ..sample(6000.0, 20.0, 0.5)
+        }));
+        assert_eq!(pull.filled_bins(), 0);
+
+        // A grade the model cannot grade is read as level, not thrown away.
+        assert!(pull.push(DynoInput {
+            slope_sin: f64::NAN,
+            ..sample(6000.0, 20.0, 2.0)
+        }));
+        assert_eq!(pull.filled_bins(), 1);
+    }
+
+    #[test]
+    fn grade_adds_load_to_the_curve() {
+        let mut level = DynoPull::new(dyno_config());
+        assert!(level.push(sample(6000.0, 20.0, 2.0)));
+        let level_point = point(&level, 6000.0);
+        close_to(level_point.torque_nm, 29.7738, 1e-3);
+
+        let mut uphill = DynoPull::new(dyno_config());
+        assert!(uphill.push(DynoInput {
+            slope_sin: 0.05,
+            ..sample(6000.0, 20.0, 2.0)
+        }));
+        let uphill_point = point(&uphill, 6000.0);
+        close_to(uphill_point.torque_nm, 35.3288, 1e-3);
+        close_to(uphill_point.power_hp, 29.7673, 5e-3);
+        // A climb costs real torque: the engine has to lift the bike as well.
+        assert!(uphill_point.torque_nm > level_point.torque_nm);
+    }
+
+    #[test]
+    fn pull_is_inert_until_enabled() {
+        let mut pull = DynoPull::default();
+        for _ in 0..32 {
+            assert!(!pull.push(sample(6000.0, 20.0, 2.0)));
+        }
+        assert_eq!(pull.filled_bins(), 0);
+
+        pull.set_config(dyno_config());
+        assert!(pull.push(sample(6000.0, 20.0, 2.0)));
+        assert_eq!(pull.filled_bins(), 1);
+
+        // Re-arming mid-pull keeps the curve that is already on the sheet.
+        pull.set_config(dyno_config());
+        assert_eq!(pull.filled_bins(), 1);
+
+        pull.reset();
+        assert_eq!(pull.filled_bins(), 0);
+        assert!(pull.point_at(6000.0).is_none());
+    }
+
+    #[test]
+    fn dyno_config_is_sanitized_on_the_way_in() {
+        let pull = DynoPull::new(DynoConfig {
+            mass_kg: f64::NAN,
+            cda_m2: -1.0,
+            air_density: f64::NEG_INFINITY,
+            rolling_resistance: 0.5,
+            efficiency: 0.2,
+            wheel_radius_m: 0.01,
+            rpm_min: 100.0,
+            rpm_max: 10.0,
+            gravity: f64::INFINITY,
+            smoothing: SavgolConfig {
+                enabled: true,
+                window: 4,
+                order: 5,
+            },
+            ..DynoConfig::default()
+        });
+        let config = pull.config();
+        close_to(config.mass_kg, 200.0, 1e-12);
+        close_to(config.cda_m2, 0.05, 1e-12);
+        close_to(config.air_density, 1.2, 1e-12);
+        close_to(config.rolling_resistance, 0.05, 1e-12);
+        close_to(config.efficiency, 0.5, 1e-12);
+        close_to(config.wheel_radius_m, 0.15, 1e-12);
+        close_to(config.rpm_min, 1000.0, 1e-12);
+        // The ceiling is held a full span above the sanitized floor, so a floor
+        // that arrives above the ceiling still leaves a usable window.
+        close_to(config.rpm_max, 1500.0, 1e-12);
+        close_to(config.gravity, GRAVITY, 1e-12);
+        assert!(config.smoothing.enabled);
+        assert_eq!(config.smoothing.window, 3);
+        assert_eq!(config.smoothing.order, 2);
+    }
+
+    /// One frame of a clean pull, in top gear.
+    fn sample(rpm: f64, speed_ms: f64, accel_ms2: f64) -> DynoInput {
+        DynoInput {
+            rpm,
+            speed_ms,
+            accel_ms2,
+            ratio: 6.0,
+            slope_sin: 0.0,
+        }
+    }
+
+    /// A pull that measures every frame: the window is off so the road-load
+    /// model can be checked against the reference numbers directly.
+    fn dyno_config() -> DynoConfig {
+        DynoConfig {
+            enabled: true,
+            smoothing: SavgolConfig {
+                enabled: false,
+                ..SavgolConfig::default()
+            },
+            ..DynoConfig::default()
+        }
+    }
+
+    /// The curve point of the band that contains `rpm`.
+    fn point(pull: &DynoPull, rpm: f64) -> DynoPoint {
+        pull.point_at(rpm)
+            .unwrap_or_else(|| panic!("no curve point at {rpm} rpm"))
     }
 }
