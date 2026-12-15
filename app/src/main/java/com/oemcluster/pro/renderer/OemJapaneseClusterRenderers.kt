@@ -273,28 +273,7 @@ internal fun DrawScope.drawHonda2024CircleBarSimpleTft(ctx: GaugeContext) {
 }
 
 internal fun DrawScope.drawHondaAfricaTwinDualTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val hrcRed = Color(0xFFE60012)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    // Tam ekran Africa Twin: Üst 6.5" TFT + Alt negatif LCD şerit (dış çerçeve yok)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.06f, ctx.h * 0.075f, u * 3.8f, u, hrcRed)
-    gText("CRF1100L // ${ctx.subMode.uppercase()}", ctx.w * 0.12f, ctx.h * 0.082f, u * 1.65f, hrcRed, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.082f, u * 2.0f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-    drawCompassStrip(ctx, ctx.h * 0.12f, u * 3.8f)
-    drawLinearBar(ctx.w * 0.045f, ctx.h * 0.22f, ctx.w * 0.91f, u * 3.8f, ctx.rpmRatio, Color(0xFF00B0FF), p.track, ctx.redlineRatio, hrcRed, u * 0.6f)
-    gText("RANGE ${ctx.formatRange()}   •   TRIP A ${ctx.formatTrip()}", ctx.w * 0.05f, ctx.h * 0.40f, u * 2.2f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-    gText("HSTC ${if (t.isTcLampFlashing()) "ACT" else "3"}   •   WHEELIE ${t.wheelieAngleDeg.roundToInt()}°   •   ${t.gpsSatelliteCount} SAT", ctx.w * 0.05f, ctx.h * 0.50f, u * 1.8f, if (t.isTcLampFlashing()) RL_AMBER else p.muted, Paint.Align.LEFT, ctx.type.label, true)
-
-    val lcdTop = ctx.h * 0.60f
-    val lcdH = max(u * 11.0f, ctx.h - railH - lcdTop - u * 1.5f)
-    drawLine(hrcRed.copy(alpha = 0.55f), Offset(0f, lcdTop), Offset(ctx.w, lcdTop), u * 0.35f)
-    drawRect(Color(0xFF070A0F), Offset(0f, lcdTop), Size(ctx.w, lcdH))
-    drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.38f, lcdTop + lcdH * 0.68f, min(u * 13.5f, lcdH * 0.62f), Color.White, Color(0xFF8C96A8), "monospace")
-    drawGearBadge(ctx, ctx.w * 0.74f, lcdTop + lcdH * 0.50f, min(u * 10.5f, lcdH * 0.72f), hrcRed, Color.White, "monospace")
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawHondaAfricaTwinOemCluster(ctx)
 }
 
 internal fun DrawScope.drawHondaGoldWingCockpit(ctx: GaugeContext) {
