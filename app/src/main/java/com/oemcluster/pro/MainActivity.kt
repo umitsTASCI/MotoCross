@@ -276,6 +276,16 @@ class MainActivity : ComponentActivity() {
                 // the Rust wgpu surface full-bleed.
                 var activeTheme by remember { mutableStateOf(themePrefs.themeId) }
                 val ignitionBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
+                val liveTelemetry by NativeTelemetryEngineBridge.telemetryState.collectAsState()
+                var rideModeActive by remember { mutableStateOf(true) }
+                LaunchedEffect(rideModeActive) {
+                    while (rideModeActive) {
+                        withFrameNanos { frameNanos ->
+                            NativeTelemetryEngineBridge.tick120HzFrame(frameNanos)
+                            hardwareSensorManager.stepGpsDisplay(SystemClock.elapsedRealtimeNanos())
+                        }
+                    }
+                }
                 CompositionLocalProvider(LocalTftColorScheme provides TftColorScheme.of(activeTheme)) {
                     IgnitionScreen(
                         settings = ignitionSettings,
@@ -287,6 +297,14 @@ class MainActivity : ComponentActivity() {
                         CockpitShell(
                             activeTheme = activeTheme,
                             onToggleTheme = { activeTheme = themePrefs.toggleLightDark() },
+                            haptics = ignitionHaptics,
+                            handlebarBus = handlebarKeyBus,
+                            reduceMotion = ignitionSettings.reduceMotion(),
+                            liveSpeedKmh = liveTelemetry.displayedSpeedKmh,
+                            onRideModeChanged = { inRide ->
+                                rideModeActive = inRide
+                                handlebarKeysActive = inRide
+                            },
                             garageContent = {
                         Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
                             MotoCrossClusterApp(

@@ -1,9 +1,11 @@
 package com.oemcluster.pro.cockpit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.oemcluster.pro.platform.HandlebarKeyBus
+import com.oemcluster.pro.platform.TftHaptics
+import kotlin.math.roundToInt
 
 /** Five-mode cockpit shell (M3). Replaces the v6 control-center tab bar. */
 enum class CockpitMode(val label: String) {
@@ -49,26 +55,70 @@ enum class CockpitMode(val label: String) {
 fun CockpitShell(
     activeTheme: TftThemeId = TftThemeId.NIGHT,
     onToggleTheme: () -> Unit = {},
+    haptics: TftHaptics? = null,
+    handlebarBus: HandlebarKeyBus? = null,
+    reduceMotion: Boolean = false,
+    simulationActive: Boolean = false,
+    onStopSimulation: () -> Unit = {},
+    liveSpeedKmh: Double = 0.0,
+    onRideModeChanged: (Boolean) -> Unit = {},
     garageContent: @Composable () -> Unit,
 ) {
     val scheme = CockpitTokens.scheme()
     var mode by remember { mutableStateOf(CockpitMode.RIDE) }
     var railExpanded by remember { mutableStateOf(false) }
+    var focusLockOverride by remember { mutableStateOf(false) }
 
     LaunchedEffect(mode) {
         railExpanded = mode != CockpitMode.RIDE
+        onRideModeChanged(mode == CockpitMode.RIDE)
     }
+    LaunchedEffect(liveSpeedKmh) {
+        if (liveSpeedKmh < 5.0) focusLockOverride = false
+    }
+
+    BackHandler(enabled = mode != CockpitMode.RIDE) {
+        mode = CockpitMode.RIDE
+    }
+
+    val focusLocked = liveSpeedKmh >= 30.0 && !focusLockOverride && mode != CockpitMode.RIDE
 
     val railWidth by animateDpAsState(
         targetValue = if (railExpanded) CockpitTokens.railExpandedWidth else CockpitTokens.railCollapsedWidth,
         label = "railWidth"
     )
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(scheme.bg)
     ) {
+        if (simulationActive) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+                    .background(scheme.amber)
+                    .clickable(role = Role.Button, onClick = onStopSimulation)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = "SİMÜLASYON AKTİF · DURDUR",
+                    style = CockpitTokens.monoMicro,
+                    color = scheme.bg,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
         // Minimalist left rail.
         Row(
             modifier = Modifier
@@ -170,18 +220,59 @@ fun CockpitShell(
                 .fillMaxHeight()
         ) {
             when (mode) {
-                CockpitMode.RIDE -> RideScreen()
+                CockpitMode.RIDE -> RideScreen(
+                    haptics = haptics,
+                    handlebarBus = handlebarBus,
+                    reduceMotion = reduceMotion,
+                )
                 CockpitMode.GARAGE -> garageContent()
                 CockpitMode.ENGINE -> EngineScreen()
                 CockpitMode.STUDIO -> ModePlaceholder(
                     title = "STÜDYO",
-                    detail = "Per-pixel kadran stüdyosu ve katalog — M4"
+                    detail = "Per-pixel kadran stüdyosu ve katalog — FAZ 6"
                 )
                 CockpitMode.SYSTEM -> ModePlaceholder(
                     title = "SİSTEM",
-                    detail = "Ayarlar, sensör sağlığı ve teşhis — M3 Adım 2"
+                    detail = "Ayarlar, sensör sağlığı ve teşhis — FAZ 4"
                 )
             }
+
+            if (focusLocked) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(scheme.bg.copy(alpha = 0.94f))
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = "SÜRÜŞ ODAK KİLİDİ · ${liveSpeedKmh.roundToInt()} km/h",
+                        style = CockpitTokens.stripLabel,
+                        color = scheme.amber,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Box(
+                        modifier = Modifier
+                            .height(64.dp)
+                            .background(scheme.panelRaised, CutCornerShape(6.dp))
+                            .border(1.5.dp, scheme.amber, CutCornerShape(6.dp))
+                            .clickable(role = Role.Button) { focusLockOverride = true }
+                            .padding(horizontal = 28.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "DURDUM / KİLİDİ AÇ",
+                            style = CockpitTokens.railLabel,
+                            color = scheme.ink,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
         }
     }
 }

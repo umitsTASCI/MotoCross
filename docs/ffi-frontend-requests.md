@@ -28,9 +28,18 @@ Gerçek motor sentezleyici şu uçlarla gelecek:
 | `external fun audioEngineCue(cue: Int)` | 0=prime 1=marş 2=ateşle (bark) 3=rölanti. |
 | `external fun audioEngineStop()` | Durdur ve kaynakları bırak. |
 
-## 3. Sonraki fazlar için ön bildirim (henüz gerekmiyor)
+## 3. FAZ 2 — Dinamik 307+ Kadran & Canlı Telemetri İsteği (`SÜRÜŞ`)
 
-`nativeClusterStep`/`mc_engine_cluster_step` JNI sarmalayıcısı (SÜRÜŞ canlı veri), `mc_engine_set_shift_light`,
+Mevcut durumda `RustBridge` yalnızca statik BMW RACE barını sunuyor. Tüm 307+ kadranın
+`wgpu` yüzeyinde canlı telemetriyle akması için aşağıdaki JNI uçları beklenmektedir:
+
+| Kotlin imzası | Anlam |
+|---|---|
+| `external fun nativeSetGaugeSkin(skinId: String, subMode: Int)` | Aktif OEM veya CUSTOM kadran kimliğini ve alt modunu Rust sunucusuna geçir. |
+| `external fun nativePushTelemetry(speedKmh: Float, rpm: Float, gear: Int, leanDeg: Float, coolantC: Float, fuelRatio: Float)` | 120 Hz canlı telemetri anlık görüntüsünü `wgpu` shader'ına aktar. |
+
+## 4. Sonraki fazlar için ön bildirim
+
+`nativeClusterStep`/`mc_engine_cluster_step` JNI sarmalayıcısı (`SÜRÜŞ` canlı veri), `mc_engine_set_shift_light`,
 `mc_engine_set_drive_mode`, `mc_engine_set_wheelie`, `mc_engine_cluster_refuel`,
-`mc_engine_cluster_reset_trip` — mevcut `NativeTelemetryEngineBridge` kapsamını FAZ 2 başında
-doğrulayıp eksik olanları bu belgeye ekleyeceğiz.
+`mc_engine_cluster_reset_trip`.
