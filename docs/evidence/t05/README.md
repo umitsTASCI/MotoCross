@@ -51,3 +51,42 @@ backgrounds run ~11 levels darker in the render than the reference
 1. Read the reference digits/bar state; build a state-matched fixture.
 2. Re-sample background/gradient from the reference; adjust palette.
 3. Re-render, re-measure. Gate stays closed (M2 blocked) until PASS.
+
+## Iteration 2 (2026-12-15)
+
+State read from the reference (OCR + component analysis): speed **0**
+(same ring digit position/area as the fixture), gear **N**, trip
+**10.8 km**, clock **19:59**, mode **RACE** — the fixture already matched;
+the earlier "state mismatch" hypothesis is rejected for digits.
+
+Measured corrections applied:
+
+- Header gradient stops adjusted by per-stop final-pixel deltas at y=170
+  (clean stops measured; content-contaminated stops interpolated).
+- Bottom cyan rail removed (absent at background level in the reference;
+  only the centre notch retained). Primitive count 634 → 631.
+- `±` strokes widened 9 → 13 px, recentred on the measured rows.
+- Divider shifted +3 px — **wrong direction**, reverted in iteration 3
+  (component analysis showed the original placement was correct).
+
+Result: SSIM 0.7244, ΔE 8.45, p95 58.57 — still **FAIL**.
+
+## Iteration 3 (2026-12-15)
+
+- Divider revert + dimmed gradient shoulders (narrower bright core to the
+  measured x-extent).
+- Chip-1 stroke: width 4 → 6, colour → rgb(180,232,248) (reference border
+  peaks near-white (226,245,252); ours was (117,213,245)).
+- DTC scale labels: BarlowMedium → BarlowSemiBold (reference carries
+  ~35% more bright ink in label zones at equal peak brightness).
+
+Result: SSIM 0.7232, ΔE 8.46, p95 58.73 — plateau at ~0.72, still **FAIL**.
+
+## Conclusion
+
+Palette/geometry micro-corrections are exhausted. The residual gap is
+glyph-level: BMW's custom typeface vs Barlow (stroke weight, advance,
+italic shear) across every label — SSIM with an 8 px window punishes
+exactly that. Closing it needs a font-matching workstream (measure glyph
+outlines from the reference, or accept a lower tier with documented
+deviation). Gate remains closed; M2 stays blocked.
