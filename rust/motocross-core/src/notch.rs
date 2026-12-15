@@ -229,8 +229,11 @@ impl RpmAdaptiveNotch {
     pub fn set_config(&mut self, config: NotchConfig) {
         self.config = config.sanitized();
         self.notch = Biquad::PASS_THROUGH;
-        self.low_pass =
-            Biquad::low_pass(self.config.lpf_hz, self.config.lpf_q, self.config.sample_rate_hz);
+        self.low_pass = Biquad::low_pass(
+            self.config.lpf_hz,
+            self.config.lpf_q,
+            self.config.sample_rate_hz,
+        );
         self.designed_hz = 0.0;
         self.tuned_rpm = f64::NAN;
     }
@@ -291,7 +294,11 @@ impl RpmAdaptiveNotch {
             return;
         }
         self.designed_hz = target;
-        self.notch.adopt(Biquad::notch(target, self.config.q, self.config.sample_rate_hz));
+        self.notch.adopt(Biquad::notch(
+            target,
+            self.config.q,
+            self.config.sample_rate_hz,
+        ));
     }
 }
 
@@ -341,7 +348,11 @@ mod tests {
         for probe in [0.0, -0.0, 1.0, -1.0, 1e-12, 12.5, -3.75, f64::MAX] {
             for rpm in [0.0, 1500.0, 6000.0, 12_000.0, f64::NAN] {
                 let out = filter.process(rpm, probe);
-                assert_eq!(out.to_bits(), probe.to_bits(), "bypass moved a sample at {rpm} rpm");
+                assert_eq!(
+                    out.to_bits(),
+                    probe.to_bits(),
+                    "bypass moved a sample at {rpm} rpm"
+                );
             }
         }
         assert!(filter.centre_hz() < 1e-12);
@@ -362,7 +373,10 @@ mod tests {
         let mut filter = RpmAdaptiveNotch::new(enabled_default());
         let (input, output) = tone_rms(&mut filter, 6000.0, 30.0, 2.0);
         let ratio = output / input;
-        assert!((0.85..=1.05).contains(&ratio), "30 Hz kept only {ratio} of its rms");
+        assert!(
+            (0.85..=1.05).contains(&ratio),
+            "30 Hz kept only {ratio} of its rms"
+        );
     }
 
     #[test]
@@ -399,13 +413,18 @@ mod tests {
 
     #[test]
     fn designs_are_stable_across_the_rev_range() {
-        for rpm in [0.0, 400.0, 1500.0, 3000.0, 6000.0, 9000.0, 12_000.0, 30_000.0] {
+        for rpm in [
+            0.0, 400.0, 1500.0, 3000.0, 6000.0, 9000.0, 12_000.0, 30_000.0,
+        ] {
             let mut filter = RpmAdaptiveNotch::new(enabled_default());
             filter.process(rpm, 0.0);
             assert!(is_stable(&filter.notch), "notch at {rpm} rpm");
             assert!(is_stable(&filter.low_pass), "low-pass at {rpm} rpm");
             let centre = filter.centre_hz();
-            assert!((30.0..=160.0).contains(&centre), "centre {centre} at {rpm} rpm");
+            assert!(
+                (30.0..=160.0).contains(&centre),
+                "centre {centre} at {rpm} rpm"
+            );
         }
     }
 
