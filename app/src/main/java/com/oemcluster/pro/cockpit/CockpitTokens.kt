@@ -62,7 +62,10 @@ object CockpitTokens {
     )
 
     @Composable
-    fun palette(): Palette = if (isSystemInDarkTheme()) Night else Day
+    fun palette(): Palette = scheme().toPalette()
+
+    @Composable
+    fun scheme(): TftColorScheme = tftScheme(isSystemInDarkTheme())
 
     val BarlowCondensed = FontFamily(
         Font(R.font.barlow_condensed_regular, FontWeight.Normal),
