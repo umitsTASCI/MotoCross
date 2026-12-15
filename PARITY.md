@@ -6,6 +6,16 @@ pixel identity, and a row is never upgraded to PASS without both thresholds:
 temporary paths, SHA-256 hashes and dial boxes live in
 `docs/evidence/t03/inputs.txt`.
 
+**Gate interpretation (2026-12-15):** see
+`docs/adr/ADR-0001-fidelity-gate-reinterpretation.md`. In short: the
+photographic tier requires a recorded homography quad, otherwise the
+verdict is NOT MEASURED (never FAIL-by-stretch); parity tier B applies
+only to unchanged ports; every shipped gauge must carry a recorded
+measurement or an explicit NOT MEASURED reason ("ÖLÇÜLDÜ" coverage).
+The BMW rows below remain FAIL as historical record under the
+superseded reading; BMW's current standing is an ÖLÇÜLDÜ baseline at
+SSIM 0.7232 per ADR-0001.
+
 | Date | Model | Screen | Reference SHA-256 | Dial box (reference → render) | Tool | SSIM | ΔE76 mean | ΔE76 p95 | Verdict |
 | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
 | 2026-12-11 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` | 0.523953 | 22.7516 | 91.8696 | **FAIL** |
