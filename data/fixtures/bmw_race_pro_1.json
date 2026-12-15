@@ -1,0 +1,15 @@
+{
+  "id": "bmw_s1000rr_k67",
+  "submode": "race_pro_1",
+  "speed_kmh": 0,
+  "gear": "N",
+  "rpm": 0,
+  "trip_km": 5.5,
+  "trip_label": "TRIP",
+  "clock": "10:30",
+  "dtc_level": "-2",
+  "brake_level": 2,
+  "lap": 1,
+  "lean_deg": 0,
+  "lean_max_deg": 0
+}

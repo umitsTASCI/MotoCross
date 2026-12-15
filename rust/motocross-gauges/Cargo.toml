@@ -9,6 +9,7 @@ description = "MotoCross v7 gauge catalog and OEM/custom gauge specifications."
 
 [dependencies]
 motocross-data = { path = "../motocross-data" }
+motocross-render = { path = "../motocross-render" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
