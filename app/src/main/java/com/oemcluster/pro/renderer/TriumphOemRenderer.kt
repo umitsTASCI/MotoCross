@@ -55,13 +55,13 @@ internal fun DrawScope.drawTriumphMyTriumphOemCluster(ctx: GaugeContext) {
     gText("TRIUMPH · $modeTitle", w * 0.045f, h * 0.072f, h * 0.032f, accent, Paint.Align.LEFT, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.072f, h * 0.034f, ink, Paint.Align.RIGHT, ctx.type.digits, true)
 
-    // Çift Kanatlı Pincer (Kıskaç) Simetrik Devir Yayları (Sol & Sağ eş zamanlı içe dolar)
+    // Çift Kanatlı Pincer (Kıskaç) Simetrik Devir Yayları (Alttan yukarı-içe doğru simetrik dolar)
     val segs = 28
-    val wingSpanDeg = 128f
-    val arcR = minOf(w * 0.30f, h * 0.38f)
+    val wingSpanDeg = 126f
+    val arcR = minOf(w * 0.28f, h * 0.35f)
     val leftCx = w * 0.43f
     val rightCx = w * 0.57f
-    val cy = h * 0.52f
+    val cy = h * 0.49f
 
     for (i in 0 until segs) {
         val norm = i.toFloat() / (segs - 1)
@@ -74,12 +74,12 @@ internal fun DrawScope.drawTriumphMyTriumphOemCluster(ctx: GaugeContext) {
             norm >= 0.80f -> RL_AMBER
             else -> accent
         }
-        // Sol kanat: alttan (215°) yukarı-içe (87°)
-        val lAngle = (215f - norm * wingSpanDeg) * PI / 180.0
-        drawTriumphWingBlock(leftCx, cy, arcR, lAngle, col, h * 0.038f)
-        // Sağ kanat: alttan (325°) yukarı-içe (93° -> +sweep)
-        val rAngle = (325f + norm * wingSpanDeg) * PI / 180.0
-        drawTriumphWingBlock(rightCx, cy, arcR, rAngle, col, h * 0.038f)
+        // Sol kanat: alttan (132°) yukarı-içe (258°)
+        val lAngle = (132f + norm * wingSpanDeg) * PI / 180.0
+        drawTriumphWingBlock(leftCx, cy, arcR, lAngle, col, h * 0.036f)
+        // Sağ kanat: alttan (48°) yukarı-içe (-78° / 282°)
+        val rAngle = (48f - norm * wingSpanDeg) * PI / 180.0
+        drawTriumphWingBlock(rightCx, cy, arcR, rAngle, col, h * 0.036f)
     }
 
     // Merkez: Büyük Tabular Hız + Kutulu Vites

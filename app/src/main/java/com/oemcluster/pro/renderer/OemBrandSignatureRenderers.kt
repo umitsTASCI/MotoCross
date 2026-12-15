@@ -73,7 +73,7 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
             true
         }
         spec.brand == "KTM" && isTft -> {
-            if (skin.contains("adventure") || skin.contains("smt")) {
+            if (skin.contains("adventure") || skin.contains("super_adv") || skin.contains("smt")) {
                 drawKtmAdventureSplitTft(ctx)
             } else {
                 drawKtmSniperGen3Tft(ctx)
@@ -94,10 +94,9 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
         }
         spec.brand == "Aprilia" && isTft -> {
             when (spec.geometryType) {
-                // Tuareg kendi dikey rally kulesini, Dorsoduro yatay Evo şeridini kullanır.
+                // Tuareg dikey rally kulesini, Dorsoduro yatay Evo şeridini, RSV4/Tuono V4/RS660 ise A-PRC MIA Wing TFT'yi kullanır.
                 GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT -> drawRallyTower(ctx)
                 GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT -> drawSharpHorizontalEvo(ctx)
-                GaugeGeometryType.CIRCULAR_RING_TFT -> drawCircularRingTft(ctx)
                 else -> drawApriliaMiaWingTft(ctx)
             }
             true
