@@ -862,6 +862,7 @@ dependencies = [
  "android_logger",
  "jni",
  "log",
+ "motocross-core",
  "motocross-gauges",
  "motocross-render",
  "pollster",

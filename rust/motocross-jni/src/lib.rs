@@ -31,6 +31,7 @@ use jni::sys::jstring;
 use jni::JNIEnv;
 #[cfg(target_os = "android")]
 use log::{error, info, warn};
+use motocross_core::drivetrain::{compute_drivetrain_what_if, DrivetrainGeometry, Sprockets};
 
 #[cfg(target_os = "android")]
 use motocross_render::{render_draw_list, resize_lanczos, Presenter, TextEngine};
@@ -595,46 +596,21 @@ pub fn what_if(
     stock_front: i32,
     stock_rear: i32,
 ) -> [f64; 16] {
-    let mut out = [0.0f64; 16];
-    let gears = gear_ratios.len().min(8);
-    if gears == 0 || front <= 0 || rear <= 0 || stock_front <= 0 || stock_rear <= 0 {
-        return out;
-    }
-    let final_ratio = f64::from(rear) / f64::from(front);
-    let stock_final = f64::from(stock_rear) / f64::from(stock_front);
-    let r_unloaded_mm = rim_inch * 25.4 * 0.5 + tire_width_mm * (tire_aspect_percent / 100.0);
-    let circumference_m = 2.0 * std::f64::consts::PI * (r_unloaded_mm * squish) / 1000.0;
-    if circumference_m <= 0.0 || primary <= 0.0 || final_ratio <= 0.0 {
-        return out;
-    }
-
-    out[0] = gears as f64;
-    let mut speeds = [0.0f64; 8];
-    for (i, &gear) in gear_ratios.iter().take(gears).enumerate() {
-        if gear <= 0.0 {
-            continue;
-        }
-        let wheel_rpm = redline / (primary * final_ratio * gear);
-        speeds[i] = wheel_rpm * circumference_m * 60.0 / 1000.0;
-        out[1 + i] = speeds[i];
-    }
-    let top_gear = gear_ratios[gears - 1];
-    let top_speed = speeds[gears - 1];
-    let stock_top = redline / (primary * stock_final * top_gear) * circumference_m * 60.0 / 1000.0;
-    out[9] = top_speed;
-    out[10] = if stock_top > 0.0 {
-        (top_speed / stock_top - 1.0) * 100.0
-    } else {
-        0.0
+    let geometry = DrivetrainGeometry {
+        primary_ratio: primary,
+        redline_rpm: redline,
+        tire_width_mm,
+        tire_aspect_percent,
+        rim_inch,
+        squish,
     };
-    out[11] = (final_ratio / stock_final - 1.0) * 100.0;
-    for (slot, kmh) in [(12usize, 100.0f64), (13usize, 120.0f64)] {
-        let wheel_rpm = kmh * 1000.0 / (60.0 * circumference_m);
-        out[slot] = wheel_rpm * primary * final_ratio * top_gear;
-    }
-    out[14] = ((front - stock_front) + (rear - stock_rear)) as f64 / 2.0;
-    out[15] = final_ratio;
-    out
+    compute_drivetrain_what_if(
+        &geometry,
+        Sprockets::new(stock_front, stock_rear),
+        Sprockets::new(front, rear),
+        gear_ratios,
+    )
+    .pack()
 }
 
 /// MOTOR ekranı hesap köprüsü (bkz. `what_if`).

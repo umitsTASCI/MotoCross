@@ -21,6 +21,7 @@ pub mod backlight;
 pub mod bike;
 pub mod cluster_packet;
 pub mod drive;
+pub mod drivetrain;
 pub mod ekf;
 pub mod fuel;
 pub mod gearbox;
@@ -49,6 +50,9 @@ pub use cluster_packet::{
     telltale_mask, telltale_status_from_flags, CLUSTER_SCHEMA_VERSION, CLUSTER_SLOTS,
 };
 pub use drive::{CeilingMode, DriveWindow};
+pub use drivetrain::{
+    compute_drivetrain_what_if, DrivetrainGeometry, DrivetrainWhatIf, Sprockets, WHATIF_SLOTS,
+};
 pub use ekf::{EkfOutput, StrapdownEkf, GRAVITY_MPS2, SPEED_HARD_LIMIT_MS};
 pub use fuel::{FuelFrame, FuelModel};
 pub use gearbox::{GearSolution, Gearbox, ManualOverride, TransmissionState};
