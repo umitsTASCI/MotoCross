@@ -210,7 +210,7 @@ fun RideScreen(
                         peakLeanLeftDeg = prefs.peakLeanLeftDeg,
                         peakLeanRightDeg = prefs.peakLeanRightDeg,
                         rideTimeSeconds = prefs.rideTimeSeconds,
-                        gpsHudEnabled = prefs.gpsHudEnabled,
+                        gpsHudEnabled = false,
                     )
                 }
 
