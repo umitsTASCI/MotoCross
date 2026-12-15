@@ -23,6 +23,7 @@ SSIM 0.7232 per ADR-0001.
 | 2026-12-15 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` (v7 render, idle fixture) | 0.713975 | 8.7056 | 59.9170 | **FAIL** |
 | 2026-12-15 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` (v7 iter2: bg/divider/plus/rail) | 0.724368 | 8.4455 | 58.5734 | **FAIL** |
 | 2026-12-15 | `bmw_s1000rr_k67` | RACE bar | `72282c9ebed6f2aada0fed82eb3f41549ae55b1eee9bb085169d0111ee506f96` | `0,0,2236,1170` → `0,0,2400,1080` | Rust `motocross-fidelity` (v7 iter3: chip stroke/label weight) | 0.723242 | 8.4639 | 58.7272 | **FAIL** |
+| 2026-12-15 | `bmw_s1000rr_k67` | RACE PRO 1 | `dab504efcaaf3ff706ecde5af191f3334cdc0a9317e24b0e0ae1a4d6597a2871` | quad `241.7,362.9…` → `0,0,2400,1080` | Rust `motocross-fidelity` (v7, quad protocol) | 0.4512 | 21.8904 | 59.7509 | **FAIL** |
 
 ## T03 baseline
 
