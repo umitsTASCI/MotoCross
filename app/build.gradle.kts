@@ -146,6 +146,12 @@ android {
     sourceSets.getByName("main").jniLibs.srcDir(
         rootProject.file("rust/target/android-jniLibs")
     )
+
+    // Debug-only audit asset: v7 catalog JSON for the studio capture mode
+    // (ClusterAuditActivity --ei studio 1). Release builds never see it.
+    sourceSets.getByName("debug").assets.srcDir(
+        rootProject.file("data/catalog")
+    )
 }
 
 /**
