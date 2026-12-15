@@ -20,6 +20,7 @@ pub mod autolearn;
 pub mod backlight;
 pub mod bike;
 pub mod cluster_packet;
+pub mod crash;
 pub mod drive;
 pub mod drivetrain;
 pub mod dyno;
@@ -52,6 +53,7 @@ pub use bike::{BikeConfig, TransmissionType};
 pub use cluster_packet::{
     telltale_mask, telltale_status_from_flags, CLUSTER_SCHEMA_VERSION, CLUSTER_SLOTS,
 };
+pub use crash::{CrashConfig, CrashDetector, CrashFrame, CrashInput, CrashPhase};
 pub use drive::{CeilingMode, DriveWindow};
 pub use drivetrain::{
     compute_drivetrain_what_if, DrivetrainGeometry, DrivetrainWhatIf, Sprockets, WHATIF_SLOTS,
