@@ -67,6 +67,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.oemcluster.pro.bridge.RustBridge
+import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.ignition.IgnitionSettings
+import com.oemcluster.pro.ignition.IgnitionScreen
+import com.oemcluster.pro.bridge.SilentAudioBridge
+import com.oemcluster.pro.bridge.RustMotoCrossBridge
+import com.oemcluster.pro.bridge.PreviewAudioAdapter
+import com.oemcluster.pro.bridge.MotoAudioBridge
 import com.oemcluster.pro.cockpit.CockpitShell
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.OemGaugeCatalog
@@ -123,6 +130,7 @@ import kotlin.math.sin
 class MainActivity : ComponentActivity() {
 
     private lateinit var hardwareSensorManager: AndroidHardwareSensorManager
+    private var ignitionAudioRef: MotoAudioBridge? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -246,11 +254,24 @@ class MainActivity : ComponentActivity() {
         // v7 hibrit köprü sağlık kontrolü (T01 kapısı): sonuç logcat'te aranır.
         Log.i("MotoCrossRust", "RustBridge hazır=${RustBridge.available}")
 
+        val ignitionSettings = IgnitionSettings(this)
+        val ignitionHaptics = TftHaptics(this) { ignitionSettings.hapticEnabled }
+        val ignitionAudio: MotoAudioBridge = if (ignitionSettings.silentStart) SilentAudioBridge else PreviewAudioAdapter(this)
+        ignitionAudioRef = ignitionAudio
+
         setContent {
             McTheme {
                 // M3: 5-mode TFT cockpit shell. GARAJ hosts the existing v6
                 // app content until its M3 step replaces it; SÜRÜŞ embeds
                 // the Rust wgpu surface full-bleed.
+                val ignitionBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
+                IgnitionScreen(
+                    settings = ignitionSettings,
+                    profileName = "${ignitionBike.brand} ${ignitionBike.modelName}".uppercase(),
+                    audio = ignitionAudio,
+                    haptics = ignitionHaptics,
+                    bridge = RustMotoCrossBridge,
+                ) {
                 CockpitShell(
                     garageContent = {
                         Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
@@ -278,12 +299,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 )
+                }
             }
         }
     }
 
     override fun onDestroy() {
         ShiftBeeper.release()
+        ignitionAudioRef?.release()
+        ignitionAudioRef = null
         if (::hardwareSensorManager.isInitialized) hardwareSensorManager.stopAllSensors()
         // §1.4: process/Activity sonunda Rust handle'ı `mc_engine_destroy` ile
         // bırakılır. Idempotenttir; flag açık değilse native tarafta hiçbir
