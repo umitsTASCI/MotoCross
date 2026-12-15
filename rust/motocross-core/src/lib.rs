@@ -16,6 +16,7 @@
 #![deny(clippy::float_cmp)]
 
 pub mod autoalign;
+pub mod autolearn;
 pub mod backlight;
 pub mod bike;
 pub mod cluster_packet;
@@ -39,6 +40,9 @@ pub mod tire;
 pub mod wheelie;
 
 pub use autoalign::{AlignState, AutoAlignCalibrator, AutoAlignConfig};
+pub use autolearn::{
+    GearAutoLearn, GearLearnConfig, GearLearnFrame, GearLearnInput, GearLearnPhase,
+};
 pub use backlight::{BacklightFrame, BacklightModel};
 pub use bike::{BikeConfig, TransmissionType};
 pub use cluster_packet::{
