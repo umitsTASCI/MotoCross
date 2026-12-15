@@ -1,0 +1,97 @@
+2000	custom_builtin_nebula_9000	NEBULA 9000
+2001	custom_builtin_sakura_sprint	SAKURA SPRINT
+2002	custom_builtin_carbon_ronin	CARBON RONIN
+2003	custom_builtin_titan_rally	TITAN RALLY
+2004	custom_builtin_midnight_volt	MIDNIGHT VOLT
+2005	custom_builtin_solaris_hud	SOLARIS HUD
+2006	custom_builtin_onyx_ring	ONYX RING
+2007	custom_builtin_sakura_petal	SAKURA PETAL
+2008	custom_v6_neon_dash	NEON DASH
+2009	custom_v6_neon_drive	NEON DRIVE
+2010	custom_v6_neon_pod	NEON POD
+2011	custom_v6_neon_grid	NEON GRID
+2012	custom_v6_neon_core	NEON CORE
+2013	custom_v6_titan_drive	TITAN DRIVE
+2014	custom_v6_titan_pod	TITAN POD
+2015	custom_v6_titan_grid	TITAN GRID
+2016	custom_v6_titan_core	TITAN CORE
+2017	custom_v6_titan_ring	TITAN RING
+2018	custom_v6_vector_drive	VECTOR DRIVE
+2019	custom_v6_vector_track	VECTOR TRACK
+2020	custom_v6_vector_grid	VECTOR GRID
+2021	custom_v6_vector_span	VECTOR SPAN
+2022	custom_v6_vector_ring	VECTOR RING
+2023	custom_v6_orion_dash	ORION DASH
+2024	custom_v6_orion_track	ORION TRACK
+2025	custom_v6_orion_span	ORION SPAN
+2026	custom_v6_orion_ring	ORION RING
+2027	custom_v6_nova_dash	NOVA DASH
+2028	custom_v6_nova_track	NOVA TRACK
+2029	custom_v6_nova_pod	NOVA POD
+2030	custom_v6_nova_span	NOVA SPAN
+2031	custom_v6_nova_core	NOVA CORE
+2032	custom_v6_phantom_dash	PHANTOM DASH
+2033	custom_v6_phantom_drive	PHANTOM DRIVE
+2034	custom_v6_phantom_pod	PHANTOM POD
+2035	custom_v6_phantom_grid	PHANTOM GRID
+2036	custom_v6_phantom_core	PHANTOM CORE
+2037	custom_v6_chrome_drive	CHROME DRIVE
+2038	custom_v6_chrome_pod	CHROME POD
+2039	custom_v6_chrome_grid	CHROME GRID
+2040	custom_v6_chrome_core	CHROME CORE
+2041	custom_v6_chrome_ring	CHROME RING
+2042	custom_v6_obsidian_drive	OBSIDIAN DRIVE
+2043	custom_v6_obsidian_track	OBSIDIAN TRACK
+2044	custom_v6_obsidian_grid	OBSIDIAN GRID
+2045	custom_v6_obsidian_span	OBSIDIAN SPAN
+2046	custom_v6_obsidian_ring	OBSIDIAN RING
+2047	custom_v6_helix_dash	HELIX DASH
+2048	custom_v6_helix_track	HELIX TRACK
+2049	custom_v6_helix_span	HELIX SPAN
+2050	custom_v6_helix_ring	HELIX RING
+2051	custom_v6_aurora_dash	AURORA DASH
+2052	custom_v6_aurora_track	AURORA TRACK
+2053	custom_v6_aurora_pod	AURORA POD
+2054	custom_v6_aurora_span	AURORA SPAN
+2055	custom_v6_aurora_core	AURORA CORE
+2056	custom_v6_quasar_dash	QUASAR DASH
+2057	custom_v6_quasar_drive	QUASAR DRIVE
+2058	custom_v6_quasar_pod	QUASAR POD
+2059	custom_v6_quasar_grid	QUASAR GRID
+2060	custom_v6_quasar_core	QUASAR CORE
+--FAILURES--
+custom.v6-neon-track	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_TRACK' at path $.form
+custom.v6-neon-span	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TICK_FAN' at path $.form
+custom.v6-neon-ring	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_ARC' at path $.form
+custom.v6-titan-dash	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SEGMENT_LADDER' at path $.form
+custom.v6-titan-track	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TWIN_POD' at path $.form
+custom.v6-titan-span	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'QUARTER_ARC' at path $.form
+custom.v6-vector-dash	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'FULL_RING' at path $.form
+custom.v6-vector-pod	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SECTOR_PIE' at path $.form
+custom.v6-vector-core	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_TRACK' at path $.form
+custom.v6-orion-drive	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TICK_FAN' at path $.form
+custom.v6-orion-pod	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_ARC' at path $.form
+custom.v6-orion-grid	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SEGMENT_LADDER' at path $.form
+custom.v6-orion-core	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TWIN_POD' at path $.form
+custom.v6-nova-drive	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'QUARTER_ARC' at path $.form
+custom.v6-nova-grid	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'FULL_RING' at path $.form
+custom.v6-nova-ring	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SECTOR_PIE' at path $.form
+custom.v6-phantom-track	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_TRACK' at path $.form
+custom.v6-phantom-span	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TICK_FAN' at path $.form
+custom.v6-phantom-ring	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_ARC' at path $.form
+custom.v6-chrome-dash	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SEGMENT_LADDER' at path $.form
+custom.v6-chrome-track	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TWIN_POD' at path $.form
+custom.v6-chrome-span	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'QUARTER_ARC' at path $.form
+custom.v6-obsidian-dash	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'FULL_RING' at path $.form
+custom.v6-obsidian-pod	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SECTOR_PIE' at path $.form
+custom.v6-obsidian-core	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_TRACK' at path $.form
+custom.v6-helix-drive	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TICK_FAN' at path $.form
+custom.v6-helix-pod	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_ARC' at path $.form
+custom.v6-helix-grid	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SEGMENT_LADDER' at path $.form
+custom.v6-helix-core	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TWIN_POD' at path $.form
+custom.v6-aurora-drive	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'QUARTER_ARC' at path $.form
+custom.v6-aurora-grid	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'FULL_RING' at path $.form
+custom.v6-aurora-ring	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'SECTOR_PIE' at path $.form
+custom.v6-quasar-track	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_TRACK' at path $.form
+custom.v6-quasar-span	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'TICK_FAN' at path $.form
+custom.v6-quasar-ring	com.oemcluster.pro.catalog.CustomGaugeForm does not contain element with name 'DUAL_ARC' at path $.form

@@ -306,99 +306,99 @@ oem.royal-enfield.guerrilla-450-4-round-tripper-dash-tft.2024.royal-enfield-guer
 oem.royal-enfield.shotgun-650-chrome-analog-tripper-pod.2024.royal-enfield-shotgun-650,oem,Royal Enfield,Shotgun 650 (Chrome Analog + Tripper Pod),305,,dda26d0f1b6032633865de36b610611c65967d690bc02196ecffdae8bfb965f3,CAPTURED
 oem.jawa.42-bobber-negative-floating-round-lcd.2023.jawa-42-bobber,oem,Jawa,42 Bobber (Negative Floating Round LCD),306,,a54929442ea5491ffc51d8e8f9ee29dd6386423886cc4d5619f4ec6569653b17,CAPTURED
 oem.brixton.cromwell-1200-circular-color-tft.2023.brixton-cromwell-1200,oem,Brixton,Cromwell 1200 (Circular Color TFT),307,,632cea1d5b1123f45f76f3d650031d02cd7e28c1b339cda44d67f00407eae9d8,CAPTURED
-custom.builtin-nebula-9000,custom,CUSTOM,NEBULA 9000,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.builtin-sakura-sprint,custom,CUSTOM,SAKURA SPRINT,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.builtin-carbon-ronin,custom,CUSTOM,CARBON RONIN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.builtin-titan-rally,custom,CUSTOM,TITAN RALLY,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.builtin-midnight-volt,custom,CUSTOM,MIDNIGHT VOLT,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.builtin-solaris-hud,custom,CUSTOM,SOLARIS HUD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.builtin-onyx-ring,custom,CUSTOM,ONYX RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.builtin-sakura-petal,custom,CUSTOM,SAKURA PETAL,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-dash,custom,CUSTOM,NEON DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-drive,custom,CUSTOM,NEON DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-track,custom,CUSTOM,NEON TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-pod,custom,CUSTOM,NEON POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-grid,custom,CUSTOM,NEON GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-span,custom,CUSTOM,NEON SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-core,custom,CUSTOM,NEON CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-neon-ring,custom,CUSTOM,NEON RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-dash,custom,CUSTOM,TITAN DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-drive,custom,CUSTOM,TITAN DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-track,custom,CUSTOM,TITAN TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-pod,custom,CUSTOM,TITAN POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-grid,custom,CUSTOM,TITAN GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-span,custom,CUSTOM,TITAN SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-core,custom,CUSTOM,TITAN CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-titan-ring,custom,CUSTOM,TITAN RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-dash,custom,CUSTOM,VECTOR DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-drive,custom,CUSTOM,VECTOR DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-track,custom,CUSTOM,VECTOR TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-pod,custom,CUSTOM,VECTOR POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-grid,custom,CUSTOM,VECTOR GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-span,custom,CUSTOM,VECTOR SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-core,custom,CUSTOM,VECTOR CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-vector-ring,custom,CUSTOM,VECTOR RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-dash,custom,CUSTOM,ORION DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-drive,custom,CUSTOM,ORION DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-track,custom,CUSTOM,ORION TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-pod,custom,CUSTOM,ORION POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-grid,custom,CUSTOM,ORION GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-span,custom,CUSTOM,ORION SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-core,custom,CUSTOM,ORION CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-orion-ring,custom,CUSTOM,ORION RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-dash,custom,CUSTOM,NOVA DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-drive,custom,CUSTOM,NOVA DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-track,custom,CUSTOM,NOVA TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-pod,custom,CUSTOM,NOVA POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-grid,custom,CUSTOM,NOVA GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-span,custom,CUSTOM,NOVA SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-core,custom,CUSTOM,NOVA CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-nova-ring,custom,CUSTOM,NOVA RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-dash,custom,CUSTOM,PHANTOM DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-drive,custom,CUSTOM,PHANTOM DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-track,custom,CUSTOM,PHANTOM TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-pod,custom,CUSTOM,PHANTOM POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-grid,custom,CUSTOM,PHANTOM GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-span,custom,CUSTOM,PHANTOM SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-core,custom,CUSTOM,PHANTOM CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-phantom-ring,custom,CUSTOM,PHANTOM RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-dash,custom,CUSTOM,CHROME DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-drive,custom,CUSTOM,CHROME DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-track,custom,CUSTOM,CHROME TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-pod,custom,CUSTOM,CHROME POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-grid,custom,CUSTOM,CHROME GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-span,custom,CUSTOM,CHROME SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-core,custom,CUSTOM,CHROME CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-chrome-ring,custom,CUSTOM,CHROME RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-dash,custom,CUSTOM,OBSIDIAN DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-drive,custom,CUSTOM,OBSIDIAN DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-track,custom,CUSTOM,OBSIDIAN TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-pod,custom,CUSTOM,OBSIDIAN POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-grid,custom,CUSTOM,OBSIDIAN GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-span,custom,CUSTOM,OBSIDIAN SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-core,custom,CUSTOM,OBSIDIAN CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-obsidian-ring,custom,CUSTOM,OBSIDIAN RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-dash,custom,CUSTOM,HELIX DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-drive,custom,CUSTOM,HELIX DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-track,custom,CUSTOM,HELIX TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-pod,custom,CUSTOM,HELIX POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-grid,custom,CUSTOM,HELIX GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-span,custom,CUSTOM,HELIX SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-core,custom,CUSTOM,HELIX CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-helix-ring,custom,CUSTOM,HELIX RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-dash,custom,CUSTOM,AURORA DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-drive,custom,CUSTOM,AURORA DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-track,custom,CUSTOM,AURORA TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-pod,custom,CUSTOM,AURORA POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-grid,custom,CUSTOM,AURORA GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-span,custom,CUSTOM,AURORA SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-core,custom,CUSTOM,AURORA CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-aurora-ring,custom,CUSTOM,AURORA RING,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-dash,custom,CUSTOM,QUASAR DASH,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-drive,custom,CUSTOM,QUASAR DRIVE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-track,custom,CUSTOM,QUASAR TRACK,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-pod,custom,CUSTOM,QUASAR POD,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-grid,custom,CUSTOM,QUASAR GRID,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-span,custom,CUSTOM,QUASAR SPAN,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-core,custom,CUSTOM,QUASAR CORE,,,,STUDIO_PENDING_CAPTURE_PATH
-custom.v6-quasar-ring,custom,CUSTOM,QUASAR RING,,,,STUDIO_PENDING_CAPTURE_PATH
+custom.builtin-nebula-9000,custom,CUSTOM,NEBULA 9000,,,5e32223401adc0eab61d49b0a75a45f4217fec274f898dc53a8ea97d9dc2d4a2,CAPTURED
+custom.builtin-sakura-sprint,custom,CUSTOM,SAKURA SPRINT,,,6d5cba8694bac282b88e930332e52c2e3fa822bb5838e3e5ae147d5b2a7590af,CAPTURED
+custom.builtin-carbon-ronin,custom,CUSTOM,CARBON RONIN,,,67a4d07b5b69230ebe8461cfcb2537377b53a3f74bdf37c7e72f008f99a75642,CAPTURED
+custom.builtin-titan-rally,custom,CUSTOM,TITAN RALLY,,,86c2ac3d9acc6bec137ff661f5918abf3c25919fc00d52a2e632e292cf6e0075,CAPTURED
+custom.builtin-midnight-volt,custom,CUSTOM,MIDNIGHT VOLT,,,47515904eb46d21cbd7fedd1b2c587b77d3a08592e114f73b86abba2fa930533,CAPTURED
+custom.builtin-solaris-hud,custom,CUSTOM,SOLARIS HUD,,,aff99e2b1da76e6e6f33b25235987d75504f949c366d4db8b46d2b01a5cd11db,CAPTURED
+custom.builtin-onyx-ring,custom,CUSTOM,ONYX RING,,,80ffb99d0ee6e026770f4d8ec5916450397637bfe479e7c305fcbeb59fa97957,CAPTURED
+custom.builtin-sakura-petal,custom,CUSTOM,SAKURA PETAL,,,755f4d6fc39efd7a1d5df42599105856a100db6e0484e14c275876578ada3370,CAPTURED
+custom.v6-neon-dash,custom,CUSTOM,NEON DASH,,,2ac6c9928b863382570d12c5dff0a068ba2076f6761b2ad3c8e3655833e82080,CAPTURED
+custom.v6-neon-drive,custom,CUSTOM,NEON DRIVE,,,65cb987990df70e2f6e5c6d1ec74282b9a1e420b7de4fc99c9befd6ab971fcc3,CAPTURED
+custom.v6-neon-track,custom,CUSTOM,NEON TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-neon-pod,custom,CUSTOM,NEON POD,,,1e5d821d1ba2b3beec635a21b15658e95c216d1dbd53368193cc9e10496ebec3,CAPTURED
+custom.v6-neon-grid,custom,CUSTOM,NEON GRID,,,27641fcbfd923dfcba277bfb9f31629340e4635490ad35d981b0eaa7b463c285,CAPTURED
+custom.v6-neon-span,custom,CUSTOM,NEON SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-neon-core,custom,CUSTOM,NEON CORE,,,395dfe7696205cee1e108306484948d4f061dbb569aa5b34aba874ab4701cbff,CAPTURED
+custom.v6-neon-ring,custom,CUSTOM,NEON RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-dash,custom,CUSTOM,TITAN DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-drive,custom,CUSTOM,TITAN DRIVE,,,e46e9def73fd07943395f30dbc643c40ce346b06a728e77b27dbff95ed2bf897,CAPTURED
+custom.v6-titan-track,custom,CUSTOM,TITAN TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-pod,custom,CUSTOM,TITAN POD,,,cc5be17abec4150075602958497f2e727b190852d3194421a01f667f558b3c41,CAPTURED
+custom.v6-titan-grid,custom,CUSTOM,TITAN GRID,,,b69f735062086332b6e9c2903420365ea43069abb64296afb37360c4db63c098,CAPTURED
+custom.v6-titan-span,custom,CUSTOM,TITAN SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-core,custom,CUSTOM,TITAN CORE,,,356df94871afbd79c0f32c758f9f26c6555343c769cb467f8cc2c2cb8e30123a,CAPTURED
+custom.v6-titan-ring,custom,CUSTOM,TITAN RING,,,cd7cf3b4d0f7d7cc4305ed020245f97e74b7b4768309f81e7a0e71324353d572,CAPTURED
+custom.v6-vector-dash,custom,CUSTOM,VECTOR DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-vector-drive,custom,CUSTOM,VECTOR DRIVE,,,02c0738b0d60d008f62cdb91f898620da074d67875f4445f53f4e58936592aae,CAPTURED
+custom.v6-vector-track,custom,CUSTOM,VECTOR TRACK,,,d7596b5eb55a794025f34fd78775830b3e0a132621ad09e605224b82b0ba649a,CAPTURED
+custom.v6-vector-pod,custom,CUSTOM,VECTOR POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-vector-grid,custom,CUSTOM,VECTOR GRID,,,c58c37ed5cbaf40a7f0349d28f1b8a23b3d3fbc3d997938eb69f4a2e2cbad24f,CAPTURED
+custom.v6-vector-span,custom,CUSTOM,VECTOR SPAN,,,8d7b1f2282d2de797125e2f47f5895104633914882869cfb66391e0e8dcad988,CAPTURED
+custom.v6-vector-core,custom,CUSTOM,VECTOR CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-vector-ring,custom,CUSTOM,VECTOR RING,,,6beb338f0ae848447fac49d76f359d7021a50c8b2bf5f1e79011236c20d4a5be,CAPTURED
+custom.v6-orion-dash,custom,CUSTOM,ORION DASH,,,e6d207582eb8a95ee4b0f74587830c7d03661d1ae768fc21e35e49d99cf2adef,CAPTURED
+custom.v6-orion-drive,custom,CUSTOM,ORION DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-track,custom,CUSTOM,ORION TRACK,,,50dd6f630ec2b311478988f1f351f60b4221f2baeb4249abb3821697cf504ab5,CAPTURED
+custom.v6-orion-pod,custom,CUSTOM,ORION POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-grid,custom,CUSTOM,ORION GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-span,custom,CUSTOM,ORION SPAN,,,786175cc7ca06282b59bf0aea4ce0a758c91fe6ca9bbd2e6b1c180019206bc37,CAPTURED
+custom.v6-orion-core,custom,CUSTOM,ORION CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-ring,custom,CUSTOM,ORION RING,,,ffaf228fb2d229a7e2bab4e788a6a95525a3508cc09d765aa2ba920c01eeafc0,CAPTURED
+custom.v6-nova-dash,custom,CUSTOM,NOVA DASH,,,23b59bed10b4b8230285d3dad87a030c598c9cbea349a836176e3da74077e5ec,CAPTURED
+custom.v6-nova-drive,custom,CUSTOM,NOVA DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-nova-track,custom,CUSTOM,NOVA TRACK,,,616eb55a542c09239650981e2b78a891c423ae053fccaa47c54194b359c03fac,CAPTURED
+custom.v6-nova-pod,custom,CUSTOM,NOVA POD,,,5c38d7c09eea947457ac0699f0d3ae2d917d84673265ba709d952afe594ebeb9,CAPTURED
+custom.v6-nova-grid,custom,CUSTOM,NOVA GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-nova-span,custom,CUSTOM,NOVA SPAN,,,0cf8fff17ce6240c251954696f90f76458e3f58e78b300edc28ff03da5e8319b,CAPTURED
+custom.v6-nova-core,custom,CUSTOM,NOVA CORE,,,5bd17d4a07bf220f0bde64c612b4b4441db8ffa9b71fecc90ace22b776c50837,CAPTURED
+custom.v6-nova-ring,custom,CUSTOM,NOVA RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-phantom-dash,custom,CUSTOM,PHANTOM DASH,,,19bccfe625d127a58bedc4e9ade087044a722f0b1d20b203430fb8bcace90606,CAPTURED
+custom.v6-phantom-drive,custom,CUSTOM,PHANTOM DRIVE,,,2c5fcb22984f82200e02204025cbab1bf3e830ad8f0bcd880b0fe01fb35e4f95,CAPTURED
+custom.v6-phantom-track,custom,CUSTOM,PHANTOM TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-phantom-pod,custom,CUSTOM,PHANTOM POD,,,d89e726d9ad25ba4c3bb87801f2f28b8c59294b2a4d6d5ae17057c784b48d4fa,CAPTURED
+custom.v6-phantom-grid,custom,CUSTOM,PHANTOM GRID,,,5b19991e6841d000fd30c19ff09d0abbef443eb791823187dd5ba203ac53fd57,CAPTURED
+custom.v6-phantom-span,custom,CUSTOM,PHANTOM SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-phantom-core,custom,CUSTOM,PHANTOM CORE,,,884356790fd35a67ec290b442158441a096512370b65241830baa88b1dcd716a,CAPTURED
+custom.v6-phantom-ring,custom,CUSTOM,PHANTOM RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-dash,custom,CUSTOM,CHROME DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-drive,custom,CUSTOM,CHROME DRIVE,,,4fdd5620548bc782e66a02aa0c2b22658d10861040b3de7b3b6c94131b64d899,CAPTURED
+custom.v6-chrome-track,custom,CUSTOM,CHROME TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-pod,custom,CUSTOM,CHROME POD,,,8b483b0aa83feff49f722fba76c74e1721ae9dd0d852698006e66f7272e3580c,CAPTURED
+custom.v6-chrome-grid,custom,CUSTOM,CHROME GRID,,,68d3b37f11853c0854c30a8022c6d87e888e809633fe2e0c84bc4fb5470c2959,CAPTURED
+custom.v6-chrome-span,custom,CUSTOM,CHROME SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-core,custom,CUSTOM,CHROME CORE,,,f728da85341decdac5392d60c03e1f6d80c7e5500598505539a1216721a4461c,CAPTURED
+custom.v6-chrome-ring,custom,CUSTOM,CHROME RING,,,4a767f9e6e66a14b5bd426fd3a639c0a660e72b42440f2489022b2c5995b38d2,CAPTURED
+custom.v6-obsidian-dash,custom,CUSTOM,OBSIDIAN DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-obsidian-drive,custom,CUSTOM,OBSIDIAN DRIVE,,,674a67923775060ebdf61bcba264c598a31075ed3319a71b990d530d87636193,CAPTURED
+custom.v6-obsidian-track,custom,CUSTOM,OBSIDIAN TRACK,,,5336e5efbbe6aff1e5d07c5cec0bf097e6ea5df54827191077a875232c90bab7,CAPTURED
+custom.v6-obsidian-pod,custom,CUSTOM,OBSIDIAN POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-obsidian-grid,custom,CUSTOM,OBSIDIAN GRID,,,d410a447c94b676bc7733dcb92bc69444a611d48646dc82949dc750729b1a2fe,CAPTURED
+custom.v6-obsidian-span,custom,CUSTOM,OBSIDIAN SPAN,,,a765e56cc7ee75ee0bc851c87abac4d3caf42ce24b341e487a089f0e75e1abbf,CAPTURED
+custom.v6-obsidian-core,custom,CUSTOM,OBSIDIAN CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-obsidian-ring,custom,CUSTOM,OBSIDIAN RING,,,6d2c963574b69b5eec061d4b5c1c7005a6e9d78d22aa7f258548e510bd4246a2,CAPTURED
+custom.v6-helix-dash,custom,CUSTOM,HELIX DASH,,,0dc5ec9bf62b353598c532d56739f4ededefcdc0fc0a677cc0c8388965e1e422,CAPTURED
+custom.v6-helix-drive,custom,CUSTOM,HELIX DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-track,custom,CUSTOM,HELIX TRACK,,,1d04e27ce522703057c34aa5d979db47e5eca4faeddbb3db1bef77113d47a1d7,CAPTURED
+custom.v6-helix-pod,custom,CUSTOM,HELIX POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-grid,custom,CUSTOM,HELIX GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-span,custom,CUSTOM,HELIX SPAN,,,529dc6e3ba9fb82e3f57d33f745dce99d54b561546ba99fa8122c0f56c233f59,CAPTURED
+custom.v6-helix-core,custom,CUSTOM,HELIX CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-ring,custom,CUSTOM,HELIX RING,,,a1fc730d11151cfa523d56f383fc6d6114057dc7d151008a4d996c25fa61a0f9,CAPTURED
+custom.v6-aurora-dash,custom,CUSTOM,AURORA DASH,,,216ce5c881624fadd36eed7bedfaaee6822a209f2423617b37d32a6560a551dd,CAPTURED
+custom.v6-aurora-drive,custom,CUSTOM,AURORA DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-aurora-track,custom,CUSTOM,AURORA TRACK,,,22990ce5bca7b3e06ee57914cbd3f9d80751c5c13adf02c5ed887aa098194217,CAPTURED
+custom.v6-aurora-pod,custom,CUSTOM,AURORA POD,,,43a88294b7d350bc19a4f30a79e1a9e508bef9d3eed1e707f4e43778258b99ca,CAPTURED
+custom.v6-aurora-grid,custom,CUSTOM,AURORA GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-aurora-span,custom,CUSTOM,AURORA SPAN,,,1689449c057fc82201b426dfba007d5cbeda931982e6e32a570a662cfca5c8a2,CAPTURED
+custom.v6-aurora-core,custom,CUSTOM,AURORA CORE,,,2e255e00b26ccdf7042129708e22a58f3fdd8886125d5d03745342bab93f723c,CAPTURED
+custom.v6-aurora-ring,custom,CUSTOM,AURORA RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-quasar-dash,custom,CUSTOM,QUASAR DASH,,,ffbd4169510796b57c9c098546b28379a8388bd6c48aa6a089894174e76d2547,CAPTURED
+custom.v6-quasar-drive,custom,CUSTOM,QUASAR DRIVE,,,6df4ac3139786e5d85df439ee3ef25258b2fe641d00d9e45f9318e1055a1641c,CAPTURED
+custom.v6-quasar-track,custom,CUSTOM,QUASAR TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-quasar-pod,custom,CUSTOM,QUASAR POD,,,44182417246bc230d3d73cc6661ef65813b012834e0866e95d1a57b85cfeda89,CAPTURED
+custom.v6-quasar-grid,custom,CUSTOM,QUASAR GRID,,,9e90784530876e7c23ba57503c521a15b888c8e3f22e832f8c7a549347aab1c0,CAPTURED
+custom.v6-quasar-span,custom,CUSTOM,QUASAR SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-quasar-core,custom,CUSTOM,QUASAR CORE,,,579a6ccd79351968b529b076aa0785cc34258c61a74613f229c15a94a72d6e72,CAPTURED
+custom.v6-quasar-ring,custom,CUSTOM,QUASAR RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 

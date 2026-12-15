@@ -32,11 +32,35 @@ rendered under multiple model numbers — not catalog entries.
 - Unrecorded: **0** in the ADR-0001 sense (every row has a status);
   renders pending for studio only.
 
+## Step 2 (2026-12-15): studio capture path
+
+`ClusterAuditActivity --ei studio 1` decodes the 96 custom specs from
+the debug-asset catalog (`data/catalog/v7-catalog.json` via the debug
+source set) to `CustomGaugeConfig`, renders each through the same
+capture loop, and writes `studio-map.txt` (modelNumber → entry, plus
+decode failures). Images live in `%TEMP%\opencode\m2-studio-shots3\`
+(61 JPGs, hashes in `coverage.csv`).
+
+| Kind | Count | Captured | Failed (recorded) |
+| --- | ---: | ---: | ---: |
+| Studio presets | 96 | **61** | **35** |
+
+All 35 failures are branch-only `CustomGaugeForm` values exported from
+v6-studio-expand (`DUAL_TRACK`, `TICK_FAN`, `DUAL_ARC`,
+`SEGMENT_LADDER`, `TWIN_POD`, `QUARTER_ARC`, `FULL_RING`,
+`SECTOR_PIE`, …) that this tree's enum does not contain. They are
+recorded per-row in `coverage.csv` (`DECODE_FAILED:…`), not silently
+dropped. Widget enums unknown to this tree (e.g. `GPS_SPEED_AGE`) are
+filtered before decode.
+
+ÖLÇÜLDÜ status after step 2: **403 / 403 recorded** — 368 with baseline
+renders (307 OEM + 61 studio), 35 studio decode-failed with reasons.
+
 ## Next M2 steps
 
-1. Studio capture path (96 presets) — extend audit activity or drive
-   the garage UI; then re-run coverage.
-2. Reference-desk acquisition per pilot class (quads for photos) —
+1. Reference-desk acquisition per pilot class (quads for photos) —
    separate workstream per ADR-0001.
+2. Port the 8 branch-only forms (or re-export the 35 presets onto
+   existing forms) to close the studio decode gap.
 3. v7 renderer porting per gauge family (replaces v6 baseline renders
    family by family, each with its own fidelity row).
