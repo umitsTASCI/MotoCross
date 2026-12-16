@@ -17,9 +17,11 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_cmp)]
 
+pub mod engine;
 pub mod one_shot;
 pub mod rng;
 
+pub use engine::{EngineParams, EngineVoice, Layout};
 pub use one_shot::{Transient, TransientKind};
 pub use rng::XorShift32;
 
