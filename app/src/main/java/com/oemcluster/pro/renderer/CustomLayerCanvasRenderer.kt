@@ -170,9 +170,12 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                     drawBeveledModule(left, top, lw, lh, cornerPx = layer.cornerCutDp, accentTop = accent, border = borderCol, fillTop = bgCol, fillBot = bgCol)
                     val title = layer.staticText.ifBlank { layer.binding.name }
                     val valTxt = formatBindingText(layer, ctx, numeric)
-                    val unitTxt = if (layer.unitText.isNotBlank()) " ${layer.unitText}" else ""
-                    gText(title, left + lw * 0.12f, top + lh * 0.65f, lh * 0.38f, Color(0xFF94A3B8).copy(alpha = alpha), Paint.Align.LEFT, ctx.type.label, true)
-                    gText("$valTxt$unitTxt", left + lw * 0.88f, top + lh * 0.67f, lh * 0.44f, accent, Paint.Align.RIGHT, family, true, layer.italicText)
+                    val trimmedUnit = layer.unitText.trim()
+                    val unitTxt = if (trimmedUnit.isNotBlank() && !valTxt.endsWith(trimmedUnit, ignoreCase = true)) {
+                        if (trimmedUnit.startsWith("°") || trimmedUnit == "%") trimmedUnit else " $trimmedUnit"
+                    } else ""
+                    gText(title, left + lw * 0.10f, top + lh * 0.36f, min(lh * 0.24f, lw * 0.14f), Color(0xFF94A3B8).copy(alpha = alpha), Paint.Align.LEFT, ctx.type.label, true)
+                    gText("$valTxt$unitTxt", left + lw * 0.90f, top + lh * 0.83f, min(lh * 0.40f, lw * 0.19f), accent, Paint.Align.RIGHT, family, true, layer.italicText)
                 }
 
                 CustomLayerType.GEAR_POD -> {

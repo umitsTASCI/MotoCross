@@ -46,18 +46,18 @@ object CustomLayerPresets {
             listOf(
                 CustomCanvasLayer(
                     id = "sb_tri", name = "Tricolore Şerit", type = CustomLayerType.TRICOLORE_STRIPE,
-                    binding = CustomTelemetryBinding.STATIC_TEXT, xPct = 11f, yPct = 4f, widthPct = 14f, heightPct = 2.5f,
+                    binding = CustomTelemetryBinding.STATIC_TEXT, xPct = 11f, yPct = 6f, widthPct = 13f, heightPct = 2.5f,
                     primaryColorHex = 0xFF009246L, accentColorHex = 0xFFFF1E27L,
                 ),
                 CustomCanvasLayer(
                     id = "sb_leds", name = "Shift LED'ler", type = CustomLayerType.SHIFT_LED_BAR,
-                    binding = CustomTelemetryBinding.RPM, xPct = 50f, yPct = 5f, widthPct = 36f, heightPct = 6f,
+                    binding = CustomTelemetryBinding.RPM, xPct = 50f, yPct = 6f, widthPct = 36f, heightPct = 6f,
                     segmentCount = 6, accentColorHex = 0xFFFF1E27L, maxValue = 14500f,
                 ),
                 CustomCanvasLayer(
                     id = "sb_rpm", name = "MotoGP Devir Barı", type = CustomLayerType.BAR_GAUGE,
-                    binding = CustomTelemetryBinding.RPM, xPct = 50f, yPct = 20f, widthPct = 90f, heightPct = 14f,
-                    skewDeg = 12f, segmentCount = 44, maxValue = 14500f, redlineRatio = 0.84f,
+                    binding = CustomTelemetryBinding.RPM, xPct = 50f, yPct = 24f, widthPct = 86f, heightPct = 13f,
+                    skewDeg = 4f, segmentCount = 44, maxValue = 14500f, redlineRatio = 0.84f,
                     accentColorHex = 0xFFFF1E27L, primaryColorHex = 0xFFF4F7FAL,
                 ),
                 CustomCanvasLayer(
