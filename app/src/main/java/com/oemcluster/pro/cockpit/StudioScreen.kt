@@ -99,6 +99,7 @@ fun StudioScreen(
 
     var activeTab by remember { mutableStateOf(StudioSubTab.CATALOG) }
     var builderOpen by remember { mutableStateOf(false) }
+    var useClassicBuilder by remember { mutableStateOf(false) }
     var builderInitial by remember { mutableStateOf<CustomGaugeConfig?>(null) }
 
     BackHandler(enabled = activeTab != StudioSubTab.CATALOG) {
@@ -162,7 +163,13 @@ fun StudioScreen(
                         onOpenInRide()
                     },
                     onCloneAndEdit = { spec ->
-                        builderInitial = cloneSpecAsCustomConfig(spec)
+                        val (seedLayers, seedRules) = oemSpecToStarterLayers(spec)
+                        builderInitial = cloneSpecAsCustomConfig(spec).copy(
+                            layerModeEnabled = true,
+                            customLayers = seedLayers,
+                            canvasRules = seedRules,
+                        )
+                        useClassicBuilder = false
                         builderOpen = true
                     },
                 )
@@ -187,6 +194,7 @@ fun StudioScreen(
                     },
                     onOpenBuilder = { initial ->
                         builderInitial = initial
+                        useClassicBuilder = initial != null && !initial.layerModeEnabled
                         builderOpen = true
                     },
                     onImportCustom = { imported ->
@@ -207,23 +215,40 @@ fun StudioScreen(
 
     if (builderOpen) {
         val userBaseIndex = OemGaugeCatalog.allModels.size + CustomGaugeCatalog.builtInSpecs.size
-        CustomGaugeBuilderDialog(
-            initial = builderInitial,
-            onDismiss = { builderOpen = false },
-            language = language,
-            onSave = { saved ->
-                val curCustoms = prefs.customGauges
-                val existing = curCustoms.indexOfFirst { it.id == saved.id }
-                val next = curCustoms.toMutableList()
-                if (existing >= 0) next[existing] = saved else next.add(saved)
-                val targetIndex = userBaseIndex + (if (existing >= 0) existing else next.lastIndex)
-                AppPreferencesRepository.update {
-                    it.copy(customGauges = next, selectedGaugeIndex = targetIndex, selectedGaugeSkinId = saved.id, selectedSubModeIndex = 0)
-                }
-                builderOpen = false
-                onOpenInRide()
-            },
-        )
+        fun persistAndOpen(saved: CustomGaugeConfig) {
+            val curCustoms = prefs.customGauges
+            val existing = curCustoms.indexOfFirst { it.id == saved.id }
+            val next = curCustoms.toMutableList()
+            if (existing >= 0) next[existing] = saved else next.add(saved)
+            val targetIndex = userBaseIndex + (if (existing >= 0) existing else next.lastIndex)
+            AppPreferencesRepository.update {
+                it.copy(customGauges = next, selectedGaugeIndex = targetIndex, selectedGaugeSkinId = saved.id, selectedSubModeIndex = 0)
+            }
+            builderOpen = false
+            onOpenInRide()
+        }
+        if (useClassicBuilder) {
+            CustomGaugeBuilderDialog(
+                initial = builderInitial,
+                onDismiss = { builderOpen = false },
+                language = language,
+                onSave = { saved -> persistAndOpen(saved) },
+            )
+        } else {
+            CustomGaugeStudioWorkspace(
+                initial = builderInitial,
+                activeSpec = activeSpec,
+                activeBike = activeBike,
+                language = language,
+                haptics = haptics,
+                onDismiss = { builderOpen = false },
+                onSave = { saved -> persistAndOpen(saved) },
+                onSwitchClassicBuilder = { cur ->
+                    builderInitial = cur.copy(layerModeEnabled = false)
+                    useClassicBuilder = true
+                },
+            )
+        }
     }
 }
 

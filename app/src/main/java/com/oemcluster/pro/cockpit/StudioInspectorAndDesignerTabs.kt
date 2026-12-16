@@ -355,8 +355,8 @@ fun StudioDesignerTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("PER-PİXEL TASARIMCI", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1)
-                    Text("${prefs.customGauges.size} ÖZEL KADRAN · 31 BÖLÜM · 28 EFEKT · UNDO/REDO", style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
+                    Text("PRO KADRAN ATÖLYESİ", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1)
+                    Text("${prefs.customGauges.size} ÖZEL KADRAN · 16 KATMAN · 22 VERİ · KURAL MOTORU", style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
                     if (statusBanner.isNotBlank()) Text(statusBanner, style = CockpitTokens.monoMicro, color = scheme.green, maxLines = 1)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -380,7 +380,12 @@ fun StudioDesignerTab(
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(cfg.name.uppercase(), style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1)
-                        Text("${cfg.form.name} · MAX ${cfg.gaugeMaxRpm.roundToInt()} RPM · ${cfg.widgets.size} BİLEŞEN", style = CockpitTokens.monoMicro, color = scheme.cyan, maxLines = 1)
+                        val subInfo = if (cfg.layerModeEnabled) {
+                            "PRO KATMAN · ${cfg.customLayers.size} KATMAN · ${cfg.canvasRules.size} KURAL"
+                        } else {
+                            "${cfg.form.name} · MAX ${cfg.gaugeMaxRpm.roundToInt()} RPM · ${cfg.widgets.size} BİLEŞEN"
+                        }
+                        Text(subInfo, style = CockpitTokens.monoMicro, color = scheme.cyan, maxLines = 1)
                     }
                     StudioBtn("KULLAN", scheme.green, scheme) { haptics?.play(HapticEvent.GEAR_SHIFT); onApplyCustomIndex(userBaseIndex + idx) }
                     StudioBtn("DÜZENLE", scheme.accent, scheme) { haptics?.play(HapticEvent.KEY_CLICK); onOpenBuilder(cfg) }
