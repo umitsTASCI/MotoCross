@@ -891,6 +891,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "motocross-sim"
+version = "7.0.0"
+dependencies = [
+ "motocross-core",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

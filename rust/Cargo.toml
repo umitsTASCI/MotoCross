@@ -8,6 +8,7 @@ members = [
     "motocross-gauges",
     "motocross-jni",
     "motocross-render",
+    "motocross-sim",
 ]
 resolver = "2"
 
