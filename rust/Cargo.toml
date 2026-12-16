@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "motocross-audio",
     "motocross-core",
     "motocross-data",
     "motocross-ffi",

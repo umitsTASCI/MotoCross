@@ -817,6 +817,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "motocross-audio"
+version = "7.0.0"
+
+[[package]]
 name = "motocross-core"
 version = "7.0.0"
 dependencies = [

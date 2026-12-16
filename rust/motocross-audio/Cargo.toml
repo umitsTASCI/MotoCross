@@ -1,0 +1,13 @@
+[package]
+name = "motocross-audio"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Deterministic 48 kHz procedural cockpit audio for MotoCross v7: key click, fuel-pump prime, starter crank, engine bark and quickshift cut."
+license = "proprietary"
+
+[dependencies]
+
+[lib]
+name = "motocross_audio"
+path = "src/lib.rs"
