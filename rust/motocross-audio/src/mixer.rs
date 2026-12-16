@@ -61,6 +61,7 @@ impl Mixer {
             Command::SetVolume(volume) => self.volume = sanitize_volume(volume),
             Command::SetMuted(muted) => self.muted = muted,
             Command::Trigger(kind) => self.trigger(kind),
+            Command::SetLayout(layout) => self.engine.set_layout(layout),
         }
     }
 
@@ -146,6 +147,11 @@ impl Mixer {
     /// Engine parameters currently in force.
     pub fn params(&self) -> EngineParams {
         self.engine.params()
+    }
+
+    /// Firing layout currently in force.
+    pub fn layout(&self) -> Layout {
+        self.engine.layout()
     }
 }
 
@@ -311,6 +317,48 @@ mod tests {
         }
 
         for (index, (left, right)) in whole.iter().zip(pieces.iter()).enumerate() {
+            assert_eq!(left.to_bits(), right.to_bits(), "frame {index}");
+        }
+    }
+
+    #[test]
+    fn a_ring_layout_switch_keeps_params_and_voice() {
+        let (tx, rx) = channel();
+        let mut mixer = Mixer::new(Layout::Single, rx);
+        mixer.apply(Command::SetParams(loud()));
+        assert!(tx.push(Command::SetLayout(Layout::Twin270)));
+        let mut buffer = [0.0_f32; 2_048];
+        mixer.process(&mut buffer);
+        assert_eq!(mixer.layout(), Layout::Twin270);
+        assert_eq!(mixer.params().rpm.to_bits(), 9_000.0_f64.to_bits());
+        assert!(peak(&buffer) > 0.0);
+    }
+
+    #[test]
+    fn switching_to_the_same_layout_is_a_no_op() {
+        let (tx, rx) = channel();
+        let (_quiet_tx, quiet_rx) = channel();
+        let mut mixer = Mixer::new(Layout::VTwin, rx);
+        let mut reference = Mixer::new(Layout::VTwin, quiet_rx);
+        for other in [&mut mixer, &mut reference] {
+            other.apply(Command::SetParams(loud()));
+        }
+
+        let mut first = [0.0_f32; 960];
+        mixer.process(&mut first);
+        assert!(tx.push(Command::SetLayout(Layout::VTwin)));
+        let mut second = [0.0_f32; 960];
+        mixer.process(&mut second);
+
+        let mut reference_buffer = [0.0_f32; 1_920];
+        reference.process(&mut reference_buffer);
+        assert_eq!(mixer.layout(), Layout::VTwin);
+        for (index, (left, right)) in first
+            .iter()
+            .chain(second.iter())
+            .zip(reference_buffer.iter())
+            .enumerate()
+        {
             assert_eq!(left.to_bits(), right.to_bits(), "frame {index}");
         }
     }

@@ -41,7 +41,7 @@ extern "C" {
 #define MC_ERR_BAD_HANDLE (-3)
 #define MC_ERR_ARGUMENT (-4)
 
-#define MC_API_VERSION 3
+#define MC_API_VERSION 4
 #define MC_TELEMETRY_SLOTS 46
 #define MC_MAX_GEARS 8
 #define MC_BIKE_CONFIG_SIZE 536
@@ -355,6 +355,83 @@ typedef struct McAbiV1 {
 
 /* Returns the process-lifetime MC_ABI_VERSION table. Never null. */
 const McAbiV1* motocross_abi_v1(void);
+
+/* ------------------------------------------------------------------------- */
+/* Cockpit audio (spec §5, MotoAudioBridge), 48 kHz mono float.               */
+/* ------------------------------------------------------------------------- */
+
+#define MC_AUDIO_SAMPLE_RATE 48000
+#define MC_LAYOUT_SINGLE 0
+#define MC_LAYOUT_TWIN_180 1
+#define MC_LAYOUT_TWIN_270 2
+#define MC_LAYOUT_TWIN_360 3
+#define MC_LAYOUT_V_TWIN 4
+#define MC_LAYOUT_INLINE_3 5
+#define MC_LAYOUT_INLINE_4 6
+#define MC_LAYOUT_V4 7
+
+typedef struct McAudio McAudio;
+
+/*
+ * One McAudio owns a mono mixer and the producer half of its lock-free command
+ * ring. Every call except mc_audio_process only queues a command, so a UI
+ * thread never blocks the render thread; process drains the ring at the top of
+ * the block. A full ring drops the command and still returns MC_OK. A null or
+ * destroyed handle answers MC_ERR_BAD_HANDLE.
+ */
+
+/*
+ * Creates a mixer for layout_code (MC_LAYOUT_*, 0..=7). Returns null for a
+ * code outside that range. Release the handle once with mc_audio_destroy.
+ */
+McAudio* mc_audio_create(int32_t layout_code);
+
+/* Releases an audio handle. Null and already-destroyed handles are ignored. */
+void mc_audio_destroy(McAudio* audio);
+
+/*
+ * Renders len mono samples at MC_AUDIO_SAMPLE_RATE into out, overwriting the
+ * buffer. Commands queued before the call are heard in this same block.
+ * Returns MC_OK, MC_ERR_NULL (out null) or MC_ERR_BAD_HANDLE.
+ */
+int32_t mc_audio_process(McAudio* audio, float* out, size_t len);
+
+/*
+ * One-shot cockpit voices: 18 ms key click, 1.2 s fuel-pump prime, 1.1 s
+ * starter crank, 260 ms ignition bark and 90 ms quick-shift cut. Each answers
+ * MC_OK or MC_ERR_BAD_HANDLE.
+ */
+int32_t mc_audio_on_key_click(McAudio* audio);
+int32_t mc_audio_on_fuel_pump_prime(McAudio* audio);
+int32_t mc_audio_on_starter_crank(McAudio* audio);
+int32_t mc_audio_on_engine_ignition(McAudio* audio);
+int32_t mc_audio_on_quick_shift_cut(McAudio* audio);
+
+/* Master mute; any non-zero value mutes. Returns MC_OK or MC_ERR_BAD_HANDLE. */
+int32_t mc_audio_set_muted(McAudio* audio, int32_t muted);
+
+/*
+ * Master volume, clamped to 0.0..=1.0 by the mixer. Returns MC_OK,
+ * MC_ERR_BAD_HANDLE or MC_ERR_ARGUMENT (NaN or infinite volume, nothing
+ * queued).
+ */
+int32_t mc_audio_set_volume(McAudio* audio, float volume);
+
+/*
+ * Live engine state for the gas/load/rev-limiter voice. The mixer sanitises
+ * every value on apply (NaN becomes the low bound, out-of-range clamps), so a
+ * bad number never reaches the oscillator. Returns MC_OK or MC_ERR_BAD_HANDLE.
+ */
+int32_t mc_audio_set_live_engine_params(McAudio* audio, double rpm,
+                                        double throttle, double load,
+                                        double rev_limit_rpm);
+
+/*
+ * Switches the firing layout (MC_LAYOUT_*, 0..=7) mid-stream; the voice keeps
+ * its phase. Returns MC_OK, MC_ERR_BAD_HANDLE or MC_ERR_ARGUMENT (code outside
+ * 0..=7, nothing queued).
+ */
+int32_t mc_audio_set_layout(McAudio* audio, int32_t layout_code);
 
 #ifdef __cplusplus
 } /* extern "C" */

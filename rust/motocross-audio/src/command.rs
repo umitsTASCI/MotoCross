@@ -12,7 +12,7 @@
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use crate::engine::EngineParams;
+use crate::engine::{EngineParams, Layout};
 use crate::one_shot::TransientKind;
 
 /// Words per command: one tag plus four arguments.
@@ -31,6 +31,7 @@ const TAG_PARAMS: u32 = 1;
 const TAG_VOLUME: u32 = 2;
 const TAG_MUTED: u32 = 3;
 const TAG_TRIGGER: u32 = 4;
+const TAG_LAYOUT: u32 = 5;
 
 /// One message from the control side to the render thread.
 #[derive(Debug, Clone, Copy)]
@@ -43,6 +44,8 @@ pub enum Command {
     SetMuted(bool),
     /// Play a cockpit one-shot.
     Trigger(TransientKind),
+    /// Swap the firing layout; phase and parameters are kept.
+    SetLayout(Layout),
 }
 
 struct RingInner {
@@ -193,6 +196,7 @@ fn encode(command: Command) -> [u64; WORDS] {
         Command::SetVolume(volume) => [u64::from(TAG_VOLUME), u64::from(volume.to_bits()), 0, 0, 0],
         Command::SetMuted(muted) => [u64::from(TAG_MUTED), if muted { 1 } else { 0 }, 0, 0, 0],
         Command::Trigger(kind) => [u64::from(TAG_TRIGGER), kind.code() as u64, 0, 0, 0],
+        Command::SetLayout(layout) => [u64::from(TAG_LAYOUT), layout.code() as u64, 0, 0, 0],
     }
 }
 
@@ -207,6 +211,7 @@ fn decode(words: [u64; WORDS]) -> Option<Command> {
         TAG_VOLUME => Some(Command::SetVolume(f32::from_bits(words[1] as u32))),
         TAG_MUTED => Some(Command::SetMuted(words[1] != 0)),
         TAG_TRIGGER => TransientKind::from_code(words[1] as i32).map(Command::Trigger),
+        TAG_LAYOUT => Layout::from_code(words[1] as i32).map(Command::SetLayout),
         _ => None,
     }
 }
@@ -361,5 +366,23 @@ mod tests {
             }
         }
         producer.join().unwrap();
+    }
+
+    #[test]
+    fn every_layout_survives_the_ring() {
+        let (tx, rx) = channel_with_capacity(Layout::ALL.len());
+        for layout in Layout::ALL {
+            assert!(tx.push(Command::SetLayout(layout)));
+        }
+        assert_eq!(rx.len(), Layout::ALL.len());
+        for expected in Layout::ALL {
+            match rx.pop() {
+                Some(Command::SetLayout(back)) => assert_eq!(back.code(), expected.code()),
+                other => panic!("expected a layout command, got {other:?}"),
+            }
+        }
+        assert!(rx.pop().is_none());
+        assert!(Layout::from_code(8).is_none());
+        assert!(Layout::from_code(-1).is_none());
     }
 }

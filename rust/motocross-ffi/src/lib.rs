@@ -32,6 +32,9 @@ use motocross_core::{
 /// ahead of its layout contract block.
 mod bridge;
 
+/// FAZ 2 audio bridge (spec §5, `MotoAudioBridge`).
+mod audio;
+
 pub const MC_OK: i32 = 0;
 pub const MC_ERR_NULL: i32 = -1;
 pub const MC_ERR_SHORT_BUFFER: i32 = -2;
@@ -48,7 +51,10 @@ pub const MC_ERR_ARGUMENT: i32 = -4;
 /// (`mc_engine_compute_drivetrain_what_if`): still additive, but a v2 caller
 /// that resolves the new symbol against a v2 `.so` would read the wrong
 /// contract, so the pair must announce themselves.
-pub const MC_API_VERSION: u32 = 3;
+///
+/// Bumped to 4 with the FAZ 2 audio bridge (`mc_audio_*`): additive again, but
+/// a v3 caller must not mistake a v3 `.so` for one that renders audio.
+pub const MC_API_VERSION: u32 = 4;
 /// The cluster packet's own version. Slot 0 of every packet carries it as a
 /// double, so a reader can verify a buffer before trusting it.
 pub const MC_CLUSTER_API_VERSION: u32 = 1;
@@ -771,7 +777,7 @@ mod tests {
 
     #[test]
     fn the_abi_reports_the_real_pack_size() {
-        assert_eq!(mc_engine_api_version(), 3);
+        assert_eq!(mc_engine_api_version(), 4);
         assert_eq!(mc_engine_telemetry_slots(), 46);
         assert_eq!(mc_engine_telemetry_slots(), TELEMETRY_SLOTS);
         assert_eq!(mc_engine_cluster_api_version(), 1);

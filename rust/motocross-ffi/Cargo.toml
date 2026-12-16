@@ -7,6 +7,7 @@ description = "C ABI for motocross-core: the seam Android's JNI bridge (and a de
 license = "proprietary"
 
 [dependencies]
+motocross-audio = { path = "../motocross-audio" }
 motocross-core = { path = "../motocross-core" }
 
 [lib]
