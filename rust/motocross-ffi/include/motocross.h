@@ -53,6 +53,14 @@ extern "C" {
 #define MC_WHATIF_SLOTS 16
 
 /* ------------------------------------------------------------------------- */
+/* Session symbols (spec §5, FAZ 1) and the 16-slot diagnostics pack.        */
+/* ------------------------------------------------------------------------- */
+
+#define MC_ABI_VERSION 1
+#define MC_DIAG_VERSION 1
+#define MC_DIAG_SLOTS 16
+
+/* ------------------------------------------------------------------------- */
 /* Cluster packet (docs/SHADOW_MODE.md §2.3), 32 doubles, append-only.        */
 /* ------------------------------------------------------------------------- */
 
@@ -262,6 +270,92 @@ int32_t mc_engine_compute_drivetrain_what_if(const McBikeConfig* bike,
                                              int32_t candidate_rear,
                                              double* out, size_t out_len);
 
+/*
+ * Session snapshots (spec §5, FAZ 1). These borrow the one live engine handle
+ * instead of owning state of their own: one engine is still single-owner and
+ * not thread-safe.
+ */
+
+/*
+ * Loads a new bike profile into a live session. Recalibrates the ECU from bike
+ * and resizes the cluster tank to tank_capacity_l litres (the bike profile
+ * carries no fuel field), then clears the cached frame, the cached inputs and
+ * the step counter so a snapshot can never mix two bikes. Every argument is
+ * validated before the first mutation, so a rejected call leaves the engine
+ * exactly as it was.
+ * Returns MC_OK, MC_ERR_BAD_HANDLE (engine null or stale), MC_ERR_NULL (bike
+ * null) or MC_ERR_ARGUMENT (tank_capacity_l not finite or <= 0).
+ */
+int32_t mc_engine_set_active_bike(McEngine* engine, const McBikeConfig* bike,
+                                  double tank_capacity_l);
+
+/*
+ * Re-emits the frame the last mc_engine_step produced, without advancing the
+ * simulation. Writes exactly MC_TELEMETRY_SLOTS (46) doubles in the
+ * mc_engine_step slot order. Returns MC_OK, MC_ERR_BAD_HANDLE, MC_ERR_NULL
+ * (out null) or MC_ERR_SHORT_BUFFER (out_len < 46, nothing written).
+ */
+int32_t mc_engine_get_telemetry_snapshot(const McEngine* engine, double* out,
+                                         size_t out_len);
+
+/*
+ * Diagnostics pack, fixed 16 slots, every slot finite:
+ *   [0]  MC_DIAG_VERSION
+ *   [1]  mc_engine_step calls since this bike was loaded
+ *   [2]  current gear
+ *   [3]  gear confidence
+ *   [4]  normalized rpm ratio
+ *   [5]  estimated wheel hp
+ *   [6]  estimated wheel torque, Nm
+ *   [7]  max wheelie angle, deg
+ *   [8]  longest wheelie duration, s
+ *   [9]  longest wheelie distance, m
+ *   [10] ignition boot phase code
+ *   [11] night mode factor
+ *   [12] traction control active, 1.0/0.0
+ *   [13] neutral, 1.0/0.0
+ *   [14] clutch pulled, 1.0/0.0
+ *   [15] transmission state code
+ * Returns MC_OK, MC_ERR_BAD_HANDLE, MC_ERR_NULL (out null) or
+ * MC_ERR_SHORT_BUFFER (out_len < 16, nothing written).
+ */
+/* Number of doubles mc_engine_get_diagnostics_snapshot writes (16). */
+size_t mc_engine_diagnostics_slots(void);
+int32_t mc_engine_get_diagnostics_snapshot(const McEngine* engine, double* out,
+                                           size_t out_len);
+
+/*
+ * The FAZ 1 entry points as one immutable, versioned table (spec §5). Resolve
+ * motocross_abi_v1 once, check abi_version and struct_size against your own
+ * build, then reach the session symbols without a per-symbol lookup. The table
+ * never changes at runtime; a later revision appends fields to a new McAbiV2
+ * rather than editing this one.
+ *
+ * Layout: four uint32_t header words, then one size_t and five pointers, so
+ * the struct is 64 bytes on 64-bit targets and 40 bytes on 32-bit ones.
+ */
+typedef struct McAbiV1 {
+    uint32_t abi_version;             /* MC_ABI_VERSION */
+    uint32_t struct_size;             /* sizeof(McAbiV1) */
+    uint32_t api_version;             /* MC_API_VERSION */
+    uint32_t reserved;                /* always 0 */
+    size_t drivetrain_what_if_slots;  /* MC_WHATIF_SLOTS */
+    int32_t (*compute_drivetrain_what_if)(const McBikeConfig* bike,
+                                          int32_t candidate_front,
+                                          int32_t candidate_rear,
+                                          double* out, size_t out_len);
+    int32_t (*set_active_bike)(McEngine* engine, const McBikeConfig* bike,
+                               double tank_capacity_l);
+    int32_t (*get_telemetry_snapshot)(const McEngine* engine, double* out,
+                                      size_t out_len);
+    int32_t (*get_diagnostics_snapshot)(const McEngine* engine, double* out,
+                                        size_t out_len);
+    size_t (*diagnostics_slots)(void);
+} McAbiV1;
+
+/* Returns the process-lifetime MC_ABI_VERSION table. Never null. */
+const McAbiV1* motocross_abi_v1(void);
+
 #ifdef __cplusplus
 } /* extern "C" */
 
@@ -331,6 +425,24 @@ static_assert(offsetof(McClusterInput, telltale_flags) == 44, "layout drift: tel
 
 /* The drivetrain What-If packet contract. */
 static_assert(MC_WHATIF_SLOTS == 16, "the What-If packet is 16 doubles");
+
+/* The diagnostics pack contract. */
+static_assert(MC_DIAG_SLOTS == 16, "the diagnostics pack is 16 doubles");
+static_assert(MC_DIAG_VERSION == 1, "diagnostics pack version 1 is frozen");
+
+/* The ABI table contract. */
+static_assert(MC_ABI_VERSION == 1, "ABI table version 1 is frozen");
+static_assert(offsetof(McAbiV1, abi_version) == 0, "layout drift: abi_version");
+static_assert(offsetof(McAbiV1, struct_size) == 4, "layout drift: struct_size");
+static_assert(offsetof(McAbiV1, api_version) == 8, "layout drift: api_version");
+static_assert(offsetof(McAbiV1, reserved) == 12, "layout drift: reserved");
+static_assert(offsetof(McAbiV1, drivetrain_what_if_slots) == 16,
+              "layout drift: drivetrain_what_if_slots");
+#if UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFu
+static_assert(sizeof(McAbiV1) == 64, "McAbiV1 is 64 bytes on 64-bit targets");
+#else
+static_assert(sizeof(McAbiV1) == 40, "McAbiV1 is 40 bytes on 32-bit targets");
+#endif
 #endif
 
 #endif /* MOTOCROSS_FFI_H */

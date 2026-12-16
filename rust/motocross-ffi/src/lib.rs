@@ -25,7 +25,7 @@ use motocross_core::bike::MAX_GEARS;
 use motocross_core::cluster_packet::{telltale_status_from_flags, CLUSTER_SLOTS};
 use motocross_core::{
     BikeConfig, CeilingMode, ClusterInputs, ClusterSystems, DriveWindow, Ecu, JniInputs,
-    ShiftLightConfig, TransmissionType, WheelieSettings, TELEMETRY_SLOTS,
+    ShiftLightConfig, TelemetryFrame, TransmissionType, WheelieSettings, TELEMETRY_SLOTS,
 };
 
 /// FAZ 1 bridge surface (spec §5). Additive symbols, declared in the header
@@ -237,6 +237,16 @@ pub struct McEngine {
     ecu: Ecu,
     /// The five G-lane models, seeded once and then owned for the session.
     cluster: ClusterSystems,
+    /// The last frame [`mc_engine_step`] produced. A snapshot re-emits this
+    /// instead of stepping the ECU again, so reading diagnostics does not
+    /// advance the simulation. Seeded from `TelemetryFrame::default()`.
+    pub(crate) last_frame: TelemetryFrame,
+    /// The inputs that produced [`McEngine::last_frame`]. Slots 0–3, 18–22 and
+    /// 40–45 of the telemetry pack come from here, not from the ECU, so a
+    /// snapshot needs both halves.
+    pub(crate) last_inputs: JniInputs,
+    /// Successful [`mc_engine_step`] calls since the current bike was loaded.
+    pub(crate) step_count: u64,
 }
 
 impl McEngine {
@@ -245,6 +255,9 @@ impl McEngine {
             magic: MAGIC,
             ecu: Ecu::new(bike),
             cluster: ClusterSystems::new(0.0, 14.0, 22.0),
+            last_frame: TelemetryFrame::default(),
+            last_inputs: JniInputs::default(),
+            step_count: 0,
         }
     }
 }
@@ -256,6 +269,19 @@ unsafe fn checked_mut<'a>(engine: *mut McEngine) -> Option<&'a mut McEngine> {
     }
     // SAFETY: the caller guarantees a live, exclusively-borrowed handle.
     let engine = unsafe { &mut *engine };
+    if engine.magic != MAGIC {
+        return None;
+    }
+    Some(engine)
+}
+
+// SAFETY: the helper is private; the public functions document their contract.
+unsafe fn checked_ref<'a>(engine: *const McEngine) -> Option<&'a McEngine> {
+    if engine.is_null() {
+        return None;
+    }
+    // SAFETY: the caller guarantees a live, shared-borrowed handle.
+    let engine = unsafe { &*engine };
     if engine.magic != MAGIC {
         return None;
     }
@@ -569,6 +595,12 @@ pub unsafe extern "C" fn mc_engine_step(
         gnss_satellites: input.gnss_satellites,
         gnss_horizontal_accuracy_m: input.gnss_horizontal_accuracy_m,
     };
+    // Cache before the pack: a snapshot taken later re-emits exactly this pair,
+    // and the counter never wraps (saturating keeps it defined for a session
+    // that would otherwise run for 4.8 billion years at 120 Hz).
+    engine.last_frame = frame;
+    engine.last_inputs = jni;
+    engine.step_count = engine.step_count.saturating_add(1);
     // SAFETY: out_len >= TELEMETRY_SLOTS and the pointer is non-null. The slice
     // is exactly the number of slots the pack writes; using the caller's larger
     // `out_len` would fabricate a slice past the real allocation and is UB even
