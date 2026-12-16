@@ -251,7 +251,7 @@ fun RideScreen(
                     if (telemetryOverlayOpen) {
                         RideTelemetryOverlay(
                             telemetry = telemetry,
-                            scaleMaxSpeedKmh = (activeBike?.topSpeedEstKmh?.toFloat() ?: 260f).coerceAtLeast(180f),
+                            scaleMaxSpeedKmh = if ((activeBike?.displacementCc ?: 600) >= 900) 299f else 220f,
                             scheme = scheme,
                             haptics = haptics,
                             onClose = { telemetryOverlayOpen = false },

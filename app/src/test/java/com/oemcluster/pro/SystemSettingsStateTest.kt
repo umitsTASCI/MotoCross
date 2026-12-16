@@ -1,6 +1,9 @@
 package com.oemcluster.pro
 
+import com.oemcluster.pro.cockpit.EngineerTuningConfig
+import com.oemcluster.pro.cockpit.IceCardData
 import com.oemcluster.pro.cockpit.SystemSubTab
+import com.oemcluster.pro.cockpit.SystemUiPreferences
 import com.oemcluster.pro.platform.MotoCrossBackupPayload
 import com.oemcluster.pro.platform.decodeBackupJson
 import com.oemcluster.pro.platform.encodeBackupJson
@@ -60,5 +63,20 @@ class SystemSettingsStateTest {
         assertTrue(decoded.isSuccess)
         assertEquals(original, decoded.getOrThrow())
         assertTrue(decodeBackupJson("not-json").isFailure)
+    }
+
+    @Test
+    fun `expanded system settings keep safe automotive defaults`() {
+        val sys = SystemUiPreferences()
+        val eng = EngineerTuningConfig()
+        val ice = IceCardData()
+        assertEquals(90, sys.shiftThresholdPct)
+        assertEquals(8, sys.shiftFlashHz)
+        assertEquals(65, sys.coldRedlineTempC)
+        assertEquals("V4", sys.exhaustToneProfile)
+        assertEquals(30, sys.crashCountdownSec)
+        assertEquals(25, eng.blackboxRateHz)
+        assertEquals(4, eng.fftHarmonicsCount)
+        assertEquals("YOK", ice.medications)
     }
 }

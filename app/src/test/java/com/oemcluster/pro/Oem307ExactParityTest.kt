@@ -72,5 +72,9 @@ class Oem307ExactParityTest {
         assertEquals(10, OemModelExactRegistry.exactSpecFor("yamaha_xjr1300")?.tachMaxK)
         assertTrue(OemModelExactRegistry.exactSpecFor("bajaj_dominar_400")?.hasDualTankLcd == true)
         assertTrue(OemModelExactRegistry.exactSpecFor("bajaj_dominar_250")?.hasDualTankLcd == true)
+        assertArch("bmw_r1250rt", OemClusterArchetype.BMW_PANORAMIC_GS_TFT)
+        assertArch("ducati_diavel_v4", OemClusterArchetype.DUCATI_CIRCULAR_RING_TFT)
+        assertArch("aprilia_tuareg_660", OemClusterArchetype.APRILIA_TUAREG_RALLY_TFT)
+        assertArch("voge_525dsx", OemClusterArchetype.GLOBAL_SPORT_TFT)
     }
 }

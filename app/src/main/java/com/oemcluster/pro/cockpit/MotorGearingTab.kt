@@ -386,7 +386,7 @@ fun MotorGearingTab(
                             val y = size.height * (g / 4f)
                             drawLine(scheme.line.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1f)
                         }
-                        fun drawSawtooth(speeds: DoubleArray, col: Color, dashed: Boolean) {
+                        fun drawSawtooth(speeds: List<Double>, col: Color, dashed: Boolean) {
                             val nG = result.gearCount.coerceIn(1, speeds.size)
                             val path = Path()
                             var prevTop = 0f

@@ -196,7 +196,7 @@ fun SystemDiagnosticsTab(
                     val bars = 28
                     val step = size.width / bars
                     for (i in 0 until bars) {
-                        val jitter = 0.52f + 0.34f * kotlin.math.sin((i * 0.7f + telemetry.rpm.toFloat() * 0.002f)).let { kotlin.math.abs(it) }
+                        val jitter = 0.52f + 0.34f * kotlin.math.sin((i * 0.7f + telemetry.actualEngineRpm.toFloat() * 0.002f)).let { kotlin.math.abs(it) }
                         val bh = size.height * jitter.coerceIn(0.25f, 0.96f)
                         val col = if (jitter > 0.80f) scheme.amber else scheme.green
                         drawRect(col, Offset(i * step + 1f, size.height - bh), Size((step - 3f).coerceAtLeast(2f), bh))

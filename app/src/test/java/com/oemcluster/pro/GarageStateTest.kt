@@ -54,4 +54,11 @@ class GarageStateTest {
         assertTrue(csv.contains("distance_km") && csv.contains(trip.id))
         assertTrue(json.contains(trip.title) && json.contains("peakLeanDeg"))
     }
+
+    @Test
+    fun `default maintenance checklist includes all 8 oem service intervals`() {
+        val tasks = defaultMaintenanceTasks()
+        assertEquals(8, tasks.size)
+        assertTrue(tasks.any { it.id == "brake_fluid" } && tasks.any { it.id == "plugs_air" })
+    }
 }

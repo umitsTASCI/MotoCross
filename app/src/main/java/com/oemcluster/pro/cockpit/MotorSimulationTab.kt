@@ -311,7 +311,7 @@ private fun SimulationPreviewColumn(
         var benchTick by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
             while (true) {
-                benchBuf.push(telemetry, (activeBike.topSpeedEstKmh.toFloat()).coerceAtLeast(180f))
+                benchBuf.push(telemetry, if (activeBike.displacementCc >= 900) 299f else 220f)
                 benchTick++
                 delay(120L)
             }
