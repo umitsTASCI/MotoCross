@@ -233,21 +233,6 @@ fun RideScreen(
                         gpsHudEnabled = false,
                     )
                 }
-
-                if (!zenMode && spec.skinId.contains("s1000rr") && RustBridge.available) {
-                    Text(
-                        text = if (useWgpuSurface) "OEM CANVAS" else "WGPU",
-                        style = CockpitTokens.monoMicro,
-                        color = scheme.cyan,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 10.dp, bottom = 8.dp)
-                            .background(scheme.panel.copy(alpha = 0.85f), CutCornerShape(4.dp))
-                            .border(1.dp, scheme.cyan.copy(alpha = 0.6f), CutCornerShape(4.dp))
-                            .clickable(role = Role.Button) { useWgpuSurface = !useWgpuSurface }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
-                }
             }
 
             if (!zenMode) {

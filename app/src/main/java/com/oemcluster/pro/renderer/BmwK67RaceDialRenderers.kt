@@ -103,19 +103,29 @@ internal fun DrawScope.drawK67RoundDial(ctx: GaugeContext, lapBox: Boolean) {
     val digits = ctx.type.digits
     val labels = ctx.type.label
 
-    gText(ctx.speedValue.toString(), w * 0.0450f, h * 0.4700f, h * 0.1650f, K67_INK, Paint.Align.LEFT, digits, true)
-    gText(ctx.speedUnit.lowercase(), w * 0.1450f, h * 0.4650f, h * 0.0420f, K67_DIM, Paint.Align.LEFT, labels, true)
+    // Sol üst BMW M-Motorsport 3 renkli şerit
+    val stripeX = w * 0.030f
+    val stripeY = h * 0.145f
+    val stripeW = w * 0.095f
+    val stripeH = h * 0.014f
+    drawRect(Color(0xFF00A0E1), Offset(stripeX, stripeY), Size(stripeW * 0.34f, stripeH))
+    drawRect(Color(0xFF0066B1), Offset(stripeX + stripeW * 0.34f, stripeY), Size(stripeW * 0.33f, stripeH))
+    drawRect(Color(0xFFE4002B), Offset(stripeX + stripeW * 0.67f, stripeY), Size(stripeW * 0.33f, stripeH))
+
+    gText(ctx.speedValue.toString(), w * 0.0450f, h * 0.4550f, h * 0.1650f, K67_INK, Paint.Align.LEFT, digits, true)
+    gText(ctx.speedUnit.lowercase(), w * 0.1850f, h * 0.4500f, h * 0.0420f, K67_DIM, Paint.Align.LEFT, labels, true)
     drawRect(K67_BLUE_RULE, Offset(w * 0.0300f, h * 0.2980f), Size(w * 0.3600f, h * 0.0028f))
 
-    drawK67Chip(w * 0.3520f, h * 0.2480f, w * 0.0520f, h * 0.0420f, "DTC", "-2", outlined = true)
+    drawK67Chip(w * 0.3520f, h * 0.2420f, w * 0.0520f, h * 0.0420f, "DTC", "-2", outlined = true)
 
-    gText("TRIP", w * 0.4150f, h * 0.2150f, h * 0.0300f, K67_INK, Paint.Align.LEFT, labels, true)
-    drawK67SuperscriptOne(w * 0.4970f, h * 0.1780f, h * 0.0200f)
+    // Tek yatay hizalı TRIP1 + mesafe satırı
+    gText("TRIP", w * 0.4220f, h * 0.1750f, h * 0.0300f, K67_INK, Paint.Align.LEFT, labels, true)
+    drawK67SuperscriptOne(w * 0.4860f, h * 0.1480f, h * 0.0220f)
     gText(
         "${DistanceFormatter.numeric(ctx.tripKm, ctx.useMph, 1)} ${DistanceFormatter.unit(ctx.useMph)}",
-        w * 0.5600f, h * 0.1720f, h * 0.0380f, K67_INK, Paint.Align.LEFT, digits, true,
+        w * 0.5200f, h * 0.1750f, h * 0.0360f, K67_INK, Paint.Align.LEFT, digits, true,
     )
-    gText("RACE PRO 1", w * 0.4550f, h * 0.2790f, h * 0.0400f, K67_BLUE, Paint.Align.LEFT, digits, true, spacing = 0.01f)
+    gText("RACE PRO 1", w * 0.4550f, h * 0.2700f, h * 0.0400f, K67_BLUE, Paint.Align.LEFT, digits, true, spacing = 0.01f)
 
     drawK67GearBox(ctx, w * 0.8150f, h * 0.1360f, w * 0.0320f, h * 0.0520f)
     drawK67Chip(
@@ -123,17 +133,23 @@ internal fun DrawScope.drawK67RoundDial(ctx: GaugeContext, lapBox: Boolean) {
         if (lapBox) "LAP  --:--" else "BRAKE", outlined = true,
     )
 
+    // Sağ Fren (BRAKE) merdiven çerçevesi ve canlı doluluk
+    drawRoundRect(K67_PANEL.copy(alpha = 0.85f), Offset(w * 0.848f, h * 0.326f), Size(w * 0.094f, h * 0.205f), CornerRadius(6f, 6f))
+    drawRoundRect(K67_BLUE.copy(alpha = 0.35f), Offset(w * 0.848f, h * 0.326f), Size(w * 0.094f, h * 0.205f), CornerRadius(6f, 6f), style = Stroke(1.2f))
+    val decelLit = (abs(ctx.telemetry.longitudinalG.toFloat()).coerceIn(0f, 1.2f) / 1.2f * 10f).roundToInt()
     for (i in 0..9) {
+        val barIdx = 9 - i
+        val lit = barIdx < decelLit
         drawRect(
-            K67_SLOT,
-            Offset(w * 0.8620f, h * (0.3480f + i * 0.0155f)),
-            Size(w * (0.0640f - i * 0.0056f), h * 0.0090f),
+            if (lit) K67_BLUE else K67_SLOT,
+            Offset(w * 0.8580f, h * (0.3420f + i * 0.0155f)),
+            Size(w * (0.0540f - i * 0.0046f), h * 0.0095f),
         )
     }
-    gText("12", w * 0.9330f, h * 0.3790f, h * 0.0210f, K67_DIM, Paint.Align.RIGHT, labels, true)
-    gText("8", w * 0.9330f, h * 0.4250f, h * 0.0210f, K67_DIM, Paint.Align.RIGHT, labels, true)
-    gText("4", w * 0.9330f, h * 0.4710f, h * 0.0210f, K67_DIM, Paint.Align.RIGHT, labels, true)
-    gText("m/s²", w * 0.9330f, h * 0.5060f, h * 0.0160f, K67_DIM, Paint.Align.RIGHT, labels, true)
+    gText("12", w * 0.9350f, h * 0.3720f, h * 0.0200f, K67_DIM, Paint.Align.RIGHT, labels, true)
+    gText("8", w * 0.9350f, h * 0.4180f, h * 0.0200f, K67_DIM, Paint.Align.RIGHT, labels, true)
+    gText("4", w * 0.9350f, h * 0.4640f, h * 0.0200f, K67_DIM, Paint.Align.RIGHT, labels, true)
+    gText("m/s²", w * 0.9350f, h * 0.5020f, h * 0.0160f, K67_DIM, Paint.Align.RIGHT, labels, true)
 
     val cx = w * 0.5550f
     val cy = h * 0.6150f
@@ -169,23 +185,33 @@ internal fun DrawScope.drawK67RoundDial(ctx: GaugeContext, lapBox: Boolean) {
     }
     for (k in 0..16) {
         if (k < 8 && k != 0 && k != 4) continue
-        val angle = start + sweep * (k / 16f)
+        val labelAngle = when (k) {
+            0 -> start + 4f
+            16 -> start + sweep - 5f
+            else -> start + sweep * (k / 16f)
+        }
         val col = if (k >= 14) K67_RED else K67_INK
-        val p = k67Polar(cx, cy, r * 0.700f, angle)
-        gText(k.toString(), p.x, p.y + r * 0.050f, r * 0.135f, col, Paint.Align.CENTER, digits, true)
+        val labelRadius = if (k == 0 || k == 16) r * 0.725f else r * 0.695f
+        val p = k67Polar(cx, cy, labelRadius, labelAngle)
+        gText(k.toString(), p.x, p.y + r * 0.046f, r * 0.128f, col, Paint.Align.CENTER, digits, true)
     }
 
+    // İçi boş çember-kenar yarış ibresi: orta yatış açısı & MAX çizgisini ASLA kesmez!
     val needleAngle = start + sweep * ctx.rpmRatio
-    drawLine(
-        K67_INK,
-        k67Polar(cx, cy, r * 0.180f, needleAngle + 180f),
-        k67Polar(cx, cy, r * 0.800f, needleAngle),
-        strokeWidth = r * 0.016f, cap = StrokeCap.Butt,
+    val leanR = h * 0.1200f
+    val leanCy = cy + h * 0.0050f
+    drawHollowPerimeterNeedle(
+        cx = cx,
+        cy = cy,
+        innerR = r * 0.56f,
+        outerR = r * 0.91f,
+        angleDeg = needleAngle,
+        color = K67_INK,
+        strokeW = r * 0.024f,
+        glowColor = if (ctx.rpmRatio >= 0.875f) K67_RED else K67_BLUE,
+        ringAccent = K67_BLUE_RULE,
     )
-    drawCircle(K67_BLUE, r * 0.050f, Offset(cx, cy))
 
-    val leanR = h * 0.1150f
-    val leanCy = cy + h * 0.0150f
     drawArc(
         K67_BODY, 180f, 180f, false, Offset(cx - leanR, leanCy - leanR), Size(leanR * 2, leanR * 2),
         style = Stroke(width = leanR * 0.085f),
@@ -193,14 +219,19 @@ internal fun DrawScope.drawK67RoundDial(ctx: GaugeContext, lapBox: Boolean) {
     drawRect(K67_INK, Offset(cx - leanR * 0.030f, leanCy - leanR * 1.020f), Size(leanR * 0.060f, leanR * 0.240f))
     val lean = abs(ctx.telemetry.leanAngleDeg).roundToInt()
     val peak = max(abs(ctx.peakLeanLeftDeg), abs(ctx.peakLeanRightDeg)).roundToInt()
-    gText("${lean.toString().padStart(2, '0')}°", cx, leanCy + h * 0.0450f, h * 0.0760f, K67_INK, Paint.Align.CENTER, digits, true)
-    gText("${lean.toString().padStart(2, '0')}° MAX ${peak.toString().padStart(2, '0')}°", cx, leanCy + h * 0.1430f, h * 0.0440f, K67_BLUE, Paint.Align.CENTER, digits, true)
-    drawRect(K67_BLUE, Offset(cx - w * 0.0620f, leanCy + h * 0.1590f), Size(w * 0.1240f, h * 0.0028f))
-    gText("RPM x 1000", cx, leanCy + h * 0.2100f, h * 0.0300f, K67_DIM, Paint.Align.CENTER, labels, true)
+    gText("${lean.toString().padStart(2, '0')}°", cx, leanCy + h * 0.0420f, h * 0.0720f, K67_INK, Paint.Align.CENTER, digits, true)
+    gText("${lean.toString().padStart(2, '0')}° MAX ${peak.toString().padStart(2, '0')}°", cx, leanCy + h * 0.1220f, h * 0.0360f, K67_BLUE, Paint.Align.CENTER, digits, true)
+    drawRect(K67_BLUE, Offset(cx - w * 0.0560f, leanCy + h * 0.1360f), Size(w * 0.1120f, h * 0.0028f))
+    gText("RPM x 1000", cx, leanCy + h * 0.1800f, h * 0.0270f, K67_DIM, Paint.Align.CENTER, labels, true)
 
+    // Sol DTC merdiven çerçevesi ve canlı doluluk
+    drawRoundRect(K67_PANEL.copy(alpha = 0.85f), Offset(w * 0.045f, h * 0.580f), Size(w * 0.175f, h * 0.340f), CornerRadius(6f, 6f))
+    drawRoundRect(K67_BLUE.copy(alpha = 0.35f), Offset(w * 0.045f, h * 0.580f), Size(w * 0.175f, h * 0.340f), CornerRadius(6f, 6f), style = Stroke(1.2f))
     drawK67Chip(w * 0.1350f, h * 0.5450f, w * 0.0550f, h * 0.0300f, null, "DTC", outlined = true)
+    val dtcActive = ctx.telemetry.isTcLampFlashing()
     for (i in 0..9) {
-        drawRect(K67_SLOT, Offset(w * 0.1080f, h * (0.6000f + i * 0.0270f)), Size(w * (0.0200f + i * 0.0058f), h * 0.0180f))
+        val barCol = if (dtcActive && i < 6) RL_AMBER else K67_SLOT
+        drawRect(barCol, Offset(w * 0.1080f, h * (0.6000f + i * 0.0270f)), Size(w * (0.0200f + i * 0.0058f), h * 0.0180f))
     }
     for (i in 0..3) {
         gText(((i + 1) * 10).toString(), w * 0.1010f, h * (0.6150f + i * 0.0660f), h * 0.0210f, K67_INK, Paint.Align.RIGHT, labels, true)

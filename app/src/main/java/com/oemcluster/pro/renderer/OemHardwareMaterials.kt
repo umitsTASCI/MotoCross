@@ -256,6 +256,54 @@ internal fun DrawScope.drawMotorcycleLeanSilhouette(
     }
 }
 
+/** Merkez rakamı kesmeyen çember-kenar içi boş yarış ibresi (BMW Core2 / Ducati / Honda / Multi V4). */
+internal fun DrawScope.drawHollowPerimeterNeedle(
+    cx: Float,
+    cy: Float,
+    innerR: Float,
+    outerR: Float,
+    angleDeg: Float,
+    color: Color,
+    strokeW: Float,
+    glowColor: Color = color,
+    ringAccent: Color = Color(0xFF4E5C6E),
+) {
+    val startPt = needleTipPoint(cx, cy, innerR, angleDeg)
+    val endPt = needleTipPoint(cx, cy, outerR, angleDeg)
+    drawCircle(ringAccent.copy(alpha = 0.7f), innerR, Offset(cx, cy), style = Stroke(width = 2.0f))
+    drawCircle(Color.White.copy(alpha = 0.14f), innerR * 0.94f, Offset(cx, cy), style = Stroke(width = 1.0f))
+    drawLine(glowColor.copy(alpha = 0.30f), startPt, endPt, strokeWidth = strokeW * 2.4f, cap = StrokeCap.Round)
+    drawLine(color, startPt, endPt, strokeWidth = strokeW, cap = StrokeCap.Butt)
+    drawCircle(color, strokeW * 0.65f, startPt)
+}
+
+/** OEM elektronik destek (HSTC/P/W/EB/a-PRC) için yatay veya dikey kademeli çubuk göstergesi. */
+internal fun DrawScope.drawSteppedLevelBars(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    level: Int,
+    maxLevel: Int,
+    activeColor: Color,
+    idleColor: Color = Color(0xFF202A36),
+) {
+    val count = maxLevel.coerceAtLeast(1)
+    val gap = (h * 0.12f).coerceAtLeast(1.5f)
+    val barH = ((h - gap * (count - 1)) / count).coerceAtLeast(2f)
+    for (i in 0 until count) {
+        val barIdxFromBottom = count - 1 - i
+        val lit = barIdxFromBottom < level
+        val frac = (barIdxFromBottom + 1f) / count.toFloat()
+        val barW = w * (0.45f + 0.55f * frac)
+        drawRect(
+            color = if (lit) activeColor else idleColor,
+            topLeft = Offset(x, y + i * (barH + gap)),
+            size = Size(barW, barH),
+        )
+    }
+}
+
 /** Ducati Multistrada / Touring perspektif şerit & ACC ön radar dalgası grafiği. */
 internal fun DrawScope.drawRadarHighwayGraphic(
     x: Float,

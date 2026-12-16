@@ -1,6 +1,7 @@
 package com.oemcluster.pro.renderer
 
 import android.graphics.Paint
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -8,11 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.oemcluster.pro.domain.ShiftLightState
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -50,8 +48,9 @@ private val KRT_DIM = Color(0xFF8A9A8E)
 
 /**
  * 1:1 Honda CBR1000RR-R Fireblade SP 5" HRC TFT Kokpit Renderlayıcı.
- * - CIRCUIT: Üst 5 fiziksel HRC LED + kavisli yaylı devir, sağ-orta yamuk HRC vites, yatış silüeti ve P/T/W/EB/QS
- * - STREET: 3B metalik çerçeveli & konik ibreli analog kadran
+ * - CIRCUIT: 5 fiziksel HRC LED + kavisli HRC yarış barı; sol Hız + Öhlins Smart EC rozeti;
+ *   orta kırmızı yamuk GEAR; sağ Lap Chrono + Yatış + THR/BRK; altta kademeli çubuklu P/T/W/EB/QS.
+ * - STREET: 3B metalik kadran + iç-boş çevre ibresi.
  */
 internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
     val w = ctx.w
@@ -61,7 +60,7 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
     drawTftOpticalBackdrop(Color(0xFF0A0E16), Color(0xFF05070B), HRC_BLUE, w, h)
 
     // Gömülü üst HRC vizör + 5 fiziksel yuvarlak shift-LED
-    drawRect(Color(0xFF030508), Offset(w * 0.30f, h * 0.008f), Size(w * 0.40f, h * 0.056f))
+    drawRoundRect(Color(0xFF030508), Offset(w * 0.30f, h * 0.008f), Size(w * 0.40f, h * 0.056f), CornerRadius(6f, 6f))
     for (i in 0 until 5) {
         val lx = w * 0.36f + i * (w * 0.07f)
         val lit = ctx.rpmRatio >= 0.72f + i * 0.055f
@@ -79,7 +78,6 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.068f, h * 0.032f, HRC_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 
     if (mode == HondaFirebladeMode.CIRCUIT) {
-        // Honda kavisli yaylı blok devir bandı + HRC mavi alt şerit
         val segs = 48
         val barStart = w * 0.045f
         val barSpan = w * 0.910f
@@ -111,13 +109,15 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
             k += if (maxK > 12) 2 else 1
         }
 
-        drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.335f, h * 0.595f, h * 0.230f, HRC_INK, HRC_DIM, ctx.type.digits, Paint.Align.RIGHT, italic = true)
+        drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.340f, h * 0.565f, h * 0.220f, HRC_INK, HRC_DIM, ctx.type.digits, Paint.Align.RIGHT, italic = true)
+        drawBeveledModule(w * 0.045f, h * 0.620f, w * 0.310f, h * 0.088f, cornerPx = 4f, accentTop = HRC_GOLD)
+        gText("ÖHLINS SMART EC 2.0", w * 0.062f, h * 0.656f, h * 0.020f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
+        gText("A1 · TRACK", w * 0.338f, h * 0.684f, h * 0.028f, HRC_GOLD, Paint.Align.RIGHT, ctx.type.digits, true)
 
-        // HRC Yamuk Vites Kapsülü
-        val gx = w * 0.425f
-        val gy = h * 0.385f
+        val gx = w * 0.420f
+        val gy = h * 0.380f
         val gw = w * 0.145f
-        val gh = h * 0.310f
+        val gh = h * 0.320f
         val slant = w * 0.016f
         val gPath = Path().apply {
             moveTo(gx + slant, gy); lineTo(gx + gw + slant, gy); lineTo(gx + gw, gy + gh); lineTo(gx, gy + gh); close()
@@ -126,16 +126,21 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
         drawPath(gPath, if (ctx.isNeutral) Color(0xFF16E07B) else HRC_RED, style = Stroke(width = 3.5f))
         gText(if (ctx.isNeutral) "N" else t.currentGear.coerceIn(1, 8).toString(), gx + gw * 0.52f, gy + gh * 0.78f, h * 0.20f, if (ctx.isNeutral) Color(0xFF16E07B) else HRC_INK, Paint.Align.CENTER, ctx.type.digits, true, italic = true)
 
-        // Sağ Yatış Silüeti & Lap Kartı
-        val rx = w * 0.625f
-        val rw = w * 0.330f
-        drawBeveledModule(rx, h * 0.375f, rw, h * 0.335f, accentTop = HRC_BLUE)
-        drawMotorcycleLeanSilhouette(rx + rw * 0.22f, h * 0.515f, h * 0.105f, t.leanAngleDeg.toFloat(), HRC_RED, HRC_DIM)
-        gText("LAP 01  0:00.0", rx + rw * 0.44f, h * 0.470f, h * 0.030f, HRC_INK, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("LEAN  ${abs(t.leanAngleDeg).roundToInt()}°", rx + rw * 0.44f, h * 0.545f, h * 0.028f, HRC_GOLD, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("TEMP  ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", rx + rw * 0.44f, h * 0.625f, h * 0.026f, HRC_DIM, Paint.Align.LEFT, ctx.type.digits, true)
+        val rx = w * 0.620f
+        val rw = w * 0.335f
+        drawBeveledModule(rx, h * 0.370f, rw, h * 0.338f, accentTop = HRC_BLUE)
+        drawMotorcycleLeanSilhouette(rx + rw * 0.20f, h * 0.500f, h * 0.100f, t.leanAngleDeg.toFloat(), HRC_RED, HRC_DIM)
+        gText("LAP 01  01'44\"12", rx + rw * 0.40f, h * 0.445f, h * 0.029f, HRC_INK, Paint.Align.LEFT, ctx.type.digits, true)
+        gText("LEAN  ${abs(t.leanAngleDeg).roundToInt()}° · ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", rx + rw * 0.40f, h * 0.515f, h * 0.025f, HRC_GOLD, Paint.Align.LEFT, ctx.type.digits, true)
+        // THR / BRK yatay mikro-barlar
+        gText("THR", rx + rw * 0.40f, h * 0.590f, h * 0.020f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
+        drawRect(Color(0xFF1B2432), Offset(rx + rw * 0.54f, h * 0.570f), Size(rw * 0.40f, h * 0.022f))
+        drawRect(HRC_BLUE, Offset(rx + rw * 0.54f, h * 0.570f), Size(rw * 0.40f * ctx.rpmRatio.coerceIn(0f, 1f), h * 0.022f))
+        gText("BRK", rx + rw * 0.40f, h * 0.650f, h * 0.020f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
+        val brk = ((-t.longitudinalG).coerceAtLeast(0.0) / 1.2).toFloat().coerceIn(0f, 1f)
+        drawRect(Color(0xFF1B2432), Offset(rx + rw * 0.54f, h * 0.630f), Size(rw * 0.40f, h * 0.022f))
+        drawRect(HRC_RED, Offset(rx + rw * 0.54f, h * 0.630f), Size(rw * 0.40f * brk, h * 0.022f))
     } else {
-        // STREET: 3B Metalik Analog Devir Kadranı + Konik İbre
         val cx = w * 0.48f
         val cy = h * 0.44f
         val r = min(w * 0.21f, h * 0.32f)
@@ -144,27 +149,36 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
         drawTickRing(cx, cy, r * 0.89f, 135f, 270f, 16, 2, HRC_INK, ctx.redlineRatio, ctx.u, true, ctx.type.digits, r * 0.12f) {
             if (it % 2 == 0) it.toString() else ""
         }
-        drawTaperedNeedle(cx, cy, r * 0.76f, r * 0.18f, r * 0.024f, 135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f), HRC_RED, HRC_RED)
+        drawHollowPerimeterNeedle(cx, cy, r * 0.54f, r * 0.90f, 135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f), HRC_RED, r * 0.028f, HRC_RED)
+        drawGearBadge(ctx, cx, cy, r * 0.42f, HRC_BLUE, HRC_INK, ctx.type.digits)
         drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.21f, h * 0.50f, h * 0.20f, HRC_INK, HRC_DIM, ctx.type.digits, Paint.Align.RIGHT, italic = true)
         drawBeveledModule(w * 0.74f, h * 0.24f, w * 0.215f, h * 0.44f, accentTop = HRC_BLUE)
-        gText("GEAR ${if (ctx.isNeutral) "N" else t.currentGear}", w * 0.847f, h * 0.35f, h * 0.048f, HRC_INK, Paint.Align.CENTER, ctx.type.digits, true)
-        gText("RANGE ${ctx.formatRange()}", w * 0.76f, h * 0.47f, h * 0.028f, HRC_GOLD, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("TEMP ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", w * 0.76f, h * 0.56f, h * 0.028f, HRC_DIM, Paint.Align.LEFT, ctx.type.digits, true)
+        gText("RANGE ${ctx.formatRange()}", w * 0.76f, h * 0.42f, h * 0.028f, HRC_GOLD, Paint.Align.LEFT, ctx.type.digits, true)
+        gText("TEMP ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", w * 0.76f, h * 0.52f, h * 0.028f, HRC_DIM, Paint.Align.LEFT, ctx.type.digits, true)
     }
 
-    val hrcPills = listOf(
-        Triple("P", "1", false),
-        Triple("T", if (t.isTcLampFlashing()) "ACT" else "3", t.isTcLampFlashing()),
-        Triple("W", if (t.wheelieAngleDeg > 5.0) "ACT" else "1", t.wheelieAngleDeg > 5.0),
-        Triple("EB", "2", false),
-        Triple("QS", if (t.isQuickshifterActive()) "SHFT" else "1", t.isQuickshifterActive()),
+    // Alt HRC Elektronik Şeridi: MODE 1 + kademeli çubuk göstergeli P/T/W/EB/QS
+    drawBeveledModule(w * 0.045f, h * 0.755f, w * 0.140f, h * 0.125f, cornerPx = 4f, accentTop = HRC_RED, border = HRC_RED.copy(alpha = 0.7f))
+    gText("MODE", w * 0.062f, h * 0.798f, h * 0.022f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
+    gText("1", w * 0.165f, h * 0.855f, h * 0.056f, HRC_INK, Paint.Align.RIGHT, ctx.type.digits, true)
+
+    val hrcCells = listOf(
+        Triple("P", 1, 5),
+        Triple("T", 3, 9),
+        Triple("W", 1, 3),
+        Triple("EB", 2, 3),
+        Triple("QS", 1, 3),
     )
-    val pW = (w * 0.91f - 6f * 4) / 5f
-    hrcPills.forEachIndexed { idx, (kName, vStr, active) ->
-        val px = w * 0.045f + idx * (pW + 6f)
-        drawBeveledModule(px, h * 0.765f, pW, h * 0.115f, cornerPx = 4f, accentTop = if (active) HRC_GOLD else HRC_BLUE, border = if (active) HRC_GOLD else Color(0xFF283242))
-        gText(kName, px + pW * 0.22f, h * 0.840f, h * 0.030f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
-        gText(vStr, px + pW * 0.82f, h * 0.844f, h * 0.036f, if (active) HRC_GOLD else HRC_INK, Paint.Align.RIGHT, ctx.type.digits, true)
+    val startCellX = w * 0.195f
+    val cellGap = 6f
+    val cellW = (w * 0.760f - cellGap * (hrcCells.size - 1)) / hrcCells.size
+    hrcCells.forEachIndexed { idx, (kName, lvl, maxLvl) ->
+        val px = startCellX + idx * (cellW + cellGap)
+        val alert = (kName == "T" && t.isTcLampFlashing()) || (kName == "W" && t.wheelieAngleDeg > 5.0)
+        drawBeveledModule(px, h * 0.755f, cellW, h * 0.125f, cornerPx = 4f, accentTop = if (alert) HRC_GOLD else HRC_BLUE, border = if (alert) HRC_GOLD else Color(0xFF283242))
+        gText(kName, px + cellW * 0.12f, h * 0.805f, h * 0.026f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
+        gText(lvl.toString(), px + cellW * 0.14f, h * 0.862f, h * 0.040f, if (alert) HRC_GOLD else HRC_INK, Paint.Align.LEFT, ctx.type.digits, true)
+        drawSteppedLevelBars(px + cellW * 0.56f, h * 0.774f, cellW * 0.34f, h * 0.088f, lvl, maxLvl, if (alert) HRC_GOLD else HRC_BLUE)
     }
 
     drawStatusRail(ctx, RailStyle.TFT)
@@ -172,7 +186,7 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
 
 /**
  * 1:1 Kawasaki Ninja ZX-10R / Z H2 / Ninja H2 4.3" TFT Kokpit Renderlayıcı.
- * İmzalı 45°-dirsekli Kawasaki kılıç devir şeridi + H2 için 3B dairesel BOOST türbin kadranı.
+ * İmzalı 45°-dirsekli Kawasaki kılıç devir şeridi + H2 için dereceli 3B BOOST kadranı / ZX-10R için WorldSBK pist telemetrisi.
  */
 internal fun DrawScope.drawKawasakiRaceBoostOemCluster(ctx: GaugeContext, supercharged: Boolean) {
     val w = ctx.w
@@ -180,15 +194,11 @@ internal fun DrawScope.drawKawasakiRaceBoostOemCluster(ctx: GaugeContext, superc
     val t = ctx.telemetry
     drawTftOpticalBackdrop(Color(0xFF070C09), Color(0xFF040605), KRT_EMERALD, w, h)
 
-    if (t.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW && t.shiftFlashPhaseOn) {
-        drawRect(KRT_RED.copy(alpha = 0.24f), Offset.Zero, Size(w, h * 0.075f))
-    }
-
     val title = if (supercharged) "SUPERCHARGED · ${ctx.subMode.uppercase()}" else "KAWASAKI KRT · ${ctx.subMode.uppercase()}"
     gText(title, w * 0.045f, h * 0.068f, h * 0.030f, KRT_EMERALD, Paint.Align.LEFT, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.068f, h * 0.032f, KRT_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 
-    // Kawasaki imza 45°-dirsekli açılı kılıç devir şeridi (0–15 x1000 RPM)
+    // Kawasaki imza 45°-dirsekli açılı kılıç devir şeridi
     val segs = 44
     val startX = w * 0.045f
     val spanX = w * 0.910f
@@ -236,21 +246,30 @@ internal fun DrawScope.drawKawasakiRaceBoostOemCluster(ctx: GaugeContext, superc
         val bR = h * 0.135f
         drawMetallicDialBezel(bCx, bCy, bR * 1.08f, bR * 0.09f, KRT_EMERALD)
         drawRecessedDialFace(bCx, bCy, bR * 0.99f, Color(0xFF0E1813))
+        drawTickRing(bCx, bCy, bR * 0.88f, 135f, 270f, 6, 1, KRT_INK, 0.80f, ctx.u, false, ctx.type.digits, bR * 0.10f) { "" }
         val boostNorm = (boostBar / 1.25f).coerceIn(0f, 1f)
-        drawArc(KRT_EMERALD, 135f, 270f * boostNorm, false, Offset(bCx - bR * 0.78f, bCy - bR * 0.78f), Size(bR * 1.56f, bR * 1.56f), style = Stroke(bR * 0.14f))
-        drawTaperedNeedle(bCx, bCy, bR * 0.74f, bR * 0.16f, bR * 0.03f, 135f + 270f * boostNorm, KRT_GREEN, KRT_EMERALD)
-        gText("BOOST", bCx, bCy + bR * 0.55f, h * 0.022f, KRT_GREEN, Paint.Align.CENTER, ctx.type.label, true)
+        drawArc(KRT_EMERALD, 135f, 270f * boostNorm, false, Offset(bCx - bR * 0.72f, bCy - bR * 0.72f), Size(bR * 1.44f, bR * 1.44f), style = Stroke(bR * 0.11f))
+        drawTaperedNeedle(bCx, bCy, bR * 0.72f, bR * 0.16f, bR * 0.03f, 135f + 270f * boostNorm, KRT_GREEN, KRT_EMERALD)
+        gText("BOOST", bCx, bCy + bR * 0.56f, h * 0.022f, KRT_GREEN, Paint.Align.CENTER, ctx.type.label, true)
 
         gText("BOOST PRESSURE", rx + rw * 0.54f, h * 0.440f, h * 0.024f, KRT_DIM, Paint.Align.LEFT, ctx.type.label, true)
         gText("+${"%.2f".format(boostBar)} BAR", rx + rw * 0.54f, h * 0.515f, h * 0.042f, KRT_INK, Paint.Align.LEFT, ctx.type.digits, true)
         gText("INTAKE ${formatTemp(t.coolantTempCelsius - 28.0, ctx.useFahrenheit)}", rx + rw * 0.54f, h * 0.595f, h * 0.025f, KRT_EMERALD, Paint.Align.LEFT, ctx.type.digits, true)
         gText("COOL ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", rx + rw * 0.54f, h * 0.655f, h * 0.025f, KRT_DIM, Paint.Align.LEFT, ctx.type.digits, true)
     } else {
-        drawMotorcycleLeanSilhouette(rx + rw * 0.25f, h * 0.515f, h * 0.115f, t.leanAngleDeg.toFloat(), KRT_GREEN, KRT_DIM)
-        gText("${abs(t.leanAngleDeg).roundToInt()}°", rx + rw * 0.25f, h * 0.675f, h * 0.036f, KRT_INK, Paint.Align.CENTER, ctx.type.digits, true)
-        gText("TEMP  ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", rx + rw * 0.50f, h * 0.465f, h * 0.028f, KRT_INK, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("RANGE ${ctx.formatRange()}", rx + rw * 0.50f, h * 0.545f, h * 0.028f, KRT_GREEN, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("TRIP  ${ctx.formatTrip()}", rx + rw * 0.50f, h * 0.625f, h * 0.026f, KRT_DIM, Paint.Align.LEFT, ctx.type.digits, true)
+        // ZX-10R WorldSBK Pist Yatış Ölçeği & Lap Kronometresi
+        gText("LAP 01  01'39\"14", rx + rw * 0.08f, h * 0.435f, h * 0.036f, KRT_INK, Paint.Align.LEFT, ctx.type.digits, true)
+        gText("BEST    01'38\"62", rx + rw * 0.08f, h * 0.495f, h * 0.026f, KRT_GREEN, Paint.Align.LEFT, ctx.type.digits, true)
+        // L 55° .. R 55° yatay banka ölçeği
+        val scaleY = h * 0.585f
+        val sLeft = rx + rw * 0.12f
+        val sW = rw * 0.76f
+        drawRect(Color(0xFF1A251E), Offset(sLeft, scaleY), Size(sW, h * 0.022f))
+        val bankNorm = ((t.leanAngleDeg.toFloat().coerceIn(-55f, 55f) + 55f) / 110f)
+        drawCircle(KRT_GREEN, h * 0.016f, Offset(sLeft + sW * bankNorm, scaleY + h * 0.011f))
+        gText("L", rx + rw * 0.06f, scaleY + h * 0.020f, h * 0.022f, KRT_DIM, Paint.Align.LEFT, ctx.type.label, true)
+        gText("R", rx + rw * 0.94f, scaleY + h * 0.020f, h * 0.022f, KRT_DIM, Paint.Align.RIGHT, ctx.type.label, true)
+        gText("BANK ${abs(t.leanAngleDeg).roundToInt()}° · TEMP ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", rx + rw * 0.50f, h * 0.675f, h * 0.024f, KRT_INK, Paint.Align.CENTER, ctx.type.digits, true)
     }
 
     val kawaItems = listOf("POWER" to "FULL", "KTRC" to if (t.isTcLampFlashing()) "ACT" else "1", "KEBC" to "LIGHT", "KLCM" to "OFF", "KQS" to if (t.isQuickshifterActive()) "SHFT" else "ON")

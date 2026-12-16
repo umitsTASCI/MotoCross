@@ -1,11 +1,10 @@
 package com.oemcluster.pro.renderer
 
 import android.graphics.Paint
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.oemcluster.pro.domain.ShiftLightState
@@ -36,8 +35,9 @@ private val R1_LINE = Color(0xFF2B3546)
 
 /**
  * 1:1 Yamaha YZF-R1 / R1M 4.2" YRC TFT Kokpit Renderlayıcı.
- * - TRACK: Beyaz L-çerçeveli 72-çubuklu spektrum devir, sol-üst Vites, orta dev Kronometre, sağ-üst Hız + FR BRAKE/ACCEL barları
- * - STREET: Lineer devir + hız sol + vites orta + sağ yakıt/hararet barları
+ * - TRACK: Üst 5 fiziksel LED + beyaz L-çerçeveli 68-çubuk spektrum devir;
+ *   solda Vites + TRIP/ODO; ortada dev LAP CHRONO + Hız; sağda derecelendirilmiş FR BRK / ACCEL sütunları;
+ *   altta aktif sütun vurgulu 8-hücreli YRC Matrisi.
  */
 internal fun DrawScope.drawYamahaR1OemCluster(ctx: GaugeContext) {
     val w = ctx.w
@@ -47,9 +47,9 @@ internal fun DrawScope.drawYamahaR1OemCluster(ctx: GaugeContext) {
 
     drawTftOpticalBackdrop(Color(0xFF0B0E14), Color(0xFF05070A), R1_CYAN, w, h)
 
-    // Üst 5 fiziksel vites LED'i + R1 flaş barı
-    val flashShift = t.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW && t.shiftFlashPhaseOn
-    if (flashShift) drawRect(R1_INK.copy(alpha = 0.25f), Offset.Zero, Size(w, h * 0.065f))
+    // Gömülü üst 5 fiziksel R1 shift-LED yuvası
+    drawRoundRect(Color(0xFF06080C), Offset(w * 0.34f, h * 0.010f), Size(w * 0.32f, h * 0.052f), CornerRadius(6f, 6f))
+    drawRoundRect(R1_LINE, Offset(w * 0.34f, h * 0.010f), Size(w * 0.32f, h * 0.052f), CornerRadius(6f, 6f), style = Stroke(1f))
     for (i in 0 until 5) {
         val lx = w * 0.38f + i * (w * 0.06f)
         val lit = ctx.rpmRatio >= 0.76f + i * 0.045f
@@ -62,15 +62,18 @@ internal fun DrawScope.drawYamahaR1OemCluster(ctx: GaugeContext) {
     drawR1SpectrumTach(ctx, mode)
 
     if (mode == YamahaR1Mode.TRACK) {
-        // R1 Track imza yerleşimi: Sol-Üst Vites | Orta Büyük Kronometre | Sağ Hız + Fren/Gaz
-        drawR1GearBox(ctx, w * 0.045f, h * 0.365f, w * 0.145f, h * 0.335f)
-        drawBeveledModule(w * 0.215f, h * 0.365f, w * 0.365f, h * 0.335f, accentTop = R1_CYAN, border = R1_LINE)
-        gText("LAP 01 CHRONO", w * 0.397f, h * 0.425f, h * 0.025f, R1_DIM, Paint.Align.CENTER, ctx.type.label, true)
-        gText("0'00\"00", w * 0.397f, h * 0.560f, h * 0.092f, R1_INK, Paint.Align.CENTER, ctx.type.digits, true)
-        gText("BEST   --'--\"--", w * 0.397f, h * 0.655f, h * 0.030f, R1_CYAN, Paint.Align.CENTER, ctx.type.digits, true)
+        drawR1GearBox(ctx, w * 0.045f, h * 0.355f, w * 0.145f, h * 0.240f)
+        gText("TRIP ${ctx.formatTrip()}", w * 0.045f, h * 0.640f, h * 0.023f, R1_DIM, Paint.Align.LEFT, ctx.type.digits, true)
+        gText("COOL ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", w * 0.045f, h * 0.682f, h * 0.023f, R1_INK, Paint.Align.LEFT, ctx.type.digits, true)
 
-        drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.755f, h * 0.550f, h * 0.185f, R1_INK, R1_DIM, ctx.type.digits, Paint.Align.RIGHT)
-        drawR1TelemetryBars(ctx, w * 0.775f, h * 0.365f, w * 0.180f, h * 0.335f)
+        drawBeveledModule(w * 0.210f, h * 0.355f, w * 0.335f, h * 0.345f, accentTop = R1_CYAN, border = R1_LINE)
+        gText("LAP 01 CHRONO", w * 0.377f, h * 0.415f, h * 0.025f, R1_DIM, Paint.Align.CENTER, ctx.type.label, true)
+        gText("01'38\"42", w * 0.377f, h * 0.550f, h * 0.092f, R1_INK, Paint.Align.CENTER, ctx.type.digits, true)
+        gText("BEST   01'37\"89", w * 0.377f, h * 0.648f, h * 0.029f, R1_CYAN, Paint.Align.CENTER, ctx.type.digits, true)
+
+        drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.720f, h * 0.555f, h * 0.185f, R1_INK, R1_DIM, ctx.type.digits, Paint.Align.RIGHT)
+        gText("RNG ${ctx.formatRange()}", w * 0.720f, h * 0.665f, h * 0.024f, R1_DIM, Paint.Align.RIGHT, ctx.type.digits, true)
+        drawR1TelemetryBars(ctx, w * 0.745f, h * 0.355f, w * 0.210f, h * 0.345f)
     } else {
         drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.305f, h * 0.555f, h * 0.220f, R1_INK, R1_DIM, ctx.type.digits, Paint.Align.RIGHT)
         gText("TRIP ${ctx.formatTrip()}  ·  RNG ${ctx.formatRange()}", w * 0.045f, h * 0.680f, h * 0.028f, R1_DIM, Paint.Align.LEFT, ctx.type.digits, true)
@@ -78,7 +81,7 @@ internal fun DrawScope.drawYamahaR1OemCluster(ctx: GaugeContext) {
         drawR1TelemetryBars(ctx, w * 0.570f, h * 0.370f, w * 0.385f, h * 0.330f)
     }
 
-    drawYrcBottomMatrix(ctx, w * 0.045f, h * 0.755f, w * 0.910f, h * 0.120f)
+    drawYrcBottomMatrix(ctx, w * 0.045f, h * 0.750f, w * 0.910f, h * 0.125f)
     drawStatusRail(ctx, RailStyle.TFT)
 }
 
@@ -91,10 +94,10 @@ private fun DrawScope.drawR1SpectrumTach(ctx: GaugeContext, mode: YamahaR1Mode) 
     val stepX = spanX / bars
     val gap = (stepX * 0.16f).coerceAtLeast(1.5f)
 
-    // Beyaz alt/üst L-çerçeve kılavuz çizgisi (R1 signature)
-    drawLine(R1_INK.copy(alpha = 0.55f), Offset(startX, h * 0.312f), Offset(startX + spanX * 0.26f, h * 0.312f), 2f)
-    drawLine(R1_INK.copy(alpha = 0.55f), Offset(startX + spanX * 0.26f, h * 0.312f), Offset(startX + spanX * 0.42f, h * 0.232f), 2f)
-    drawLine(R1_INK.copy(alpha = 0.55f), Offset(startX + spanX * 0.42f, h * 0.232f), Offset(startX + spanX, h * 0.232f), 2f)
+    // Beyaz L-çerçeve kılavuz çizgisi (R1 signature)
+    drawLine(R1_INK.copy(alpha = 0.65f), Offset(startX, h * 0.312f), Offset(startX + spanX * 0.26f, h * 0.312f), 2.2f)
+    drawLine(R1_INK.copy(alpha = 0.65f), Offset(startX + spanX * 0.26f, h * 0.312f), Offset(startX + spanX * 0.42f, h * 0.232f), 2.2f)
+    drawLine(R1_INK.copy(alpha = 0.65f), Offset(startX + spanX * 0.42f, h * 0.232f), Offset(startX + spanX, h * 0.232f), 2.2f)
 
     for (i in 0 until bars) {
         val norm = i.toFloat() / (bars - 1)
@@ -149,7 +152,7 @@ private fun DrawScope.drawR1GearBox(ctx: GaugeContext, x: Float, y: Float, w: Fl
         else -> R1_INK
     }
     drawBeveledModule(x, y, w, h, cornerPx = 6f, accentTop = border, border = border)
-    gText("GEAR", x + w * 0.5f, y + h * 0.15f, h * 0.085f, R1_DIM, Paint.Align.CENTER, ctx.type.label, true)
+    gText("GEAR", x + w * 0.5f, y + h * 0.17f, h * 0.10f, R1_DIM, Paint.Align.CENTER, ctx.type.label, true)
     val label = if (ctx.isNeutral) "N" else t.currentGear.coerceIn(1, 8).toString()
     gText(label, x + w * 0.5f, y + h * 0.80f, h * 0.62f, if (ctx.isNeutral) R1_GREEN else R1_INK, Paint.Align.CENTER, ctx.type.digits, true)
 }
@@ -174,14 +177,20 @@ private fun DrawScope.drawVerticalBarCell(x: Float, y: Float, w: Float, h: Float
         val thr = (i + 1).toFloat() / segs
         val lit = ratio >= thr - 0.05f
         val sy = trackTop + trackH - (i + 1) * segH
-        drawRect(if (lit) fillColor else R1_SLOT, Offset(x + w * 0.14f, sy + 1.5f), Size(w * 0.72f, (segH - 3f).coerceAtLeast(2f)))
+        drawRect(if (lit) fillColor else R1_SLOT, Offset(x + w * 0.18f, sy + 1.5f), Size(w * 0.64f, (segH - 3f).coerceAtLeast(2f)))
+        if (i % 3 == 0) {
+            drawLine(R1_DIM.copy(alpha = 0.45f), Offset(x + w * 0.06f, sy + segH * 0.5f), Offset(x + w * 0.14f, sy + segH * 0.5f), 1.4f)
+        }
     }
+    // Üst tepe iz çizgisi
+    val peakY = trackTop + trackH * (1f - ratio.coerceIn(0.08f, 1f))
+    drawLine(Color.White, Offset(x + w * 0.16f, peakY), Offset(x + w * 0.84f, peakY), 2.2f)
 }
 
 private fun DrawScope.drawYrcBottomMatrix(ctx: GaugeContext, x: Float, y: Float, w: Float, h: Float) {
     val t = ctx.telemetry
     val cells = listOf(
-        Triple("MODE", ctx.subMode.take(6).ifBlank { "A" }.uppercase(), false),
+        Triple("MODE", ctx.subMode.take(6).ifBlank { "A" }.uppercase(), true),
         Triple("PWR", "1", false),
         Triple("TCS", if (t.isTcLampFlashing()) "ACT" else "3", t.isTcLampFlashing()),
         Triple("SCS", "2", false),
@@ -192,11 +201,16 @@ private fun DrawScope.drawYrcBottomMatrix(ctx: GaugeContext, x: Float, y: Float,
     )
     drawBeveledModule(x, y, w, h, cornerPx = 4f, border = R1_LINE)
     val cellW = w / cells.size
-    cells.forEachIndexed { i, (label, value, alert) ->
+    cells.forEachIndexed { i, (label, value, highlight) ->
         val cx = x + i * cellW
         if (i > 0) drawLine(R1_LINE, Offset(cx, y + 6f), Offset(cx, y + h - 6f), strokeWidth = 1.2f)
-        if (alert) drawRect(R1_YELLOW.copy(alpha = 0.18f), Offset(cx + 2f, y + 2f), Size(cellW - 4f, h - 4f))
-        gText(label, cx + cellW * 0.5f, y + h * 0.36f, h * 0.22f, R1_DIM, Paint.Align.CENTER, ctx.type.label, true)
-        gText(value, cx + cellW * 0.5f, y + h * 0.80f, h * 0.36f, if (alert) R1_YELLOW else R1_INK, Paint.Align.CENTER, ctx.type.digits, true)
+        if (i == 0) {
+            drawRect(R1_CYAN.copy(alpha = 0.12f), Offset(cx + 2f, y + 2f), Size(cellW - 4f, h - 4f))
+            drawRect(R1_CYAN, Offset(cx + 2f, y + 2f), Size(cellW - 4f, h - 4f), style = Stroke(1.8f))
+        } else if (highlight) {
+            drawRect(R1_YELLOW.copy(alpha = 0.18f), Offset(cx + 2f, y + 2f), Size(cellW - 4f, h - 4f))
+        }
+        gText(label, cx + cellW * 0.5f, y + h * 0.36f, h * 0.22f, if (i == 0) R1_CYAN else R1_DIM, Paint.Align.CENTER, ctx.type.label, true)
+        gText(value, cx + cellW * 0.5f, y + h * 0.80f, h * 0.36f, if (highlight && i > 0) R1_YELLOW else R1_INK, Paint.Align.CENTER, ctx.type.digits, true)
     }
 }

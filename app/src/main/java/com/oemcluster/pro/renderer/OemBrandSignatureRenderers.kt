@@ -261,53 +261,31 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
 
 /**
  * Gerçek OEM Vites Değişim / Kesici (Shift Light Stage 1 -> Stage 2 -> Over-Rev) Refleksi (ÇERÇEVESİZ):
- * Hiçbir dış çerçeve çizilmez; yalnızca üst ışık huzmesi ve vites değişim rozeti yanıp söner.
+ * Hiçbir dış çerçeve veya ortada kapsül çizilmez; her OEM kadranın kendi üst shift LED'leri
+ * engellenmeden kalır ve yalnızca üst kenar çevre ışık huzmesi yanıp söner.
  */
 internal fun DrawScope.drawOemShiftReactionOverlay(ctx: GaugeContext) {
     val t = ctx.telemetry
     val p = ctx.palette
-    val u = ctx.u
     val state = t.shiftLightState
     if (state == ShiftLightState.NORMAL) return
 
     val col = when (state) {
         ShiftLightState.STAGE_1_APPROACHING -> p.stage1
-        ShiftLightState.STAGE_2_SHIFT_NOW -> if (t.shiftFlashPhaseOn) p.shiftNow else p.stage1.copy(alpha = 0.40f)
-        ShiftLightState.OVER_REV_LIMITER -> if (t.shiftFlashPhaseOn) RL_RED else Color.White
+        ShiftLightState.STAGE_2_SHIFT_NOW -> if (t.shiftFlashPhaseOn) p.shiftNow else p.stage1.copy(alpha = 0.35f)
+        ShiftLightState.OVER_REV_LIMITER -> if (t.shiftFlashPhaseOn) RL_RED else p.stage1.copy(alpha = 0.55f)
         else -> p.accent
     }
 
-    if (state == ShiftLightState.STAGE_2_SHIFT_NOW || state == ShiftLightState.OVER_REV_LIMITER) {
-        if (t.shiftFlashPhaseOn) {
-            // Çerçevesiz üst ışık huzmesi
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(col.copy(alpha = 0.30f), Color.Transparent),
-                    startY = 0f,
-                    endY = ctx.h * 0.24f
-                ),
-                topLeft = Offset.Zero,
-                size = Size(ctx.w, ctx.h * 0.24f)
-            )
-        }
-        val bannerW = ctx.u * 26f
-        val bannerH = ctx.u * 4.0f
-        val bx = ctx.w * 0.5f - bannerW * 0.5f
-        val by = ctx.u * 0.9f
-        drawRoundRect(
-            color = col.copy(alpha = if (t.shiftFlashPhaseOn) 0.94f else 0.30f),
-            topLeft = Offset(bx, by),
-            size = Size(bannerW, bannerH),
-            cornerRadius = CornerRadius(u * 0.9f, u * 0.9f)
-        )
-        gTextCenter(
-            text = if (state == ShiftLightState.OVER_REV_LIMITER) "REV LIMITER!" else "SHIFT UP ▲",
-            x = ctx.w * 0.5f,
-            y = by + bannerH * 0.5f,
-            size = u * 2.1f,
-            color = if (t.shiftFlashPhaseOn) Color.Black else col,
-            family = ctx.type.label,
-            bold = true
+    if ((state == ShiftLightState.STAGE_2_SHIFT_NOW || state == ShiftLightState.OVER_REV_LIMITER) && t.shiftFlashPhaseOn) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(col.copy(alpha = 0.24f), Color.Transparent),
+                startY = 0f,
+                endY = ctx.h * 0.14f
+            ),
+            topLeft = Offset.Zero,
+            size = Size(ctx.w, ctx.h * 0.14f)
         )
     }
 }
