@@ -64,8 +64,16 @@ internal fun DrawScope.drawKtmAdventureOemCluster(ctx: GaugeContext) {
         drawRect(RL_RED.copy(alpha = 0.25f), Offset.Zero, Size(w, h * 0.065f))
     }
 
+    val skin = ctx.spec.skinId
+    val advHeader = when {
+        skin.contains("1390") -> "KTM 1390 SUPER ADV S EVO · AMT // ${mode.name}"
+        skin.contains("890") -> "KTM 890 ADVENTURE // ${mode.name}"
+        skin.contains("790") -> "KTM 790 ADVENTURE // ${mode.name}"
+        skin.contains("390") -> "KTM 390 ADVENTURE // ${mode.name}"
+        else -> "KTM 1290 SUPER ADVENTURE // ${mode.name}"
+    }
     drawRect(KTM_ORANGE, Offset(w * 0.03f, h * 0.022f), Size(w * 0.94f, h * 0.005f))
-    gText("KTM SUPER ADVENTURE // ${mode.name}", w * 0.035f, h * 0.068f, h * 0.028f, KTM_ORANGE, Paint.Align.LEFT, ctx.type.label, true)
+    gText(advHeader, w * 0.035f, h * 0.068f, h * 0.026f, KTM_ORANGE, Paint.Align.LEFT, ctx.type.label, true)
     gText("${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}   ${clusterClockText(ctx.clock24h)}", w * 0.965f, h * 0.068f, h * 0.030f, KTM_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 
     // Sol Bölmeli Kartlar (TPMS Şasi Şeması / WP SAT / MTC-ABS / Yakıt)
@@ -87,7 +95,8 @@ internal fun DrawScope.drawKtmAdventureOemCluster(ctx: GaugeContext) {
     gText("2.9", rWheel.x, topY + h * 0.170f, h * 0.026f, KTM_INK, Paint.Align.CENTER, ctx.type.digits, true)
     drawLine(KTM_LINE, Offset(lx + w * 0.014f, topY + h * 0.188f), Offset(lx + lw - w * 0.014f, topY + h * 0.188f), h * 0.002f)
 
-    gText("WP SAT SUSP", lx + w * 0.016f, topY + h * 0.240f, h * 0.022f, KTM_DIM, Paint.Align.LEFT, ctx.type.label, true)
+    val isSuperAdv = skin.contains("1290") || skin.contains("1390")
+    gText(if (isSuperAdv) "WP SAT SUSP" else "WP APEX SUSP", lx + w * 0.016f, topY + h * 0.240f, h * 0.022f, KTM_DIM, Paint.Align.LEFT, ctx.type.label, true)
     val suspLabel = when (mode) {
         KtmAdventureMode.RALLY, KtmAdventureMode.OFFROAD -> "OFFROAD"
         KtmAdventureMode.SPORT -> "SPORT"
@@ -129,6 +138,12 @@ internal fun DrawScope.drawKtmAdventureOemCluster(ctx: GaugeContext) {
         }
         drawLine(col, Offset(midX + cos(rad).toFloat() * (arcR * 0.85f), arcCy + sin(rad).toFloat() * (arcR * 0.85f)), Offset(midX + cos(rad).toFloat() * arcR, arcCy + sin(rad).toFloat() * arcR), strokeWidth = h * 0.026f)
     }
+    val advMaxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(10, 12)
+    for (k in 0..advMaxK step 2) {
+        val f = k.toFloat() / advMaxK
+        val rad = (140f + f * 260f) * PI / 180.0
+        gText(k.toString(), midX + cos(rad).toFloat() * (arcR * 0.72f), arcCy + sin(rad).toFloat() * (arcR * 0.72f), h * 0.022f, if (f >= ctx.redlineRatio) RL_RED else KTM_DIM, Paint.Align.CENTER, ctx.type.digits, true)
+    }
     drawSpeed(ctx.speedValue, ctx.speedUnit, midX, h * 0.495f, h * 0.195f, KTM_INK, KTM_DIM, ctx.type.digits, Paint.Align.CENTER, italic = true)
 
     val gx = midX - w * 0.052f
@@ -151,6 +166,7 @@ internal fun DrawScope.drawKtmAdventureOemCluster(ctx: GaugeContext) {
         gText(m.name, rx + w * 0.028f, rowY + h * 0.060f, h * 0.032f, if (selected) Color.Black else KTM_INK, Paint.Align.LEFT, ctx.type.label, true)
     }
     gText("QS+ ${if (t.isQuickshifterActive()) "ACTIVE" else "READY"}", rx + w * 0.018f, topY + h * 0.74f, h * 0.026f, if (t.isQuickshifterActive()) RL_CYAN else RL_GREEN, Paint.Align.LEFT, ctx.type.label, true)
+    drawStatusRail(ctx, RailStyle.TFT)
 }
 
 /**
@@ -231,4 +247,5 @@ internal fun DrawScope.drawHusqvarnaNordenOemCluster(ctx: GaugeContext) {
         gText(lbl, cx + w * 0.018f, botY + h * 0.068f, h * 0.023f, HQV_DIM, Paint.Align.LEFT, ctx.type.label, true)
         gText(valTxt, cx + w * 0.018f, botY + h * 0.158f, h * 0.036f, HQV_INK, Paint.Align.LEFT, ctx.type.digits, true)
     }
+    drawStatusRail(ctx, RailStyle.TFT)
 }

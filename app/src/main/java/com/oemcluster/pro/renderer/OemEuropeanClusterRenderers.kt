@@ -215,25 +215,14 @@ internal fun DrawScope.drawKtmSniperGen3Tft(ctx: GaugeContext) {
     val skin = ctx.spec.skinId
 
     // "READY TO RACE" boomerang çerçevesi Super Duke ailesine aittir;
-    // 390 Duke Gen 3 kendi bonded-glass TFT düzenini (ref-01.jpg 1:1) kullanır.
-    if (skin.contains("390_duke_gen3")) {
+    // 390/990/125 Gen 3 bonded-glass Sniper TFT'yi, 390 Gen2 / RC390 / 890R / 690 Duke ise Gen2 renkli TFT'yi kullanır.
+    if (skin.contains("390_duke_gen3") || skin.contains("990_duke") || skin.contains("125_duke")) {
         drawKtm390DukeGen3Real(ctx, ktmOrange)
         return
     }
     val superDuke = skin.contains("1290_super_duke") || skin.contains("1390_super_duke")
     if (!superDuke) {
-        drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.36f, u)
-        drawLcdHeader(ctx, ktmOrange, "READY TO RACE // ${ctx.spec.modelName.substringBefore(" (").uppercase()}")
-        val form = when {
-            skin.contains("390_duke_gen2") -> LcdForm.ARC_LEFT
-            skin.contains("rc_390") -> LcdForm.VERTICAL_LEFT
-            skin.contains("890_duke_r") -> LcdForm.DUAL_VERTICAL
-            skin.contains("690_duke") -> LcdForm.STAIRCASE
-            skin.contains("125_duke") -> LcdForm.BAR_BOTTOM
-            else -> ctx.formOf(LcdForm.ARC_LEFT, LcdForm.BAR_TOP, LcdForm.VERTICAL_LEFT)
-        }
-        drawLcdForm(ctx, form, ktmOrange)
-        drawStatusRail(ctx, RailStyle.TFT)
+        drawKtmGen2ColorTft(ctx, ktmOrange)
         return
     }
 
@@ -389,15 +378,16 @@ private fun DrawScope.drawKtm390DukeGen3Real(ctx: GaugeContext, ktmOrange: Color
     val redStartPt = pointAndNormalAt(curvePts, ctx.redlineRatio.coerceIn(0.75f, 0.92f)).first
     drawLine(ktmOrange, Offset(redStartPt.x, workH * 0.165f), Offset(curvePts.last().x, workH * 0.165f), strokeWidth = u * 0.7f)
 
-    for (k in 1..10) {
-        val f = (k / 10f).coerceIn(0f, 1f)
+    val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(8, 13)
+    for (k in 1..maxK step (if (maxK > 11) 2 else 1)) {
+        val f = (k / maxK.toFloat()).coerceIn(0f, 1f)
         val (pt, nrm) = pointAndNormalAt(curvePts, f)
         gText(
             text = k.toString(),
             x = pt.x + nrm.x * u * 3.4f,
             y = pt.y + nrm.y * u * 3.4f + u * 0.7f,
             size = u * 2.15f,
-            color = if (k == 10) ktmOrange else p.muted,
+            color = if (f >= ctx.redlineRatio) ktmOrange else p.muted,
             align = Paint.Align.CENTER,
             family = ctx.type.digits,
             bold = true
@@ -432,6 +422,57 @@ private fun DrawScope.drawKtm390DukeGen3Real(ctx: GaugeContext, ktmOrange: Color
     gText("LAP", (cols[3] + cols[4]) * 0.5f, topMidY, u * 1.75f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
     gText("1", (cols[3] + cols[4]) * 0.5f, botMidY, u * 2.75f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
 
+    drawStatusRail(ctx, RailStyle.TFT)
+}
+
+/** KTM 890 Duke R / 390 Gen 2 / RC 390 / 690 Duke Gen2 5" Renkli TFT. */
+private fun DrawScope.drawKtmGen2ColorTft(ctx: GaugeContext, ktmOrange: Color) {
+    val p = ctx.palette
+    val t = ctx.telemetry
+    val u = ctx.u
+    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
+    val workH = ctx.h - railH
+
+    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.2f, ctx.w * 0.34f, u)
+    val modelTag = ctx.spec.modelName.substringBefore(" (").uppercase()
+    gText("KTM $modelTag", ctx.w * 0.05f, workH * 0.11f, u * 2.0f, ktmOrange, Paint.Align.LEFT, ctx.type.label, true)
+    gText(clusterClockText(ctx.clock24h), ctx.w * 0.95f, workH * 0.11f, u * 2.0f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
+
+    // Üst turuncu kemerli devir şeridi
+    val segs = 36
+    val barX = ctx.w * 0.12f
+    val barW = ctx.w * 0.76f
+    val step = barW / segs
+    for (i in 0 until segs) {
+        val f = i.toFloat() / (segs - 1)
+        val arch = sin(f * PI).toFloat() * workH * 0.055f
+        val lit = ctx.rpmRatio >= f
+        val col = when {
+            !lit && f >= ctx.redlineRatio -> RL_RED.copy(alpha = 0.25f)
+            !lit -> p.track
+            f >= ctx.redlineRatio -> RL_RED
+            else -> ktmOrange
+        }
+        drawRect(col, Offset(barX + i * step, workH * 0.22f - arch), Size((step * 0.74f).coerceAtLeast(3f), workH * 0.075f))
+    }
+
+    // Sol yakıt çubuğu & Sağ hararet çubuğu
+    val sideTop = workH * 0.32f
+    val sideH = workH * 0.42f
+    drawSteppedLevelBars(ctx.w * 0.05f, sideTop, ctx.w * 0.04f, sideH, (t.fuelLevelRatio * 6f).roundToInt().coerceIn(0, 6), 6, ktmOrange)
+    gText("F", ctx.w * 0.07f, sideTop + sideH + u * 2.4f, u * 1.4f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+    val tempLvl = (((t.coolantTempCelsius - 45.0) / 75.0).coerceIn(0.0, 1.0) * 6.0).roundToInt()
+    drawSteppedLevelBars(ctx.w * 0.91f, sideTop, ctx.w * 0.04f, sideH, tempLvl, 6, RL_RED)
+    gText("T", ctx.w * 0.93f, sideTop + sideH + u * 2.4f, u * 1.4f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
+
+    // Merkez büyük hız & turuncu çerçeveli vites kutusu
+    drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.38f, workH * 0.57f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
+    drawGearPod(ctx.w * 0.69f, workH * 0.50f, u * 13.5f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
+
+    // Alt durum şeridi: Ride Mode · MTC · ABS · Range
+    val modeName = ctx.subMode.ifBlank { "STREET" }.uppercase()
+    drawBeveledModule(ctx.w * 0.14f, workH * 0.78f, ctx.w * 0.72f, workH * 0.15f, cornerPx = 6f, accentTop = ktmOrange, border = p.line)
+    gText("$modeName  ·  MTC ${if (t.isTcLampFlashing()) "ACT" else "ON"}  ·  ABS ROAD  ·  RNG ${ctx.formatRange()}", ctx.w * 0.50f, workH * 0.875f, u * 1.85f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
     drawStatusRail(ctx, RailStyle.TFT)
 }
 

@@ -456,25 +456,35 @@ internal fun DrawScope.drawTvsApacheRr310VerticalTft(ctx: GaugeContext) {
     val p = ctx.palette
     val t = ctx.telemetry
     val u = ctx.u
-    val tvsRed = Color(0xFFFF1744)
-    val tvsCyan = Color(0xFF00E5FF)
+    val isBmwG310Rr = ctx.spec.skinId.contains("g310rr") || ctx.spec.brand == "BMW Motorrad"
+    val primaryCol = if (isBmwG310Rr) Color(0xFF00A0E1) else Color(0xFFFF1744)
+    val accentCol = if (isBmwG310Rr) Color(0xFFE4002B) else Color(0xFF00E5FF)
     val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
 
-    // Tam ekran dikey yarış düzeni (dış çerçeve yok)
+    // Tam ekran dikey yarış düzeni (BMW G310RR / TVS RR310 ayırt edilmiş M/RT-Fi başlığı)
     drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.36f, u)
-    gText("TVS RACING // RT-Fi ${ctx.subMode.uppercase()}", ctx.w * 0.5f, ctx.h * 0.085f, u * 1.75f, tvsRed, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.12f)
+    if (isBmwG310Rr) {
+        val sx = ctx.w * 0.05f
+        val sy = ctx.h * 0.035f
+        val sw = ctx.w * 0.12f
+        drawRect(Color(0xFF00A0E1), Offset(sx, sy), Size(sw * 0.33f, u * 0.8f))
+        drawRect(Color(0xFF0066B1), Offset(sx + sw * 0.33f, sy), Size(sw * 0.33f, u * 0.8f))
+        drawRect(Color(0xFFE4002B), Offset(sx + sw * 0.66f, sy), Size(sw * 0.34f, u * 0.8f))
+    }
+    val header = if (isBmwG310Rr) "BMW MOTORRAD // G 310 RR · ${ctx.subMode.uppercase()}" else "TVS RACING // RT-Fi ${ctx.subMode.uppercase()}"
+    gText(header, ctx.w * 0.5f, ctx.h * 0.085f, u * 1.75f, primaryCol, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.10f)
 
     val barH = (ctx.h - railH) * 0.56f
     val barTop = ctx.h * 0.13f
     val barW = u * 3.4f
-    drawLinearBar(ctx.w * 0.05f, barTop, barW, barH, ctx.rpmRatio, tvsCyan, p.track, ctx.redlineRatio, tvsRed, barW * 0.4f, vertical = true)
-    drawLinearBar(ctx.w * 0.95f - barW, barTop, barW, barH, ctx.rpmRatio, tvsCyan, p.track, ctx.redlineRatio, tvsRed, barW * 0.4f, vertical = true)
+    drawLinearBar(ctx.w * 0.05f, barTop, barW, barH, ctx.rpmRatio, accentCol, p.track, ctx.redlineRatio, primaryCol, barW * 0.4f, vertical = true)
+    drawLinearBar(ctx.w * 0.95f - barW, barTop, barW, barH, ctx.rpmRatio, accentCol, p.track, ctx.redlineRatio, primaryCol, barW * 0.4f, vertical = true)
 
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.5f, ctx.h * 0.38f, u * 21.0f, p.fg, p.muted, ctx.type.digits)
     drawGearPod(ctx.w * 0.5f, ctx.h * 0.54f, u * 11.5f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
 
     gText("0-60  ${ctx.formatBest0to60()}   •   0-100  ${ctx.formatBest0to100()}", ctx.w * 0.5f, ctx.h * 0.69f, u * 1.85f, RL_GREEN, Paint.Align.CENTER, ctx.type.digits, true)
-    gText("TOP  ${ctx.formatPeakSpeed()}   •   RANGE  ${ctx.formatRange()}", ctx.w * 0.5f, ctx.h * 0.76f, u * 1.75f, tvsCyan, Paint.Align.CENTER, ctx.type.digits, true)
+    gText("TOP  ${ctx.formatPeakSpeed()}   •   RANGE  ${ctx.formatRange()}", ctx.w * 0.5f, ctx.h * 0.76f, u * 1.75f, accentCol, Paint.Align.CENTER, ctx.type.digits, true)
     gText("LEAN  ${abs(t.leanAngleDeg).roundToInt()}°   •   ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", ctx.w * 0.5f, ctx.h * 0.83f, u * 1.65f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
 
     drawStatusRail(ctx, RailStyle.TFT)
