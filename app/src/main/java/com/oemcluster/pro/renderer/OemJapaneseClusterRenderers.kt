@@ -300,19 +300,22 @@ internal fun DrawScope.drawHondaGoldWingCockpit(ctx: GaugeContext) {
         val spdCy = top + midH * 0.50f
         val leftCx = ctx.w * 0.165f
         val rightCx = ctx.w * 0.835f
-        val spdRatio = (ctx.speedValue / max(100, ctx.speedScaleMax).toFloat()).coerceIn(0f, 1f)
+        val spdRatio = (ctx.speedValue / 240f).coerceIn(0f, 1f)
         drawDialFace(leftCx, spdCy, dialR, p, chrome = true, cream = false, u = u)
-        drawTickRing(leftCx, spdCy, dialR - u * 1.4f, 135f, 270f, 7, 3, p.fg, 1.0f, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
-            (it * (ctx.speedScaleMax / 6)).toString()
+        drawTickRing(leftCx, spdCy, dialR - u * 1.4f, 135f, 270f, 6, 4, p.fg, 1.0f, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
+            (it * 40).toString()
         }
         drawNeedle(leftCx, spdCy, 135f + 270f * spdRatio, dialR * 0.84f, u, hrcRed)
         gText("${ctx.speedValue}", leftCx, spdCy + u * 5.0f, u * 4.5f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
 
+        val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(7, 8)
+        val rpmRatio = (ctx.mappedRpm / (maxK * 1000.0)).toFloat().coerceIn(0f, 1f)
+        val redRatio = (ctx.redlineRpm / (maxK * 1000.0)).toFloat().coerceIn(0.65f, 0.95f)
         drawDialFace(rightCx, spdCy, dialR, p, chrome = true, cream = false, u = u)
-        drawTickRing(rightCx, spdCy, dialR - u * 1.4f, 135f, 270f, 8, 2, p.fg, ctx.redlineRatio, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
+        drawTickRing(rightCx, spdCy, dialR - u * 1.4f, 135f, 270f, maxK, 2, p.fg, redRatio, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
             it.toString()
         }
-        drawNeedle(rightCx, spdCy, 135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f), dialR * 0.84f, u, hrcRed)
+        drawNeedle(rightCx, spdCy, 135f + 270f * rpmRatio, dialR * 0.84f, u, hrcRed)
         gText("x1000 RPM", rightCx, spdCy + u * 5.0f, u * 1.45f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
     } else {
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.40f, u * 20.0f, p.fg, p.muted, ctx.type.digits)

@@ -17,6 +17,40 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+/**
+ * Hız kadranı tik adımını ve majör aralık sayısını döndürür;
+ * ibrenin bölündüğü tepe ölçek (`step * majors`) her zaman kadran üzerindeki rakamlarla 1:1 örtüşür.
+ */
+internal fun speedDialGeometry(speedMaxKmh: Int): Pair<Int, Int> {
+    val clamped = speedMaxKmh.coerceIn(100, 360)
+    return when {
+        clamped <= 220 -> {
+            val step = 20
+            val majors = ((clamped + step - 1) / step).coerceIn(5, 11)
+            step to majors
+        }
+        clamped <= 300 -> {
+            val step = 30
+            val majors = ((clamped + step - 1) / step).coerceIn(6, 10)
+            step to majors
+        }
+        else -> {
+            val step = 20
+            val majors = ((clamped + step - 1) / step).coerceIn(10, 18)
+            step to majors
+        }
+    }
+}
+
+private fun formatSpeedDialTick(idx: Int, stepKmh: Int, sMajor: Int, speedMaxKmh: Int): String {
+    val kmh = idx * stepKmh
+    return if (speedMaxKmh > 300) {
+        if (idx % 2 == 0 || idx == sMajor) "$kmh" else ""
+    } else {
+        "$kmh"
+    }
+}
+
 /** Fiziksel bezel/çerçeve malzemesi katmanı. */
 internal fun DrawScope.drawExactBezel(
     cx: Float,
@@ -204,7 +238,8 @@ internal fun DrawScope.drawHayabusaGen12QuadAnalog(ctx: GaugeContext, exact: Oem
     val dialScaleMax = exact.tachMaxK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
-    val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(180)).coerceIn(0f, 1f)
+    val (stepKmh, sMajor) = speedDialGeometry(exact.speedMaxKmh)
+    val spdRatio = (ctx.speedValue.toFloat() / (stepKmh * sMajor).toFloat()).coerceIn(0f, 1f)
 
     drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.05f, ctx.w * 0.42f, ctx, exact)
 
@@ -247,11 +282,11 @@ internal fun DrawScope.drawHayabusaGen12QuadAnalog(ctx: GaugeContext, exact: Oem
 
     // İç sağ büyük Hız (Speedo) saati (0.655w ± 0.155w = 0.500..0.810w)
     val sCx = ctx.w * 0.655f
-    val stepKmh = if (exact.speedMaxKmh >= 340) 40 else 40
-    val sMajor = (exact.speedMaxKmh / stepKmh).coerceIn(4, 10)
     drawExactBezel(sCx, cy, bigR, exact.bezel, accent)
     drawRecessedDialFace(sCx, cy, bigR * 0.91f, dialFace)
-    drawTickRing(sCx, cy, bigR * 0.85f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u * 0.95f, true, ctx.type.digits, bigR * 0.102f) { "${it * stepKmh}" }
+    drawTickRing(sCx, cy, bigR * 0.85f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u * 0.95f, true, ctx.type.digits, bigR * 0.098f) {
+        formatSpeedDialTick(it, stepKmh, sMajor, exact.speedMaxKmh)
+    }
     drawTaperedNeedle(sCx, cy, bigR * 0.74f, bigR * 0.18f, u * 0.65f, 135f + 270f * spdRatio, needle)
     gText(if (exact.speedMaxKmh >= 340) "340 KM/H" else ctx.speedUnit.uppercase(), sCx, cy + bigR * 0.52f, bigR * 0.085f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
@@ -294,7 +329,8 @@ internal fun DrawScope.drawTwinAnalogCenterScreen(ctx: GaugeContext, exact: OemE
     val dialScaleMax = exact.tachMaxK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
-    val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(180)).coerceIn(0f, 1f)
+    val (stepKmh, sMajor) = speedDialGeometry(exact.speedMaxKmh)
+    val spdRatio = (ctx.speedValue.toFloat() / (stepKmh * sMajor).toFloat()).coerceIn(0f, 1f)
 
     drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.055f, ctx.w * 0.34f, ctx, exact)
 
@@ -319,10 +355,11 @@ internal fun DrawScope.drawTwinAnalogCenterScreen(ctx: GaugeContext, exact: OemE
 
     // Sağ büyük Hız Saati (0.785w ± 0.168w = 0.617..0.953w)
     val rCx = ctx.w * 0.785f
-    val sMajor = (exact.speedMaxKmh / 40).coerceIn(4, 10)
     drawExactBezel(rCx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(rCx, cy, r * 0.91f, dialFace)
-    drawTickRing(rCx, cy, r * 0.85f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u, true, ctx.type.digits, r * 0.105f) { "${it * 40}" }
+    drawTickRing(rCx, cy, r * 0.85f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u, true, ctx.type.digits, r * 0.105f) {
+        formatSpeedDialTick(it, stepKmh, sMajor, exact.speedMaxKmh)
+    }
     drawTaperedNeedle(rCx, cy, r * 0.74f, r * 0.18f, u * 0.62f, 135f + 270f * spdRatio, needle)
     gText(ctx.speedUnit.uppercase(), rCx, cy + r * 0.54f, r * 0.088f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
@@ -355,17 +392,23 @@ internal fun DrawScope.drawTwinBulletRetroAnalog(ctx: GaugeContext, exact: OemEx
     val dialScaleMax = exact.tachMaxK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
-    val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(160)).coerceIn(0f, 1f)
+    val (stepKmh, sMajor) = speedDialGeometry(exact.speedMaxKmh)
+    val spdRatio = (ctx.speedValue.toFloat() / (stepKmh * sMajor).toFloat()).coerceIn(0f, 1f)
+    val isModernColorTwin = exact.lcdPolarity == OemLcdPolarity.COLOR_TFT
 
     val cy = ctx.h * 0.47f
     val r = min(ctx.h * 0.36f, ctx.w * 0.22f)
 
     // Sol Mermi Kasa: Hız
     val lCx = ctx.w * 0.29f
-    val sMajor = (exact.speedMaxKmh / 40).coerceIn(4, 9)
     drawExactBezel(lCx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(lCx, cy, r * 0.91f, dialFace)
-    drawTickRing(lCx, cy, r * 0.86f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u, true, ctx.type.digits, r * 0.11f) { "${it * 40}" }
+    if (isModernColorTwin) {
+        drawCircle(accent.copy(alpha = 0.28f), r * 0.66f, Offset(lCx, cy), style = Stroke(1.8f))
+    }
+    drawTickRing(lCx, cy, r * 0.86f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u, true, ctx.type.digits, r * 0.105f) {
+        formatSpeedDialTick(it, stepKmh, sMajor, exact.speedMaxKmh)
+    }
     drawTaperedNeedle(lCx, cy, r * 0.74f, r * 0.18f, u * 0.65f, 135f + 270f * spdRatio, needle)
     val lFg = drawExactLcdInset(lCx - r * 0.42f, cy + r * 0.32f, r * 0.84f, r * 0.26f, exact, 5f)
     gText(ctx.formatOdometer(), lCx, cy + r * 0.48f, r * 0.11f, lFg, Paint.Align.CENTER, ctx.type.digits, true)
@@ -374,6 +417,9 @@ internal fun DrawScope.drawTwinBulletRetroAnalog(ctx: GaugeContext, exact: OemEx
     val rCx = ctx.w * 0.71f
     drawExactBezel(rCx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(rCx, cy, r * 0.91f, dialFace)
+    if (isModernColorTwin) {
+        drawCircle(accent.copy(alpha = 0.28f), r * 0.66f, Offset(rCx, cy), style = Stroke(1.8f))
+    }
     drawTickRing(rCx, cy, r * 0.86f, 135f, 270f, exact.tachMaxK.coerceIn(6, 15), 2, tickCol, redRatio, u, true, ctx.type.digits, r * 0.115f)
     drawTaperedNeedle(rCx, cy, r * 0.74f, r * 0.18f, u * 0.65f, 135f + 270f * rpmRatio, needle)
     val rFg = drawExactLcdInset(rCx - r * 0.42f, cy + r * 0.32f, r * 0.84f, r * 0.26f, exact, 5f)
@@ -398,12 +444,14 @@ internal fun DrawScope.drawSingleChromeDialLowerLcd(ctx: GaugeContext, exact: Oe
     val cy = ctx.h * 0.46f
     val mainCx = if (exact.hasTripperPod) ctx.w * 0.38f else ctx.w * 0.50f
     val r = min(ctx.h * 0.39f, ctx.w * 0.26f)
-    val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(140)).coerceIn(0f, 1f)
-    val sMajor = (exact.speedMaxKmh / 20).coerceIn(5, 11)
+    val (stepKmh, sMajor) = speedDialGeometry(exact.speedMaxKmh)
+    val spdRatio = (ctx.speedValue.toFloat() / (stepKmh * sMajor).toFloat()).coerceIn(0f, 1f)
 
     drawExactBezel(mainCx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(mainCx, cy, r * 0.91f, dialFace)
-    drawTickRing(mainCx, cy, r * 0.86f, 135f, 270f, sMajor, 2, tickCol, 0.94f, u, true, ctx.type.digits, r * 0.105f) { "${it * 20}" }
+    drawTickRing(mainCx, cy, r * 0.86f, 135f, 270f, sMajor, 2, tickCol, 0.94f, u, true, ctx.type.digits, r * 0.105f) {
+        formatSpeedDialTick(it, stepKmh, sMajor, exact.speedMaxKmh)
+    }
     drawTaperedNeedle(mainCx, cy, r * 0.74f, r * 0.18f, u * 0.7f, 135f + 270f * spdRatio, needle)
     gText(exact.brandEmblem, mainCx, cy - r * 0.36f, r * 0.105f, accent, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.10f)
 
@@ -438,7 +486,8 @@ internal fun DrawScope.drawCowlTachTankConsole(ctx: GaugeContext, exact: OemExac
     val dialScaleMax = exact.tachMaxK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
-    val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(200)).coerceIn(0f, 1f)
+    val (stepKmh, sMajor) = speedDialGeometry(exact.speedMaxKmh)
+    val spdRatio = (ctx.speedValue.toFloat() / (stepKmh * sMajor).toFloat()).coerceIn(0f, 1f)
     val isVmax = exact.skinId.contains("vmax")
 
     if (isVmax) {
@@ -488,10 +537,11 @@ internal fun DrawScope.drawCowlTachTankConsole(ctx: GaugeContext, exact: OemExac
         val cx = ctx.w * 0.50f
         val cy = ctx.h * 0.59f
         val r = min(ctx.h * 0.29f, ctx.w * 0.23f)
-        val sMajor = (exact.speedMaxKmh / 40).coerceIn(4, 8)
         drawExactBezel(cx, cy, r, OemBezelMaterial.CHROME_RING, accent)
         drawRecessedDialFace(cx, cy, r * 0.90f, Color(exact.dialFaceHex))
-        drawTickRing(cx, cy, r * 0.84f, 135f, 270f, sMajor, 2, Color.White, 0.92f, u * 0.9f, true, ctx.type.digits, r * 0.115f) { "${it * 40}" }
+        drawTickRing(cx, cy, r * 0.84f, 135f, 270f, sMajor, 2, Color.White, 0.92f, u * 0.9f, true, ctx.type.digits, r * 0.115f) {
+            formatSpeedDialTick(it, stepKmh, sMajor, exact.speedMaxKmh)
+        }
         drawTaperedNeedle(cx, cy, r * 0.72f, r * 0.17f, u * 0.65f, 135f + 270f * spdRatio, needle)
         gText(exact.brandEmblem, cx, cy - r * 0.34f, r * 0.105f, accent, Paint.Align.CENTER, ctx.type.label, true)
         val tkFg = drawExactLcdInset(cx - r * 0.42f, cy + r * 0.28f, r * 0.84f, r * 0.26f, exact, 6f)
@@ -511,11 +561,18 @@ internal fun DrawScope.drawRaceAnalogRightLcdPod(ctx: GaugeContext, exact: OemEx
     val accent = Color(exact.lcdAccentHex)
     val lightFace = (exact.dialFaceHex and 0x00FFFFFFL) > 0x00888888L
     val tickCol = if (lightFace) Color(0xFF1A1F26) else Color(0xFFF2F6FA)
-    val dialScaleMax = exact.tachMaxK * 1000.0
+    val stepK = if (exact.tachMaxK >= 14) 2 else 1
+    val majors = ((exact.tachMaxK + stepK - 1) / stepK).coerceIn(5, 14)
+    val dialScaleMax = majors * stepK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
+    val isK46 = exact.skinId.contains("s1000rr_k46")
 
     drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.055f, ctx.w * 0.38f, ctx, exact)
+    if (isK46) {
+        val litK46 = rpmRatio >= redRatio - 0.04f && (!t.shiftFlashPhaseOn || rpmRatio < redRatio)
+        drawPhysicalShiftLed(ctx.w * 0.11f, ctx.h * 0.12f, u * 2.1f, litK46, Color.White)
+    }
 
     val cy = ctx.h * 0.49f
     val dialCx: Float
@@ -554,8 +611,6 @@ internal fun DrawScope.drawRaceAnalogRightLcdPod(ctx: GaugeContext, exact: OemEx
 
     drawExactBezel(dialCx, cy, dialR, exact.bezel, accent)
     drawRecessedDialFace(dialCx, cy, dialR * 0.91f, dialFace)
-    val stepK = if (exact.tachMaxK >= 14) 2 else 1
-    val majors = (exact.tachMaxK / stepK).coerceIn(5, 14)
     drawTickRing(dialCx, cy, dialR * 0.85f, 130f, 275f, majors, stepK * 2, tickCol, redRatio, u, true, ctx.type.digits, dialR * 0.108f) { "${it * stepK}" }
     drawTaperedNeedle(dialCx, cy, dialR * 0.75f, dialR * 0.18f, u * 0.65f, 130f + 275f * rpmRatio, needle)
     gText(exact.brandEmblem, dialCx, cy - dialR * 0.30f, dialR * 0.095f, accent, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.08f)
