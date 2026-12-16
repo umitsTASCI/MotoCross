@@ -190,7 +190,7 @@ internal fun formatExactPodTag(tag: String, ctx: GaugeContext, exact: OemExactMo
 }
 
 /* =====================================================================================
- *  1) HAYABUSA GEN 1 / GEN 2 — 4 ANALOG SAAT + MERKEZ VİTES/ODO LCD
+ *  1) HAYABUSA GEN 1 (340 km/h) / GEN 2 (300 km/h + S-DMS) — BİRLEŞİK 4 ANALOG + LCD
  * ===================================================================================== */
 internal fun DrawScope.drawHayabusaGen12QuadAnalog(ctx: GaugeContext, exact: OemExactModelSpec) {
     val t = ctx.telemetry
@@ -199,115 +199,145 @@ internal fun DrawScope.drawHayabusaGen12QuadAnalog(ctx: GaugeContext, exact: Oem
     val needle = Color(exact.needleHex)
     val fg = Color(exact.lcdFgHex)
     val accent = Color(exact.lcdAccentHex)
+    val lightFace = (exact.dialFaceHex and 0x00FFFFFFL) > 0x00888888L
+    val tickCol = if (lightFace) Color(0xFF1A1F26) else Color(0xFFF2F6FA)
     val dialScaleMax = exact.tachMaxK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
     val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(180)).coerceIn(0f, 1f)
 
-    drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.055f, ctx.w * 0.42f, ctx, exact)
+    drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.05f, ctx.w * 0.42f, ctx, exact)
 
-    val cy = ctx.h * 0.46f
-    val smallR = min(ctx.h * 0.22f, ctx.w * 0.115f)
-    val bigR = min(ctx.h * 0.33f, ctx.w * 0.185f)
+    val cy = ctx.h * 0.425f
+    val smallR = min(ctx.h * 0.175f, ctx.w * 0.082f)
+    val bigR = min(ctx.h * 0.305f, ctx.w * 0.155f)
 
-    // Sol küçük Fuel analog saati
-    val fCx = ctx.w * 0.12f
+    // Hayabusa'nın karakteristik birleşik koyu titanyum 4-kadran köprü gövdesi
+    drawRoundRect(
+        brush = Brush.verticalGradient(listOf(Color(0xFF1A2029), Color(0xFF0A0D12)), cy - bigR * 0.92f, cy + bigR * 0.96f),
+        topLeft = Offset(ctx.w * 0.04f, cy - bigR * 0.84f),
+        size = Size(ctx.w * 0.92f, bigR * 1.72f),
+        cornerRadius = CornerRadius(bigR * 0.65f, bigR * 0.65f),
+    )
+    drawRoundRect(
+        color = Color(0xFF313B4A),
+        topLeft = Offset(ctx.w * 0.04f, cy - bigR * 0.84f),
+        size = Size(ctx.w * 0.92f, bigR * 1.72f),
+        cornerRadius = CornerRadius(bigR * 0.65f, bigR * 0.65f),
+        style = Stroke(1.6f),
+    )
+
+    // Sol küçük Fuel analog saati (0.095w ± 0.082w = 0.013..0.177w)
+    val fCx = ctx.w * 0.095f
     drawExactBezel(fCx, cy, smallR, exact.bezel, accent)
-    drawRecessedDialFace(fCx, cy, smallR * 0.91f, dialFace)
-    drawTickRing(fCx, cy, smallR * 0.86f, 200f, 140f, 4, 2, fg, 0.99f, u * 0.85f, false)
-    drawTaperedNeedle(fCx, cy, smallR * 0.68f, smallR * 0.16f, u * 0.5f, 200f + 140f * t.fuelLevelRatio, needle)
-    gText("E", fCx - smallR * 0.48f, cy + smallR * 0.28f, u * 1.4f, RL_AMBER, Paint.Align.CENTER, ctx.type.label, true)
-    gText("F", fCx + smallR * 0.48f, cy + smallR * 0.28f, u * 1.4f, fg, Paint.Align.CENTER, ctx.type.label, true)
-    gText("FUEL", fCx, cy + smallR * 0.60f, u * 1.15f, accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawRecessedDialFace(fCx, cy, smallR * 0.90f, dialFace)
+    drawTickRing(fCx, cy, smallR * 0.84f, 200f, 140f, 4, 2, tickCol, 0.99f, u * 0.78f, false)
+    drawTaperedNeedle(fCx, cy, smallR * 0.66f, smallR * 0.16f, u * 0.46f, 200f + 140f * t.fuelLevelRatio, needle)
+    gText("E", fCx - smallR * 0.44f, cy + smallR * 0.28f, smallR * 0.20f, RL_AMBER, Paint.Align.CENTER, ctx.type.label, true)
+    gText("F", fCx + smallR * 0.44f, cy + smallR * 0.28f, smallR * 0.20f, tickCol, Paint.Align.CENTER, ctx.type.label, true)
+    gText("FUEL", fCx, cy + smallR * 0.58f, smallR * 0.17f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
-    // İç sol büyük devir (Tach) saati
-    val tCx = ctx.w * 0.34f
+    // İç sol büyük Devir (Tach) saati (0.345w ± 0.155w = 0.190..0.500w)
+    val tCx = ctx.w * 0.345f
     drawExactBezel(tCx, cy, bigR, exact.bezel, accent)
     drawRecessedDialFace(tCx, cy, bigR * 0.91f, dialFace)
-    drawTickRing(tCx, cy, bigR * 0.86f, 135f, 270f, exact.tachMaxK.coerceIn(6, 16), 2, fg, redRatio, u, true, ctx.type.digits, bigR * 0.115f)
-    drawTaperedNeedle(tCx, cy, bigR * 0.74f, bigR * 0.18f, u * 0.7f, 135f + 270f * rpmRatio, needle)
-    gText("x1000 RPM", tCx, cy + bigR * 0.52f, u * 1.35f, fg.copy(alpha = 0.7f), Paint.Align.CENTER, ctx.type.label, true)
+    drawTickRing(tCx, cy, bigR * 0.85f, 135f, 270f, exact.tachMaxK.coerceIn(6, 16), 2, tickCol, redRatio, u * 0.95f, true, ctx.type.digits, bigR * 0.11f)
+    drawTaperedNeedle(tCx, cy, bigR * 0.74f, bigR * 0.18f, u * 0.65f, 135f + 270f * rpmRatio, needle)
+    gText("x1000 RPM", tCx, cy + bigR * 0.52f, bigR * 0.085f, tickCol.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.label, true)
 
-    // İç sağ büyük hız (Speedo) saati
-    val sCx = ctx.w * 0.66f
-    val sMajor = (exact.speedMaxKmh / 40).coerceIn(4, 10)
+    // İç sağ büyük Hız (Speedo) saati (0.655w ± 0.155w = 0.500..0.810w)
+    val sCx = ctx.w * 0.655f
+    val stepKmh = if (exact.speedMaxKmh >= 340) 40 else 40
+    val sMajor = (exact.speedMaxKmh / stepKmh).coerceIn(4, 10)
     drawExactBezel(sCx, cy, bigR, exact.bezel, accent)
     drawRecessedDialFace(sCx, cy, bigR * 0.91f, dialFace)
-    drawTickRing(sCx, cy, bigR * 0.86f, 135f, 270f, sMajor, 2, fg, 0.92f, u, true, ctx.type.digits, bigR * 0.11f) { "${it * 40}" }
-    drawTaperedNeedle(sCx, cy, bigR * 0.74f, bigR * 0.18f, u * 0.7f, 135f + 270f * spdRatio, needle)
-    gText(ctx.speedUnit.uppercase(), sCx, cy + bigR * 0.52f, u * 1.35f, accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawTickRing(sCx, cy, bigR * 0.85f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u * 0.95f, true, ctx.type.digits, bigR * 0.102f) { "${it * stepKmh}" }
+    drawTaperedNeedle(sCx, cy, bigR * 0.74f, bigR * 0.18f, u * 0.65f, 135f + 270f * spdRatio, needle)
+    gText(if (exact.speedMaxKmh >= 340) "340 KM/H" else ctx.speedUnit.uppercase(), sCx, cy + bigR * 0.52f, bigR * 0.085f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
-    // Sağ küçük hararet (Temp) analog saati
-    val hCx = ctx.w * 0.88f
+    // Sağ küçük Hararet (Temp) analog saati (0.905w ± 0.082w = 0.823..0.987w)
+    val hCx = ctx.w * 0.905f
     val tempNorm = ((t.coolantTempCelsius - 45.0) / 75.0).toFloat().coerceIn(0f, 1f)
     drawExactBezel(hCx, cy, smallR, exact.bezel, accent)
-    drawRecessedDialFace(hCx, cy, smallR * 0.91f, dialFace)
-    drawTickRing(hCx, cy, smallR * 0.86f, 200f, 140f, 4, 2, fg, 0.85f, u * 0.85f, false)
-    drawTaperedNeedle(hCx, cy, smallR * 0.68f, smallR * 0.16f, u * 0.5f, 200f + 140f * tempNorm, needle)
-    gText("C", hCx - smallR * 0.48f, cy + smallR * 0.28f, u * 1.4f, RL_CYAN, Paint.Align.CENTER, ctx.type.label, true)
-    gText("H", hCx + smallR * 0.48f, cy + smallR * 0.28f, u * 1.4f, RL_RED, Paint.Align.CENTER, ctx.type.label, true)
-    gText("TEMP", hCx, cy + smallR * 0.60f, u * 1.15f, accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawRecessedDialFace(hCx, cy, smallR * 0.90f, dialFace)
+    drawTickRing(hCx, cy, smallR * 0.84f, 200f, 140f, 4, 2, tickCol, 0.85f, u * 0.78f, false)
+    drawTaperedNeedle(hCx, cy, smallR * 0.66f, smallR * 0.16f, u * 0.46f, 200f + 140f * tempNorm, needle)
+    gText("C", hCx - smallR * 0.44f, cy + smallR * 0.28f, smallR * 0.20f, RL_CYAN, Paint.Align.CENTER, ctx.type.label, true)
+    gText("H", hCx + smallR * 0.44f, cy + smallR * 0.28f, smallR * 0.20f, RL_RED, Paint.Align.CENTER, ctx.type.label, true)
+    gText("TEMP", hCx, cy + smallR * 0.58f, smallR * 0.17f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
-    // Alt merkez gömülü dijital gear/ODO LCD
-    val lcdW = ctx.w * 0.34f
-    val lcdH = ctx.h * 0.145f
+    // Alt merkez gömülü dijital Gear / S-DMS / ODO LCD (0.755h..0.890h: saatlerle sıfır çakışma)
+    val lcdW = ctx.w * 0.44f
+    val lcdH = ctx.h * 0.135f
     val lcdLeft = ctx.w * 0.5f - lcdW * 0.5f
-    val lcdTop = ctx.h * 0.745f
+    val lcdTop = ctx.h * 0.755f
     val lFg = drawExactLcdInset(lcdLeft, lcdTop, lcdW, lcdH, exact)
-    drawGearPod(lcdLeft + lcdW * 0.16f, lcdTop + lcdH * 0.50f, min(lcdH * 0.72f, u * 7f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
-    gText("ODO ${ctx.formatOdometer()} · T1 ${ctx.formatTrip()}", lcdLeft + lcdW * 0.62f, lcdTop + lcdH * 0.44f, u * 1.45f, lFg, Paint.Align.CENTER, ctx.type.digits, true)
-    gText("${exact.brandEmblem} · ${exact.modeTag}", lcdLeft + lcdW * 0.62f, lcdTop + lcdH * 0.76f, u * 1.25f, accent, Paint.Align.CENTER, ctx.type.label, true)
+    val isGen2 = exact.skinId.contains("gen2")
+    drawGearPod(lcdLeft + lcdW * 0.12f, lcdTop + lcdH * 0.50f, min(lcdH * 0.72f, u * 6.5f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
+    val topLine = if (isGen2) "S-DMS A · ODO ${ctx.formatOdometer()} · T1 ${ctx.formatTrip()}" else "ODO ${ctx.formatOdometer()} · TRIP ${ctx.formatTrip()} · ${clusterClockText(ctx.clock24h)}"
+    gText(topLine, lcdLeft + lcdW * 0.57f, lcdTop + lcdH * 0.44f, min(lcdH * 0.25f, u * 1.35f), lFg, Paint.Align.CENTER, ctx.type.digits, true)
+    gText("${exact.brandEmblem} · ${exact.modeTag}", lcdLeft + lcdW * 0.57f, lcdTop + lcdH * 0.78f, min(lcdH * 0.22f, u * 1.2f), accent, Paint.Align.CENTER, ctx.type.label, true)
     drawStatusRail(ctx, RailStyle.CLASSIC)
 }
 
 /* =====================================================================================
- *  2) TWIN ANALOG + MERKEZ EKRAN — Çift Yuvarlak Saat + Orta TFT/LCD
+ *  2) TWIN ANALOG + MERKEZ EKRAN — Çift Yuvarlak Saat + Çakışmasız Orta TFT/LCD
  * ===================================================================================== */
 internal fun DrawScope.drawTwinAnalogCenterScreen(ctx: GaugeContext, exact: OemExactModelSpec) {
     val t = ctx.telemetry
     val u = ctx.u
     val dialFace = Color(exact.dialFaceHex)
     val needle = Color(exact.needleHex)
-    val fg = Color(exact.lcdFgHex)
     val accent = Color(exact.lcdAccentHex)
+    val lightFace = (exact.dialFaceHex and 0x00FFFFFFL) > 0x00888888L
+    val tickCol = if (lightFace) Color(0xFF1A1F26) else Color(0xFFF2F6FA)
     val dialScaleMax = exact.tachMaxK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
     val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(180)).coerceIn(0f, 1f)
 
-    drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.06f, ctx.w * 0.34f, ctx, exact)
+    drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.055f, ctx.w * 0.34f, ctx, exact)
 
     val cy = ctx.h * 0.47f
-    val r = min(ctx.h * 0.34f, ctx.w * 0.21f)
+    val r = min(ctx.h * 0.33f, ctx.w * 0.168f)
 
-    // Sol büyük Devir Saati
-    val lCx = ctx.w * 0.24f
+    // İkiz pod + orta ekranı birbirine bağlayan koyu köprü gövdesi
+    drawRoundRect(
+        color = Color(0xFF10151D),
+        topLeft = Offset(ctx.w * 0.10f, cy - r * 0.78f),
+        size = Size(ctx.w * 0.80f, r * 1.56f),
+        cornerRadius = CornerRadius(r * 0.55f, r * 0.55f),
+    )
+
+    // Sol büyük Devir Saati (0.215w ± 0.168w = 0.047..0.383w)
+    val lCx = ctx.w * 0.215f
     drawExactBezel(lCx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(lCx, cy, r * 0.91f, dialFace)
-    drawTickRing(lCx, cy, r * 0.86f, 135f, 270f, exact.tachMaxK.coerceIn(6, 16), 2, Color.White, redRatio, u, true, ctx.type.digits, r * 0.115f)
-    drawTaperedNeedle(lCx, cy, r * 0.74f, r * 0.18f, u * 0.65f, 135f + 270f * rpmRatio, needle)
-    gText("x1000 RPM", lCx, cy + r * 0.54f, u * 1.25f, Color(0xFF94A3B8), Paint.Align.CENTER, ctx.type.label, true)
+    drawTickRing(lCx, cy, r * 0.85f, 135f, 270f, exact.tachMaxK.coerceIn(6, 16), 2, tickCol, redRatio, u, true, ctx.type.digits, r * 0.11f)
+    drawTaperedNeedle(lCx, cy, r * 0.74f, r * 0.18f, u * 0.62f, 135f + 270f * rpmRatio, needle)
+    gText("x1000 RPM", lCx, cy + r * 0.54f, r * 0.088f, tickCol.copy(alpha = 0.68f), Paint.Align.CENTER, ctx.type.label, true)
 
-    // Sağ büyük Hız Saati
-    val rCx = ctx.w * 0.76f
+    // Sağ büyük Hız Saati (0.785w ± 0.168w = 0.617..0.953w)
+    val rCx = ctx.w * 0.785f
     val sMajor = (exact.speedMaxKmh / 40).coerceIn(4, 10)
     drawExactBezel(rCx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(rCx, cy, r * 0.91f, dialFace)
-    drawTickRing(rCx, cy, r * 0.86f, 135f, 270f, sMajor, 2, Color.White, 0.92f, u, true, ctx.type.digits, r * 0.11f) { "${it * 40}" }
-    drawTaperedNeedle(rCx, cy, r * 0.74f, r * 0.18f, u * 0.65f, 135f + 270f * spdRatio, needle)
-    gText(ctx.speedUnit.uppercase(), rCx, cy + r * 0.54f, u * 1.25f, accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawTickRing(rCx, cy, r * 0.85f, 135f, 270f, sMajor, 2, tickCol, 0.92f, u, true, ctx.type.digits, r * 0.105f) { "${it * 40}" }
+    drawTaperedNeedle(rCx, cy, r * 0.74f, r * 0.18f, u * 0.62f, 135f + 270f * spdRatio, needle)
+    gText(ctx.speedUnit.uppercase(), rCx, cy + r * 0.54f, r * 0.088f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
-    // Orta gömülü TFT/LCD Panel
-    val midW = ctx.w * 0.22f
+    // Orta gömülü TFT/LCD Panel (0.405w..0.595w: her iki yanda %2.2 temiz boşluk)
+    val midW = ctx.w * 0.19f
     val midH = ctx.h * 0.56f
     val midLeft = ctx.w * 0.50f - midW * 0.5f
     val midTop = ctx.h * 0.19f
     val lFg = drawExactLcdInset(midLeft, midTop, midW, midH, exact)
-    gText(exact.brandEmblem, midLeft + midW * 0.5f, midTop + midH * 0.11f, u * 1.3f, accent, Paint.Align.CENTER, ctx.type.label, true)
-    drawGearPod(midLeft + midW * 0.5f, midTop + midH * 0.34f, min(midW * 0.38f, u * 9f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
-    gText("${ctx.speedValue} ${ctx.speedUnit}", midLeft + midW * 0.5f, midTop + midH * 0.56f, min(midW * 0.18f, u * 3.0f), lFg, Paint.Align.CENTER, ctx.type.digits, true)
-    gText("${exact.rightPodTags.getOrElse(1) { "TEMP" }} ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", midLeft + midW * 0.5f, midTop + midH * 0.72f, u * 1.35f, lFg.copy(alpha = 0.85f), Paint.Align.CENTER, ctx.type.digits, true)
-    gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}% · ODO ${ctx.formatOdometer()}", midLeft + midW * 0.5f, midTop + midH * 0.87f, u * 1.2f, accent, Paint.Align.CENTER, ctx.type.digits, true)
+    gText(exact.brandEmblem, midLeft + midW * 0.5f, midTop + midH * 0.10f, min(midW * 0.085f, u * 1.15f), accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawGearPod(midLeft + midW * 0.5f, midTop + midH * 0.32f, min(midW * 0.36f, u * 8.0f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
+    gText("${ctx.speedValue} ${ctx.speedUnit}", midLeft + midW * 0.5f, midTop + midH * 0.54f, min(midW * 0.16f, u * 2.6f), lFg, Paint.Align.CENTER, ctx.type.digits, true)
+    gText("TEMP ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", midLeft + midW * 0.5f, midTop + midH * 0.69f, min(midW * 0.088f, u * 1.25f), lFg.copy(alpha = 0.85f), Paint.Align.CENTER, ctx.type.digits, true)
+    gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}%", midLeft + midW * 0.5f, midTop + midH * 0.81f, min(midW * 0.085f, u * 1.2f), accent, Paint.Align.CENTER, ctx.type.digits, true)
+    gText(ctx.formatOdometer(), midLeft + midW * 0.5f, midTop + midH * 0.92f, min(midW * 0.080f, u * 1.1f), lFg.copy(alpha = 0.82f), Paint.Align.CENTER, ctx.type.digits, true)
     drawStatusRail(ctx, RailStyle.CLASSIC)
 }
 
@@ -382,51 +412,92 @@ internal fun DrawScope.drawSingleChromeDialLowerLcd(ctx: GaugeContext, exact: Oe
     gText("G ${ctx.gearText} · ${ctx.formatOdometer()}", mainCx, cy + r * 0.42f, r * 0.105f, lFg, Paint.Align.CENTER, ctx.type.digits, true)
     gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}% · ${clusterClockText(ctx.clock24h)}", mainCx, cy + r * 0.54f, r * 0.088f, lFg.copy(alpha = 0.82f), Paint.Align.CENTER, ctx.type.digits, true)
 
-    // Royal Enfield yuvarlak uydu Tripper Turn-by-Turn podu
+    // Royal Enfield yuvarlak uydu Tripper podu (gerçek canlı saat/hız & pusula halkası)
     if (exact.hasTripperPod) {
         val podCx = ctx.w * 0.74f
         val podR = r * 0.52f
         drawExactBezel(podCx, cy, podR, OemBezelMaterial.BLACK_ANODIZED, Color(0xFF00D4FF))
         drawRecessedDialFace(podCx, cy, podR * 0.90f, Color(0xFF0B1117))
-        gText("TRIPPER NAV", podCx, cy - podR * 0.48f, podR * 0.12f, Color(0xFF00D4FF), Paint.Align.CENTER, ctx.type.label, true)
-        gText("↑", podCx, cy - podR * 0.02f, podR * 0.58f, Color.White, Paint.Align.CENTER, ctx.type.label, true)
-        gText("950 m", podCx, cy + podR * 0.38f, podR * 0.24f, accent, Paint.Align.CENTER, ctx.type.digits, true)
-        gText("SAĞA DÖN", podCx, cy + podR * 0.58f, podR * 0.14f, Color(0xFF94A3B8), Paint.Align.CENTER, ctx.type.label, true)
+        drawCircle(Color(0xFF00D4FF).copy(alpha = 0.25f), podR * 0.76f, Offset(podCx, cy), style = Stroke(1.4f))
+        gText("TRIPPER", podCx, cy - podR * 0.46f, podR * 0.125f, Color(0xFF00D4FF), Paint.Align.CENTER, ctx.type.label, true)
+        gText("▲", podCx, cy - podR * 0.04f, podR * 0.44f, Color.White, Paint.Align.CENTER, ctx.type.label, true)
+        gText(clusterClockText(ctx.clock24h), podCx, cy + podR * 0.34f, podR * 0.23f, accent, Paint.Align.CENTER, ctx.type.digits, true)
+        gText("TRIP ${ctx.formatTrip()}", podCx, cy + podR * 0.56f, podR * 0.135f, Color(0xFF94A3B8), Paint.Align.CENTER, ctx.type.digits, true)
     }
     drawStatusRail(ctx, RailStyle.CLASSIC)
 }
 
 /* =====================================================================================
- *  5) COWL TACH + DEPO KONSOLLU CRUISER — Üst Gidon Podu + Alt Depo Ekranı
+ *  5) COWL TACH + DEPO KONSOLLU CRUISER — Intruder M1800R & Yamaha VMAX 1700 Birebir Ayrımı
  * ===================================================================================== */
 internal fun DrawScope.drawCowlTachTankConsole(ctx: GaugeContext, exact: OemExactModelSpec) {
     val t = ctx.telemetry
     val u = ctx.u
     val accent = Color(exact.lcdAccentHex)
+    val needle = Color(exact.needleHex)
     val dialScaleMax = exact.tachMaxK * 1000.0
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
+    val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
+    val spdRatio = (ctx.speedValue.toFloat() / exact.speedMaxKmh.coerceAtLeast(200)).coerceIn(0f, 1f)
+    val isVmax = exact.skinId.contains("vmax")
 
-    // Üst gidon şerit podu
-    val topLeft = ctx.w * 0.24f
-    val topW = ctx.w * 0.52f
-    val topY = ctx.h * 0.07f
-    val topH = ctx.h * 0.22f
-    val topFg = drawExactLcdInset(topLeft, topY, topW, topH, exact, 12f)
-    gText("${ctx.speedValue}", topLeft + topW * 0.36f, topY + topH * 0.68f, topH * 0.62f, topFg, Paint.Align.RIGHT, ctx.type.digits, true)
-    gText(ctx.speedUnit.uppercase(), topLeft + topW * 0.38f, topY + topH * 0.66f, topH * 0.22f, accent, Paint.Align.LEFT, ctx.type.label, true)
-    gText("${ctx.mappedRpm.roundToInt()} RPM", topLeft + topW * 0.88f, topY + topH * 0.64f, topH * 0.24f, RL_AMBER, Paint.Align.RIGHT, ctx.type.digits, true)
+    if (isVmax) {
+        // YAMAHA VMAX 1700: Üstte yuvarlak 11k analog devir saati + büyük shift lensi, altta geniş OLED depo ekranı
+        val cx = ctx.w * 0.50f
+        val cy = ctx.h * 0.34f
+        val r = min(ctx.h * 0.28f, ctx.w * 0.21f)
+        drawExactShiftHardware(cx, cy - r * 0.96f, r * 1.1f, ctx, exact)
+        drawExactBezel(cx, cy, r, exact.bezel, accent)
+        drawRecessedDialFace(cx, cy, r * 0.90f, Color(exact.dialFaceHex))
+        drawTickRing(cx, cy, r * 0.84f, 135f, 270f, exact.tachMaxK.coerceIn(8, 12), 2, Color.White, redRatio, u * 0.9f, true, ctx.type.digits, r * 0.115f)
+        drawTaperedNeedle(cx, cy, r * 0.74f, r * 0.18f, u * 0.65f, 135f + 270f * rpmRatio, needle)
+        gText("VMAX", cx, cy + r * 0.48f, r * 0.13f, accent, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.14f)
 
-    // Alt büyük yuvarlak Depo Konsolu (Diavel / V-Rod / Rocket / Fat Bob)
-    val cx = ctx.w * 0.50f
-    val cy = ctx.h * 0.59f
-    val r = min(ctx.h * 0.30f, ctx.w * 0.24f)
-    drawExactBezel(cx, cy, r, exact.bezel, accent)
-    drawRecessedDialFace(cx, cy, r * 0.91f, Color(exact.lcdBgHex))
-    drawSegmentedArc(cx, cy, r * 0.78f, 145f, 250f, 32, rpmRatio, r * 0.10f, accent, Color(0xFF1D2430), 0.84f, RL_RED)
-    gText(exact.brandEmblem, cx, cy - r * 0.34f, r * 0.13f, accent, Paint.Align.CENTER, ctx.type.label, true)
-    drawGearBadge(ctx, cx, cy + r * 0.04f, r * 0.52f, accent, topFg, ctx.type.digits)
-    gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}% · ${exact.modeTag}", cx, cy + r * 0.54f, r * 0.13f, topFg, Paint.Align.CENTER, ctx.type.label, true)
-    drawStatusRail(ctx, RailStyle.TFT)
+        // Alt geniş OLED Depo Konsolu (Hız + Vites + Gaz % barı + Hararet)
+        val tankLeft = ctx.w * 0.14f
+        val tankW = ctx.w * 0.72f
+        val tankTop = ctx.h * 0.65f
+        val tankH = ctx.h * 0.23f
+        val fg = drawExactLcdInset(tankLeft, tankTop, tankW, tankH, exact, 12f)
+        val loadRatio = (ctx.rpmRatio * 0.82f + t.longitudinalG.toFloat().coerceIn(0f, 0.5f) * 0.36f).coerceIn(0f, 1f)
+        gText("TANK OLED · LOAD ${(loadRatio * 100f).roundToInt()}%", tankLeft + tankW * 0.04f, tankTop + tankH * 0.24f, u * 1.25f, accent, Paint.Align.LEFT, ctx.type.label, true)
+        drawLinearBar(tankLeft + tankW * 0.04f, tankTop + tankH * 0.34f, tankW * 0.30f, tankH * 0.16f, loadRatio, accent, Color(0xFF1A222D))
+        gText("TEMP ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)} · FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}%", tankLeft + tankW * 0.04f, tankTop + tankH * 0.78f, u * 1.3f, fg.copy(alpha = 0.85f), Paint.Align.LEFT, ctx.type.digits, true)
+        drawSpeed(ctx.speedValue, ctx.speedUnit, tankLeft + tankW * 0.56f, tankTop + tankH * 0.68f, tankH * 0.58f, fg, accent, ctx.type.digits)
+        drawGearPod(tankLeft + tankW * 0.86f, tankTop + tankH * 0.52f, min(tankH * 0.68f, u * 7.8f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
+    } else {
+        // SUZUKI INTRUDER M1800R / M109R: Üst far kapağında yatay dijital LED devir barı + vites, altta krom analog hız saati
+        val cowlLeft = ctx.w * 0.16f
+        val cowlW = ctx.w * 0.68f
+        val cowlTop = ctx.h * 0.06f
+        val cowlH = ctx.h * 0.21f
+        val cFg = drawExactLcdInset(cowlLeft, cowlTop, cowlW, cowlH, exact, 18f)
+        drawExactShiftHardware(cowlLeft + cowlW * 0.50f, cowlTop + cowlH * 0.14f, cowlW * 0.36f, ctx, exact)
+        val segs = 28
+        val step = (cowlW * 0.72f) / segs
+        for (i in 0 until segs) {
+            val f = i.toFloat() / (segs - 1)
+            val lit = rpmRatio >= f
+            val col = if (lit) (if (f >= 0.84f) RL_RED else accent) else Color(0xFF1A2434)
+            drawRect(col, Offset(cowlLeft + cowlW * 0.05f + i * step, cowlTop + cowlH * 0.34f), Size((step * 0.72f).coerceAtLeast(3f), cowlH * 0.36f))
+        }
+        gText("${ctx.mappedRpm.roundToInt()} RPM", cowlLeft + cowlW * 0.06f, cowlTop + cowlH * 0.88f, u * 1.25f, cFg.copy(alpha = 0.85f), Paint.Align.LEFT, ctx.type.digits, true)
+        drawGearPod(cowlLeft + cowlW * 0.88f, cowlTop + cowlH * 0.54f, min(cowlH * 0.68f, u * 7.0f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
+
+        // Alt büyük krom yuvarlak Depo Analog Hız Saati
+        val cx = ctx.w * 0.50f
+        val cy = ctx.h * 0.59f
+        val r = min(ctx.h * 0.29f, ctx.w * 0.23f)
+        val sMajor = (exact.speedMaxKmh / 40).coerceIn(4, 8)
+        drawExactBezel(cx, cy, r, OemBezelMaterial.CHROME_RING, accent)
+        drawRecessedDialFace(cx, cy, r * 0.90f, Color(exact.dialFaceHex))
+        drawTickRing(cx, cy, r * 0.84f, 135f, 270f, sMajor, 2, Color.White, 0.92f, u * 0.9f, true, ctx.type.digits, r * 0.115f) { "${it * 40}" }
+        drawTaperedNeedle(cx, cy, r * 0.72f, r * 0.17f, u * 0.65f, 135f + 270f * spdRatio, needle)
+        gText(exact.brandEmblem, cx, cy - r * 0.34f, r * 0.105f, accent, Paint.Align.CENTER, ctx.type.label, true)
+        val tkFg = drawExactLcdInset(cx - r * 0.42f, cy + r * 0.28f, r * 0.84f, r * 0.26f, exact, 6f)
+        gText("ODO ${ctx.formatOdometer()} · ${(t.fuelLevelRatio * 100f).roundToInt()}%", cx, cy + r * 0.45f, r * 0.10f, tkFg, Paint.Align.CENTER, ctx.type.digits, true)
+    }
+    drawStatusRail(ctx, RailStyle.CLASSIC)
 }
 
 /* =====================================================================================
@@ -444,7 +515,7 @@ internal fun DrawScope.drawRaceAnalogRightLcdPod(ctx: GaugeContext, exact: OemEx
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
 
-    drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.06f, ctx.w * 0.38f, ctx, exact)
+    drawExactShiftHardware(ctx.w * 0.5f, ctx.h * 0.055f, ctx.w * 0.38f, ctx, exact)
 
     val cy = ctx.h * 0.49f
     val dialCx: Float
@@ -453,30 +524,31 @@ internal fun DrawScope.drawRaceAnalogRightLcdPod(ctx: GaugeContext, exact: OemEx
     val podW: Float
     when (exact.analogLayout) {
         OemAnalogSideLayout.RIGHT_DIAL_LEFT_LCD -> {
-            dialCx = ctx.w * 0.65f
-            dialR = min(ctx.h * 0.36f, ctx.w * 0.24f)
+            dialCx = ctx.w * 0.70f
+            dialR = min(ctx.h * 0.35f, ctx.w * 0.225f)
             podLeft = ctx.w * 0.04f
-            podW = ctx.w * 0.31f
+            podW = ctx.w * 0.405f
         }
         OemAnalogSideLayout.CENTER_DIAL_FLANK_WINGS -> {
             dialCx = ctx.w * 0.50f
-            dialR = min(ctx.h * 0.37f, ctx.w * 0.24f)
-            podLeft = ctx.w * 0.75f
-            podW = ctx.w * 0.22f
-            // Sol kanat modülü (LAP / TEMP / TRIP)
+            dialR = min(ctx.h * 0.35f, ctx.w * 0.215f)
+            podLeft = ctx.w * 0.745f
+            podW = ctx.w * 0.225f
+            // Sol kanat modülü (0.03w..0.255w: merkez saatle %3 temiz boşluk)
             val wingLeft = ctx.w * 0.03f
-            val wFg = drawExactLcdInset(wingLeft, ctx.h * 0.22f, ctx.w * 0.22f, ctx.h * 0.52f, exact)
+            val wingW = ctx.w * 0.225f
+            val wFg = drawExactLcdInset(wingLeft, ctx.h * 0.20f, wingW, ctx.h * 0.56f, exact)
             exact.leftPodTags.take(3).forEachIndexed { i, tag ->
-                val yBase = ctx.h * (0.31f + i * 0.16f)
-                gText(tag, wingLeft + ctx.w * 0.025f, yBase, u * 1.1f, accent, Paint.Align.LEFT, ctx.type.label, true)
-                gText(formatExactPodTag(tag, ctx, exact), wingLeft + ctx.w * 0.195f, yBase + u * 2.1f, u * 1.75f, wFg, Paint.Align.RIGHT, ctx.type.digits, true)
+                val yBase = ctx.h * (0.29f + i * 0.165f)
+                gText(tag, wingLeft + wingW * 0.10f, yBase, min(wingW * 0.085f, u * 1.1f), accent, Paint.Align.LEFT, ctx.type.label, true)
+                gText(formatExactPodTag(tag, ctx, exact), wingLeft + wingW * 0.90f, yBase + u * 2.1f, min(wingW * 0.125f, u * 1.65f), wFg, Paint.Align.RIGHT, ctx.type.digits, true)
             }
         }
         else -> {
-            dialCx = ctx.w * 0.33f
-            dialR = min(ctx.h * 0.37f, ctx.w * 0.24f)
-            podLeft = ctx.w * 0.63f
-            podW = ctx.w * 0.33f
+            dialCx = ctx.w * 0.30f
+            dialR = min(ctx.h * 0.36f, ctx.w * 0.225f)
+            podLeft = ctx.w * 0.555f
+            podW = ctx.w * 0.405f
         }
     }
 
@@ -484,27 +556,38 @@ internal fun DrawScope.drawRaceAnalogRightLcdPod(ctx: GaugeContext, exact: OemEx
     drawRecessedDialFace(dialCx, cy, dialR * 0.91f, dialFace)
     val stepK = if (exact.tachMaxK >= 14) 2 else 1
     val majors = (exact.tachMaxK / stepK).coerceIn(5, 14)
-    drawTickRing(dialCx, cy, dialR * 0.86f, 130f, 275f, majors, stepK * 2, tickCol, redRatio, u, true, ctx.type.digits, dialR * 0.11f) { "${it * stepK}" }
-    drawTaperedNeedle(dialCx, cy, dialR * 0.76f, dialR * 0.19f, u * 0.68f, 130f + 275f * rpmRatio, needle)
-    gText(exact.brandEmblem, dialCx, cy - dialR * 0.30f, dialR * 0.10f, accent, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.08f)
-    gText("x1000 r/min", dialCx, cy + dialR * 0.56f, dialR * 0.095f, tickCol.copy(alpha = 0.65f), Paint.Align.CENTER, ctx.type.label, true)
+    drawTickRing(dialCx, cy, dialR * 0.85f, 130f, 275f, majors, stepK * 2, tickCol, redRatio, u, true, ctx.type.digits, dialR * 0.108f) { "${it * stepK}" }
+    drawTaperedNeedle(dialCx, cy, dialR * 0.75f, dialR * 0.18f, u * 0.65f, 130f + 275f * rpmRatio, needle)
+    gText(exact.brandEmblem, dialCx, cy - dialR * 0.30f, dialR * 0.095f, accent, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.08f)
+    gText("x1000 r/min", dialCx, cy + dialR * 0.55f, dialR * 0.09f, tickCol.copy(alpha = 0.65f), Paint.Align.CENTER, ctx.type.label, true)
 
-    // Ana LCD/Vites Podu
+    // Ana LCD/Vites Podu (dar kanatta dikey istifleme, geniş podda yakıt/hararet barları)
     val podTop = ctx.h * 0.17f
     val podH = ctx.h * 0.64f
     val lFg = drawExactLcdInset(podLeft, podTop, podW, podH, exact)
-    gText(exact.modeTag, podLeft + podW * 0.08f, podTop + podH * 0.11f, u * 1.25f, accent, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), podLeft + podW * 0.92f, podTop + podH * 0.11f, u * 1.2f, lFg.copy(alpha = 0.78f), Paint.Align.RIGHT, ctx.type.digits, true)
-    drawSpeed(ctx.speedValue, ctx.speedUnit, podLeft + podW * 0.50f, podTop + podH * 0.39f, min(u * 9.5f, podW * 0.36f), lFg, accent, ctx.type.digits)
-    drawGearPod(podLeft + podW * 0.28f, podTop + podH * 0.64f, min(u * 7.2f, podW * 0.25f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
-    gText(formatTemp(t.coolantTempCelsius, ctx.useFahrenheit), podLeft + podW * 0.90f, podTop + podH * 0.62f, u * 1.75f, lFg, Paint.Align.RIGHT, ctx.type.digits, true)
-    gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}%", podLeft + podW * 0.90f, podTop + podH * 0.72f, u * 1.45f, accent, Paint.Align.RIGHT, ctx.type.digits, true)
-    gText("ODO ${ctx.formatOdometer()} · T1 ${ctx.formatTrip()}", podLeft + podW * 0.50f, podTop + podH * 0.90f, u * 1.3f, lFg.copy(alpha = 0.88f), Paint.Align.CENTER, ctx.type.digits, true)
+    val narrowPod = podW < ctx.w * 0.28f
+    gText(exact.modeTag, podLeft + podW * 0.08f, podTop + podH * 0.11f, min(podW * 0.075f, u * 1.2f), accent, Paint.Align.LEFT, ctx.type.label, true)
+    gText(clusterClockText(ctx.clock24h), podLeft + podW * 0.92f, podTop + podH * 0.11f, min(podW * 0.072f, u * 1.15f), lFg.copy(alpha = 0.78f), Paint.Align.RIGHT, ctx.type.digits, true)
+    drawSpeed(ctx.speedValue, ctx.speedUnit, podLeft + podW * 0.50f, podTop + podH * 0.36f, min(u * 9.0f, podW * 0.34f), lFg, accent, ctx.type.digits)
+    if (narrowPod) {
+        drawGearPod(podLeft + podW * 0.50f, podTop + podH * 0.58f, min(u * 6.5f, podW * 0.30f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
+        gText("${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)} · ${(t.fuelLevelRatio * 100f).roundToInt()}%", podLeft + podW * 0.50f, podTop + podH * 0.80f, min(podW * 0.095f, u * 1.35f), accent, Paint.Align.CENTER, ctx.type.digits, true)
+        gText(ctx.formatOdometer(), podLeft + podW * 0.50f, podTop + podH * 0.91f, min(podW * 0.085f, u * 1.15f), lFg.copy(alpha = 0.88f), Paint.Align.CENTER, ctx.type.digits, true)
+    } else {
+        drawGearPod(podLeft + podW * 0.24f, podTop + podH * 0.63f, min(u * 7.2f, podW * 0.22f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
+        // Sağ tarafta gerçekçi parçalı FUEL barı + hararet
+        val fuelLvl = (t.fuelLevelRatio * 6f).roundToInt().coerceIn(0, 6)
+        gText("F", podLeft + podW * 0.54f, podTop + podH * 0.54f, u * 1.1f, accent, Paint.Align.CENTER, ctx.type.label, true)
+        drawSteppedLevelBars(podLeft + podW * 0.50f, podTop + podH * 0.56f, podW * 0.08f, podH * 0.20f, fuelLvl, 6, accent)
+        gText(formatTemp(t.coolantTempCelsius, ctx.useFahrenheit), podLeft + podW * 0.92f, podTop + podH * 0.61f, u * 1.7f, lFg, Paint.Align.RIGHT, ctx.type.digits, true)
+        gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}%", podLeft + podW * 0.92f, podTop + podH * 0.72f, u * 1.35f, accent, Paint.Align.RIGHT, ctx.type.digits, true)
+        gText("ODO ${ctx.formatOdometer()} · T1 ${ctx.formatTrip()}", podLeft + podW * 0.50f, podTop + podH * 0.90f, u * 1.3f, lFg.copy(alpha = 0.88f), Paint.Align.CENTER, ctx.type.digits, true)
+    }
     drawStatusRail(ctx, RailStyle.LCD)
 }
 
 /* =====================================================================================
- *  7) BAJAJ PULSAR / DOMINAR 3-POD + DEPO EKRANI
+ *  7) BAJAJ PULSAR 3-POD — Çakışmasız Sol İkaz Podu + Orta Analog Devir + Sağ LCD
  * ===================================================================================== */
 internal fun DrawScope.drawBajajPulsarTriplePod(ctx: GaugeContext, exact: OemExactModelSpec) {
     val t = ctx.telemetry
@@ -515,37 +598,40 @@ internal fun DrawScope.drawBajajPulsarTriplePod(ctx: GaugeContext, exact: OemExa
     val rpmRatio = (ctx.mappedRpm / dialScaleMax).toFloat().coerceIn(0f, 1f)
     val redRatio = (ctx.redlineRpm / dialScaleMax).toFloat().coerceIn(0.65f, 0.96f)
 
-    // Sol kanat ikaz podu
-    val leftPod = ctx.w * 0.04f
-    val lFg = drawExactLcdInset(leftPod, ctx.h * 0.23f, ctx.w * 0.21f, ctx.h * 0.48f, exact, 10f)
+    // Sol kanat ikaz/telemetri podu (0.03w..0.235w)
+    val leftPod = ctx.w * 0.03f
+    val leftW = ctx.w * 0.205f
+    val lFg = drawExactLcdInset(leftPod, ctx.h * 0.22f, leftW, ctx.h * 0.50f, exact, 10f)
     exact.leftPodTags.take(3).forEachIndexed { i, tag ->
-        val yRow = ctx.h * (0.33f + i * 0.14f)
-        gText(tag, leftPod + ctx.w * 0.02f, yRow, u * 1.15f, accent, Paint.Align.LEFT, ctx.type.label, true)
-        gText(formatExactPodTag(tag, ctx, exact), leftPod + ctx.w * 0.19f, yRow + u * 2.1f, u * 1.6f, lFg, Paint.Align.RIGHT, ctx.type.digits, true)
+        val yRow = ctx.h * (0.31f + i * 0.145f)
+        gText(tag, leftPod + leftW * 0.10f, yRow, min(leftW * 0.09f, u * 1.1f), accent, Paint.Align.LEFT, ctx.type.label, true)
+        gText(formatExactPodTag(tag, ctx, exact), leftPod + leftW * 0.90f, yRow + u * 2.0f, min(leftW * 0.12f, u * 1.55f), lFg, Paint.Align.RIGHT, ctx.type.digits, true)
     }
 
-    // Merkez Pulsar Devir Podu
-    val cx = ctx.w * 0.44f
+    // Merkez Pulsar Devir Podu (0.445w ± 0.180w = 0.265..0.625w -> %3 temiz boşluk)
+    val cx = ctx.w * 0.445f
     val cy = ctx.h * 0.47f
-    val r = min(ctx.h * 0.34f, ctx.w * 0.21f)
+    val r = min(ctx.h * 0.33f, ctx.w * 0.180f)
     drawExactBezel(cx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(cx, cy, r * 0.91f, Color(exact.dialFaceHex))
-    drawTickRing(cx, cy, r * 0.85f, 135f, 260f, exact.tachMaxK.coerceIn(6, 14), 2, Color.White, redRatio, u, true, ctx.type.digits, r * 0.115f)
-    drawTaperedNeedle(cx, cy, r * 0.74f, r * 0.18f, u * 0.65f, 135f + 260f * rpmRatio, needle)
-    gText(exact.brandEmblem, cx, cy + r * 0.44f, r * 0.105f, accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawTickRing(cx, cy, r * 0.85f, 135f, 260f, exact.tachMaxK.coerceIn(6, 14), 2, Color.White, redRatio, u * 0.92f, true, ctx.type.digits, r * 0.11f)
+    drawTaperedNeedle(cx, cy, r * 0.74f, r * 0.18f, u * 0.62f, 135f + 260f * rpmRatio, needle)
+    gText(exact.brandEmblem, cx, cy + r * 0.44f, r * 0.10f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
-    // Sağ Dot-Matrix Hız / Vites LCD Podu
-    val rightLeft = ctx.w * 0.64f
+    // Sağ Dot-Matrix Hız / Vites LCD Podu (0.655w..0.965w -> %3 temiz boşluk)
+    val rightLeft = ctx.w * 0.655f
     val rightW = ctx.w * 0.31f
     val rFg = drawExactLcdInset(rightLeft, ctx.h * 0.20f, rightW, ctx.h * 0.54f, exact, 10f)
-    gText(exact.modeTag, rightLeft + rightW * 0.08f, ctx.h * 0.27f, u * 1.3f, accent, Paint.Align.LEFT, ctx.type.label, true)
-    drawSpeed(ctx.speedValue, ctx.speedUnit, rightLeft + rightW * 0.48f, ctx.h * 0.46f, min(u * 9.0f, rightW * 0.36f), rFg, accent, ctx.type.digits)
-    drawGearPod(rightLeft + rightW * 0.82f, ctx.h * 0.46f, u * 6.5f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
-    gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}% · ODO ${ctx.formatOdometer()}", rightLeft + rightW * 0.50f, ctx.h * 0.68f, u * 1.3f, rFg, Paint.Align.CENTER, ctx.type.digits, true)
+    gText(exact.modeTag, rightLeft + rightW * 0.08f, ctx.h * 0.27f, u * 1.25f, accent, Paint.Align.LEFT, ctx.type.label, true)
+    gText(clusterClockText(ctx.clock24h), rightLeft + rightW * 0.92f, ctx.h * 0.27f, u * 1.15f, rFg.copy(alpha = 0.8f), Paint.Align.RIGHT, ctx.type.digits, true)
+    drawSpeed(ctx.speedValue, ctx.speedUnit, rightLeft + rightW * 0.40f, ctx.h * 0.48f, min(u * 8.6f, rightW * 0.34f), rFg, accent, ctx.type.digits)
+    drawGearPod(rightLeft + rightW * 0.82f, ctx.h * 0.47f, min(u * 6.4f, rightW * 0.22f), ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
+    drawLinearBar(rightLeft + rightW * 0.08f, ctx.h * 0.59f, rightW * 0.84f, ctx.h * 0.032f, t.fuelLevelRatio, accent, rFg.copy(alpha = 0.18f), redlineRatio = 1.1f)
+    gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}% · ODO ${ctx.formatOdometer()}", rightLeft + rightW * 0.50f, ctx.h * 0.69f, u * 1.25f, rFg, Paint.Align.CENTER, ctx.type.digits, true)
 
     if (exact.hasDualTankLcd) {
-        val tkFg = drawExactLcdInset(ctx.w * 0.30f, ctx.h * 0.77f, ctx.w * 0.40f, ctx.h * 0.11f, exact, 6f)
-        gText("TANK CONSOLE · ${clusterClockText(ctx.clock24h)} · TRIP ${ctx.formatTrip()} · ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", ctx.w * 0.50f, ctx.h * 0.84f, u * 1.35f, tkFg, Paint.Align.CENTER, ctx.type.digits, true)
+        val tkFg = drawExactLcdInset(ctx.w * 0.30f, ctx.h * 0.78f, ctx.w * 0.40f, ctx.h * 0.105f, exact, 6f)
+        gText("TANK CONSOLE · ${clusterClockText(ctx.clock24h)} · TRIP ${ctx.formatTrip()} · ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", ctx.w * 0.50f, ctx.h * 0.845f, u * 1.3f, tkFg, Paint.Align.CENTER, ctx.type.digits, true)
     }
     drawStatusRail(ctx, RailStyle.LCD)
 }
