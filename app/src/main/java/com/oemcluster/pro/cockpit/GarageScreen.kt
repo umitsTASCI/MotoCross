@@ -187,10 +187,10 @@ private fun BikesTabContent(
             TftSurfaceCard(scheme = scheme, accentBar = scheme.accent) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("AKTİF MOTOSİKLET PROFİLİ", style = CockpitTokens.monoMicro, color = scheme.accent, maxLines = 1)
                         Text("${activeBike.brand.uppercase()} ${activeBike.modelName.uppercase()} (${activeBike.modelYear})", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1)
                         Text(

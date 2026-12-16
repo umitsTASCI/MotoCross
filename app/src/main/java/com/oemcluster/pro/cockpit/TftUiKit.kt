@@ -215,9 +215,9 @@ fun TftMetricTile(
                 .height(2.dp)
                 .background(accentColor.copy(alpha = 0.7f)),
         )
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-            Text(label, style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1, softWrap = false)
-            Text(value, style = CockpitTokens.sideValue.live().copy(fontSize = 18.sp), color = valueColor, maxLines = 1, softWrap = false)
+        Column(modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp)) {
+            Text(label, style = CockpitTokens.monoMicro.copy(fontSize = 10.sp), color = scheme.dimInk, maxLines = 1, softWrap = false)
+            Text(value, style = CockpitTokens.sideValue.live().copy(fontSize = 15.sp), color = valueColor, maxLines = 1, softWrap = false)
         }
     }
 }

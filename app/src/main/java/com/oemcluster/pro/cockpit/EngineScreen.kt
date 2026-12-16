@@ -94,11 +94,11 @@ fun EngineScreen(
             trailing = {
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     Text(
-                        text = "${activeBike.brand} ${activeBike.modelName} · ${activeBike.displacementCc}cc",
+                        text = "${activeBike.displacementCc} cc · ${activeBike.effectiveGearCount}V",
                         style = CockpitTokens.monoMicro,
                         color = scheme.dimInk,
                         maxLines = 1,
-                        overflow = TextOverflow.Clip,
+                        softWrap = false,
                     )
                 }
             },
