@@ -41,10 +41,16 @@ extern "C" {
 #define MC_ERR_BAD_HANDLE (-3)
 #define MC_ERR_ARGUMENT (-4)
 
-#define MC_API_VERSION 2
+#define MC_API_VERSION 3
 #define MC_TELEMETRY_SLOTS 46
 #define MC_MAX_GEARS 8
 #define MC_BIKE_CONFIG_SIZE 536
+
+/* ------------------------------------------------------------------------- */
+/* Drivetrain What-If packet (spec §5, FAZ 1), 16 doubles.                    */
+/* ------------------------------------------------------------------------- */
+
+#define MC_WHATIF_SLOTS 16
 
 /* ------------------------------------------------------------------------- */
 /* Cluster packet (docs/SHADOW_MODE.md §2.3), 32 doubles, append-only.        */
@@ -230,6 +236,32 @@ int32_t mc_engine_cluster_reset_trip(McEngine* engine, int32_t trip_id);
 int32_t mc_engine_cluster_step(McEngine* engine, const McClusterInput* input,
                                double* out_cluster, size_t out_len);
 
+/*
+ * Drivetrain What-If (spec §5). The candidate sprocket pair is measured
+ * against the profile's own front/rear teeth, so the caller never carries a
+ * second copy of the current setup. Writes exactly MC_WHATIF_SLOTS (16)
+ * doubles at out, in the nativeWhatIf order:
+ *   [0]      gear count
+ *   [1..8]   speed per gear, km/h (unused gears stay 0)
+ *   [9]      top speed, km/h
+ *   [10]     top speed delta, percent
+ *   [11]     torque delta, percent
+ *   [12]     rpm at 100 km/h
+ *   [13]     rpm at 120 km/h
+ *   [14]     chain links delta
+ *   [15]     final ratio
+ * Returns MC_OK, MC_ERR_NULL (bike or out null), MC_ERR_SHORT_BUFFER
+ * (out_len < 16, nothing written) or MC_ERR_ARGUMENT (a candidate count
+ * <= 0, nothing written). A degenerate profile sprocket pair is not an
+ * error: it answers the all-zero packet. A gear_count outside 1..MC_MAX_GEARS
+ * is clamped.
+ */
+size_t mc_engine_drivetrain_what_if_slots(void);
+int32_t mc_engine_compute_drivetrain_what_if(const McBikeConfig* bike,
+                                             int32_t candidate_front,
+                                             int32_t candidate_rear,
+                                             double* out, size_t out_len);
+
 #ifdef __cplusplus
 } /* extern "C" */
 
@@ -296,6 +328,9 @@ static_assert(offsetof(McClusterInput, ambient_lux) == 32, "layout drift: ambien
 static_assert(offsetof(McClusterInput, lights_on) == 36, "layout drift: lights_on");
 static_assert(offsetof(McClusterInput, ignition_on) == 40, "layout drift: ignition_on");
 static_assert(offsetof(McClusterInput, telltale_flags) == 44, "layout drift: telltale_flags");
+
+/* The drivetrain What-If packet contract. */
+static_assert(MC_WHATIF_SLOTS == 16, "the What-If packet is 16 doubles");
 #endif
 
 #endif /* MOTOCROSS_FFI_H */
