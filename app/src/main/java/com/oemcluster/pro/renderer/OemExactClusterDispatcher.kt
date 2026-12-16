@@ -82,6 +82,11 @@ internal fun DrawScope.drawExactRegistryCluster(ctx: GaugeContext): Boolean {
         OemClusterArchetype.SINGLE_ROUND_NEGATIVE_LCD -> drawSingleRoundNegativeLcd(ctx, exact)
         OemClusterArchetype.COMPACT_SPORT_LCD -> drawCompactSportLcd(ctx, exact)
         OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD -> drawEnduroCompMinimalLcd(ctx, exact)
+        OemClusterArchetype.NORTON_V4SV_CARBON_TFT -> drawNortonV4SvCarbonTft(ctx, exact)
+        OemClusterArchetype.HARLEY_PAN_AMERICA_68_TFT -> drawHarleyPanAmerica68Tft(ctx, exact)
+        OemClusterArchetype.HARLEY_RISER_PILL_LCD -> drawHarleyRiserPillLcd(ctx, exact)
+        OemClusterArchetype.DUCATI_DESERTX_RALLY_TFT -> drawDucatiDesertXRallyTft(ctx, exact)
+        OemClusterArchetype.VOGE_300_RALLY_VERTICAL_LCD -> drawVoge300RallyVerticalLcd(ctx, exact)
     }
     return true
 }

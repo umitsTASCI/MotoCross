@@ -46,7 +46,31 @@ class Oem307ExactParityTest {
     }
 
     @Test
-    fun all59ArchetypesEnumIsNonEmptyAndCovered() {
-        assertTrue(OemClusterArchetype.entries.size >= 59)
+    fun all64ArchetypesEnumIsNonEmptyAndCovered() {
+        assertEquals(64, OemClusterArchetype.entries.size)
+    }
+
+    @Test
+    fun flagshipAndSmallDisplacementModelsUseAuthenticRealWorldHardware() {
+        fun assertArch(skinId: String, expected: OemClusterArchetype) {
+            val actual = OemModelExactRegistry.exactSpecFor(skinId)?.archetype
+            assertEquals("Wrong hardware archetype for $skinId", expected, actual)
+        }
+        assertArch("triumph_rocket_3r", OemClusterArchetype.TRIUMPH_ROCKET3_TWIN_POD)
+        assertArch("norton_v4sv", OemClusterArchetype.NORTON_V4SV_CARBON_TFT)
+        assertArch("harley_pan_america_1250", OemClusterArchetype.HARLEY_PAN_AMERICA_68_TFT)
+        assertArch("harley_softail_street_bob", OemClusterArchetype.HARLEY_RISER_PILL_LCD)
+        assertArch("ducati_desertx", OemClusterArchetype.DUCATI_DESERTX_RALLY_TFT)
+        assertArch("voge_300_rally", OemClusterArchetype.VOGE_300_RALLY_VERTICAL_LCD)
+        assertArch("kawasaki_zx12r", OemClusterArchetype.TWIN_ANALOG_CENTER_SCREEN)
+        assertArch("husqvarna_svartpilen_puck_lcd", OemClusterArchetype.SINGLE_ROUND_NEGATIVE_LCD)
+        assertArch("ktm_690_smc_r", OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD)
+        assertArch("husqvarna_701_enduro", OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD)
+        assertArch("husqvarna_701_supermoto", OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD)
+        assertArch("gasgas_sm_700", OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD)
+        assertArch("honda_cb125r", OemClusterArchetype.HONDA_INVERTED_SPORT_LCD)
+        assertEquals(10, OemModelExactRegistry.exactSpecFor("yamaha_xjr1300")?.tachMaxK)
+        assertTrue(OemModelExactRegistry.exactSpecFor("bajaj_dominar_400")?.hasDualTankLcd == true)
+        assertTrue(OemModelExactRegistry.exactSpecFor("bajaj_dominar_250")?.hasDualTankLcd == true)
     }
 }

@@ -65,7 +65,7 @@ internal object OemSpecTier1Heavy {
         OemExactModelSpec(
             skinId = "harley_softail_street_bob",
             displacementCc = 1868,
-            archetype = OemClusterArchetype.COMPACT_SPORT_LCD,
+            archetype = OemClusterArchetype.HARLEY_RISER_PILL_LCD,
             analogLayout = OemAnalogSideLayout.CENTER_SINGLE_POD,
             bezel = OemBezelMaterial.BLACK_ANODIZED,
             lcdPolarity = OemLcdPolarity.NEGATIVE_BLACK,
@@ -384,7 +384,7 @@ internal object OemSpecTier1Heavy {
         OemExactModelSpec(
             skinId = "harley_pan_america_1250",
             displacementCc = 1252,
-            archetype = OemClusterArchetype.HARLEY_SKYLINE_123_TFT,
+            archetype = OemClusterArchetype.HARLEY_PAN_AMERICA_68_TFT,
             tachMaxK = 10,
             speedMaxKmh = 220,
             brandEmblem = "PAN AMERICA",
@@ -401,7 +401,7 @@ internal object OemSpecTier1Heavy {
             needleHex = 0xFFFF3824L,
             lcdBgHex = 0xFF090C10L,
             lcdFgHex = 0xFFF2F5F8L,
-            tachMaxK = 12,
+            tachMaxK = 10,
             speedMaxKmh = 260,
             brandEmblem = "YAMAHA XJR1300",
             modeTag = "CAFE RACER",
@@ -469,7 +469,7 @@ internal object OemSpecTier1Heavy {
         OemExactModelSpec(
             skinId = "norton_v4sv",
             displacementCc = 1200,
-            archetype = OemClusterArchetype.DUCATI_V4_TRACK_EVO,
+            archetype = OemClusterArchetype.NORTON_V4SV_CARBON_TFT,
             bezel = OemBezelMaterial.CARBON_MATTE,
             shiftHardware = OemShiftHardware.CONVERGING_5_LEDS,
             tachMaxK = 13,

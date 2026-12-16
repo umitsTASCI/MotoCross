@@ -473,7 +473,7 @@ internal object OemSpecTier3Middle {
         OemExactModelSpec(
             skinId = "gasgas_sm_700",
             displacementCc = 693,
-            archetype = OemClusterArchetype.EURO_EXACT_LCD,
+            archetype = OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD,
             bezel = OemBezelMaterial.BLACK_ANODIZED,
             lcdPolarity = OemLcdPolarity.POSITIVE_SILVER,
             shiftHardware = OemShiftHardware.SINGLE_AMBER_RED_LAMP,
@@ -488,7 +488,7 @@ internal object OemSpecTier3Middle {
         OemExactModelSpec(
             skinId = "ktm_690_smc_r",
             displacementCc = 693,
-            archetype = OemClusterArchetype.EURO_EXACT_LCD,
+            archetype = OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD,
             bezel = OemBezelMaterial.BLACK_ANODIZED,
             lcdPolarity = OemLcdPolarity.POSITIVE_SILVER,
             shiftHardware = OemShiftHardware.SINGLE_AMBER_RED_LAMP,
@@ -512,7 +512,7 @@ internal object OemSpecTier3Middle {
         OemExactModelSpec(
             skinId = "husqvarna_701_enduro",
             displacementCc = 692,
-            archetype = OemClusterArchetype.EURO_EXACT_LCD,
+            archetype = OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD,
             bezel = OemBezelMaterial.BLACK_ANODIZED,
             lcdPolarity = OemLcdPolarity.POSITIVE_SILVER,
             lcdBgHex = 0xFF8E9BA6L,
@@ -526,7 +526,7 @@ internal object OemSpecTier3Middle {
         OemExactModelSpec(
             skinId = "husqvarna_701_supermoto",
             displacementCc = 692,
-            archetype = OemClusterArchetype.EURO_EXACT_LCD,
+            archetype = OemClusterArchetype.ENDURO_COMP_MINIMAL_LCD,
             bezel = OemBezelMaterial.BLACK_ANODIZED,
             lcdPolarity = OemLcdPolarity.POSITIVE_SILVER,
             lcdBgHex = 0xFF8E9BA6L,

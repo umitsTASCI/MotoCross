@@ -6,7 +6,7 @@ internal object OemSpecTier2Liter {
         OemExactModelSpec(
             skinId = "kawasaki_zx12r",
             displacementCc = 1199,
-            archetype = OemClusterArchetype.RACE_ANALOG_RIGHT_LCD_POD,
+            archetype = OemClusterArchetype.TWIN_ANALOG_CENTER_SCREEN,
             analogLayout = OemAnalogSideLayout.TWIN_SIDE_BY_SIDE,
             bezel = OemBezelMaterial.BLACK_ANODIZED,
             lcdPolarity = OemLcdPolarity.POSITIVE_SILVER,
@@ -805,7 +805,7 @@ internal object OemSpecTier2Liter {
         OemExactModelSpec(
             skinId = "ducati_desertx",
             displacementCc = 937,
-            archetype = OemClusterArchetype.DUCATI_MULTISTRADA_ARAS,
+            archetype = OemClusterArchetype.DUCATI_DESERTX_RALLY_TFT,
             tachMaxK = 11,
             speedMaxKmh = 230,
             brandEmblem = "DUCATI DESERTX",

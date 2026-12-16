@@ -531,7 +531,7 @@ internal object OemSpecTier4Compact {
         OemExactModelSpec(
             skinId = "husqvarna_svartpilen_puck_lcd",
             displacementCc = 373,
-            archetype = OemClusterArchetype.EURO_EXACT_LCD,
+            archetype = OemClusterArchetype.SINGLE_ROUND_NEGATIVE_LCD,
             bezel = OemBezelMaterial.BRUSHED_ALUMINUM,
             lcdPolarity = OemLcdPolarity.POSITIVE_SILVER,
             shiftHardware = OemShiftHardware.SINGLE_AMBER_RED_LAMP,

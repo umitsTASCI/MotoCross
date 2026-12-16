@@ -234,7 +234,7 @@ internal object OemSpecTier5Small {
         OemExactModelSpec(
             skinId = "voge_300_rally",
             displacementCc = 292,
-            archetype = OemClusterArchetype.COMPACT_SPORT_LCD,
+            archetype = OemClusterArchetype.VOGE_300_RALLY_VERTICAL_LCD,
             bezel = OemBezelMaterial.BLACK_ANODIZED,
             lcdPolarity = OemLcdPolarity.NEGATIVE_BLACK,
             lcdBgHex = 0xFF080D14L,
@@ -876,7 +876,11 @@ internal object OemSpecTier5Small {
         OemExactModelSpec(
             skinId = "honda_cb125r",
             displacementCc = 125,
-            archetype = OemClusterArchetype.HONDA_ROADSYNC_CIRCLE_TFT,
+            archetype = OemClusterArchetype.HONDA_INVERTED_SPORT_LCD,
+            lcdPolarity = OemLcdPolarity.NEGATIVE_BLACK,
+            lcdBgHex = 0xFF070C14L,
+            lcdFgHex = 0xFFF2F6FAL,
+            lcdAccentHex = 0xFF38BDF8L,
             shiftHardware = OemShiftHardware.SINGLE_AMBER_RED_LAMP,
             tachMaxK = 12,
             speedMaxKmh = 150,
