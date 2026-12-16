@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -111,42 +112,16 @@ fun StudioScreen(
             .fillMaxSize()
             .background(scheme.bg),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .background(scheme.panel)
-                .border(1.dp, scheme.line)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            StudioSubTab.entries.forEach { tab ->
-                val selected = activeTab == tab
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 6.dp)
-                        .background(
-                            if (selected) scheme.accent.copy(alpha = 0.16f) else scheme.bg,
-                            RoundedCornerShape(CockpitTokens.sharpCorner),
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) scheme.accent else scheme.line,
-                            RoundedCornerShape(CockpitTokens.sharpCorner),
-                        )
-                        .clickable(role = Role.Tab) {
-                            haptics?.play(HapticEvent.KEY_CLICK)
-                            activeTab = tab
-                        }
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(tab.label, style = CockpitTokens.railLabel, color = if (selected) scheme.accent else scheme.dimInk, maxLines = 1, softWrap = false)
-                }
-            }
-        }
+        TftSubTabBar(
+            items = StudioSubTab.entries,
+            selectedItem = activeTab,
+            labelOf = { it.label },
+            scheme = scheme,
+            onSelect = { tab ->
+                haptics?.play(HapticEvent.KEY_CLICK)
+                activeTab = tab
+            },
+        )
 
         Box(modifier = Modifier.fillMaxSize()) {
             when (activeTab) {
@@ -333,51 +308,45 @@ private fun StudioCatalogTab(
         items(filtered, key = { (idx, _) -> idx }) { (idx, spec) ->
             val selected = idx == selectedIndex
             val grade = classifyFidelityGrade(spec)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(if (selected) scheme.panelRaised else scheme.panel, CutCornerShape(6.dp))
-                    .border(1.dp, if (selected) scheme.accent else scheme.line, CutCornerShape(6.dp))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            TftSurfaceCard(
+                scheme = scheme,
+                accentBar = if (selected) scheme.accent else Color(spec.accentBrandColorHex),
+                padding = 12.dp,
             ) {
-                Text("#%03d".format(spec.modelNumber), style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("${spec.brand} ${spec.modelName}", style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1)
-                    Text(
-                        "${grade.label} · ${spec.generationYears} · REDLINE ${spec.gaugeRedlineRpm.roundToInt()} RPM",
-                        style = CockpitTokens.monoMicro,
-                        color = if (grade == StudioFidelityGrade.GRADE_A) scheme.green else scheme.amber,
-                        maxLines = 1,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .height(56.dp)
-                        .background(scheme.panelRaised, CutCornerShape(4.dp))
-                        .border(1.dp, scheme.line, CutCornerShape(4.dp))
-                        .clickable(role = Role.Button) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("#%03d".format(spec.modelNumber), style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("${spec.brand} ${spec.modelName}", style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1)
+                        Text(
+                            "${grade.label} · ${spec.generationYears} · REDLINE ${spec.gaugeRedlineRpm.roundToInt()} RPM · ${spec.geometryType.name}",
+                            style = CockpitTokens.monoMicro,
+                            color = if (grade == StudioFidelityGrade.GRADE_A) scheme.green else scheme.amber,
+                            maxLines = 1,
+                        )
+                    }
+                    TftActionButton(
+                        label = "KOPYALA & DÜZENLE",
+                        scheme = scheme,
+                        primary = false,
+                        onClick = {
                             haptics?.play(HapticEvent.KEY_CLICK)
                             onCloneAndEdit(spec)
-                        }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("KOPYALA & DÜZENLE", style = CockpitTokens.monoMicro, color = scheme.ink, maxLines = 1, softWrap = false)
-                }
-                Box(
-                    modifier = Modifier
-                        .height(56.dp)
-                        .background(scheme.accent, CutCornerShape(4.dp))
-                        .clickable(role = Role.Button) {
+                        },
+                    )
+                    TftActionButton(
+                        label = if (selected) "AKTİF" else "KULLAN",
+                        scheme = scheme,
+                        primary = true,
+                        tint = if (selected) scheme.green else scheme.accent,
+                        onClick = {
                             haptics?.play(HapticEvent.GEAR_SHIFT)
                             onUseGauge(idx)
-                        }
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("KULLAN", style = CockpitTokens.railLabel, color = scheme.bg, maxLines = 1, softWrap = false)
+                        },
+                    )
                 }
             }
         }

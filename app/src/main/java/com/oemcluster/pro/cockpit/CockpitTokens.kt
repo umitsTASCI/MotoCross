@@ -163,7 +163,7 @@ object CockpitTokens {
     )
 
     val minTouchTarget = 56.dp
-    val railExpandedWidth = 96.dp
+    val railExpandedWidth = 108.dp
     val railCollapsedWidth = 26.dp
     val screenPadding = 16.dp
     val sharpCorner = 4.dp

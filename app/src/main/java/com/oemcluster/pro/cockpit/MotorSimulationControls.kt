@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -105,12 +107,22 @@ private fun InteractiveSpringBar(
                     )
                 },
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val fillWidth = size.width * valuePct.coerceIn(0f, 1f)
-                drawRect(color = fillColor.copy(alpha = 0.85f), size = Size(fillWidth, size.height))
-                for (step in 1..9) {
-                    val x = size.width * (step / 10f)
-                    drawLine(palette.line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+            Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 4.dp)) {
+                val segs = 20
+                val gap = 3.dp.toPx()
+                val segW = ((size.width - gap * (segs - 1)) / segs).coerceAtLeast(2f)
+                val litCount = (valuePct.coerceIn(0f, 1f) * segs).roundToInt()
+                for (i in 0 until segs) {
+                    val frac = (i + 1f) / segs
+                    val x = i * (segW + gap)
+                    val segColor = when {
+                        i >= litCount -> palette.panelRaised
+                        fillColor == palette.amber -> if (frac > 0.75f) palette.red else palette.amber
+                        frac > 0.85f -> palette.red
+                        frac > 0.65f -> palette.amber
+                        else -> palette.green
+                    }
+                    drawRect(color = segColor, topLeft = Offset(x, 0f), size = Size(segW, size.height))
                 }
             }
         }
@@ -173,17 +185,22 @@ private fun ShifterButton(
     highlighted: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val shape = CutCornerShape(4.dp)
     Box(
         modifier = modifier
             .height(64.dp)
             .background(
-                if (highlighted) palette.accent.copy(alpha = 0.22f) else palette.bg,
-                RoundedCornerShape(CockpitTokens.sharpCorner),
+                brush = if (highlighted) {
+                    Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.28f), palette.accent.copy(alpha = 0.10f)))
+                } else {
+                    Brush.verticalGradient(listOf(palette.panelRaised, palette.bg))
+                },
+                shape = shape,
             )
             .border(
                 1.dp,
                 if (highlighted) palette.accent else palette.line,
-                RoundedCornerShape(CockpitTokens.sharpCorner),
+                shape,
             )
             .clickable { onClick() },
         contentAlignment = Alignment.Center,

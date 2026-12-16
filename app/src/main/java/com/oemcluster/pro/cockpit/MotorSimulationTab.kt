@@ -294,79 +294,36 @@ private fun SimulationPreviewColumn(
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SimKpiCell("HIZ", "${speedVal.roundToInt()} $speedUnit", palette, Modifier.weight(1f))
-            SimKpiCell("DEVİR", "${telemetry.actualEngineRpm.roundToInt()}", palette, Modifier.weight(1f))
-            SimKpiCell("VİTES", gearText, palette, Modifier.weight(0.75f))
-            SimKpiCell("YATIŞ", "${telemetry.leanAngleDeg.roundToInt()}°", palette, Modifier.weight(0.85f))
-            SimKpiCell("GÜÇ", "${telemetry.estimatedWheelHorsepower.roundToInt()} HP", palette, Modifier.weight(0.9f))
+            TftMetricTile("HIZ", "${speedVal.roundToInt()} $speedUnit", palette, Modifier.weight(1f), accentColor = palette.cyan)
+            TftMetricTile("DEVİR", "${telemetry.actualEngineRpm.roundToInt()}", palette, Modifier.weight(1f), accentColor = palette.amber)
+            TftMetricTile("VİTES", gearText, palette, Modifier.weight(0.75f), accentColor = palette.green)
+            TftMetricTile("YATIŞ", "${telemetry.leanAngleDeg.roundToInt()}°", palette, Modifier.weight(0.85f), accentColor = palette.cyan)
+            TftMetricTile("GÜÇ", "${telemetry.estimatedWheelHorsepower.roundToInt()} HP", palette, Modifier.weight(0.9f), accentColor = palette.amber)
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                modifier = Modifier
-                    .height(56.dp)
-                    .background(
-                        if (simulation.active) palette.red.copy(alpha = 0.20f) else palette.bg,
-                        RoundedCornerShape(CockpitTokens.sharpCorner),
-                    )
-                    .border(
-                        1.dp,
-                        if (simulation.active) palette.red else palette.line,
-                        RoundedCornerShape(CockpitTokens.sharpCorner),
-                    )
-                    .clickable {
-                        haptics?.play(HapticEvent.KEY_CLICK)
-                        if (simulation.active) simulation.stop() else simulation.start()
-                    }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = if (simulation.active) "DURDUR" else "BAŞLAT",
-                    style = CockpitTokens.stripLabel,
-                    color = if (simulation.active) palette.red else palette.ink,
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp)
-                    .background(palette.amber, RoundedCornerShape(CockpitTokens.sharpCorner))
-                    .clickable {
-                        haptics?.play(HapticEvent.KEY_CLICK)
-                        simulation.start()
-                        onOpenInRide()
-                    }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "SÜRÜŞ EKRANINDA AÇ",
-                    style = CockpitTokens.stripLabel.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFF0A0D10),
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
+            TftActionButton(
+                label = if (simulation.active) "DURDUR" else "BAŞLAT",
+                scheme = palette,
+                primary = false,
+                tint = if (simulation.active) palette.red else palette.line,
+                onClick = {
+                    haptics?.play(HapticEvent.KEY_CLICK)
+                    if (simulation.active) simulation.stop() else simulation.start()
+                },
+            )
+            TftActionButton(
+                label = "SÜRÜŞ EKRANINDA AÇ",
+                scheme = palette,
+                primary = true,
+                tint = palette.amber,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    haptics?.play(HapticEvent.KEY_CLICK)
+                    simulation.start()
+                    onOpenInRide()
+                },
+            )
         }
-    }
-}
-
-@Composable
-private fun SimKpiCell(
-    label: String,
-    value: String,
-    palette: TftColorScheme,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .background(palette.bg, RoundedCornerShape(2.dp))
-            .border(1.dp, palette.line, RoundedCornerShape(2.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-    ) {
-        Text(text = label, style = CockpitTokens.monoMicro.copy(fontSize = 9.sp), color = palette.dimInk)
-        Text(text = value, style = CockpitTokens.sideLabel.copy(fontWeight = FontWeight.Bold), color = palette.ink)
     }
 }

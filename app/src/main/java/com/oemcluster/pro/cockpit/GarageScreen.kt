@@ -97,42 +97,16 @@ fun GarageScreen(
             .fillMaxSize()
             .background(scheme.bg),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .background(scheme.panel)
-                .border(1.dp, scheme.line)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GarageSubTab.entries.forEach { tab ->
-                val selected = activeTab == tab
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 6.dp)
-                        .background(
-                            if (selected) scheme.accent.copy(alpha = 0.16f) else scheme.bg,
-                            RoundedCornerShape(CockpitTokens.sharpCorner),
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) scheme.accent else scheme.line,
-                            RoundedCornerShape(CockpitTokens.sharpCorner),
-                        )
-                        .clickable(role = Role.Tab) {
-                            haptics?.play(HapticEvent.KEY_CLICK)
-                            activeTab = tab
-                        }
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(tab.label, style = CockpitTokens.railLabel, color = if (selected) scheme.accent else scheme.dimInk, maxLines = 1, softWrap = false)
-                }
-            }
-        }
+        TftSubTabBar(
+            items = GarageSubTab.entries,
+            selectedItem = activeTab,
+            labelOf = { it.label },
+            scheme = scheme,
+            onSelect = { tab ->
+                haptics?.play(HapticEvent.KEY_CLICK)
+                activeTab = tab
+            },
+        )
 
         Box(modifier = Modifier.fillMaxSize()) {
             when (activeTab) {
@@ -210,26 +184,24 @@ private fun BikesTabContent(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(scheme.panelRaised, CutCornerShape(6.dp))
-                    .border(1.5.dp, scheme.accent, CutCornerShape(6.dp))
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("AKTİF MOTOSİKLET PROFİLİ", style = CockpitTokens.monoMicro, color = scheme.accent, maxLines = 1)
-                    Text("${activeBike.brand.uppercase()} ${activeBike.modelName.uppercase()} (${activeBike.modelYear})", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1)
-                    Text(
-                        "${activeBike.engineConfig.displayName}  ·  ${activeBike.displacementCc} cc  ·  ${activeBike.maxPowerHp.roundToInt()} HP  ·  REDLINE ${activeBike.redlineRpm.roundToInt()} RPM",
-                        style = CockpitTokens.monoMicro,
-                        color = scheme.dimInk,
-                        maxLines = 1,
-                    )
+            TftSurfaceCard(scheme = scheme, accentBar = scheme.accent) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("AKTİF MOTOSİKLET PROFİLİ", style = CockpitTokens.monoMicro, color = scheme.accent, maxLines = 1)
+                        Text("${activeBike.brand.uppercase()} ${activeBike.modelName.uppercase()} (${activeBike.modelYear})", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1)
+                        Text(
+                            "${activeBike.engineConfig.displayName}  ·  ${activeBike.displacementCc} cc  ·  ${activeBike.maxPowerHp.roundToInt()} HP  ·  REDLINE ${activeBike.redlineRpm.roundToInt()} RPM",
+                            style = CockpitTokens.monoMicro,
+                            color = scheme.dimInk,
+                            maxLines = 1,
+                        )
+                    }
+                    TftMetricTile("KİLOMETRE (ODO)", "${odometerKm.roundToInt()} km", scheme, valueColor = scheme.cyan, accentColor = scheme.cyan)
                 }
-                Text("ODO ${odometerKm.roundToInt()} km", style = CockpitTokens.phaseStatus, color = scheme.cyan, maxLines = 1)
             }
         }
         item {

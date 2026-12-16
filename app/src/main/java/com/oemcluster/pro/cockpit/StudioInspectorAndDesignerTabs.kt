@@ -220,25 +220,30 @@ fun StudioAbInspectorTab(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(scheme.panel),
+                    .background(scheme.bg),
             ) {
                 val fm = spec.fidelityMeasurements
-                Column(
+                TftSurfaceCard(
+                    scheme = scheme,
+                    accentBar = scheme.amber,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(end = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    horizontalAlignment = Alignment.End,
+                        .padding(end = 18.dp)
+                        .width(290.dp),
+                    padding = 12.dp,
                 ) {
                     Text("OEM TEKNİK REFERANS PLANI", style = CockpitTokens.stripLabel, color = scheme.amber, maxLines = 1)
-                    Text("KATMAN: ${spec.geometryType.name}", style = CockpitTokens.monoMicro, color = scheme.ink, maxLines = 1)
-                    Text("REDLINE: ${spec.gaugeRedlineRpm.roundToInt()} / ${spec.gaugeMaxRpm.roundToInt()} RPM", style = CockpitTokens.monoMicro, color = scheme.red, maxLines = 1)
+                    Spacer(Modifier.height(6.dp))
+                    TftMetricTile("GEOMETRİ KATMANI", spec.geometryType.name, scheme, accentColor = scheme.cyan)
+                    Spacer(Modifier.height(6.dp))
+                    TftMetricTile("REDLINE / MAX", "${spec.gaugeRedlineRpm.roundToInt()} / ${spec.gaugeMaxRpm.roundToInt()} RPM", scheme, valueColor = scheme.red, accentColor = scheme.red)
+                    Spacer(Modifier.height(6.dp))
                     val specSummary = if (fm.displayResolutionWidth > 0) {
-                        "REFERANS: ${fm.displayResolutionWidth}x${fm.displayResolutionHeight} · ${fm.dialStartAngleDeg}°..+${fm.dialSweepDeg}°"
+                        "${fm.displayResolutionWidth}x${fm.displayResolutionHeight} · ${fm.dialStartAngleDeg}°..+${fm.dialSweepDeg}°"
                     } else {
-                        "REFERANS: ${spec.displayCategory.name} · ${spec.availableSubModes.size} OEM MOD"
+                        "${spec.displayCategory.name} · ${spec.availableSubModes.size} MOD"
                     }
-                    Text(specSummary, style = CockpitTokens.monoMicro, color = scheme.cyan, maxLines = 1)
+                    TftMetricTile("DONANIM ÖLÇÜSÜ", specSummary, scheme, valueColor = scheme.cyan, accentColor = scheme.green)
                 }
             }
 

@@ -68,59 +68,26 @@ fun SystemScreen(
             .fillMaxSize()
             .background(scheme.bg),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .background(scheme.panel)
-                .border(1.dp, scheme.line)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SystemSubTab.entries.forEach { tab ->
-                val selected = activeTab == tab
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 6.dp)
-                        .background(
-                            if (selected) scheme.accent.copy(alpha = 0.16f) else scheme.bg,
-                            RoundedCornerShape(CockpitTokens.sharpCorner),
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) scheme.accent else scheme.line,
-                            RoundedCornerShape(CockpitTokens.sharpCorner),
-                        )
-                        .clickable {
-                            haptics?.play(HapticEvent.KEY_CLICK)
-                            activeTab = tab
-                        }
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+        TftSubTabBar(
+            items = SystemSubTab.entries,
+            selectedItem = activeTab,
+            labelOf = { "${it.shortCode} · ${it.title}" },
+            scheme = scheme,
+            onSelect = { tab ->
+                haptics?.play(HapticEvent.KEY_CLICK)
+                activeTab = tab
+            },
+            trailing = {
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     Text(
-                        text = "${tab.shortCode} · ${tab.title}",
-                        style = CockpitTokens.stripLabel.copy(
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        ),
-                        color = if (selected) scheme.accent else scheme.dimInk,
+                        text = activeTheme.label,
+                        style = CockpitTokens.monoMicro,
+                        color = scheme.accent,
                         maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip,
                     )
                 }
-            }
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                Text(
-                    text = activeTheme.label,
-                    style = CockpitTokens.monoMicro,
-                    color = scheme.accent,
-                    maxLines = 1,
-                )
-            }
-        }
+            },
+        )
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (activeTab) {

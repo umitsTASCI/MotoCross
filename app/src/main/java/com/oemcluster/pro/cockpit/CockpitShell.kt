@@ -21,8 +21,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -149,17 +153,25 @@ fun CockpitShell(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp)
-                    .background(scheme.amber)
+                    .height(30.dp)
+                    .background(Brush.verticalGradient(listOf(scheme.panelRaised, scheme.bg)))
+                    .border(1.dp, scheme.amber.copy(alpha = 0.45f))
                     .clickable(role = Role.Button, onClick = onStopSimulation)
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
+                Box(
+                    modifier = Modifier
+                        .height(8.dp)
+                        .width(8.dp)
+                        .background(scheme.amber, CircleShape),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "SİMÜLASYON AKTİF · DURDUR",
                     style = CockpitTokens.monoMicro,
-                    color = scheme.bg,
+                    color = scheme.amber,
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -171,12 +183,12 @@ fun CockpitShell(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-        // Minimalist left rail.
+        // Anodize lüks sol ray: ikon + katmanlı gradyan vurgusu.
         Row(
             modifier = Modifier
                 .width(railWidth)
                 .fillMaxHeight()
-                .background(scheme.panel)
+                .background(Brush.verticalGradient(listOf(scheme.panelRaised, scheme.panel)))
         ) {
             Column(
                 modifier = Modifier
@@ -190,7 +202,13 @@ fun CockpitShell(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(64.dp)
-                                .background(if (selected) scheme.panelRaised else scheme.panel)
+                                .background(
+                                    if (selected) {
+                                        Brush.horizontalGradient(listOf(scheme.accent.copy(alpha = 0.20f), scheme.panelRaised))
+                                    } else {
+                                        Brush.horizontalGradient(listOf(scheme.panel, scheme.panel))
+                                    },
+                                )
                                 .clickable(role = Role.Tab) { mode = item },
                             contentAlignment = Alignment.CenterStart
                         ) {
@@ -202,14 +220,20 @@ fun CockpitShell(
                                         .background(scheme.accent)
                                 )
                             }
-                            Text(
-                                text = item.label,
-                                style = CockpitTokens.railLabel,
-                                color = if (selected) scheme.accent else scheme.dimInk,
-                                modifier = Modifier.padding(start = 14.dp),
-                                maxLines = 1,
-                                softWrap = false,
-                            )
+                            Row(
+                                modifier = Modifier.padding(start = 12.dp, end = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TftNavGlyph(mode = item, tint = if (selected) scheme.accent else scheme.dimInk)
+                                Text(
+                                    text = item.label,
+                                    style = CockpitTokens.railLabel,
+                                    color = if (selected) scheme.accent else scheme.dimInk,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.weight(1f))
@@ -219,8 +243,11 @@ fun CockpitShell(
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                             .height(CockpitTokens.minTouchTarget)
-                            .background(scheme.panelRaised, RoundedCornerShape(CockpitTokens.sharpCorner))
-                            .border(1.dp, scheme.line, RoundedCornerShape(CockpitTokens.sharpCorner))
+                            .background(
+                                Brush.verticalGradient(listOf(scheme.panelRaised, scheme.bg)),
+                                CutCornerShape(CockpitTokens.sharpCorner),
+                            )
+                            .border(1.dp, scheme.line, CutCornerShape(CockpitTokens.sharpCorner))
                             .clickable(role = Role.Button, onClick = onToggleTheme),
                         contentAlignment = Alignment.Center
                     ) {

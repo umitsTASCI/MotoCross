@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -180,20 +181,28 @@ fun MinimalRideDock(
     onOpenPicker: () -> Unit,
     scheme: TftColorScheme,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().background(scheme.panel)) {
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(scheme.line))
+    Column(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(scheme.panelRaised, scheme.panel)))) {
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(scheme.line, scheme.accent.copy(alpha = 0.5f), scheme.line))))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(60.dp)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TurnArrowGlyph(
-                direction = banner.direction,
-                color = if (banner.isAlert) scheme.amber else scheme.ink,
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(if (banner.isAlert) scheme.amber.copy(alpha = 0.14f) else scheme.bg, CutCornerShape(4.dp))
+                    .border(1.dp, if (banner.isAlert) scheme.amber else scheme.line, CutCornerShape(4.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                TurnArrowGlyph(
+                    direction = banner.direction,
+                    color = if (banner.isAlert) scheme.amber else scheme.ink,
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = banner.primaryText,
