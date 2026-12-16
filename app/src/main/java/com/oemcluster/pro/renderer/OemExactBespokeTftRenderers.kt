@@ -23,6 +23,7 @@ internal fun DrawScope.drawBmwPanoramicGsRtTft(ctx: GaugeContext, exact: OemExac
     val bmwCyan = Color(0xFF00B8FF)
     val accent = if (isRtTourer) bmwCyan else gsGold
     val rpmRatio = ctx.rpmRatio.coerceIn(0f, 1f)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     if (isRtTourer) {
         // R 1250 RT 10.25" Ultra-Geniş Bölünmüş Touring TFT: Sol Spor Kadran + Sağ Entegre Medya/Nav/TPMS Kartı
@@ -35,7 +36,7 @@ internal fun DrawScope.drawBmwPanoramicGsRtTft(ctx: GaugeContext, exact: OemExac
         val cx = leftX + leftW * 0.48f
         val cy = topY + bodyH * 0.49f
         val r = min(leftW * 0.38f, bodyH * 0.37f)
-        drawSegmentedArc(cx, cy, r, 145f, 240f, 28, rpmRatio, r * 0.14f, bmwCyan, Color(0xFF1A2330), 0.84f, RL_RED)
+        drawSegmentedArc(cx, cy, r, 145f, 240f, 28, rpmRatio, r * 0.14f, bmwCyan, Color(0xFF1A2330), redRatio, RL_RED)
         drawHollowPerimeterNeedle(cx, cy, r * 0.62f, r * 0.90f, 145f + 240f * rpmRatio, Color.White, 4.5f, bmwCyan)
         drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy - r * 0.02f, r * 0.44f, Color.White, bmwCyan, ctx.type.digits)
         drawGearPod(cx, cy + r * 0.46f, r * 0.25f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.ROUND)
@@ -71,9 +72,9 @@ internal fun DrawScope.drawBmwPanoramicGsRtTft(ctx: GaugeContext, exact: OemExac
             val f = i.toFloat() / (segs - 1)
             val yArch = ctx.h * (0.31f - 0.12f * kotlin.math.sin(f * kotlin.math.PI * 0.65).toFloat())
             val col = when {
-                rpmRatio < f && f >= 0.85f -> RL_RED.copy(alpha = 0.22f)
+                rpmRatio < f && f >= redRatio -> RL_RED.copy(alpha = 0.22f)
                 rpmRatio < f -> Color(0xFF1E2632)
-                f >= 0.85f -> RL_RED
+                f >= redRatio -> RL_RED
                 else -> Color.White
             }
             drawRect(col, Offset(bx0 + i * step, yArch), Size((step * 0.72f).coerceAtLeast(3f), ctx.h * 0.085f))
@@ -105,6 +106,7 @@ internal fun DrawScope.drawDucatiCircularRingBespokeTft(ctx: GaugeContext, exact
     val ducatiRed = Color(0xFFFF1E27)
     val skin = exact.skinId
     val rpmRatio = ctx.rpmRatio.coerceIn(0f, 1f)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     when {
         skin.contains("scrambler") -> {
@@ -115,7 +117,7 @@ internal fun DrawScope.drawDucatiCircularRingBespokeTft(ctx: GaugeContext, exact
             val cx = ctx.w * 0.34f
             val cy = ctx.h * 0.47f
             val r = min(ctx.h * 0.34f, ctx.w * 0.22f)
-            drawSegmentedArc(cx, cy, r, 145f, 250f, 28, rpmRatio, r * 0.15f, yellow, Color(0xFF1E2530), 0.84f, ducatiRed)
+            drawSegmentedArc(cx, cy, r, 145f, 250f, 28, rpmRatio, r * 0.15f, yellow, Color(0xFF1E2530), redRatio, ducatiRed)
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + r * 0.05f, r * 0.46f, Color.White, yellow, ctx.type.digits)
             drawGearPod(ctx.w * 0.66f, ctx.h * 0.38f, u * 9.0f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.ROUND)
             gText("SCRAMBLER NEXT-GEN · ROAD", ctx.w * 0.66f, ctx.h * 0.18f, u * 1.3f, cyan, Paint.Align.CENTER, ctx.type.label, true)
@@ -129,7 +131,7 @@ internal fun DrawScope.drawDucatiCircularRingBespokeTft(ctx: GaugeContext, exact
             val cx = ctx.w * 0.50f
             val cy = ctx.h * 0.45f
             val r = min(ctx.h * 0.35f, ctx.w * 0.24f)
-            drawSegmentedArc(cx, cy, r, 145f, 250f, 34, rpmRatio, r * 0.13f, Color.White, Color(0xFF1F2733), 0.85f, ducatiRed)
+            drawSegmentedArc(cx, cy, r, 145f, 250f, 34, rpmRatio, r * 0.13f, Color.White, Color(0xFF1F2733), redRatio, ducatiRed)
             drawHollowPerimeterNeedle(cx, cy, r * 0.60f, r * 0.90f, 145f + 250f * rpmRatio, ducatiRed, 5.0f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + r * 0.02f, r * 0.44f, Color.White, ducatiRed, ctx.type.digits, italic = true)
             drawGearPod(cx, cy + r * 0.48f, r * 0.26f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.HEX)
@@ -158,7 +160,7 @@ internal fun DrawScope.drawDucatiCircularRingBespokeTft(ctx: GaugeContext, exact
             val cx = ctx.w * 0.36f
             val cy = ctx.h * 0.49f
             val r = min(ctx.h * 0.35f, ctx.w * 0.24f)
-            drawSegmentedArc(cx, cy, r, 140f, 255f, 32, rpmRatio, r * 0.13f, Color.White, Color(0xFF1F2733), 0.85f, ducatiRed)
+            drawSegmentedArc(cx, cy, r, 140f, 255f, 32, rpmRatio, r * 0.13f, Color.White, Color(0xFF1F2733), redRatio, ducatiRed)
             drawHollowPerimeterNeedle(cx, cy, r * 0.60f, r * 0.90f, 140f + 255f * rpmRatio, ducatiRed, 5.2f)
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + r * 0.06f, r * 0.45f, Color.White, ducatiRed, ctx.type.digits, italic = true)
 
@@ -195,9 +197,10 @@ internal fun DrawScope.drawApriliaTuareg660RallyTft(ctx: GaugeContext, exact: Oe
     // Yatay basamaklı Tuareg devir barı
     val segs = 28
     val step = (tw * 0.86f) / segs
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
     for (i in 0 until segs) {
         val f = i.toFloat() / (segs - 1)
-        val col = if (ctx.rpmRatio >= f) (if (f >= 0.85f) apriliaRed else Color.White) else Color(0xFF1F2733)
+        val col = if (ctx.rpmRatio >= f) (if (f >= redRatio) apriliaRed else Color.White) else Color(0xFF1F2733)
         drawRect(col, Offset(left + tw * 0.07f + i * step, top + th * 0.13f), Size((step * 0.72f).coerceAtLeast(3f), th * 0.09f))
     }
 
@@ -225,6 +228,7 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
     val u = ctx.u
     val skin = exact.skinId
     val rpmRatio = ctx.rpmRatio.coerceIn(0f, 1f)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     when {
         // VOGE 525DSX — 7" Adventure Radar TFT (BSD + TPMS + Navigasyon Bölümü)
@@ -237,7 +241,7 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
             val step = (ctx.w * 0.52f) / segs
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
-                val col = if (rpmRatio >= f) (if (f >= 0.85f) RL_RED else amber) else Color(0xFF1D2532)
+                val col = if (rpmRatio >= f) (if (f >= redRatio) RL_RED else amber) else Color(0xFF1D2532)
                 drawRect(col, Offset(ctx.w * 0.08f + i * step, ctx.h * 0.17f), Size((step * 0.72f).coerceAtLeast(3f), ctx.h * 0.08f))
             }
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.25f, ctx.h * 0.56f, u * 12.2f, Color.White, amber, ctx.type.digits)
@@ -257,7 +261,7 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
             val step = (ctx.w * 0.70f) / segs
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
-                val col = if (rpmRatio >= f) (if (f >= 0.85f) red else cyan) else Color(0xFF1C2532)
+                val col = if (rpmRatio >= f) (if (f >= redRatio) red else cyan) else Color(0xFF1C2532)
                 drawRect(col, Offset(ctx.w * 0.15f + i * step, ctx.h * 0.18f), Size((step * 0.72f).coerceAtLeast(3f), ctx.h * 0.09f))
             }
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.38f, ctx.h * 0.56f, u * 12.2f, Color.White, cyan, ctx.type.digits)
@@ -265,7 +269,7 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
             gText("TRIP ${ctx.formatTrip()} · FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}% · ODO ${ctx.formatOdometer()}", ctx.w * 0.50f, ctx.h * 0.79f, u * 1.3f, Color.White, Paint.Align.CENTER, ctx.type.digits, true)
         }
 
-        // ZONTES 703F / 310R — Altıgen Çerçeveli Macera / Pincer TFT + TPMS
+        // ZONTES 703F / 310R — Altıgen Çerçeveli Simetrik Kıskaç Pincer TFT + TPMS
         skin.contains("zontes") -> {
             val zCyan = Color(0xFF00D4FF)
             val zGold = Color(0xFFF59E0B)
@@ -273,8 +277,30 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
             val cx = ctx.w * 0.50f
             val cy = ctx.h * 0.48f
             val r = min(ctx.h * 0.36f, ctx.w * 0.25f)
-            drawSegmentedArc(cx, cy, r, 130f, 110f, 14, rpmRatio, r * 0.13f, zCyan, Color(0xFF1C2532), 0.85f, RL_RED)
-            drawSegmentedArc(cx, cy, r, 300f, 110f, 14, rpmRatio, r * 0.13f, zGold, Color(0xFF1C2532), 0.85f, RL_RED)
+            drawSegmentedArc(cx, cy, r, 130f, 110f, 14, rpmRatio, r * 0.13f, zCyan, Color(0xFF1C2532), redRatio, RL_RED)
+            // Sağ kıskaç kanadı: alttan (50°) yukarıya (-60°) simetrik yükseliş
+            val rSegs = 14
+            val rStep = -110f / rSegs
+            val rFill = kotlin.math.round(rpmRatio * rSegs).toInt()
+            for (i in 0 until rSegs) {
+                val frac = (i + 0.5f) / rSegs
+                val inRed = frac >= redRatio
+                val col = when {
+                    i < rFill && inRed -> RL_RED
+                    i < rFill -> zGold
+                    inRed -> RL_RED.copy(alpha = 0.24f)
+                    else -> Color(0xFF1C2532)
+                }
+                drawArc(
+                    color = col,
+                    startAngle = 50f + i * rStep,
+                    sweepAngle = rStep + 1.3f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r, cy - r),
+                    size = Size(r * 2f, r * 2f),
+                    style = Stroke(width = r * 0.13f, cap = androidx.compose.ui.graphics.StrokeCap.Butt),
+                )
+            }
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy - r * 0.04f, r * 0.44f, Color.White, zCyan, ctx.type.digits)
             drawGearPod(cx, cy + r * 0.46f, r * 0.25f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.HEX)
             gText("${exact.brandEmblem} · ${exact.modeTag}", ctx.w * 0.09f, ctx.h * 0.14f, u * 1.3f, zCyan, Paint.Align.LEFT, ctx.type.label, true)
@@ -290,7 +316,7 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
             val cx = ctx.w * 0.36f
             val cy = ctx.h * 0.48f
             val r = min(ctx.h * 0.34f, ctx.w * 0.23f)
-            drawSegmentedArc(cx, cy, r, 145f, 250f, 30, rpmRatio, r * 0.14f, qCyan, Color(0xFF1D2632), 0.85f, qRed)
+            drawSegmentedArc(cx, cy, r, 145f, 250f, 30, rpmRatio, r * 0.14f, qCyan, Color(0xFF1D2632), redRatio, qRed)
             drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + r * 0.04f, r * 0.44f, Color.White, qCyan, ctx.type.digits)
             drawGearPod(ctx.w * 0.69f, ctx.h * 0.40f, u * 9.5f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.HEX)
             gText("${exact.brandEmblem} · ${exact.modeTag}", ctx.w * 0.69f, ctx.h * 0.18f, u * 1.35f, qRed, Paint.Align.CENTER, ctx.type.label, true)
@@ -312,7 +338,7 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
             val step = (ctx.w * 0.82f) / segs
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
-                val col = if (rpmRatio >= f) (if (f >= 0.85f) red else Color.White) else Color(0xFF1D2532)
+                val col = if (rpmRatio >= f) (if (f >= redRatio) red else Color.White) else Color(0xFF1D2532)
                 drawRect(col, Offset(ctx.w * 0.09f + i * step, ctx.h * (0.28f - 0.11f * f)), Size((step * 0.72f).coerceAtLeast(3f), ctx.h * 0.11f))
             }
             drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.35f, ctx.h * 0.62f, u * 12.6f, Color.White, if (skin.contains("benelli")) green else red, ctx.type.digits, italic = true)

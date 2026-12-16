@@ -39,12 +39,13 @@ internal fun DrawScope.drawTriumphTridentHalfmoonTft(ctx: GaugeContext, exact: O
     val r = min(ctx.h * 0.41f, ctx.w * 0.30f)
     val accent = Color(exact.lcdAccentHex)
     val rpmRatio = ctx.rpmRatio.coerceIn(0f, 1f)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawExactBezel(cx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(cx, cy, r * 0.92f, Color(0xFF0A0D12))
 
     // Üst yarı-ay monokrom LCD yay + dev hız
-    drawSegmentedArc(cx, cy, r * 0.78f, 190f, 160f, 24, rpmRatio, r * 0.085f, Color.White, Color(0xFF1D2430), 0.85f, RL_RED)
+    drawSegmentedArc(cx, cy, r * 0.78f, 190f, 160f, 24, rpmRatio, r * 0.085f, Color.White, Color(0xFF1D2430), redRatio, RL_RED)
     drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy - r * 0.06f, r * 0.46f, Color.White, Color(0xFF94A3B8), ctx.type.digits)
 
     // Yatay ayırıcı & alt renkli TFT yarı-ayı
@@ -64,6 +65,7 @@ internal fun DrawScope.drawDucatiSuperquadro1199Tft(ctx: GaugeContext, exact: Oe
     val u = ctx.u
     val accent = Color(exact.lcdAccentHex)
     val rpmRatio = ctx.rpmRatio.coerceIn(0f, 1f)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawBeveledModule(ctx.w * 0.04f, ctx.h * 0.05f, ctx.w * 0.92f, ctx.h * 0.81f, cornerPx = 14f, accentTop = accent, border = Color(0xFF2C3542), fillTop = Color(0xFF0E1319), fillBot = Color(0xFF05070A))
     drawExactShiftHardware(ctx.w * 0.50f, ctx.h * 0.085f, ctx.w * 0.36f, ctx, exact)
@@ -78,9 +80,9 @@ internal fun DrawScope.drawDucatiSuperquadro1199Tft(ctx: GaugeContext, exact: Oe
         val yArc = ctx.h * (0.28f - 0.11f * kotlin.math.sin(f * kotlin.math.PI * 0.75).toFloat())
         val lit = rpmRatio >= f
         val col = when {
-            !lit && f >= 0.85f -> RL_RED.copy(alpha = 0.20f)
+            !lit && f >= redRatio -> RL_RED.copy(alpha = 0.20f)
             !lit -> Color(0xFF1A222D)
-            f >= 0.85f -> RL_RED
+            f >= redRatio -> RL_RED
             else -> Color(0xFFF4F7FA)
         }
         drawRect(col, Offset(barX0 + i * step, yArc), Size((step * 0.72f).coerceAtLeast(3f), ctx.h * (0.06f + 0.04f * f)))
@@ -107,6 +109,7 @@ internal fun DrawScope.drawTvsRtr310DynamicTft(ctx: GaugeContext, exact: OemExac
     val u = ctx.u
     val accent = Color(exact.lcdAccentHex)
     val fg = Color(exact.lcdFgHex)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
     drawBeveledModule(ctx.w * 0.05f, ctx.h * 0.06f, ctx.w * 0.90f, ctx.h * 0.80f, cornerPx = 12f, accentTop = accent, border = accent.copy(alpha = 0.5f), fillTop = Color(0xFF0E141E), fillBot = Color(0xFF06090D))
 
     val segs = 36
@@ -115,7 +118,7 @@ internal fun DrawScope.drawTvsRtr310DynamicTft(ctx: GaugeContext, exact: OemExac
     for (i in 0 until segs) {
         val f = i.toFloat() / (segs - 1)
         val lit = ctx.rpmRatio >= f
-        val col = if (lit) (if (f >= 0.86f) RL_RED else accent) else Color(0xFF1D2733)
+        val col = if (lit) (if (f >= redRatio) RL_RED else accent) else Color(0xFF1D2733)
         drawRect(col, Offset(barX0 + i * step, ctx.h * 0.14f), Size((step * 0.72f).coerceAtLeast(3f), ctx.h * 0.11f))
     }
 
@@ -140,6 +143,7 @@ internal fun DrawScope.drawYamahaM1NegativeLcd(ctx: GaugeContext, exact: OemExac
     val fg = drawLcdGlassModule(left, top, w, h, exact, 12f)
     val accent = Color(exact.lcdAccentHex)
     val skin = exact.skinId
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     when {
         // MT-07 Klasik (2014–2022): İkonik ALT YATAY devir barı + sol FUEL sütunu + merkez hız + sağ GEAR
@@ -154,19 +158,20 @@ internal fun DrawScope.drawYamahaM1NegativeLcd(ctx: GaugeContext, exact: OemExac
             drawGearPod(left + w * 0.80f, top + h * 0.42f, u * 9.6f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
             gText(formatTemp(t.coolantTempCelsius, ctx.useFahrenheit), left + w * 0.80f, top + h * 0.64f, u * 1.5f, fg, Paint.Align.CENTER, ctx.type.digits, true)
 
-            // Alt tam genişlikte MT-07 yatay devir barı (0..11k)
+            // Alt tam genişlikte MT-07 yatay devir barı
             val segs = 36
             val step = (w * 0.88f) / segs
             val bx0 = left + w * 0.06f
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
                 val lit = ctx.rpmRatio >= f
-                val col = if (lit) (if (f >= 0.86f) RL_RED else fg) else fg.copy(alpha = 0.15f)
+                val col = if (lit) (if (f >= redRatio) RL_RED else fg) else fg.copy(alpha = 0.15f)
                 drawRect(col, Offset(bx0 + i * step, top + h * 0.76f), Size((step * 0.72f).coerceAtLeast(3f), h * 0.11f))
             }
-            listOf(2, 4, 6, 8, 10, 12).forEach { k ->
-                val f = (k / 12f).coerceIn(0f, 1f)
-                gText("$k", bx0 + w * 0.88f * f, top + h * 0.94f, u * 1.2f, if (k >= 10) RL_RED else fg.copy(alpha = 0.78f), Paint.Align.CENTER, ctx.type.digits, true)
+            val maxK = exact.tachMaxK.coerceIn(8, 12)
+            for (k in 2..maxK step 2) {
+                val f = (k / maxK.toFloat()).coerceIn(0f, 1f)
+                gText("$k", bx0 + w * 0.88f * f, top + h * 0.94f, u * 1.2f, if (f >= redRatio) RL_RED else fg.copy(alpha = 0.78f), Paint.Align.CENTER, ctx.type.digits, true)
             }
         }
 
@@ -179,7 +184,7 @@ internal fun DrawScope.drawYamahaM1NegativeLcd(ctx: GaugeContext, exact: OemExac
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
                 val lit = ctx.rpmRatio >= f
-                val col = if (lit) (if (f >= 0.86f) RL_RED else fg) else fg.copy(alpha = 0.16f)
+                val col = if (lit) (if (f >= redRatio) RL_RED else fg) else fg.copy(alpha = 0.16f)
                 drawRect(col, Offset(bx0 + i * step, top + h * 0.14f), Size((step * 0.72f).coerceAtLeast(3f), h * 0.12f))
             }
             drawSteppedLevelBars(left + w * 0.07f, top + h * 0.34f, w * 0.065f, h * 0.42f, (t.fuelLevelRatio * 6f).roundToInt().coerceIn(0, 6), 6, accent)
@@ -202,14 +207,14 @@ internal fun DrawScope.drawYamahaM1NegativeLcd(ctx: GaugeContext, exact: OemExac
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
                 val lit = ctx.rpmRatio >= f
-                val col = if (lit) (if (f >= 0.85f) RL_RED else fg) else fg.copy(alpha = 0.14f)
+                val col = if (lit) (if (f >= redRatio) RL_RED else fg) else fg.copy(alpha = 0.14f)
                 val bH = h * (0.08f + 0.09f * f)
                 drawRect(col, Offset(bx0 + i * step, top + h * 0.30f - bH), Size((step * 0.70f).coerceAtLeast(3f), bH))
             }
-            val maxK = exact.tachMaxK.coerceIn(10, 14)
+            val maxK = exact.tachMaxK.coerceIn(10, 15)
             for (k in 2..maxK step 2) {
                 val f = k.toFloat() / maxK
-                gText("$k", bx0 + w * 0.88f * f, top + h * 0.36f, u * 1.2f, if (f >= 0.84f) RL_RED else fg.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
+                gText("$k", bx0 + w * 0.88f * f, top + h * 0.36f, u * 1.2f, if (f >= redRatio) RL_RED else fg.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
             }
             // Sol FUEL + TEMP dikey barları
             drawSteppedLevelBars(left + w * 0.06f, top + h * 0.44f, w * 0.055f, h * 0.32f, (t.fuelLevelRatio * 6f).roundToInt().coerceIn(0, 6), 6, accent)
@@ -245,6 +250,7 @@ internal fun DrawScope.drawHondaInvertedSportLcd(ctx: GaugeContext, exact: OemEx
     val accent = Color(exact.lcdAccentHex)
     val isMc51 = exact.skinId.contains("cbr250rr")
     val isNc750 = exact.skinId.contains("nc750")
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawExactShiftHardware(ctx.w * 0.50f, top + h * 0.06f, w * 0.38f, ctx, exact)
 
@@ -254,27 +260,29 @@ internal fun DrawScope.drawHondaInvertedSportLcd(ctx: GaugeContext, exact: OemEx
     for (i in 0 until segs) {
         val f = i.toFloat() / (segs - 1)
         val lit = ctx.rpmRatio >= f
-        val col = if (lit) (if (f >= 0.86f) RL_RED else accent) else fg.copy(alpha = 0.14f)
+        val col = if (lit) (if (f >= redRatio) RL_RED else accent) else fg.copy(alpha = 0.14f)
         val yBar = if (isMc51) top + h * (0.28f - 0.13f * kotlin.math.min(1f, f * 1.8f)) else top + h * 0.15f
         val barH = if (isMc51) h * (0.09f + 0.05f * f) else h * 0.12f
         drawRect(col, Offset(bx0 + i * step, yBar), Size((step * 0.72f).coerceAtLeast(3f), barH))
     }
     val maxK = exact.tachMaxK.coerceIn(8, 16)
-    val kStep = if (maxK >= 14) 2 else 2
+    val kStep = 2
     for (k in 2..maxK step kStep) {
         val f = k.toFloat() / maxK
-        gText("$k", bx0 + w * 0.88f * f, top + h * 0.34f, u * 1.15f, if (f >= 0.85f) RL_RED else fg.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
+        gText("$k", bx0 + w * 0.88f * f, top + h * 0.34f, u * 1.15f, if (f >= redRatio) RL_RED else fg.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
     }
 
     // Sol dikey yakıt barı
     drawSteppedLevelBars(left + w * 0.06f, top + h * 0.42f, w * 0.055f, h * 0.36f, (t.fuelLevelRatio * 6f).roundToInt().coerceIn(0, 6), 6, accent)
     gText("FUEL", left + w * 0.088f, top + h * 0.83f, u * 1.1f, accent, Paint.Align.CENTER, ctx.type.label, true)
 
-    if (isMc51) {
-        gText("SPORT+ · LAP 01:42.8", left + w * 0.17f, top + h * 0.46f, u * 1.4f, RL_AMBER, Paint.Align.LEFT, ctx.type.label, true)
-    } else {
-        gText(if (isNc750) "DCT · S2 · HSTC" else "${exact.brandEmblem} · HSTC", left + w * 0.17f, top + h * 0.46f, u * 1.35f, accent, Paint.Align.LEFT, ctx.type.label, true)
+    val hondaBadge = when {
+        isMc51 -> "SPORT+ · LAP 01:42.8"
+        isNc750 -> "DCT · S2 · HSTC"
+        exact.skinId.contains("cbr650r") -> "${exact.brandEmblem} · HSTC"
+        else -> "${exact.brandEmblem} · ${exact.modeTag}"
     }
+    gText(hondaBadge, left + w * 0.17f, top + h * 0.46f, u * 1.35f, if (isMc51) RL_AMBER else accent, Paint.Align.LEFT, ctx.type.label, true)
     drawSpeed(ctx.speedValue, ctx.speedUnit, left + w * 0.45f, top + h * 0.70f, u * 12.2f, fg, accent, ctx.type.digits, italic = isMc51)
     drawGearPod(left + w * 0.79f, top + h * 0.59f, u * 9.5f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
     gText("REV ${ctx.mappedRpm.roundToInt()} · ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)} · ${clusterClockText(ctx.clock24h)}", left + w * 0.50f, top + h * 0.92f, u * 1.35f, fg, Paint.Align.CENTER, ctx.type.digits, true)
@@ -290,6 +298,7 @@ internal fun DrawScope.drawKawasakiExactLcd(ctx: GaugeContext, exact: OemExactMo
     val skin = exact.skinId
     val accent = Color(exact.lcdAccentHex)
     val lime = Color(0xFF4ADE80)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     when {
         // ZX-10R (2011–2020): Üstte kıvrımlı FİZİKSEL YEŞİL-SARI-KIRMIZI LED KEMERİ + Altta yarış LCD
@@ -303,8 +312,8 @@ internal fun DrawScope.drawKawasakiExactLcd(ctx: GaugeContext, exact: OemExactMo
                 val lit = ctx.rpmRatio >= f
                 val col = when {
                     !lit -> Color(0xFF1A232D)
-                    f >= 0.84f -> RL_RED
-                    f >= 0.62f -> RL_AMBER
+                    f >= redRatio -> RL_RED
+                    f >= redRatio * 0.72f -> RL_AMBER
                     else -> lime
                 }
                 drawRoundRect(col, Offset(x - 10f, y), Size(20f, ctx.h * 0.065f), CornerRadius(4f, 4f))
@@ -332,7 +341,7 @@ internal fun DrawScope.drawKawasakiExactLcd(ctx: GaugeContext, exact: OemExactMo
             val cx = left + w * 0.34f
             val cy = top + h * 0.50f
             val r = min(h * 0.39f, w * 0.25f)
-            drawSegmentedArc(cx, cy, r, 130f, 250f, 30, ctx.rpmRatio, r * 0.16f, lime, fg.copy(alpha = 0.16f), 0.85f, RL_RED)
+            drawSegmentedArc(cx, cy, r, 130f, 250f, 30, ctx.rpmRatio, r * 0.16f, lime, fg.copy(alpha = 0.16f), redRatio, RL_RED)
             drawGearPod(cx, cy, r * 0.52f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.HEX)
             gText("x1000 RPM", cx, cy + r * 0.74f, u * 1.15f, fg.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.label, true)
 
@@ -357,7 +366,7 @@ internal fun DrawScope.drawKawasakiExactLcd(ctx: GaugeContext, exact: OemExactMo
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
                 val lit = ctx.rpmRatio >= f
-                val col = if (lit) (if (f >= 0.84f) RL_RED else lime) else fg.copy(alpha = 0.16f)
+                val col = if (lit) (if (f >= redRatio) RL_RED else lime) else fg.copy(alpha = 0.16f)
                 drawRect(col, Offset(left + w * 0.07f + i * step, top + h * (0.27f - 0.09f * f)), Size((step * 0.72f).coerceAtLeast(3f), h * 0.13f))
             }
             drawSteppedLevelBars(left + w * 0.07f, top + h * 0.45f, w * 0.055f, h * 0.32f, (t.fuelLevelRatio * 6f).roundToInt().coerceIn(0, 6), 6, lime)
@@ -384,6 +393,7 @@ internal fun DrawScope.drawSuzukiExactLcd(ctx: GaugeContext, exact: OemExactMode
     val accent = Color(exact.lcdAccentHex)
     val isGsxrL7 = exact.skinId.contains("gsxr1000r_l7")
     val isKatana = exact.skinId.contains("katana")
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawExactShiftHardware(ctx.w * 0.50f, top + h * 0.06f, w * 0.40f, ctx, exact)
 
@@ -393,13 +403,13 @@ internal fun DrawScope.drawSuzukiExactLcd(ctx: GaugeContext, exact: OemExactMode
     for (i in 0 until segs) {
         val f = i.toFloat() / (segs - 1)
         val lit = ctx.rpmRatio >= f
-        val col = if (lit) (if (f >= 0.85f) RL_RED else accent) else fg.copy(alpha = 0.14f)
+        val col = if (lit) (if (f >= redRatio) RL_RED else accent) else fg.copy(alpha = 0.14f)
         drawRect(col, Offset(bx0 + i * step, top + h * 0.15f), Size((step * 0.72f).coerceAtLeast(3f), h * 0.12f))
     }
-    val maxK = exact.tachMaxK.coerceIn(10, 15)
+    val maxK = exact.tachMaxK.coerceIn(10, 16)
     for (k in 3..maxK step 3) {
         val f = k.toFloat() / maxK
-        gText("$k", bx0 + w * 0.88f * f, top + h * 0.33f, u * 1.15f, if (f >= 0.84f) RL_RED else fg.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
+        gText("$k", bx0 + w * 0.88f * f, top + h * 0.33f, u * 1.15f, if (f >= redRatio) RL_RED else fg.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
     }
 
     if (isGsxrL7) {
@@ -434,21 +444,23 @@ internal fun DrawScope.drawEuroExactLcd(ctx: GaugeContext, exact: OemExactModelS
     val fg = drawLcdGlassModule(left, top, w, h, exact, 10f)
     val accent = Color(exact.lcdAccentHex)
     val skin = exact.skinId
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawExactShiftHardware(ctx.w * 0.50f, top + h * 0.06f, w * 0.36f, ctx, exact)
 
     when {
-        // Ducati 1098/1198/899/Monster 696 Digitek Corse: Kavisli MotoGP LCD devir yayı + üst DTC/LAP
+        // Ducati 1098/1198/899/Monster 696 Digitek Corse: Kavisli MotoGP LCD devir yayı + model-özgü üst rozet
         skin.contains("ducati") -> {
             val segs = 34
             val step = (w * 0.86f) / segs
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
                 val yArc = top + h * (0.28f - 0.13f * kotlin.math.sin(f * kotlin.math.PI * 0.78).toFloat())
-                val col = if (ctx.rpmRatio >= f) (if (f >= 0.86f) RL_RED else fg) else fg.copy(alpha = 0.16f)
+                val col = if (ctx.rpmRatio >= f) (if (f >= redRatio) RL_RED else fg) else fg.copy(alpha = 0.16f)
                 drawRect(col, Offset(left + w * 0.07f + i * step, yArc), Size((step * 0.72f).coerceAtLeast(3f), h * 0.10f))
             }
-            gText("DTC 3 · DQS · LAP 01:44.6", left + w * 0.08f, top + h * 0.45f, u * 1.35f, accent, Paint.Align.LEFT, ctx.type.label, true)
+            val ducBadge = if (skin.contains("monster_696")) "MONSTER 696 · DIGITEK · OIL" else "DTC 3 · DQS · LAP 01:44.6"
+            gText(ducBadge, left + w * 0.08f, top + h * 0.45f, u * 1.35f, accent, Paint.Align.LEFT, ctx.type.label, true)
             drawSpeed(ctx.speedValue, ctx.speedUnit, left + w * 0.38f, top + h * 0.70f, u * 12.6f, fg, accent, ctx.type.digits, italic = true)
             drawGearPod(left + w * 0.74f, top + h * 0.59f, u * 9.5f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)
             gText("${exact.brandEmblem} · ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)} · ODO ${ctx.formatOdometer()}", left + w * 0.50f, top + h * 0.92f, u * 1.35f, fg, Paint.Align.CENTER, ctx.type.digits, true)
@@ -480,7 +492,7 @@ internal fun DrawScope.drawEuroExactLcd(ctx: GaugeContext, exact: OemExactModelS
             val step = (w * 0.86f) / segs
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
-                val col = if (ctx.rpmRatio >= f) (if (f >= 0.86f) RL_RED else fg) else fg.copy(alpha = 0.16f)
+                val col = if (ctx.rpmRatio >= f) (if (f >= redRatio) RL_RED else fg) else fg.copy(alpha = 0.16f)
                 val bH = h * (0.08f + 0.07f * f)
                 drawRect(col, Offset(left + w * 0.07f + i * step, top + h * 0.30f - bH), Size((step * 0.72f).coerceAtLeast(3f), bH))
             }
@@ -500,7 +512,7 @@ internal fun DrawScope.drawEuroExactLcd(ctx: GaugeContext, exact: OemExactModelS
             for (i in 0 until segs) {
                 val f = i.toFloat() / (segs - 1)
                 val lit = ctx.rpmRatio >= f
-                val col = if (lit) (if (f >= 0.86f) RL_RED else if (isKtmDark) accent else fg) else fg.copy(alpha = 0.16f)
+                val col = if (lit) (if (f >= redRatio) RL_RED else if (isKtmDark) accent else fg) else fg.copy(alpha = 0.16f)
                 val yB = if (isKtmDark) top + h * (0.26f - 0.09f * f) else top + h * 0.16f
                 drawRect(col, Offset(left + w * 0.07f + i * step, yB), Size((step * 0.72f).coerceAtLeast(3f), h * 0.12f))
             }
@@ -528,11 +540,12 @@ internal fun DrawScope.drawSingleRoundNegativeLcd(ctx: GaugeContext, exact: OemE
     val fg = Color(exact.lcdFgHex)
     val bg = Color(exact.lcdBgHex)
     val tachlessCruiser = exact.skinId.contains("rebel") || exact.skinId.contains("bolt") || exact.skinId.contains("avenger")
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawExactBezel(cx, cy, r, exact.bezel, accent)
     drawRecessedDialFace(cx, cy, r * 0.92f, bg)
     if (!tachlessCruiser) {
-        drawSegmentedArc(cx, cy, r * 0.79f, 145f, 250f, 30, ctx.rpmRatio, r * 0.085f, accent, fg.copy(alpha = 0.16f), 0.85f, RL_RED)
+        drawSegmentedArc(cx, cy, r * 0.79f, 145f, 250f, 30, ctx.rpmRatio, r * 0.085f, accent, fg.copy(alpha = 0.16f), redRatio, RL_RED)
     } else {
         drawCircle(accent.copy(alpha = 0.24f), r * 0.82f, Offset(cx, cy), style = Stroke(2f))
     }
@@ -568,6 +581,7 @@ internal fun DrawScope.drawCompactSportLcd(ctx: GaugeContext, exact: OemExactMod
     val isTvs = skin.contains("tvs_")
     val isHero = skin.contains("hero_")
     val isRaider = skin.contains("raider")
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawExactShiftHardware(ctx.w * 0.50f, top + h * 0.06f, w * 0.34f, ctx, exact)
     val segs = 28
@@ -577,7 +591,7 @@ internal fun DrawScope.drawCompactSportLcd(ctx: GaugeContext, exact: OemExactMod
         val lit = ctx.rpmRatio >= f
         val col = when {
             !lit -> fg.copy(alpha = 0.16f)
-            f >= 0.86f -> RL_RED
+            f >= redRatio -> RL_RED
             isRaider && f >= 0.55f -> Color(0xFFFFB020)
             isRaider -> Color(0xFF00E5FF)
             else -> accent
@@ -631,13 +645,14 @@ internal fun DrawScope.drawEnduroCompMinimalLcd(ctx: GaugeContext, exact: OemExa
     val h = ctx.h * 0.74f
     val fg = drawLcdGlassModule(left, top, w, h, exact, 14f)
     val accent = Color(exact.lcdAccentHex)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     // Sol ve sağ fiziksel enduro ikaz LED sütunları (FI / N / HI / ABS-TC)
     drawPhysicalShiftLed(ctx.w * 0.085f, ctx.h * 0.28f, u * 1.55f, ctx.isNeutral, RL_GREEN)
     gText("N", ctx.w * 0.085f, ctx.h * 0.36f, u * 1.15f, RL_GREEN, Paint.Align.CENTER, ctx.type.label, true)
     drawPhysicalShiftLed(ctx.w * 0.085f, ctx.h * 0.54f, u * 1.55f, t.coolantTempCelsius > 102.0, RL_AMBER)
     gText("FI", ctx.w * 0.085f, ctx.h * 0.62f, u * 1.15f, RL_AMBER, Paint.Align.CENTER, ctx.type.label, true)
-    drawPhysicalShiftLed(ctx.w * 0.915f, ctx.h * 0.28f, u * 1.55f, ctx.rpmRatio >= 0.85f, RL_RED)
+    drawPhysicalShiftLed(ctx.w * 0.915f, ctx.h * 0.28f, u * 1.55f, ctx.rpmRatio >= redRatio, RL_RED)
     gText("REV", ctx.w * 0.915f, ctx.h * 0.36f, u * 1.1f, RL_RED, Paint.Align.CENTER, ctx.type.label, true)
     drawPhysicalShiftLed(ctx.w * 0.915f, ctx.h * 0.54f, u * 1.55f, t.isTcLampFlashing(), Color(0xFF00D4FF))
     gText("ABS", ctx.w * 0.915f, ctx.h * 0.62f, u * 1.1f, Color(0xFF00D4FF), Paint.Align.CENTER, ctx.type.label, true)
@@ -646,7 +661,7 @@ internal fun DrawScope.drawEnduroCompMinimalLcd(ctx: GaugeContext, exact: OemExa
     gText(clusterClockText(ctx.clock24h), left + w * 0.93f, top + h * 0.13f, u * 1.4f, fg, Paint.Align.RIGHT, ctx.type.digits, true)
 
     // Dual-sport & supermoto (690/701/CRF300L) için ince üst mikro devir şeridi
-    drawLinearBar(left + w * 0.07f, top + h * 0.20f, w * 0.86f, h * 0.055f, ctx.rpmRatio, fg, fg.copy(alpha = 0.16f))
+    drawLinearBar(left + w * 0.07f, top + h * 0.20f, w * 0.86f, h * 0.055f, ctx.rpmRatio, fg, fg.copy(alpha = 0.16f), redlineRatio = redRatio)
 
     drawSpeed(ctx.speedValue, ctx.speedUnit, left + w * 0.44f, top + h * 0.60f, u * 14.0f, fg, accent, ctx.type.digits)
     drawGearPod(left + w * 0.81f, top + h * 0.54f, u * 8.2f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.SQUARE)

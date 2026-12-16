@@ -23,6 +23,7 @@ internal fun DrawScope.drawNortonV4SvCarbonTft(ctx: GaugeContext, exact: OemExac
     val silver = Color(0xFFD8E0EA)
     val gold = Color(0xFFD4AF37)
     val rpmRatio = ctx.rpmRatio.coerceIn(0f, 1f)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
 
     drawBeveledModule(
         ctx.w * 0.03f, ctx.h * 0.05f, ctx.w * 0.94f, ctx.h * 0.82f,
@@ -35,7 +36,7 @@ internal fun DrawScope.drawNortonV4SvCarbonTft(ctx: GaugeContext, exact: OemExac
     gText("NORTON", ctx.w * 0.07f, ctx.h * 0.12f, u * 1.9f, silver, Paint.Align.LEFT, ctx.type.label, true, spacing = 0.16f)
     gText("V4SV · ${exact.modeTag}", ctx.w * 0.93f, ctx.h * 0.12f, u * 1.35f, gold, Paint.Align.RIGHT, ctx.type.label, true)
 
-    // Üst geniş 42-segmentli karbon-gümüş devir şeridi + ölçek sayıları
+    // Üst geniş 42-segmentli karbon-gümüş devir şeridi + dinamik ölçek sayıları
     val segs = 42
     val bx0 = ctx.w * 0.07f
     val bw = ctx.w * 0.86f
@@ -44,18 +45,20 @@ internal fun DrawScope.drawNortonV4SvCarbonTft(ctx: GaugeContext, exact: OemExac
         val f = i.toFloat() / (segs - 1)
         val lit = rpmRatio >= f
         val col = when {
-            !lit && f >= 0.86f -> RL_RED.copy(alpha = 0.22f)
+            !lit && f >= redRatio -> RL_RED.copy(alpha = 0.22f)
             !lit -> Color(0xFF1D2430)
-            f >= 0.86f -> RL_RED
+            f >= redRatio -> RL_RED
             f >= 0.72f -> gold
             else -> silver
         }
         val barH = ctx.h * (0.065f + 0.05f * f)
         drawRect(col, Offset(bx0 + i * step, ctx.h * 0.29f - barH), Size((step * 0.72f).coerceAtLeast(3f), barH))
     }
-    listOf(2, 4, 6, 8, 10, 12, 14).forEach { k ->
-        val f = (k / 14f).coerceIn(0f, 1f)
-        gText("$k", bx0 + bw * f, ctx.h * 0.34f, u * 1.25f, if (k >= 12) RL_RED else silver.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
+    val maxK = exact.tachMaxK.coerceIn(10, 16)
+    val kStep = if (maxK >= 15) 3 else 2
+    for (k in kStep..maxK step kStep) {
+        val f = (k / maxK.toFloat()).coerceIn(0f, 1f)
+        gText("$k", bx0 + bw * f, ctx.h * 0.34f, u * 1.25f, if (f >= redRatio) RL_RED else silver.copy(alpha = 0.72f), Paint.Align.CENTER, ctx.type.digits, true)
     }
 
     // Sol yatış & telemetri kartı
@@ -99,7 +102,7 @@ internal fun DrawScope.drawHarleyPanAmerica68Tft(ctx: GaugeContext, exact: OemEx
     val cx = ctx.w * 0.45f
     val cy = ctx.h * 0.54f
     val r = min(ctx.h * 0.34f, ctx.w * 0.26f)
-    drawSegmentedArc(cx, cy, r, 155f, 230f, 34, rpmRatio, r * 0.12f, orange, Color(0xFF1D2532), 0.86f, RL_RED)
+    drawSegmentedArc(cx, cy, r, 155f, 230f, 34, rpmRatio, r * 0.12f, orange, Color(0xFF1D2532), ctx.redlineRatio.coerceIn(0.65f, 0.96f), RL_RED)
     drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + r * 0.02f, r * 0.52f, Color.White, orange, ctx.type.digits)
     drawGearPod(cx, cy + r * 0.52f, r * 0.30f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.ROUND)
 
@@ -192,7 +195,7 @@ internal fun DrawScope.drawDucatiDesertXRallyTft(ctx: GaugeContext, exact: OemEx
     val cx = left + tw * 0.50f
     val cy = top + th * 0.34f
     val r = min(tw * 0.38f, th * 0.24f)
-    drawSegmentedArc(cx, cy, r, 155f, 230f, 30, ctx.rpmRatio, r * 0.13f, Color.White, Color(0xFF1E2632), 0.84f, ducatiRed)
+    drawSegmentedArc(cx, cy, r, 155f, 230f, 30, ctx.rpmRatio, r * 0.13f, Color.White, Color(0xFF1E2632), ctx.redlineRatio.coerceIn(0.65f, 0.96f), ducatiRed)
     drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + r * 0.08f, r * 0.54f, Color.White, rallyAmber, ctx.type.digits, italic = true)
 
     // Orta Roadbook Trip Master bölümü + Büyük Vites
@@ -223,9 +226,10 @@ internal fun DrawScope.drawVoge300RallyVerticalLcd(ctx: GaugeContext, exact: Oem
     // Üst 24-segmentli Dakar LCD devir çubuğu
     val segs = 24
     val step = (tw * 0.84f) / segs
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
     for (i in 0 until segs) {
         val f = i.toFloat() / (segs - 1)
-        val col = if (ctx.rpmRatio >= f) (if (f >= 0.85f) RL_RED else accent) else fg.copy(alpha = 0.16f)
+        val col = if (ctx.rpmRatio >= f) (if (f >= redRatio) RL_RED else accent) else fg.copy(alpha = 0.16f)
         drawRect(col, Offset(left + tw * 0.08f + i * step, top + th * 0.14f), Size((step * 0.72f).coerceAtLeast(3f), th * 0.09f))
     }
 
