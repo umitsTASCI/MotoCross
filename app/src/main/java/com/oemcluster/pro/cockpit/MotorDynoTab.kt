@@ -3,6 +3,7 @@ package com.oemcluster.pro.cockpit
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,9 +61,11 @@ fun MotorDynoTab(
     val scheme = CockpitTokens.scheme()
     val curve = remember(activeBike.profileId) { buildPreviewDynoCurve(activeBike) }
     val lapSummary = remember { buildPreviewLapSummary() }
+    var stage1Enabled by remember { mutableStateOf(false) }
     var scrubIndex by remember(activeBike.profileId) { mutableIntStateOf((curve.points.size * 2) / 3) }
     val clampedIndex = scrubIndex.coerceIn(0, (curve.points.size - 1).coerceAtLeast(0))
     val activePoint = curve.points.getOrNull(clampedIndex)
+    val gainMult = if (stage1Enabled) 1.075f else 1.0f
 
     Row(
         modifier = modifier
@@ -95,16 +99,44 @@ fun MotorDynoTab(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${curve.peakHp.roundToInt()} HP @ ${curve.peakHpRpm}",
+                        text = "${(curve.peakHp * gainMult).roundToInt()} HP @ ${curve.peakHpRpm}",
                         style = CockpitTokens.monoMicro.live().copy(fontWeight = FontWeight.Bold),
                         color = scheme.cyan,
                         softWrap = false,
                     )
                     Text(
-                        text = "${curve.peakTorqueNm.roundToInt()} Nm @ ${curve.peakTorqueRpm}",
+                        text = "${(curve.peakTorqueNm * gainMult).roundToInt()} Nm @ ${curve.peakTorqueRpm}",
                         style = CockpitTokens.monoMicro.live().copy(fontWeight = FontWeight.Bold),
                         color = scheme.amber,
                         softWrap = false,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (stage1Enabled) "STAGE-1 ECU YAZILIM: +7.5% GÜÇ/TORK (STOK KESİKLİ)" else "STOK FABRİKA HARİTASI",
+                    style = CockpitTokens.monoMicro,
+                    color = if (stage1Enabled) scheme.green else scheme.dimInk,
+                    maxLines = 1,
+                )
+                Box(
+                    modifier = Modifier
+                        .background(if (stage1Enabled) scheme.green.copy(alpha = 0.20f) else scheme.bg, RoundedCornerShape(4.dp))
+                        .border(1.dp, if (stage1Enabled) scheme.green else scheme.line, RoundedCornerShape(4.dp))
+                        .clickable {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            stage1Enabled = !stage1Enabled
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = if (stage1Enabled) "STAGE-1 AÇIK" else "+ STAGE-1 KIYASLA",
+                        style = CockpitTokens.monoMicro.copy(fontWeight = FontWeight.Bold),
+                        color = if (stage1Enabled) scheme.green else scheme.ink,
                     )
                 }
             }
@@ -145,9 +177,10 @@ fun MotorDynoTab(
             ) {
                 Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
                     if (curve.points.size < 2) return@Canvas
-                    val maxVal = max(curve.peakHp, curve.peakTorqueNm) * 1.12f
+                    val maxVal = max(curve.peakHp, curve.peakTorqueNm) * 1.18f
                     val hpPath = Path()
                     val tqPath = Path()
+                    val stHpPath = Path()
 
                     for (g in 1..3) {
                         val y = size.height * (g / 4f)
@@ -171,25 +204,35 @@ fun MotorDynoTab(
 
                     curve.points.forEachIndexed { idx, pt ->
                         val x = (idx.toFloat() / curve.points.lastIndex.toFloat()) * size.width
-                        val hpY = size.height - (pt.horsePower / maxVal).coerceIn(0f, 1f) * size.height
-                        val tqY = size.height - (pt.torqueNm / maxVal).coerceIn(0f, 1f) * size.height
+                        val hpY = size.height - ((pt.horsePower * gainMult) / maxVal).coerceIn(0f, 1f) * size.height
+                        val tqY = size.height - ((pt.torqueNm * gainMult) / maxVal).coerceIn(0f, 1f) * size.height
+                        val stHpY = size.height - (pt.horsePower / maxVal).coerceIn(0f, 1f) * size.height
                         if (idx == 0) {
                             hpPath.moveTo(x, hpY)
                             tqPath.moveTo(x, tqY)
+                            stHpPath.moveTo(x, stHpY)
                         } else {
                             hpPath.lineTo(x, hpY)
                             tqPath.lineTo(x, tqY)
+                            stHpPath.lineTo(x, stHpY)
                         }
                     }
 
+                    if (stage1Enabled) {
+                        drawPath(
+                            stHpPath,
+                            color = scheme.dimInk.copy(alpha = 0.6f),
+                            style = Stroke(width = 1.8.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))),
+                        )
+                    }
                     drawPath(tqPath, color = scheme.amber, style = Stroke(width = 2.5.dp.toPx()))
                     drawPath(hpPath, color = scheme.cyan, style = Stroke(width = 3.2.dp.toPx()))
 
                     val scrubX = (clampedIndex.toFloat() / curve.points.lastIndex.toFloat()) * size.width
                     drawLine(scheme.ink.copy(alpha = 0.75f), Offset(scrubX, 0f), Offset(scrubX, size.height), strokeWidth = 1.dp.toPx())
                     activePoint?.let { pt ->
-                        val hpY = size.height - (pt.horsePower / maxVal).coerceIn(0f, 1f) * size.height
-                        val tqY = size.height - (pt.torqueNm / maxVal).coerceIn(0f, 1f) * size.height
+                        val hpY = size.height - ((pt.horsePower * gainMult) / maxVal).coerceIn(0f, 1f) * size.height
+                        val tqY = size.height - ((pt.torqueNm * gainMult) / maxVal).coerceIn(0f, 1f) * size.height
                         drawCircle(scheme.cyan, radius = 5.dp.toPx(), center = Offset(scrubX, hpY))
                         drawCircle(scheme.amber, radius = 5.dp.toPx(), center = Offset(scrubX, tqY))
                     }
@@ -198,8 +241,8 @@ fun MotorDynoTab(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DynoReadoutTile("DEVİR", "${activePoint?.rpm ?: 0}", scheme.ink, scheme, Modifier.weight(1f))
-                DynoReadoutTile("GÜÇ", "${"%.1f".format(activePoint?.horsePower ?: 0f)} HP", scheme.cyan, scheme, Modifier.weight(1f))
-                DynoReadoutTile("TORK", "${"%.1f".format(activePoint?.torqueNm ?: 0f)} Nm", scheme.amber, scheme, Modifier.weight(1f))
+                DynoReadoutTile("GÜÇ", "${"%.1f".format((activePoint?.horsePower ?: 0f) * gainMult)} HP", scheme.cyan, scheme, Modifier.weight(1f))
+                DynoReadoutTile("TORK", "${"%.1f".format((activePoint?.torqueNm ?: 0f) * gainMult)} Nm", scheme.amber, scheme, Modifier.weight(1f))
                 DynoReadoutTile("REDLINE", "${curve.redlineRpm}", scheme.red, scheme, Modifier.weight(1f))
             }
         }

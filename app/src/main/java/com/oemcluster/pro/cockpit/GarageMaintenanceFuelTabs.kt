@@ -1,5 +1,6 @@
 package com.oemcluster.pro.cockpit
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.oemcluster.pro.domain.BikeMechanicalProfile
@@ -231,6 +236,44 @@ fun GarageFuelDteTab(
                 }
             }
         } else {
+            item {
+                val chron = fuelLogs.reversed()
+                val bestL = chron.minOf { it.computedLPer100 }
+                val worstL = chron.maxOf { it.computedLPer100 }
+                val avgHistL = chron.map { it.computedLPer100 }.average()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(scheme.panel, CutCornerShape(6.dp))
+                        .border(1.dp, scheme.line, CutCornerShape(6.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("TÜKETİM TRENDİ (L/100km)", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                        Text(
+                            String.format(Locale.US, "ORT %.1f · EN İYİ %.1f · PİK %.1f", avgHistL, bestL, worstL),
+                            style = CockpitTokens.monoMicro.live(),
+                            color = scheme.cyan,
+                        )
+                    }
+                    Canvas(modifier = Modifier.fillMaxWidth().height(54.dp).background(scheme.bg, CutCornerShape(4.dp)).border(1.dp, scheme.line, CutCornerShape(4.dp)).padding(8.dp)) {
+                        if (chron.size == 1) {
+                            drawCircle(scheme.cyan, 4.dp.toPx(), Offset(size.width * 0.5f, size.height * 0.5f))
+                        } else {
+                            val span = (worstL - bestL).coerceAtLeast(0.8)
+                            val p = Path()
+                            chron.forEachIndexed { i, e ->
+                                val x = (i / (chron.size - 1f)) * size.width
+                                val y = size.height * (1f - ((e.computedLPer100 - bestL) / span).toFloat().coerceIn(0.08f, 0.92f))
+                                if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+                                drawCircle(scheme.amber, 3.dp.toPx(), Offset(x, y))
+                            }
+                            drawPath(p, scheme.cyan, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                        }
+                    }
+                }
+            }
             items(fuelLogs, key = { it.id }) { entry ->
                 Row(
                     modifier = Modifier

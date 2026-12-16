@@ -61,8 +61,10 @@ fun defaultMaintenanceTasks(): List<MaintenanceTaskItem> = listOf(
     MaintenanceTaskItem("oil", "Motor Yağı", 5_000.0, 0.0),
     MaintenanceTaskItem("filter", "Yağ Filtresi", 5_000.0, 0.0),
     MaintenanceTaskItem("chain", "Zincir Bakım & Gergi", 1_000.0, 0.0),
-    MaintenanceTaskItem("tires", "Ön / Arka Lastik", 12_000.0, 0.0),
+    MaintenanceTaskItem("tires", "Ön / Arka Lastik Diş", 12_000.0, 0.0),
     MaintenanceTaskItem("pads", "Fren Balataları", 10_000.0, 0.0),
+    MaintenanceTaskItem("brake_fluid", "Fren Hidroliği DOT4", 15_000.0, 0.0),
+    MaintenanceTaskItem("plugs_air", "Buji & Hava Filtresi", 12_000.0, 0.0),
     MaintenanceTaskItem("valve", "Ağır Bakım / Supap", 24_000.0, 0.0),
 )
 

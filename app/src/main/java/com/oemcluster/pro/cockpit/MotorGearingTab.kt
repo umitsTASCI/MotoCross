@@ -1,5 +1,6 @@
 package com.oemcluster.pro.cockpit
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,7 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -351,6 +357,63 @@ fun MotorGearingTab(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WhatIfKpiBox("ZİNCİR BAKLA", "%+.1f bakla".format(result.chainLinksDelta), scheme.cyan, scheme, Modifier.weight(1f))
                     WhatIfKpiBox("KADRAN SAPMASI", "%+.1f%%".format(-result.topSpeedDeltaPct), scheme.amber, scheme, Modifier.weight(1.2f))
+                }
+
+                // 1–6 Vites Testere Dişi Grafiği (Speed vs RPM · Stok Kesikli vs Yeni Dolu)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(scheme.panel, RoundedCornerShape(CockpitTokens.sharpCorner))
+                        .border(1.dp, scheme.line, RoundedCornerShape(CockpitTokens.sharpCorner))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("1–6 VİTES TESTERE DİŞİ (HIZ × DEVİR)", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                        Text("STOK KESİKLİ · YENİ CAMGÖBEĞİ", style = CockpitTokens.monoMicro, color = scheme.cyan)
+                    }
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(104.dp)
+                            .background(scheme.bg, RoundedCornerShape(2.dp))
+                            .border(1.dp, scheme.line, RoundedCornerShape(2.dp))
+                            .padding(8.dp),
+                    ) {
+                        val maxSpd = kotlin.math.max(result.topSpeedKmh, stockResult?.topSpeedKmh ?: result.topSpeedKmh)
+                            .toFloat().coerceAtLeast(140f) * 1.06f
+                        for (g in 1..3) {
+                            val y = size.height * (g / 4f)
+                            drawLine(scheme.line.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 1f)
+                        }
+                        fun drawSawtooth(speeds: DoubleArray, col: Color, dashed: Boolean) {
+                            val nG = result.gearCount.coerceIn(1, speeds.size)
+                            val path = Path()
+                            var prevTop = 0f
+                            for (i in 0 until nG) {
+                                val topSpd = speeds[i].toFloat().coerceAtLeast(10f)
+                                val shiftDrop = if (i == 0) 0.12f else (prevTop / topSpd).coerceIn(0.45f, 0.88f)
+                                val xStart = (i.toFloat() / nG) * size.width
+                                val xEnd = ((i + 1).toFloat() / nG) * size.width
+                                val yStart = size.height * (1f - (topSpd * shiftDrop) / maxSpd)
+                                val yEnd = size.height * (1f - topSpd / maxSpd)
+                                if (i == 0) path.moveTo(xStart, yStart) else path.lineTo(xStart, yStart)
+                                path.lineTo(xEnd, yEnd)
+                                prevTop = topSpd
+                            }
+                            drawPath(
+                                path = path,
+                                color = col,
+                                style = Stroke(
+                                    width = if (dashed) 1.6.dp.toPx() else 2.4.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(8f, 6f)) else null,
+                                ),
+                            )
+                        }
+                        stockResult?.speedsKmh?.let { drawSawtooth(it, scheme.amber.copy(alpha = 0.72f), dashed = true) }
+                        drawSawtooth(result.speedsKmh, scheme.cyan, dashed = false)
+                    }
                 }
 
                 Column(

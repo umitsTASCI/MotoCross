@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -41,6 +46,7 @@ import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
 import com.oemcluster.pro.platform.writeTextToUri
+import com.oemcluster.pro.renderer.OemModelExactRegistry
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -201,6 +207,60 @@ private fun BikesTabContent(
                         )
                     }
                     TftMetricTile("KİLOMETRE (ODO)", "${odometerKm.roundToInt()} km", scheme, valueColor = scheme.cyan, accentColor = scheme.cyan)
+                }
+                val previewCurve = remember(activeBike.profileId) { buildPreviewDynoCurve(activeBike) }
+                val matchedExact = remember(activeBike.profileId) {
+                    val cat = OemGaugeCatalog.allModels
+                    matchBestGaugeSkinForBike(activeBike, cat)?.let { idx ->
+                        OemModelExactRegistry.exactSpecFor(cat[idx].skinId)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .background(scheme.bg, CutCornerShape(4.dp))
+                            .border(1.dp, scheme.line, CutCornerShape(4.dp))
+                            .padding(4.dp),
+                    ) {
+                        val pts = previewCurve.points
+                        if (pts.size >= 2) {
+                            val maxV = kotlin.math.max(previewCurve.peakHp, previewCurve.peakTorqueNm).coerceAtLeast(10f)
+                            val hpP = Path()
+                            val tqP = Path()
+                            pts.forEachIndexed { idx, p ->
+                                val x = (idx / (pts.size - 1f)) * size.width
+                                val yHp = size.height * (1f - (p.horsePower / maxV).coerceIn(0f, 1f))
+                                val yTq = size.height * (1f - (p.torqueNm / maxV).coerceIn(0f, 1f))
+                                if (idx == 0) {
+                                    hpP.moveTo(x, yHp); tqP.moveTo(x, yTq)
+                                } else {
+                                    hpP.lineTo(x, yHp); tqP.lineTo(x, yTq)
+                                }
+                            }
+                            drawPath(tqP, scheme.amber, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+                            drawPath(hpP, scheme.cyan, style = Stroke(2.0.dp.toPx(), cap = StrokeCap.Round))
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "${activeBike.frontSprocketTeeth}/${activeBike.rearSprocketTeeth}T · ${activeBike.gearRatios.size} VİTES · ${"%.0f".format(previewCurve.peakTorqueNm)} Nm",
+                            style = CockpitTokens.monoMicro,
+                            color = scheme.amber,
+                            maxLines = 1,
+                        )
+                        Text(
+                            "OEM: ${matchedExact?.archetype?.name ?: "GENEL"}",
+                            style = CockpitTokens.monoMicro,
+                            color = scheme.dimInk,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
