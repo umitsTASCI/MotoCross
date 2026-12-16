@@ -129,8 +129,10 @@ data class IceCardData(
     val riderName: String = "SÜRÜCÜ",
     val bloodType: String = "A Rh+",
     val allergies: String = "BİLİNEN ALERJİ YOK",
+    val medications: String = "YOK",
     val emergencyPhone1: String = "112 ACİL",
     val emergencyPhone2: String = "",
+    val organDonor: Boolean = false,
     val lastGpsCoords: String = "GPS BEKLENİYOR",
 )
 

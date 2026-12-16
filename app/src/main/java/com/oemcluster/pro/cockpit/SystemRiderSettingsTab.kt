@@ -162,6 +162,63 @@ fun SystemRiderSettingsTab(
                     AppPreferencesRepository.update { p -> p.copy(keepScreenOn = it) }
                     onKeepScreenOnChanged(it)
                 }
+                SettingToggleRow("Otomatik Gün/Gece Teması", "Ortam ışığına ve saate göre TFT paleti", sysPrefs.autoDayNight, scheme) {
+                    haptics?.play(HapticEvent.KEY_CLICK)
+                    systemStore.update { s -> s.copy(autoDayNight = it) }
+                }
+                SettingToggleRow("Safir Cam Optik Yansıma", "Kadran üzerinde yatışa bağlı anti-refle süpürme", sysPrefs.opticalGlassSheen, scheme) {
+                    haptics?.play(HapticEvent.KEY_CLICK)
+                    systemStore.update { s -> s.copy(opticalGlassSheen = it) }
+                }
+                Text("YÖN KİLİDİ & SES PROFİLİ", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("YATAY", "OTOMATİK").forEach { mode ->
+                        ModeChoiceChip(mode, sysPrefs.orientationLock == mode, scheme, Modifier.weight(1f)) {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            systemStore.update { s -> s.copy(orientationLock = mode) }
+                        }
+                    }
+                    ModeChoiceChip("SES %${sysPrefs.audioVolumePct}", sysPrefs.audioVolumePct > 0, scheme, Modifier.weight(1f)) {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        val next = if (sysPrefs.audioVolumePct >= 100) 0 else sysPrefs.audioVolumePct + 20
+                        systemStore.update { s -> s.copy(audioVolumePct = next) }
+                    }
+                }
+                Text("SENTETİK EGZOZ MOTOR TONU", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("I4" to "I4 YARIŞ", "V4" to "V4 DESMO", "V2" to "V2 TORK", "1C" to "TEK SİLİNDİR").forEach { (code, lbl) ->
+                        ModeChoiceChip(lbl, sysPrefs.exhaustToneProfile == code, scheme, Modifier.weight(1f)) {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            systemStore.update { s -> s.copy(exhaustToneProfile = code) }
+                        }
+                    }
+                }
+            }
+
+            SectionFrame(title = "SHIFT LIGHT & SOĞUK REDLINE", scheme = scheme) {
+                Text("VİTES UYARI EŞİĞİ (%${sysPrefs.shiftThresholdPct}) · FLAŞ (${sysPrefs.shiftFlashHz} Hz)", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(85, 90, 94).forEach { thr ->
+                        ModeChoiceChip("%$thr DEVİR", sysPrefs.shiftThresholdPct == thr, scheme, Modifier.weight(1f)) {
+                            haptics?.play(HapticEvent.DETENT_STEP)
+                            systemStore.update { s -> s.copy(shiftThresholdPct = thr) }
+                        }
+                    }
+                    ModeChoiceChip("${sysPrefs.shiftFlashHz} Hz", true, scheme, Modifier.weight(0.9f)) {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        val nextHz = when (sysPrefs.shiftFlashHz) { 6 -> 8; 8 -> 12; else -> 6 }
+                        systemStore.update { s -> s.copy(shiftFlashHz = nextHz) }
+                    }
+                }
+                Text("SOĞUK MOTOR SANAL REDLINE EŞİĞİ (${sysPrefs.coldRedlineTempC}°C)", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(55, 65, 75).forEach { deg ->
+                        ModeChoiceChip("${deg}°C", sysPrefs.coldRedlineTempC == deg, scheme, Modifier.weight(1f)) {
+                            haptics?.play(HapticEvent.DETENT_STEP)
+                            systemStore.update { s -> s.copy(coldRedlineTempC = deg) }
+                        }
+                    }
+                }
             }
         }
 
@@ -185,6 +242,10 @@ fun SystemRiderSettingsTab(
                     ModeChoiceChip(if (prefs.clock24h) "24 SAAT" else "12 SAAT", !prefs.clock24h, scheme, Modifier.weight(1f)) {
                         haptics?.play(HapticEvent.KEY_CLICK)
                         AppPreferencesRepository.update { it.copy(clock24h = !it.clock24h) }
+                    }
+                    ModeChoiceChip(if (sysPrefs.pressureUnitBar) "BAR" else "PSI", !sysPrefs.pressureUnitBar, scheme, Modifier.weight(0.8f)) {
+                        haptics?.play(HapticEvent.KEY_CLICK)
+                        systemStore.update { s -> s.copy(pressureUnitBar = !s.pressureUnitBar) }
                     }
                 }
                 SettingToggleRow("Soğuk Motor Sanal Redline", "65°C altında koruma limiti göster", sysPrefs.coldRedlineEnabled, scheme) {
@@ -250,8 +311,32 @@ fun SystemRiderSettingsTab(
                 IceField("ALERJİ / TIBBİ NOT", ice.allergies, scheme) { txt ->
                     systemStore.update { s -> s.copy(iceCard = s.iceCard.copy(allergies = txt)) }
                 }
-                IceField("ACİL DURUM TELEFONU", ice.emergencyPhone1, scheme) { txt ->
+                IceField("DÜZENLİ İLAÇLAR", ice.medications, scheme) { txt ->
+                    systemStore.update { s -> s.copy(iceCard = s.iceCard.copy(medications = txt)) }
+                }
+                IceField("ACİL DURUM TELEFONU 1", ice.emergencyPhone1, scheme) { txt ->
                     systemStore.update { s -> s.copy(iceCard = s.iceCard.copy(emergencyPhone1 = txt)) }
+                }
+                IceField("ACİL DURUM TELEFONU 2", ice.emergencyPhone2, scheme) { txt ->
+                    systemStore.update { s -> s.copy(iceCard = s.iceCard.copy(emergencyPhone2 = txt)) }
+                }
+                SettingToggleRow("Organ Bağışçısı Beyanı", "Acil ICE kartında yüksek görünür rozet", ice.organDonor, scheme) {
+                    haptics?.play(HapticEvent.KEY_CLICK)
+                    systemStore.update { s -> s.copy(iceCard = s.iceCard.copy(organDonor = it)) }
+                }
+                Text("DEVRİLME HASSASİYETİ & GERİ SAYIM (${sysPrefs.crashCountdownSec} SN)", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("DÜŞÜK", "ORTA", "PİST").forEach { sens ->
+                        ModeChoiceChip(sens, sysPrefs.crashSensitivity == sens, scheme, Modifier.weight(1f)) {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            systemStore.update { s -> s.copy(crashSensitivity = sens) }
+                        }
+                    }
+                    ModeChoiceChip("${sysPrefs.crashCountdownSec} sn", true, scheme, Modifier.weight(0.9f)) {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        val nextSec = when (sysPrefs.crashCountdownSec) { 15 -> 30; 30 -> 45; else -> 15 }
+                        systemStore.update { s -> s.copy(crashCountdownSec = nextSec) }
+                    }
                 }
             }
         }

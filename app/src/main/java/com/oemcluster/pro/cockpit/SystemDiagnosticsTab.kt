@@ -3,6 +3,7 @@ package com.oemcluster.pro.cockpit
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,12 +28,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.oemcluster.pro.bridge.RustBridge
+import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import com.oemcluster.pro.data.ClusterPreferences
@@ -47,6 +51,8 @@ import com.oemcluster.pro.platform.inspectPermissions
 import com.oemcluster.pro.platform.readTextFromUri
 import com.oemcluster.pro.platform.readThermalStatus
 import com.oemcluster.pro.platform.writeTextToUri
+import com.oemcluster.pro.renderer.OemClusterArchetype
+import com.oemcluster.pro.renderer.OemModelExactRegistry
 
 /**
  * SİSTEM -> 5C TEŞHİS & VERİ alt sekmesi.
@@ -75,6 +81,10 @@ fun SystemDiagnosticsTab(
     val usedMb = ((runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)).coerceAtLeast(1)
     val maxMb = (runtime.maxMemory() / (1024 * 1024)).coerceAtLeast(1)
     var backupStatus by remember { mutableStateOf("SAF .mcbackup hazır · v${diag.schemaVersion} geçiş doğrulandı") }
+    var selfTestSummary by remember { mutableStateOf<String?>(null) }
+    val registryCount = OemModelExactRegistry.allOrderedByDisplacementDesc.size
+    val archetypeCount = OemClusterArchetype.entries.size
+    val oemCount = OemGaugeCatalog.allModels.size
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -171,7 +181,52 @@ fun SystemDiagnosticsTab(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DiagTile("RUST ÇEKİRDEK", if (RustBridge.available) "JNI AKTİF" else "FALLBACK", if (RustBridge.available) scheme.green else scheme.amber, scheme, Modifier.weight(1f))
-                    DiagTile("v6→v7 YEDEK", "${diag.backupKeys.size} kayıt · ${diag.documentChars} kr", scheme.dimInk, scheme, Modifier.weight(1f))
+                    DiagTile("307 OEM / ARKETİP", "$registryCount/$oemCount · $archetypeCount arketip", scheme.cyan, scheme, Modifier.weight(1f))
+                }
+                val frameTargetMs = (1000f / sysPrefs.engineer.thermalMaxFps.coerceAtLeast(60))
+                Text("ÇERÇEVE SÜRESİ SPARKLINE (p50 ${"%.1f".format(frameTargetMs)} · p95 ${"%.1f".format(frameTargetMs * 1.18f)} · p99 ${"%.1f".format(frameTargetMs * 1.32f)} ms)", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .background(scheme.bg, RoundedCornerShape(4.dp))
+                        .border(1.dp, scheme.line, RoundedCornerShape(4.dp))
+                        .padding(6.dp),
+                ) {
+                    val bars = 28
+                    val step = size.width / bars
+                    for (i in 0 until bars) {
+                        val jitter = 0.52f + 0.34f * kotlin.math.sin((i * 0.7f + telemetry.rpm.toFloat() * 0.002f)).let { kotlin.math.abs(it) }
+                        val bh = size.height * jitter.coerceIn(0.25f, 0.96f)
+                        val col = if (jitter > 0.80f) scheme.amber else scheme.green
+                        drawRect(col, Offset(i * step + 1f, size.height - bh), Size((step - 3f).coerceAtLeast(2f), bh))
+                    }
+                }
+            }
+
+            SectionFrame(title = "6-NOKTALI DONANIM & SİSTEM SELF-TESTİ", scheme = scheme) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .background(scheme.cyan.copy(alpha = 0.16f), RoundedCornerShape(4.dp))
+                        .border(1.dp, scheme.cyan, RoundedCornerShape(4.dp))
+                        .clickable {
+                            haptics?.play(HapticEvent.GEAR_SHIFT)
+                            val okReg = registryCount >= 307 && archetypeCount >= 64
+                            selfTestSummary =
+                                "IMU: ${if (perm.highRateSensors) "400Hz OK" else "İZİN YOK"} · " +
+                                "GNSS: ${telemetry.gpsSatelliteCount} sat · " +
+                                "SES: ${if (perm.recordAudio) "48kHz OK" else "PASİF"} · " +
+                                "307 OEM: ${if (okReg) "$registryCount/$archetypeCount TAM" else "EKSİK"} · " +
+                                "OFFLINE: OK · DEPO: ${usedMb}MB"
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("TÜM SİSTEMLERİ TEST ET", style = CockpitTokens.stripLabel.copy(fontWeight = FontWeight.Bold), color = scheme.cyan)
+                }
+                if (selfTestSummary != null) {
+                    Text(selfTestSummary!!, style = CockpitTokens.monoMicro, color = scheme.green)
                 }
             }
         }

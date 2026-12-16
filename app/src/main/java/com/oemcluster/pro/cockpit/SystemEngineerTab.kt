@@ -1,5 +1,6 @@
 package com.oemcluster.pro.cockpit
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,11 +28,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
+import kotlin.math.exp
 
 private val FPS_OPTIONS = listOf(120, 90, 60)
 private val OLED_SHIFT_OPTIONS = listOf(30, 60, 120, 0)
@@ -161,6 +167,48 @@ fun SystemEngineerTab(
                         systemStore.update { s -> s.copy(engineer = s.engineer.copy(fftWindGateDb = (s.engineer.fftWindGateDb + 2).coerceIn(-60, -20))) }
                     },
                 )
+                EngineerStepperRow(
+                    label = "HPS Akustik Harmonik Sayısı",
+                    valueText = "${eng.fftHarmonicsCount} H",
+                    scheme = scheme,
+                    onMinus = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        systemStore.update { s -> s.copy(engineer = s.engineer.copy(fftHarmonicsCount = (s.engineer.fftHarmonicsCount - 1).coerceIn(2, 6))) }
+                    },
+                    onPlus = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        systemStore.update { s -> s.copy(engineer = s.engineer.copy(fftHarmonicsCount = (s.engineer.fftHarmonicsCount + 1).coerceIn(2, 6))) }
+                    },
+                )
+                Text("CANLI BODE FİLTRE TEPKİSİ & EKF FÜZYON DENGESİ", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp)
+                        .background(scheme.bg, RoundedCornerShape(4.dp))
+                        .border(1.dp, scheme.line, RoundedCornerShape(4.dp))
+                        .padding(8.dp),
+                ) {
+                    val notchNorm = ((eng.imuNotchHz - 18f) / (65f - 18f)).coerceIn(0.1f, 0.9f)
+                    val lpfPath = Path()
+                    val n = 40
+                    for (i in 0 until n) {
+                        val f = i / (n - 1f)
+                        val lowpass = 1f / (1f + f * f * 2.2f)
+                        val notchDip = 0.72f * exp(-((f - notchNorm) * 14f) * ((f - notchNorm) * 14f))
+                        val mag = (lowpass * (1f - notchDip)).coerceIn(0.05f, 1f)
+                        val x = f * size.width
+                        val y = size.height * (1f - mag)
+                        if (i == 0) lpfPath.moveTo(x, y) else lpfPath.lineTo(x, y)
+                    }
+                    drawLine(scheme.line.copy(alpha = 0.45f), Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), 1f)
+                    drawPath(lpfPath, scheme.cyan, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
+                    // EKF Q / R füzyon oranı çizgisi (amber)
+                    val ekfTrustImu = (eng.ekfGpsR / (eng.ekfProcessQ + eng.ekfGpsR).coerceAtLeast(0.01f)).coerceIn(0.1f, 0.95f)
+                    val cutX = size.width * notchNorm
+                    drawLine(scheme.amber, Offset(cutX, 0f), Offset(cutX, size.height), 1.4f)
+                    drawRect(scheme.green.copy(alpha = 0.35f), Offset(0f, size.height - 6f), androidx.compose.ui.geometry.Size(size.width * ekfTrustImu, 6f))
+                }
             }
         }
 
@@ -185,6 +233,29 @@ fun SystemEngineerTab(
                         systemStore.update { s -> s.copy(engineer = s.engineer.copy(gpsSpeedCorrectionPct = (s.engineer.gpsSpeedCorrectionPct + 0.5f).coerceIn(-5.0f, 5.0f))) }
                     },
                 )
+                EngineerStepperRow(
+                    label = "Dinamik Lastik Çevre Trim'i",
+                    valueText = "%+.1f%%".format(eng.tireTrimPct),
+                    scheme = scheme,
+                    onMinus = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        systemStore.update { s -> s.copy(engineer = s.engineer.copy(tireTrimPct = (s.engineer.tireTrimPct - 0.5f).coerceIn(-3.0f, 3.0f))) }
+                    },
+                    onPlus = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        systemStore.update { s -> s.copy(engineer = s.engineer.copy(tireTrimPct = (s.engineer.tireTrimPct + 0.5f).coerceIn(-3.0f, 3.0f))) }
+                    },
+                )
+
+                Text("KARA KUTU KAYIT FREKANSI", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(10, 25, 50).forEach { hz ->
+                        EngineerChip("$hz Hz", eng.blackboxRateHz == hz, scheme, Modifier.weight(1f)) {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            systemStore.update { s -> s.copy(engineer = s.engineer.copy(blackboxRateHz = hz)) }
+                        }
+                    }
+                }
 
                 Text("TERMAL HEDEF FPS TAVANI", style = CockpitTokens.monoMicro, color = scheme.dimInk)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
