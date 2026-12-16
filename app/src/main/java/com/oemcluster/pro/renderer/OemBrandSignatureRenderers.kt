@@ -32,6 +32,11 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
     val isTft = spec.displayCategory == GaugeDisplayCategory.MODERN_TFT
     val isLcd = spec.displayCategory == GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD
 
+    if (drawExactRegistryCluster(ctx)) {
+        drawOemShiftReactionOverlay(ctx)
+        return true
+    }
+
     val handled = when {
         // 1. AVRUPA MARKALARI
         spec.brand == "BMW Motorrad" && isTft -> {
