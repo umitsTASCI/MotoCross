@@ -18,6 +18,7 @@
 pub mod autoalign;
 pub mod autolearn;
 pub mod backlight;
+pub mod blackbox;
 pub mod bike;
 pub mod cluster_packet;
 pub mod crash;
@@ -49,6 +50,7 @@ pub use autolearn::{
     GearAutoLearn, GearLearnConfig, GearLearnFrame, GearLearnInput, GearLearnPhase,
 };
 pub use backlight::{BacklightFrame, BacklightModel};
+pub use blackbox::{BlackBox, BlackBoxFrame, FRAME_CAPACITY};
 pub use bike::{BikeConfig, TransmissionType};
 pub use cluster_packet::{
     telltale_mask, telltale_status_from_flags, CLUSTER_SCHEMA_VERSION, CLUSTER_SLOTS,
