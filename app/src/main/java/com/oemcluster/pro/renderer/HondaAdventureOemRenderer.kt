@@ -4,12 +4,9 @@ import android.graphics.Paint
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import com.oemcluster.pro.domain.ShiftLightState
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -36,7 +33,7 @@ private val AT_INK = Color(0xFFF5F8FC)
 private val AT_DIM = Color(0xFF8C97A8)
 
 /**
- * 1:1 Honda Africa Twin CRF1100L / Transalp 750 / NT1100 (Optik Camlı 6.5" Üst TFT + Alt Negatif LCD).
+ * 1:1 Honda Africa Twin CRF1100L / Transalp 750 / NT1100 (Optik Camlı 6.5" Üst TFT + Alüminyum Ayırıcı + Alt Negatif LCD).
  */
 internal fun DrawScope.drawHondaAfricaTwinOemCluster(ctx: GaugeContext) {
     val w = ctx.w
@@ -51,14 +48,10 @@ internal fun DrawScope.drawHondaAfricaTwinOemCluster(ctx: GaugeContext) {
 
     drawTftOpticalBackdrop(Color(0xFF0A0F17), Color(0xFF04060A), accent, w, h)
     val tftX = w * 0.025f
-    val tftY = h * 0.024f
+    val tftY = h * 0.022f
     val tftW = w * 0.950f
-    val tftH = h * 0.630f
+    val tftH = h * 0.625f
     drawBeveledModule(tftX, tftY, tftW, tftH, cornerPx = h * 0.016f, accentTop = accent, border = AT_BEZEL, fillTop = Color(0xFF0E1521), fillBot = Color(0xFF070B12))
-
-    if (t.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW && t.shiftFlashPhaseOn) {
-        drawRect(AT_HRC_RED.copy(alpha = 0.25f), Offset(tftX, tftY), Size(tftW, h * 0.055f))
-    }
 
     val modeName = when (theme) {
         AfricaTwinTheme.GOLD -> "TOUR // GOLD"
@@ -67,7 +60,6 @@ internal fun DrawScope.drawHondaAfricaTwinOemCluster(ctx: GaugeContext) {
     }
     drawRoundRect(accent, Offset(tftX + w * 0.02f, tftY + h * 0.022f), Size(w * 0.175f, h * 0.050f), CornerRadius(4f, 4f))
     gText(modeName, tftX + w * 0.107f, tftY + h * 0.056f, h * 0.023f, Color.Black, Paint.Align.CENTER, ctx.type.label, true)
-    // Pusula Yön Şeridi
     gText("W   ·   NW   ·   ▲ N   ·   NE   ·   E", w * 0.52f, tftY + h * 0.055f, h * 0.022f, AT_DIM, Paint.Align.CENTER, ctx.type.digits, true)
     gText("${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}   ${clusterClockText(ctx.clock24h)}", tftX + tftW - w * 0.022f, tftY + h * 0.056f, h * 0.027f, AT_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 
@@ -104,20 +96,26 @@ internal fun DrawScope.drawHondaAfricaTwinOemCluster(ctx: GaugeContext) {
         gText("$k", rpmX + (k / 9f) * rpmW, rpmY + rpmH + h * 0.036f, h * 0.025f, if (k >= 8) AT_HRC_RED else AT_DIM, Paint.Align.CENTER, ctx.type.digits, true)
     }
 
-    val midY = tftY + h * 0.290f
+    val midY = tftY + h * 0.285f
     val midH = h * 0.300f
     when (theme) {
         AfricaTwinTheme.GOLD -> {
-            drawBeveledModule(rpmX, midY, w * 0.42f, midH, accentTop = accent)
+            drawBeveledModule(rpmX, midY, w * 0.44f, midH, accentTop = accent)
             gText("HSTC / WHEELIE / EB", rpmX + w * 0.018f, midY + h * 0.044f, h * 0.022f, accent, Paint.Align.LEFT, ctx.type.label, true)
-            listOf("P" to "1", "EB" to "2", "T" to if (t.isTcLampFlashing()) "ACT" else "3", "W" to "2").forEachIndexed { idx, (k, v) ->
-                val cx = rpmX + w * 0.055f + idx * w * 0.095f
-                gText(k, cx, midY + h * 0.115f, h * 0.026f, AT_DIM, Paint.Align.CENTER, ctx.type.label, true)
-                drawBeveledModule(cx - w * 0.036f, midY + h * 0.140f, w * 0.072f, h * 0.112f, cornerPx = 6f, accentTop = accent)
-                gText(v, cx, midY + h * 0.218f, h * 0.046f, if (v == "ACT") RL_AMBER else AT_INK, Paint.Align.CENTER, ctx.type.digits, true)
+            listOf(
+                Triple("P", 1, 4),
+                Triple("EB", 2, 3),
+                Triple("T", 3, 7),
+                Triple("W", 2, 3),
+            ).forEachIndexed { idx, (k, lvl, maxL) ->
+                val cx = rpmX + w * 0.062f + idx * w * 0.098f
+                gText(k, cx, midY + h * 0.105f, h * 0.024f, AT_DIM, Paint.Align.CENTER, ctx.type.label, true)
+                drawBeveledModule(cx - w * 0.038f, midY + h * 0.125f, w * 0.076f, h * 0.125f, cornerPx = 6f, accentTop = accent)
+                gText(lvl.toString(), cx - w * 0.016f, midY + h * 0.205f, h * 0.040f, AT_INK, Paint.Align.CENTER, ctx.type.digits, true)
+                drawSteppedLevelBars(cx + w * 0.004f, midY + h * 0.145f, w * 0.026f, h * 0.090f, lvl, maxL, accent)
             }
-            val rx = rpmX + w * 0.445f
-            val rw = rpmW - w * 0.445f
+            val rx = rpmX + w * 0.465f
+            val rw = rpmW - w * 0.465f
             drawBeveledModule(rx, midY, rw, midH, accentTop = accent)
             drawMotorcycleLeanSilhouette(rx + rw * 0.80f, midY + midH * 0.46f, h * 0.095f, t.leanAngleDeg.toFloat(), accent, AT_DIM)
             gText("TRIP A  ${ctx.formatTrip()}", rx + w * 0.02f, midY + h * 0.072f, h * 0.032f, AT_INK, Paint.Align.LEFT, ctx.type.digits, true)
@@ -139,6 +137,9 @@ internal fun DrawScope.drawHondaAfricaTwinOemCluster(ctx: GaugeContext) {
             gText("WHEELIE ${t.wheelieAngleDeg.roundToInt()}° · RANGE ${ctx.formatRange()}", rpmX + rpmW - w * 0.022f, midY + h * 0.180f, h * 0.036f, AT_INK, Paint.Align.RIGHT, ctx.type.digits, true)
         }
     }
+
+    // Fırçalanmış alüminyum 2 ekran ayırıcı donanım köprüsü
+    drawRect(Color(0xFF334155), Offset(tftX + w * 0.01f, h * 0.656f), Size(tftW - w * 0.02f, h * 0.012f))
 
     // Alt Fiziksel Ayrılmış Koyu-Lacivert Negatif LCD Şeridi
     val lcdY = h * 0.678f

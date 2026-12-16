@@ -1,12 +1,14 @@
 package com.oemcluster.pro.renderer
 
 import android.graphics.Paint
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.oemcluster.pro.domain.ShiftLightState
+import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -27,7 +29,7 @@ internal fun triumphThemeFor(subMode: String, subModeIndex: Int): TriumphTheme {
 
 /**
  * 1:1 Triumph Speed Triple 1200 RS / Street Triple 765 RS (5" MyTriumph TFT).
- * Alttan yukarı simetrik daralan parıltılı kıskaç kanatları + gömülü merkez hız podu + Cobalt/Furnace.
+ * Alttan yukarı simetrik parıltılı kıskaç kanatları + gömülü merkez hız podu + yan kavisli E-F / C-H yayları.
  */
 internal fun DrawScope.drawTriumphMyTriumphOemCluster(ctx: GaugeContext) {
     val w = ctx.w
@@ -45,15 +47,13 @@ internal fun DrawScope.drawTriumphMyTriumphOemCluster(ctx: GaugeContext) {
 
     drawTftOpticalBackdrop(bgTop, bgBot, accent, w, h)
 
-    if (t.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW && t.shiftFlashPhaseOn) {
-        drawRect(RL_RED.copy(alpha = 0.25f), Offset.Zero, Size(w, h * 0.065f))
-    }
-
     val modeTitle = ctx.subMode.ifBlank { if (isFurnace) "TRACK" else "ROAD" }.uppercase()
-    gText("TRIUMPH · $modeTitle", w * 0.045f, h * 0.068f, h * 0.030f, accent, Paint.Align.LEFT, ctx.type.label, true)
+    drawRoundRect(accent.copy(alpha = 0.16f), Offset(w * 0.045f, h * 0.032f), Size(w * 0.19f, h * 0.050f), CornerRadius(6f, 6f))
+    drawRoundRect(accent.copy(alpha = 0.65f), Offset(w * 0.045f, h * 0.032f), Size(w * 0.19f, h * 0.050f), CornerRadius(6f, 6f), style = Stroke(1.4f))
+    gText("TRIUMPH · $modeTitle", w * 0.14f, h * 0.068f, h * 0.025f, accent, Paint.Align.CENTER, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.068f, h * 0.032f, ink, Paint.Align.RIGHT, ctx.type.digits, true)
 
-    // Çift Kanatlı Pincer (Kıskaç) Simetrik Devir Yayları + İç Ölçek Rakamları + Parıltı İmleci
+    // Çift Kanatlı Pincer (Kıskaç) Simetrik Devir Yayları + İnce İç Çentikler
     val segs = 30
     val wingSpanDeg = 126f
     val arcR = minOf(w * 0.28f, h * 0.35f)
@@ -79,7 +79,6 @@ internal fun DrawScope.drawTriumphMyTriumphOemCluster(ctx: GaugeContext) {
         drawTriumphWingBlock(rightCx, cy, arcR, rAngle, col, thick, lit)
     }
 
-    // İç Kıskaç Ölçek Rakamları (2, 6, 10, 14)
     val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(10, 14)
     listOf(0.15f, 0.45f, 0.75f, 0.96f).forEach { frac ->
         val num = (frac * maxK).roundToInt().toString()
@@ -91,7 +90,6 @@ internal fun DrawScope.drawTriumphMyTriumphOemCluster(ctx: GaugeContext) {
         gText(num, rightCx + (ir * cos(rAng)).toFloat(), cy + (ir * sin(rAng)).toFloat() + h * 0.01f, h * 0.022f, col, Paint.Align.CENTER, ctx.type.digits, true)
     }
 
-    // Gömülü Merkez Hız & Pahlı Vites Podu
     drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.50f, h * 0.465f, h * 0.210f, ink, dim, ctx.type.digits, Paint.Align.CENTER, italic = true)
 
     val gx = w * 0.445f
@@ -101,12 +99,12 @@ internal fun DrawScope.drawTriumphMyTriumphOemCluster(ctx: GaugeContext) {
     drawBeveledModule(gx, gy, gw, gh, cornerPx = 6f, accentTop = if (ctx.isNeutral) RL_GREEN else accent, border = if (ctx.isNeutral) RL_GREEN else accent)
     gText(if (ctx.isNeutral) "N" else t.currentGear.coerceIn(1, 6).toString(), gx + gw * 0.5f, gy + gh * 0.76f, gh * 0.68f, if (ctx.isNeutral) RL_GREEN else ink, Paint.Align.CENTER, ctx.type.digits, true)
 
-    // Sol Yakıt & Sağ Hararet Işıklı Merdivenler
-    drawEdgeLadder(w * 0.045f, h * 0.22f, w * 0.022f, h * 0.52f, "E", "F", t.fuelLevelRatio.coerceIn(0f, 1f), accent, slot, dim, ctx)
-    drawEdgeLadder(w * 0.933f, h * 0.22f, w * 0.022f, h * 0.52f, "C", "H", ((t.coolantTempCelsius - 45.0) / 75.0).toFloat().coerceIn(0f, 1f), RL_AMBER, slot, dim, ctx)
+    // Sol Yakıt & Sağ Hararet Kavisli Ergonomik Yan Yaylar
+    drawTriumphSideArc(w * 0.17f, h * 0.50f, h * 0.30f, isLeft = true, ratio = t.fuelLevelRatio.coerceIn(0f, 1f), "E", "F", accent, slot, dim, ctx)
+    drawTriumphSideArc(w * 0.83f, h * 0.50f, h * 0.30f, isLeft = false, ratio = ((t.coolantTempCelsius - 45.0) / 75.0).toFloat().coerceIn(0f, 1f), "C", "H", RL_AMBER, slot, dim, ctx)
 
-    drawBeveledModule(w * 0.09f, h * 0.785f, w * 0.82f, h * 0.095f, cornerPx = 4f, accentTop = accent)
-    gText("TRIP ${ctx.formatTrip()}   ·   RANGE ${ctx.formatRange()}   ·   TC ${if (t.isTcLampFlashing()) "ACT" else "ON"}   ·   LEAN ${abs(t.leanAngleDeg).roundToInt()}°   ·   LAP 01", w * 0.50f, h * 0.845f, h * 0.028f, ink, Paint.Align.CENTER, ctx.type.digits, true)
+    drawBeveledModule(w * 0.09f, h * 0.790f, w * 0.82f, h * 0.092f, cornerPx = 4f, accentTop = accent)
+    gText("TRIP ${ctx.formatTrip()}   ·   RANGE ${ctx.formatRange()}   ·   TC ${if (t.isTcLampFlashing()) "ACT" else "ON"}   ·   LEAN ${abs(t.leanAngleDeg).roundToInt()}°   ·   LAP 01", w * 0.50f, h * 0.848f, h * 0.027f, ink, Paint.Align.CENTER, ctx.type.digits, true)
     drawStatusRail(ctx, RailStyle.TFT)
 }
 
@@ -117,14 +115,23 @@ private fun DrawScope.drawTriumphWingBlock(cx: Float, cy: Float, r: Float, rad: 
     drawLine(col, p1, p2, strokeWidth = 8.5f, cap = StrokeCap.Butt)
 }
 
-private fun DrawScope.drawEdgeLadder(x: Float, y: Float, w: Float, h: Float, low: String, high: String, ratio: Float, fill: Color, slot: Color, dim: Color, ctx: GaugeContext) {
+private fun DrawScope.drawTriumphSideArc(
+    cx: Float, cy: Float, r: Float, isLeft: Boolean, ratio: Float,
+    lowLbl: String, highLbl: String, fill: Color, slot: Color, dim: Color, ctx: GaugeContext,
+) {
     val segs = 10
-    val segH = h / segs
-    gText(high, x + w * 0.5f, y - 8f, h * 0.048f, dim, Paint.Align.CENTER, ctx.type.label, true)
+    val start = if (isLeft) 138f else 42f
+    val stepDeg = if (isLeft) 9.2f else -9.2f
     for (i in 0 until segs) {
+        val deg = (start + i * stepDeg) * PI / 180.0
         val thr = (i + 1).toFloat() / segs
-        val sy = y + h - (i + 1) * segH
-        drawRect(if (ratio >= thr - 0.06f) fill else slot, Offset(x, sy + 2f), Size(w, (segH - 4f).coerceAtLeast(2f)))
+        val col = if (ratio >= thr - 0.06f) fill else slot
+        val p1 = Offset(cx + (r * 0.88f * cos(deg)).toFloat(), cy + (r * 0.88f * sin(deg)).toFloat())
+        val p2 = Offset(cx + (r * 1.00f * cos(deg)).toFloat(), cy + (r * 1.00f * sin(deg)).toFloat())
+        drawLine(col, p1, p2, strokeWidth = 10f, cap = StrokeCap.Butt)
     }
-    gText(low, x + w * 0.5f, y + h + h * 0.065f, h * 0.048f, dim, Paint.Align.CENTER, ctx.type.label, true)
+    val lowDeg = (start - 8f * (if (isLeft) 1f else -1f)) * PI / 180.0
+    val highDeg = (start + segs * stepDeg) * PI / 180.0
+    gText(lowLbl, cx + (r * 0.94f * cos(lowDeg)).toFloat(), cy + (r * 0.94f * sin(lowDeg)).toFloat(), r * 0.11f, dim, Paint.Align.CENTER, ctx.type.label, true)
+    gText(highLbl, cx + (r * 0.94f * cos(highDeg)).toFloat(), cy + (r * 0.94f * sin(highDeg)).toFloat(), r * 0.11f, dim, Paint.Align.CENTER, ctx.type.label, true)
 }

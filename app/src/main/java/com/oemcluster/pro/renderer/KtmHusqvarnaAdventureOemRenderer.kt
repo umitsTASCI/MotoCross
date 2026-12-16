@@ -76,21 +76,25 @@ internal fun DrawScope.drawKtmAdventureOemCluster(ctx: GaugeContext) {
     drawBeveledModule(lx, topY, lw, deckH, cornerPx = 8f, accentTop = KTM_ORANGE, border = KTM_LINE)
 
     gText("TPMS BAR", lx + w * 0.016f, topY + h * 0.055f, h * 0.022f, KTM_DIM, Paint.Align.LEFT, ctx.type.label, true)
-    // İki teker şematik basıncı (Ön/Arka silüet halkaları)
-    drawCircle(KTM_ORANGE, h * 0.016f, Offset(lx + w * 0.032f, topY + h * 0.105f), style = Stroke(3f))
-    drawCircle(KTM_ORANGE, h * 0.016f, Offset(lx + w * 0.145f, topY + h * 0.105f), style = Stroke(3f))
-    gText("2.5", lx + w * 0.058f, topY + h * 0.118f, h * 0.030f, KTM_INK, Paint.Align.LEFT, ctx.type.digits, true)
-    gText("2.9", lx + w * 0.171f, topY + h * 0.118f, h * 0.030f, KTM_INK, Paint.Align.LEFT, ctx.type.digits, true)
-    drawLine(KTM_LINE, Offset(lx + w * 0.014f, topY + h * 0.155f), Offset(lx + lw - w * 0.014f, topY + h * 0.155f), h * 0.002f)
+    // Macera motosikleti yan silüeti + ön/arka tekerlek TPMS basınç baloncukları
+    val fWheel = Offset(lx + w * 0.055f, topY + h * 0.118f)
+    val rWheel = Offset(lx + w * 0.195f, topY + h * 0.118f)
+    drawLine(Color(0xFF64748B), Offset(fWheel.x + 4f, topY + h * 0.095f), Offset(rWheel.x - 4f, topY + h * 0.092f), strokeWidth = 3f)
+    drawLine(KTM_ORANGE, Offset(lx + w * 0.095f, topY + h * 0.072f), Offset(lx + w * 0.155f, topY + h * 0.088f), strokeWidth = 4f)
+    drawCircle(KTM_ORANGE, h * 0.020f, fWheel, style = Stroke(3.2f))
+    drawCircle(KTM_ORANGE, h * 0.020f, rWheel, style = Stroke(3.2f))
+    gText("2.5", fWheel.x, topY + h * 0.170f, h * 0.026f, KTM_INK, Paint.Align.CENTER, ctx.type.digits, true)
+    gText("2.9", rWheel.x, topY + h * 0.170f, h * 0.026f, KTM_INK, Paint.Align.CENTER, ctx.type.digits, true)
+    drawLine(KTM_LINE, Offset(lx + w * 0.014f, topY + h * 0.188f), Offset(lx + lw - w * 0.014f, topY + h * 0.188f), h * 0.002f)
 
-    gText("WP SAT SUSP", lx + w * 0.016f, topY + h * 0.215f, h * 0.022f, KTM_DIM, Paint.Align.LEFT, ctx.type.label, true)
+    gText("WP SAT SUSP", lx + w * 0.016f, topY + h * 0.240f, h * 0.022f, KTM_DIM, Paint.Align.LEFT, ctx.type.label, true)
     val suspLabel = when (mode) {
         KtmAdventureMode.RALLY, KtmAdventureMode.OFFROAD -> "OFFROAD"
         KtmAdventureMode.SPORT -> "SPORT"
         KtmAdventureMode.STREET -> "AUTO"
     }
-    gText(suspLabel, lx + w * 0.016f, topY + h * 0.275f, h * 0.034f, KTM_ORANGE, Paint.Align.LEFT, ctx.type.label, true)
-    drawLine(KTM_LINE, Offset(lx + w * 0.014f, topY + h * 0.315f), Offset(lx + lw - w * 0.014f, topY + h * 0.315f), h * 0.002f)
+    gText(suspLabel, lx + w * 0.016f, topY + h * 0.295f, h * 0.034f, KTM_ORANGE, Paint.Align.LEFT, ctx.type.label, true)
+    drawLine(KTM_LINE, Offset(lx + w * 0.014f, topY + h * 0.330f), Offset(lx + lw - w * 0.014f, topY + h * 0.330f), h * 0.002f)
 
     gText("MTC / ABS", lx + w * 0.016f, topY + h * 0.375f, h * 0.022f, KTM_DIM, Paint.Align.LEFT, ctx.type.label, true)
     gText("${if (t.isTcLampFlashing()) "TC ACT" else "MTC ON"}  ·  ${if (mode == KtmAdventureMode.OFFROAD) "OFF" else "ROAD"}", lx + w * 0.016f, topY + h * 0.435f, h * 0.026f, if (t.isTcLampFlashing()) KTM_ORANGE else KTM_INK, Paint.Align.LEFT, ctx.type.label, true)

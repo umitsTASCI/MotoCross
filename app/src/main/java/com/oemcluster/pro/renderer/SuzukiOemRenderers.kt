@@ -7,11 +7,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.oemcluster.pro.domain.ShiftLightState
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -47,6 +49,7 @@ private val BUSA_BLUE = Color(0xFF0091EA)
 
 /**
  * 1:1 Suzuki Hayabusa Gen 3 (ve Gen1 340 km/h) 3B Krom Halkalı 4-Analog + Merkez Kare TFT.
+ * Gerçek yerleşim: Sol küçük YAKIT, Sol büyük DEViR (x1000 RPM), Merkez Kare TFT, Sağ büyük HIZ (KM/H), Sağ küçük HARARET.
  */
 internal fun DrawScope.drawSuzukiHayabusaOemCluster(ctx: GaugeContext) {
     val w = ctx.w
@@ -56,33 +59,36 @@ internal fun DrawScope.drawSuzukiHayabusaOemCluster(ctx: GaugeContext) {
 
     drawTftOpticalBackdrop(Color(0xFF0A0D13), Color(0xFF040507), BUSA_BLUE, w, h)
 
+    // Tek parça heykeltraş dark-titanyum/karbon kadran gövde köprüsü (4 saati fiziksel birleştirir)
+    val mainCy = h * 0.50f
+    val mainR = h * 0.278f
+    val auxCy = h * 0.56f
+    val auxR = h * 0.120f
+    drawRoundRect(
+        brush = Brush.verticalGradient(listOf(Color(0xFF171D27), Color(0xFF0A0D13)), mainCy - mainR, mainCy + mainR),
+        topLeft = Offset(w * 0.025f, mainCy - mainR * 0.92f),
+        size = Size(w * 0.950f, mainR * 1.84f),
+        cornerRadius = CornerRadius(h * 0.18f, h * 0.18f),
+    )
+    drawRoundRect(
+        color = BUSA_CHROME.copy(alpha = 0.22f),
+        topLeft = Offset(w * 0.025f, mainCy - mainR * 0.92f),
+        size = Size(w * 0.950f, mainR * 1.84f),
+        cornerRadius = CornerRadius(h * 0.18f, h * 0.18f),
+        style = Stroke(1.8f),
+    )
+
     // Hayabusa imza ikiz yan vites flaş LED'leri
     val flashLit = ctx.rpmRatio >= ctx.redlineRatio * 0.92f
     val flashCol = if (t.shiftLightState == ShiftLightState.STAGE_2_SHIFT_NOW && t.shiftFlashPhaseOn) RL_RED else Color.White
-    drawPhysicalShiftLed(w * 0.36f, h * 0.14f, h * 0.016f, flashLit, flashCol)
-    drawPhysicalShiftLed(w * 0.64f, h * 0.14f, h * 0.016f, flashLit, flashCol)
+    drawPhysicalShiftLed(w * 0.36f, h * 0.135f, h * 0.015f, flashLit, flashCol)
+    drawPhysicalShiftLed(w * 0.64f, h * 0.135f, h * 0.015f, flashLit, flashCol)
 
     // 1) Dış Sol Küçük Yakıt Kadranı (E - F)
-    val auxCy = h * 0.56f
-    val auxR = h * 0.125f
-    drawHayabusaAuxDial(w * 0.076f, auxCy, auxR, t.fuelLevelRatio.coerceIn(0f, 1f), "E", "F", "FUEL", 0.0f, 0.22f, ctx)
+    drawHayabusaAuxDial(w * 0.080f, auxCy, auxR, t.fuelLevelRatio.coerceIn(0f, 1f), "E", "F", "FUEL", 0.0f, 0.22f, ctx)
 
-    // 2) Büyük Sol Analog Hız Kadranı (0..300 veya Gen1 340)
-    val speedMax = if (ctx.spec.skinId.contains("340")) 340f else 300f
-    val speedRatio = (ctx.speedValue / speedMax).coerceIn(0f, 1f)
-    val speedCx = w * 0.276f
-    val mainCy = h * 0.495f
-    val mainR = h * 0.282f
-    drawMetallicDialBezel(speedCx, mainCy, mainR * 1.07f, mainR * 0.085f, BUSA_CHROME)
-    drawRecessedDialFace(speedCx, mainCy, mainR * 0.985f, Color(0xFF161C26))
-    drawTickRing(speedCx, mainCy, mainR * 0.90f, 145f, 250f, if (speedMax > 310f) 17 else 15, 2, BUSA_INK, 1.05f, ctx.u, true, ctx.type.digits, mainR * 0.125f) {
-        (it * 20).toString()
-    }
-    gText(ctx.speedUnit.uppercase(), speedCx, mainCy + mainR * 0.45f, mainR * 0.11f, BUSA_DIM, Paint.Align.CENTER, ctx.type.label, true)
-    drawTaperedNeedle(speedCx, mainCy, mainR * 0.77f, mainR * 0.18f, mainR * 0.024f, 145f + 250f * speedRatio, BUSA_NEEDLE, BUSA_NEEDLE)
-
-    // 3) Büyük Sağ Analog Devir Kadranı (0..13 x1000 RPM)
-    val tachCx = w * 0.724f
+    // 2) Büyük SOL Analog DEViR Kadranı (0..13 x1000 RPM)
+    val tachCx = w * 0.278f
     val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(10, 14)
     drawMetallicDialBezel(tachCx, mainCy, mainR * 1.07f, mainR * 0.085f, BUSA_CHROME)
     drawRecessedDialFace(tachCx, mainCy, mainR * 0.985f, Color(0xFF161C26))
@@ -92,11 +98,23 @@ internal fun DrawScope.drawSuzukiHayabusaOemCluster(ctx: GaugeContext) {
     gText("x1000 RPM", tachCx, mainCy + mainR * 0.45f, mainR * 0.105f, BUSA_DIM, Paint.Align.CENTER, ctx.type.label, true)
     drawTaperedNeedle(tachCx, mainCy, mainR * 0.77f, mainR * 0.18f, mainR * 0.024f, 145f + 250f * ctx.rpmRatio.coerceIn(0f, 1f), BUSA_NEEDLE, BUSA_NEEDLE)
 
+    // 3) Büyük SAĞ Analog HIZ Kadranı (0..300 veya Gen1 340)
+    val speedMax = if (ctx.spec.skinId.contains("340")) 340f else 300f
+    val speedRatio = (ctx.speedValue / speedMax).coerceIn(0f, 1f)
+    val speedCx = w * 0.722f
+    drawMetallicDialBezel(speedCx, mainCy, mainR * 1.07f, mainR * 0.085f, BUSA_CHROME)
+    drawRecessedDialFace(speedCx, mainCy, mainR * 0.985f, Color(0xFF161C26))
+    drawTickRing(speedCx, mainCy, mainR * 0.90f, 145f, 250f, if (speedMax > 310f) 17 else 15, 2, BUSA_INK, 1.05f, ctx.u, true, ctx.type.digits, mainR * 0.125f) {
+        (it * 20).toString()
+    }
+    gText(ctx.speedUnit.uppercase(), speedCx, mainCy + mainR * 0.45f, mainR * 0.11f, BUSA_DIM, Paint.Align.CENTER, ctx.type.label, true)
+    drawTaperedNeedle(speedCx, mainCy, mainR * 0.77f, mainR * 0.18f, mainR * 0.024f, 145f + 250f * speedRatio, BUSA_NEEDLE, BUSA_NEEDLE)
+
     // 4) Dış Sağ Küçük Hararet Kadranı (C - H)
     val tempRatio = ((t.coolantTempCelsius - 45.0) / 75.0).toFloat().coerceIn(0f, 1f)
-    drawHayabusaAuxDial(w * 0.924f, auxCy, auxR, tempRatio, "C", "H", "TEMP", 0.78f, 1.0f, ctx)
+    drawHayabusaAuxDial(w * 0.920f, auxCy, auxR, tempRatio, "C", "H", "TEMP", 0.78f, 1.0f, ctx)
 
-    // 5) Merkez Kare TFT Panel (SDMS-α veya Active Data + Yatış Silüeti)
+    // 5) Merkez Kare TFT Panel (SDMS-α veya Active Data + G-Force / Yatış Zirve İzi)
     drawBusaCenterTft(w * 0.415f, h * 0.155f, w * 0.170f, h * 0.690f, mode, ctx)
     drawStatusRail(ctx, RailStyle.TFT)
 }
@@ -123,17 +141,17 @@ private fun DrawScope.drawBusaCenterTft(
 ) {
     val t = ctx.telemetry
     drawBeveledModule(x, y, w, h, cornerPx = 10f, accentTop = BUSA_BLUE, border = BUSA_CHROME.copy(alpha = 0.65f))
-    gText(clusterClockText(ctx.clock24h), x + w * 0.12f, y + h * 0.085f, h * 0.048f, BUSA_INK, Paint.Align.LEFT, ctx.type.digits, true)
-    gText("隼 HAYABUSA", x + w * 0.90f, y + h * 0.085f, h * 0.040f, BUSA_BLUE, Paint.Align.RIGHT, ctx.type.label, true)
+    gText(clusterClockText(ctx.clock24h), x + w * 0.10f, y + h * 0.082f, h * 0.046f, BUSA_INK, Paint.Align.LEFT, ctx.type.digits, true)
+    gText("隼 HAYABUSA", x + w * 0.90f, y + h * 0.082f, h * 0.038f, BUSA_BLUE, Paint.Align.RIGHT, ctx.type.label, true)
 
-    val gBoxY = y + h * 0.12f
-    val gBoxH = h * 0.26f
+    val gBoxY = y + h * 0.115f
+    val gBoxH = h * 0.24f
     drawRoundRect(Color(0xFF131A24), Offset(x + w * 0.14f, gBoxY), Size(w * 0.72f, gBoxH), CornerRadius(6f, 6f))
     drawRoundRect(if (ctx.isNeutral) RL_GREEN else BUSA_BLUE, Offset(x + w * 0.14f, gBoxY), Size(w * 0.72f, gBoxH), CornerRadius(6f, 6f), style = Stroke(2f))
     gText(if (ctx.isNeutral) "N" else t.currentGear.coerceIn(1, 6).toString(), x + w * 0.50f, gBoxY + gBoxH * 0.78f, gBoxH * 0.68f, if (ctx.isNeutral) RL_GREEN else BUSA_INK, Paint.Align.CENTER, ctx.type.digits, true)
 
     if (mode == HayabusaCenterMode.SDMS_ALPHA) {
-        gText("SDMS-α  MODE A", x + w * 0.50f, y + h * 0.47f, h * 0.044f, BUSA_BLUE, Paint.Align.CENTER, ctx.type.label, true)
+        gText("SDMS-α  MODE A", x + w * 0.50f, y + h * 0.44f, h * 0.044f, BUSA_BLUE, Paint.Align.CENTER, ctx.type.label, true)
         val rows = listOf(
             "PW" to "1",
             "TC" to if (t.isTcLampFlashing()) "ACT" else "3",
@@ -142,17 +160,33 @@ private fun DrawScope.drawBusaCenterTft(
             "QS" to if (t.isQuickshifterActive()) "SHFT" else "1",
         )
         rows.forEachIndexed { idx, (k, v) ->
-            val ry = y + h * (0.55f + idx * 0.072f)
-            gText(k, x + w * 0.16f, ry, h * 0.046f, BUSA_DIM, Paint.Align.LEFT, ctx.type.label, true)
-            gText(v, x + w * 0.84f, ry, h * 0.050f, if (v == "ACT" || v == "SHFT") RL_AMBER else BUSA_INK, Paint.Align.RIGHT, ctx.type.digits, true)
+            val ry = y + h * (0.525f + idx * 0.072f)
+            gText(k, x + w * 0.16f, ry, h * 0.044f, BUSA_DIM, Paint.Align.LEFT, ctx.type.label, true)
+            gText(v, x + w * 0.84f, ry, h * 0.048f, if (v == "ACT" || v == "SHFT") RL_AMBER else BUSA_INK, Paint.Align.RIGHT, ctx.type.digits, true)
         }
+        // Alt mini yatış göstergesi
+        gText("LEAN ${abs(t.leanAngleDeg).roundToInt()}° · TRIP ${ctx.formatTrip()}", x + w * 0.50f, y + h * 0.92f, h * 0.034f, BUSA_DIM, Paint.Align.CENTER, ctx.type.digits, true)
     } else {
-        drawMotorcycleLeanSilhouette(x + w * 0.50f, y + h * 0.54f, h * 0.12f, t.leanAngleDeg.toFloat(), BUSA_BLUE, BUSA_DIM)
+        // ACTIVE DATA: Yatış Yayı + Zirve İzi + Boylamsal G / Fren & Gaz Çubuğu
         val lean = abs(t.leanAngleDeg).roundToInt()
         val peak = max(abs(ctx.peakLeanLeftDeg), abs(ctx.peakLeanRightDeg)).roundToInt()
-        gText("LEAN ${lean}° (MAX ${peak}°)", x + w * 0.50f, y + h * 0.70f, h * 0.040f, BUSA_INK, Paint.Align.CENTER, ctx.type.digits, true)
-        gText("TRIP ${ctx.formatTrip()}", x + w * 0.50f, y + h * 0.79f, h * 0.042f, BUSA_INK, Paint.Align.CENTER, ctx.type.digits, true)
-        gText("RANGE ${ctx.formatRange()}", x + w * 0.50f, y + h * 0.87f, h * 0.040f, BUSA_DIM, Paint.Align.CENTER, ctx.type.digits, true)
+        drawMotorcycleLeanSilhouette(x + w * 0.50f, y + h * 0.51f, h * 0.11f, t.leanAngleDeg.toFloat(), BUSA_BLUE, BUSA_DIM)
+        gText("LEAN ${lean}° (PK ${peak}°)", x + w * 0.50f, y + h * 0.665f, h * 0.038f, BUSA_INK, Paint.Align.CENTER, ctx.type.digits, true)
+
+        // G-Force yatay bar (-1.2 .. +1.2G)
+        val gNorm = ((t.longitudinalG.toFloat().coerceIn(-1.2f, 1.2f) + 1.2f) / 2.4f)
+        gText("G-FORCE", x + w * 0.12f, y + h * 0.745f, h * 0.032f, BUSA_DIM, Paint.Align.LEFT, ctx.type.label, true)
+        drawRect(Color(0xFF1F2735), Offset(x + w * 0.12f, y + h * 0.765f), Size(w * 0.76f, h * 0.028f))
+        drawCircle(BUSA_BLUE, h * 0.018f, Offset(x + w * (0.12f + 0.76f * gNorm), y + h * 0.779f))
+
+        // THR / BRK alt barları
+        gText("THR", x + w * 0.12f, y + h * 0.855f, h * 0.030f, RL_GREEN, Paint.Align.LEFT, ctx.type.label, true)
+        drawRect(Color(0xFF1F2735), Offset(x + w * 0.34f, y + h * 0.835f), Size(w * 0.54f, h * 0.022f))
+        drawRect(RL_GREEN, Offset(x + w * 0.34f, y + h * 0.835f), Size(w * 0.54f * ctx.rpmRatio.coerceIn(0f, 1f), h * 0.022f))
+        gText("BRK", x + w * 0.12f, y + h * 0.915f, h * 0.030f, BUSA_NEEDLE, Paint.Align.LEFT, ctx.type.label, true)
+        val brkRatio = ((-t.longitudinalG).coerceAtLeast(0.0) / 1.2).toFloat().coerceIn(0f, 1f)
+        drawRect(Color(0xFF1F2735), Offset(x + w * 0.34f, y + h * 0.895f), Size(w * 0.54f, h * 0.022f))
+        drawRect(BUSA_NEEDLE, Offset(x + w * 0.34f, y + h * 0.895f), Size(w * 0.54f * brkRatio, h * 0.022f))
     }
 }
 
@@ -180,7 +214,6 @@ internal fun DrawScope.drawSuzukiGsxTftOemCluster(ctx: GaugeContext) {
     gText("SDMS · ${if (isDay) "DAY" else "NIGHT"}  (${ctx.subMode.uppercase()})", w * 0.045f, h * 0.072f, h * 0.030f, blue, Paint.Align.LEFT, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.072f, h * 0.032f, ink, Paint.Align.RIGHT, ctx.type.digits, true)
 
-    // Eğimli açılı Suzuki GSX kurdele devir barı
     val segs = 40
     val startX = w * 0.045f
     val spanX = w * 0.910f
