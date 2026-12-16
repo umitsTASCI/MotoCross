@@ -17,11 +17,15 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_cmp)]
 
+pub mod command;
 pub mod engine;
+pub mod mixer;
 pub mod one_shot;
 pub mod rng;
 
+pub use command::{channel, Command, CommandReceiver, CommandSender};
 pub use engine::{EngineParams, EngineVoice, Layout};
+pub use mixer::{Mixer, MAX_TRANSIENTS};
 pub use one_shot::{Transient, TransientKind};
 pub use rng::XorShift32;
 
