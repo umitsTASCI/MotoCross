@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -206,6 +207,7 @@ fun TftMetricTile(
     val shape = CutCornerShape(4.dp)
     Column(
         modifier = modifier
+            .width(IntrinsicSize.Max)
             .background(Brush.verticalGradient(listOf(scheme.panelRaised, scheme.bg)), shape)
             .border(1.dp, scheme.line, shape),
     ) {
