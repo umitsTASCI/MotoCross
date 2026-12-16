@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -309,9 +310,11 @@ private fun SimulationPreviewColumn(
         // 4-Kanallı Tezgah Osiloskopu (RPM · HIZ · GAZ · YATIŞ)
         val benchBuf = remember { RideTelemetryHistoryBuffer(48) }
         var benchTick by remember { mutableIntStateOf(0) }
+        val latestTelemetry by rememberUpdatedState(telemetry)
+        val latestBike by rememberUpdatedState(activeBike)
         LaunchedEffect(Unit) {
             while (true) {
-                benchBuf.push(telemetry, if (activeBike.displacementCc >= 900) 299f else 220f)
+                benchBuf.push(latestTelemetry, if (latestBike.displacementCc >= 900) 299f else 220f)
                 benchTick++
                 delay(120L)
             }

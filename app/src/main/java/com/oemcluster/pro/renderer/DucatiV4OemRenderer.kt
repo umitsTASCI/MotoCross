@@ -197,7 +197,7 @@ private fun DrawScope.drawDucatiTrackEvoLayout(ctx: GaugeContext) {
     drawLine(DUC_LINE, Offset(w * 0.320f, h * 0.780f), Offset(w * 0.320f, h * 0.865f), 1.4f)
     if (ctx.spec.skinId == "ducati_panigale_v4_2025") {
         val pwrPct = (ctx.rpmRatio * 100f).roundToInt().coerceIn(0, 100)
-        val trqPct = ((ctx.telemetry.throttlePositionRatio * 100.0).takeIf { it > 1.0 } ?: (ctx.rpmRatio * 88.0)).roundToInt().coerceIn(0, 100)
+        val trqPct = ((ctx.telemetry.estimatedWheelTorqueNm / 140.0) * 100.0).roundToInt().coerceIn(0, 100)
         gText("PWR $pwrPct%  ·  TRQ $trqPct%", w * 0.350f, h * 0.815f, h * 0.026f, DUC_GREEN, Paint.Align.LEFT, digits, true)
     } else {
         gText("ENG TEMP  ${formatTemp(ctx.telemetry.coolantTempCelsius, ctx.useFahrenheit)}", w * 0.350f, h * 0.815f, h * 0.026f, DUC_INK, Paint.Align.LEFT, digits, true)

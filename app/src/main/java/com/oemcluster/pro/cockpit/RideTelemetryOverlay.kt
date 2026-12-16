@@ -19,10 +19,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,9 +38,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.oemcluster.pro.data.AppPreferencesRepository
+import com.oemcluster.pro.data.driveShiftWindow
+import com.oemcluster.pro.domain.DriveMode
 import com.oemcluster.pro.domain.UnifiedTelemetryState
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -106,17 +112,18 @@ fun RideTelemetryOverlay(
 ) {
     val buffer = remember { RideTelemetryHistoryBuffer(48) }
     var sampleTick by remember { mutableIntStateOf(0) }
-    var rideModeIdx by remember { mutableIntStateOf(0) }
+    val prefs by AppPreferencesRepository.state.collectAsState()
+    val activeDriveMode = DriveMode.fromName(prefs.driveMode)
+    val latestTelemetry by rememberUpdatedState(telemetry)
+    val latestMaxSpeed by rememberUpdatedState(scaleMaxSpeedKmh)
     var tcLevel by remember { mutableIntStateOf(3) }
     var absLevel by remember { mutableIntStateOf(2) }
     var wheelieOn by remember { mutableStateOf(true) }
     var quickShifterOn by remember { mutableStateOf(true) }
 
-    val rideModes = remember { listOf("RACE", "SPORT", "STREET", "RAIN") }
-
     LaunchedEffect(Unit) {
         while (true) {
-            buffer.push(telemetry, scaleMaxSpeedKmh)
+            buffer.push(latestTelemetry, latestMaxSpeed)
             sampleTick++
             delay(120L)
         }
@@ -251,9 +258,12 @@ fun RideTelemetryOverlay(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SwitchgearChip("MOD", rideModes[rideModeIdx], scheme.amber, scheme, Modifier.weight(1f)) {
+            SwitchgearChip("MOD", activeDriveMode.title, scheme.amber, scheme, Modifier.weight(1f)) {
                 haptics?.play(HapticEvent.DETENT_STEP)
-                rideModeIdx = (rideModeIdx + 1) % rideModes.size
+                val allModes = DriveMode.entries
+                val next = allModes[(activeDriveMode.ordinal + 1) % allModes.size]
+                AppPreferencesRepository.update { it.copy(driveMode = next.name) }
+                NativeTelemetryEngineBridge.applyDriveMode(next.resolve(prefs.driveShiftWindow))
             }
             SwitchgearChip("TC", "$tcLevel/8", scheme.cyan, scheme, Modifier.weight(1f)) {
                 haptics?.play(HapticEvent.DETENT_STEP)
