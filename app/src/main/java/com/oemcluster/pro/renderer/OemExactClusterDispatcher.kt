@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 
 /**
- * 307 motosiklet modelinin tamamını (2458cc → 125cc) eksiksiz 59 gerçek donanım
+ * 307 motosiklet modelinin tamamını (2458cc → 125cc) eksiksiz 65 gerçek donanım
  * arketipine bağlayan Exhaustive Dağıtıcı. `else` kolu YOKTUR: yeni arketip
  * eklenirse derleyici anında yakalar.
  */
@@ -87,6 +87,7 @@ internal fun DrawScope.drawExactRegistryCluster(ctx: GaugeContext): Boolean {
         OemClusterArchetype.HARLEY_RISER_PILL_LCD -> drawHarleyRiserPillLcd(ctx, exact)
         OemClusterArchetype.DUCATI_DESERTX_RALLY_TFT -> drawDucatiDesertXRallyTft(ctx, exact)
         OemClusterArchetype.VOGE_300_RALLY_VERTICAL_LCD -> drawVoge300RallyVerticalLcd(ctx, exact)
+        OemClusterArchetype.BRIXTON_ROUND_TFT -> drawBrixtonCromwellRoundTft(ctx, exact)
     }
     return true
 }

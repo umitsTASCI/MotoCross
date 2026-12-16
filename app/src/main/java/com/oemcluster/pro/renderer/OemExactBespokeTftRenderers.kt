@@ -324,3 +324,39 @@ internal fun DrawScope.drawGlobalBrandBespokeTft(ctx: GaugeContext, exact: OemEx
     }
     drawStatusRail(ctx, RailStyle.TFT)
 }
+
+/* =====================================================================================
+ *  5) BRIXTON CROMWELL 1200 — YUVARLAK RENKLİ FULL-TFT GÖSTERGE
+ * ===================================================================================== */
+internal fun DrawScope.drawBrixtonCromwellRoundTft(ctx: GaugeContext, exact: OemExactModelSpec) {
+    val t = ctx.telemetry
+    val u = ctx.u
+    val brass = Color(exact.lcdAccentHex)
+    val ink = Color(exact.lcdFgHex)
+    val bg = Color(exact.lcdBgHex)
+    val cx = ctx.w * 0.50f
+    val cy = ctx.h * 0.46f
+    val r = min(ctx.h * 0.41f, ctx.w * 0.30f)
+    val rpmRatio = ctx.rpmRatio.coerceIn(0f, 1f)
+    val redRatio = ctx.redlineRatio.coerceIn(0.65f, 0.96f)
+    val sportMode = ctx.subMode.contains("sport", true) || ctx.subModeIndex % 2 == 1
+
+    drawExactBezel(cx, cy, r, exact.bezel, brass)
+    drawRecessedDialFace(cx, cy, r * 0.92f, bg)
+    drawSegmentedArc(cx, cy, r * 0.80f, 140f, 260f, 32, rpmRatio, r * 0.095f, brass, Color(0xFF1A222D), redRatio, RL_RED, ctx.peakRatio, Color.White, 0.95f)
+    drawTickRing(cx, cy, r * 0.72f, 140f, 260f, exact.tachMaxK.coerceIn(6, 12), 2, ink.copy(alpha = 0.78f), redRatio, u * 0.75f, true, ctx.type.digits, r * 0.088f)
+
+    gText(exact.brandEmblem, cx, cy - r * 0.34f, r * 0.095f, brass, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.12f)
+    val modeLabel = if (sportMode) "SPORT" else "ECO"
+    val modeCol = if (sportMode) Color(0xFFFF6B35) else Color(0xFF16E07B)
+    drawRoundRect(modeCol.copy(alpha = 0.18f), Offset(cx - r * 0.22f, cy - r * 0.25f), Size(r * 0.44f, r * 0.14f), CornerRadius(6f, 6f))
+    drawRoundRect(modeCol.copy(alpha = 0.75f), Offset(cx - r * 0.22f, cy - r * 0.25f), Size(r * 0.44f, r * 0.14f), CornerRadius(6f, 6f), style = Stroke(1.4f))
+    gText(modeLabel, cx, cy - r * 0.145f, r * 0.095f, modeCol, Paint.Align.CENTER, ctx.type.label, true)
+
+    drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + r * 0.16f, r * 0.40f, ink, brass, ctx.type.digits)
+    drawGearPod(cx - r * 0.24f, cy + r * 0.44f, r * 0.22f, ctx.palette, t, ctx.isNeutral, u, ctx.type.label, GearPodShape.ROUND)
+    drawLinearBar(cx - r * 0.04f, cy + r * 0.39f, r * 0.44f, r * 0.06f, t.fuelLevelRatio, brass, Color(0xFF1E2632), redlineRatio = 1.1f)
+    gText("${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)} · ${clusterClockText(ctx.clock24h)}", cx + r * 0.18f, cy + r * 0.56f, r * 0.085f, ink.copy(alpha = 0.85f), Paint.Align.CENTER, ctx.type.digits, true)
+    gText("ODO ${ctx.formatOdometer()}", cx, cy + r * 0.73f, r * 0.088f, brass, Paint.Align.CENTER, ctx.type.digits, true)
+    drawStatusRail(ctx, RailStyle.TFT)
+}

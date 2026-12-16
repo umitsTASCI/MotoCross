@@ -74,6 +74,7 @@ enum class OemClusterArchetype {
     HARLEY_RISER_PILL_LCD,
     DUCATI_DESERTX_RALLY_TFT,
     VOGE_300_RALLY_VERTICAL_LCD,
+    BRIXTON_ROUND_TFT,
 }
 
 enum class OemBezelMaterial {
