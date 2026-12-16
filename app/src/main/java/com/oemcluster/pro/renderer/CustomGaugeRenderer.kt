@@ -102,6 +102,13 @@ internal fun DrawScope.drawCustomGauge(ctxIn: GaugeContext) {
     drawCustomBackdrop(ctx, cfg, detail.ink(detail.backdropTintColorHex, accent), secondary, tertiary)
     drawCustomBezel(ctx, cfg, accent, secondary, tertiary)
     drawCustomEdgeGlow(ctx, cfg, detail.ink(detail.glowColorHex, accent))
+
+    if (cfg.layerModeEnabled && cfg.customLayers.isNotEmpty()) {
+        drawCustomLayerCanvas(ctx, cfg)
+        drawStatusRail(ctx, RailStyle.TFT)
+        return
+    }
+
     drawCustomHeader(ctx, cfg, accent, secondary)
 
     if (cfg.showGaugeBody) {
