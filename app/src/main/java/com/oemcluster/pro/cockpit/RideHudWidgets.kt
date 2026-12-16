@@ -179,6 +179,8 @@ fun MinimalRideDock(
     onPrevGauge: () -> Unit,
     onNextGauge: () -> Unit,
     onOpenPicker: () -> Unit,
+    telemetryOpen: Boolean = false,
+    onToggleTelemetry: (() -> Unit)? = null,
     scheme: TftColorScheme,
 ) {
     Column(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(scheme.panelRaised, scheme.panel)))) {
@@ -221,6 +223,26 @@ fun MinimalRideDock(
             }
 
             CompactLeanGGWidget(leanDeg = leanDeg, latG = latG, lonG = lonG, scheme = scheme)
+
+            if (onToggleTelemetry != null) {
+                Box(
+                    modifier = Modifier
+                        .height(56.dp)
+                        .background(if (telemetryOpen) scheme.cyan.copy(alpha = 0.18f) else scheme.panelRaised, CutCornerShape(4.dp))
+                        .border(1.dp, if (telemetryOpen) scheme.cyan else scheme.line, CutCornerShape(4.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Canlı Telemetri HUD", onClick = onToggleTelemetry)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (telemetryOpen) "TELEMETRİ ●" else "TELEMETRİ",
+                        style = CockpitTokens.monoMicro.copy(fontWeight = FontWeight.Bold),
+                        color = if (telemetryOpen) scheme.cyan else scheme.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
 
             val pillShape = CutCornerShape(topStart = 4.dp, bottomEnd = 4.dp)
             Row(

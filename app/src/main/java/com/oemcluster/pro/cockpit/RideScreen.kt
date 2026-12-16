@@ -89,6 +89,7 @@ fun RideScreen(
 
     var zenMode by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var telemetryOverlayOpen by rememberSaveable { mutableStateOf(false) }
     var useWgpuSurface by rememberSaveable { mutableStateOf(false) }
 
     fun selectIndex(index: Int) {
@@ -247,6 +248,15 @@ fun RideScreen(
                     )
                 } else {
                     val shortTitle = "${spec.brand.substringBefore(" ").uppercase()} ${spec.modelName.substringBefore(" (").uppercase()}"
+                    if (telemetryOverlayOpen) {
+                        RideTelemetryOverlay(
+                            telemetry = telemetry,
+                            scaleMaxSpeedKmh = (activeBike?.topSpeedEstKmh?.toFloat() ?: 260f).coerceAtLeast(180f),
+                            scheme = scheme,
+                            haptics = haptics,
+                            onClose = { telemetryOverlayOpen = false },
+                        )
+                    }
                     MinimalRideDock(
                         banner = turnBanner,
                         leanDeg = { telemetry.leanAngleDeg.toFloat() },
@@ -257,6 +267,11 @@ fun RideScreen(
                         onPrevGauge = { selectIndex(selectedIndex - 1) },
                         onNextGauge = { selectIndex(selectedIndex + 1) },
                         onOpenPicker = { pickerOpen = true },
+                        telemetryOpen = telemetryOverlayOpen,
+                        onToggleTelemetry = {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            telemetryOverlayOpen = !telemetryOverlayOpen
+                        },
                         scheme = scheme,
                     )
                 }
