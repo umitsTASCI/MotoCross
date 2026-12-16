@@ -56,10 +56,33 @@ internal fun DrawScope.drawYamahaR1OemCluster(ctx: GaugeContext) {
         drawPhysicalShiftLed(lx, h * 0.036f, h * 0.013f, lit, if (i >= 3) R1_RED else R1_INK)
     }
 
-    gText(if (mode == YamahaR1Mode.TRACK) "YRC · TRACK" else "YRC · STREET", w * 0.045f, h * 0.068f, h * 0.030f, R1_CYAN, Paint.Align.LEFT, ctx.type.label, true)
+    val skin = ctx.spec.skinId
+    val isR125 = skin.contains("r125")
+    val headerLabel = when {
+        isR125 -> if (mode == YamahaR1Mode.TRACK) "R125 · TRACK" else "R125 · STREET"
+        skin.contains("mt10") -> "MT-10 SP · ERS A-1"
+        mode == YamahaR1Mode.TRACK -> "YRC · TRACK"
+        else -> "YRC · STREET"
+    }
+    gText(headerLabel, w * 0.045f, h * 0.068f, h * 0.030f, R1_CYAN, Paint.Align.LEFT, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.068f, h * 0.032f, R1_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 
     drawR1SpectrumTach(ctx, mode)
+
+    if (isR125) {
+        drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.34f, h * 0.56f, h * 0.22f, R1_INK, R1_DIM, ctx.type.digits, Paint.Align.RIGHT)
+        drawR1GearBox(ctx, w * 0.42f, h * 0.365f, w * 0.16f, h * 0.33f)
+        val vvaActive = ctx.mappedRpm >= 7400.0
+        drawBeveledModule(w * 0.63f, h * 0.365f, w * 0.325f, h * 0.33f, cornerPx = 6f, accentTop = if (vvaActive) R1_ORANGE else R1_CYAN)
+        gText(if (vvaActive) "VVA ACT (7400+)" else "VVA READY", w * 0.79f, h * 0.46f, h * 0.030f, if (vvaActive) R1_ORANGE else R1_CYAN, Paint.Align.CENTER, ctx.type.label, true)
+        gText("FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}% · ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", w * 0.79f, h * 0.56f, h * 0.026f, R1_INK, Paint.Align.CENTER, ctx.type.digits, true)
+        gText("TRIP ${ctx.formatTrip()} · ${ctx.formatOdometer()}", w * 0.79f, h * 0.65f, h * 0.023f, R1_DIM, Paint.Align.CENTER, ctx.type.digits, true)
+
+        drawBeveledModule(w * 0.045f, h * 0.750f, w * 0.910f, h * 0.125f, cornerPx = 4f, border = R1_LINE)
+        gText("YZF-R125 5\" TFT  ·  FUEL ${(t.fuelLevelRatio * 100f).roundToInt()}%  ·  RNG ${ctx.formatRange()}  ·  ODO ${ctx.formatOdometer()}", w * 0.50f, h * 0.825f, h * 0.028f, R1_INK, Paint.Align.CENTER, ctx.type.digits, true)
+        drawStatusRail(ctx, RailStyle.TFT)
+        return
+    }
 
     if (mode == YamahaR1Mode.TRACK) {
         drawR1GearBox(ctx, w * 0.045f, h * 0.355f, w * 0.145f, h * 0.240f)

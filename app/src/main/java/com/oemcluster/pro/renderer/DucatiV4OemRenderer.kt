@@ -73,9 +73,17 @@ private fun DrawScope.drawDucatiHeader(ctx: GaugeContext, mode: DucatiV4Mode) {
         drawPhysicalShiftLed(lx, h * 0.038f, h * 0.013f, lit, ledCol)
     }
 
-    val modeLabel = if (mode == DucatiV4Mode.TRACK_EVO) "RACE A · TRACK EVO" else "ROAD · SPORT"
-    drawBeveledModule(w * 0.045f, h * 0.034f, w * 0.185f, h * 0.048f, cornerPx = 4f, accentTop = DUC_RED, border = DUC_RED.copy(alpha = 0.7f), fillTop = Color(0xFF280B0E), fillBot = Color(0xFF140608))
-    gText(modeLabel, w * 0.137f, h * 0.068f, h * 0.024f, DUC_INK, Paint.Align.CENTER, ctx.type.label, true)
+    val modeLabel = when {
+        ctx.spec.skinId.contains("gp24") -> "GP24 · MOTOGP"
+        ctx.spec.skinId.contains("2025") -> "PANIGALE V4 · 2025"
+        ctx.spec.skinId.contains("superleggera") -> "SUPERLEGGERA V4"
+        ctx.spec.skinId.contains("streetfighter") -> "STREETFIGHTER V4"
+        ctx.spec.skinId.contains("hypermotard") -> "HYPERMOTARD · RACE"
+        mode == DucatiV4Mode.TRACK_EVO -> "RACE A · TRACK EVO"
+        else -> "ROAD · SPORT"
+    }
+    drawBeveledModule(w * 0.045f, h * 0.034f, w * 0.215f, h * 0.048f, cornerPx = 4f, accentTop = DUC_RED, border = DUC_RED.copy(alpha = 0.7f), fillTop = Color(0xFF280B0E), fillBot = Color(0xFF140608))
+    gText(modeLabel, w * 0.152f, h * 0.068f, h * 0.022f, DUC_INK, Paint.Align.CENTER, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.068f, h * 0.034f, DUC_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 }
 
@@ -85,9 +93,9 @@ private fun DrawScope.drawDucatiTrackEvoLayout(ctx: GaugeContext) {
     val digits = ctx.type.digits
     val labels = ctx.type.label
 
-    // 1) Desmosedici sürekli hokey-çubuğu devir eğrisi (sıkıştırılmış 0..6, genişletilmiş 6..16)
+    // 1) Desmosedici sürekli hokey-çubuğu devir eğrisi (sıkıştırılmış 0..6, genişletilmiş 6..max)
     val segCount = 54
-    val maxScaleK = (ctx.maxRpm / 1000.0).coerceIn(10.0, 17.0).toFloat()
+    val maxScaleK = (ctx.maxRpm / 1000.0).coerceIn(10.0, 20.0).toFloat()
     val startX = w * 0.050f
     val spanX = w * 0.900f
     val stepX = spanX / segCount
@@ -183,11 +191,17 @@ private fun DrawScope.drawDucatiTrackEvoLayout(ctx: GaugeContext) {
     // 4) Sağ Ducati Corse Renkli Elektronik Sütunu
     drawDucatiElectronicsMatrix(ctx, w * 0.640f, h * 0.340f, w * 0.315f, h * 0.390f)
 
-    // 5) Alt Tam Genişlik Hız + Sıcaklık + Yakıt Durum Bandı
+    // 5) Alt Tam Genişlik Hız + Sıcaklık + Yakıt (veya V4 2025 PWR/TRQ) Durum Bandı
     drawBeveledModule(w * 0.045f, h * 0.760f, w * 0.910f, h * 0.125f, cornerPx = 6f, border = DUC_LINE)
     drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.235f, h * 0.858f, h * 0.105f, DUC_INK, DUC_DIM, digits, Paint.Align.RIGHT, italic = true)
     drawLine(DUC_LINE, Offset(w * 0.320f, h * 0.780f), Offset(w * 0.320f, h * 0.865f), 1.4f)
-    gText("ENG TEMP  ${formatTemp(ctx.telemetry.coolantTempCelsius, ctx.useFahrenheit)}", w * 0.350f, h * 0.815f, h * 0.026f, DUC_INK, Paint.Align.LEFT, digits, true)
+    if (ctx.spec.skinId == "ducati_panigale_v4_2025") {
+        val pwrPct = (ctx.rpmRatio * 100f).roundToInt().coerceIn(0, 100)
+        val trqPct = ((ctx.telemetry.throttlePositionRatio * 100.0).takeIf { it > 1.0 } ?: (ctx.rpmRatio * 88.0)).roundToInt().coerceIn(0, 100)
+        gText("PWR $pwrPct%  ·  TRQ $trqPct%", w * 0.350f, h * 0.815f, h * 0.026f, DUC_GREEN, Paint.Align.LEFT, digits, true)
+    } else {
+        gText("ENG TEMP  ${formatTemp(ctx.telemetry.coolantTempCelsius, ctx.useFahrenheit)}", w * 0.350f, h * 0.815f, h * 0.026f, DUC_INK, Paint.Align.LEFT, digits, true)
+    }
     gText("TRIP  ${ctx.formatTrip()}  ·  RNG ${ctx.formatRange()}", w * 0.350f, h * 0.860f, h * 0.024f, DUC_DIM, Paint.Align.LEFT, digits, true)
     drawDucatiFuelStrip(ctx, w * 0.720f, h * 0.805f, w * 0.205f, h * 0.032f)
 }
@@ -200,7 +214,7 @@ private fun DrawScope.drawDucatiRoadDialLayout(ctx: GaugeContext) {
     val cx = w * 0.46f
     val cy = h * 0.52f
     val r = min(w * 0.21f, h * 0.365f)
-    val maxK = (ctx.maxRpm / 1000.0).coerceIn(10.0, 17.0).toFloat()
+    val maxK = (ctx.maxRpm / 1000.0).coerceIn(10.0, 20.0).toFloat()
 
     drawMetallicDialBezel(cx, cy, r * 1.07f, r * 0.085f, Color(0xFFD0D8E4))
     drawRecessedDialFace(cx, cy, r * 0.985f, Color(0xFF1A202B))

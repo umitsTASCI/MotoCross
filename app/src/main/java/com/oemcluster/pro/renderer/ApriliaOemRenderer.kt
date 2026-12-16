@@ -52,8 +52,16 @@ internal fun DrawScope.drawApriliaRsv4OemCluster(ctx: GaugeContext) {
         drawPhysicalShiftLed(lx, h * 0.036f, h * 0.013f, lit, if (i >= 4) AP_RED else Color.White)
     }
 
-    drawBeveledModule(w * 0.045f, h * 0.032f, w * 0.175f, h * 0.046f, cornerPx = 4f, accentTop = AP_RED, border = AP_RED.copy(alpha = 0.65f), fillTop = Color(0xFF280B0E), fillBot = Color(0xFF140608))
-    gText(if (mode == ApriliaMode.TRACK) "APRILIA · RACE" else "APRILIA · ROAD", w * 0.132f, h * 0.064f, h * 0.023f, AP_INK, Paint.Align.CENTER, ctx.type.label, true)
+    val skin = ctx.spec.skinId
+    val modeTag = if (mode == ApriliaMode.TRACK) "RACE" else "ROAD"
+    val apHeader = when {
+        skin.contains("rs457") -> "RS 457 · $modeTag"
+        skin.contains("dorsoduro") -> "DORSODURO 900"
+        skin.contains("660") -> "RS 660 · a-PRC"
+        else -> "APRILIA · $modeTag"
+    }
+    drawBeveledModule(w * 0.045f, h * 0.032f, w * 0.195f, h * 0.046f, cornerPx = 4f, accentTop = AP_RED, border = AP_RED.copy(alpha = 0.65f), fillTop = Color(0xFF280B0E), fillBot = Color(0xFF140608))
+    gText(apHeader, w * 0.142f, h * 0.064f, h * 0.022f, AP_INK, Paint.Align.CENTER, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.064f, h * 0.032f, AP_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 
     // Aprilia eğimli dik tırmanan devir kanadı
@@ -121,19 +129,32 @@ internal fun DrawScope.drawApriliaRsv4OemCluster(ctx: GaugeContext) {
     gText("GEAR", gx + gw * 0.54f, gy + gh * 0.14f, h * 0.025f, AP_DIM, Paint.Align.CENTER, ctx.type.label, true)
     gText(if (ctx.isNeutral) "N" else t.currentGear.coerceIn(1, 6).toString(), gx + gw * 0.52f, gy + gh * 0.76f, h * 0.275f, if (ctx.isNeutral) RL_GREEN else AP_INK, Paint.Align.CENTER, ctx.type.digits, true, italic = true)
 
-    // Sağ Dikey a-PRC Yan Çubuğu (ATC / AWC / AEB / AEM / ALC + Seviye Barları)
+    // Sağ Dikey a-PRC Yan Çubuğu (Model bazlı gerçek elektronik kanallar)
     val sx = w * 0.650f
     val sw = w * 0.305f
     val sy = h * 0.355f
     val sh = h * 0.525f
-    val aprc = listOf(
-        Triple("ATC", if (t.isTcLampFlashing()) "ACT" else "3", t.isTcLampFlashing() to 3),
-        Triple("AWC", if (t.wheelieAngleDeg > 5.0) "ACT" else "2", (t.wheelieAngleDeg > 5.0) to 2),
-        Triple("AEB", "2", false to 2),
-        Triple("AEM", "1", false to 3),
-        Triple("ALC", "OFF", false to 0),
-    )
-    val rowH = (sh - 5f * 4) / 5f
+    val aprc = when {
+        skin.contains("rs457") -> listOf(
+            Triple("ATC", if (t.isTcLampFlashing()) "ACT" else "2", t.isTcLampFlashing() to 2),
+            Triple("ABS", if (t.isAbsLampOn()) "ACT" else "1", t.isAbsLampOn() to 1),
+            Triple("MAP", if (mode == ApriliaMode.TRACK) "SPT" else "ECO", false to 3),
+        )
+        skin.contains("dorsoduro") -> listOf(
+            Triple("ATC", if (t.isTcLampFlashing()) "ACT" else "2", t.isTcLampFlashing() to 2),
+            Triple("MAP", if (mode == ApriliaMode.TRACK) "SPT" else "TRG", false to 3),
+            Triple("ABS", if (t.isAbsLampOn()) "ACT" else "ON", t.isAbsLampOn() to 2),
+        )
+        else -> listOf(
+            Triple("ATC", if (t.isTcLampFlashing()) "ACT" else "3", t.isTcLampFlashing() to 3),
+            Triple("AWC", if (t.wheelieAngleDeg > 5.0) "ACT" else "2", (t.wheelieAngleDeg > 5.0) to 2),
+            Triple("AEB", "2", false to 2),
+            Triple("AEM", "1", false to 3),
+            Triple("ALC", "OFF", false to 0),
+        )
+    }
+    val rowGap = 5f
+    val rowH = (sh - rowGap * (aprc.size - 1)) / aprc.size
     aprc.forEachIndexed { idx, (kName, vStr, meta) ->
         val (alert, lvl) = meta
         val top = sy + idx * (rowH + 5f)

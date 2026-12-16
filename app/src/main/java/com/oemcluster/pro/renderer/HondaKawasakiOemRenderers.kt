@@ -111,8 +111,14 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
 
         drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.340f, h * 0.565f, h * 0.220f, HRC_INK, HRC_DIM, ctx.type.digits, Paint.Align.RIGHT, italic = true)
         drawBeveledModule(w * 0.045f, h * 0.620f, w * 0.310f, h * 0.088f, cornerPx = 4f, accentTop = HRC_GOLD)
-        gText("ÖHLINS SMART EC 2.0", w * 0.062f, h * 0.656f, h * 0.020f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
-        gText("A1 · TRACK", w * 0.338f, h * 0.684f, h * 0.028f, HRC_GOLD, Paint.Align.RIGHT, ctx.type.digits, true)
+        val suspTitle = when {
+            ctx.spec.skinId.contains("cbr1000rrr_sp") -> "ÖHLINS SMART EC 2.0"
+            ctx.spec.skinId.contains("cbr600rr") -> "SHOWA BPF · HRC"
+            else -> "SHOWA BPF · SC77"
+        }
+        val suspMode = if (ctx.spec.skinId.contains("cbr1000rrr_sp")) "A1 · TRACK" else ctx.subMode.uppercase().ifBlank { "TRACK" }
+        gText(suspTitle, w * 0.062f, h * 0.656f, h * 0.020f, HRC_DIM, Paint.Align.LEFT, ctx.type.label, true)
+        gText(suspMode, w * 0.338f, h * 0.684f, h * 0.028f, HRC_GOLD, Paint.Align.RIGHT, ctx.type.digits, true)
 
         val gx = w * 0.420f
         val gy = h * 0.380f
@@ -144,9 +150,10 @@ internal fun DrawScope.drawHondaFirebladeOemCluster(ctx: GaugeContext) {
         val cx = w * 0.48f
         val cy = h * 0.44f
         val r = min(w * 0.21f, h * 0.32f)
+        val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(10, 16)
         drawMetallicDialBezel(cx, cy, r * 1.07f, r * 0.085f, Color(0xFFB8C6D8))
         drawRecessedDialFace(cx, cy, r * 0.985f, Color(0xFF18202C))
-        drawTickRing(cx, cy, r * 0.89f, 135f, 270f, 16, 2, HRC_INK, ctx.redlineRatio, ctx.u, true, ctx.type.digits, r * 0.12f) {
+        drawTickRing(cx, cy, r * 0.89f, 135f, 270f, maxK, 2, HRC_INK, ctx.redlineRatio, ctx.u, true, ctx.type.digits, r * 0.12f) {
             if (it % 2 == 0) it.toString() else ""
         }
         drawHollowPerimeterNeedle(cx, cy, r * 0.54f, r * 0.90f, 135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f), HRC_RED, r * 0.028f, HRC_RED)
@@ -194,8 +201,22 @@ internal fun DrawScope.drawKawasakiRaceBoostOemCluster(ctx: GaugeContext, superc
     val t = ctx.telemetry
     drawTftOpticalBackdrop(Color(0xFF070C09), Color(0xFF040605), KRT_EMERALD, w, h)
 
-    val title = if (supercharged) "SUPERCHARGED · ${ctx.subMode.uppercase()}" else "KAWASAKI KRT · ${ctx.subMode.uppercase()}"
-    gText(title, w * 0.045f, h * 0.068f, h * 0.030f, KRT_EMERALD, Paint.Align.LEFT, ctx.type.label, true)
+    val skin = ctx.spec.skinId
+    val isBimota = skin.contains("bimota")
+    if (isBimota) {
+        drawRect(Color(0xFF009246), Offset(w * 0.045f, h * 0.020f), Size(w * 0.036f, h * 0.008f))
+        drawRect(Color.White, Offset(w * 0.081f, h * 0.020f), Size(w * 0.036f, h * 0.008f))
+        drawRect(KRT_RED, Offset(w * 0.117f, h * 0.020f), Size(w * 0.036f, h * 0.008f))
+    }
+    val title = when {
+        isBimota -> "BIMOTA TESI H2 · CARBON"
+        skin.contains("z_h2") -> "Z H2 · SUPERCHARGED"
+        supercharged -> "NINJA H2 · SUPERCHARGED"
+        skin.contains("zx4rr") -> "ZX-4RR · 18K"
+        skin.contains("zx6r") -> "ZX-6R · KRT"
+        else -> "ZX-10R · KRT"
+    }
+    gText("$title · ${ctx.subMode.uppercase()}", w * 0.045f, h * 0.068f, h * 0.028f, if (isBimota) Color.White else KRT_EMERALD, Paint.Align.LEFT, ctx.type.label, true)
     gText(clusterClockText(ctx.clock24h), w * 0.955f, h * 0.068f, h * 0.032f, KRT_INK, Paint.Align.RIGHT, ctx.type.digits, true)
 
     // Kawasaki imza 45°-dirsekli açılı kılıç devir şeridi
@@ -224,6 +245,16 @@ internal fun DrawScope.drawKawasakiRaceBoostOemCluster(ctx: GaugeContext, superc
             lineTo(x0 + segW * 0.78f, barTop + barH); lineTo(x0, barTop + barH); close()
         }
         drawPath(path, col)
+    }
+
+    val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(10, 18)
+    var k = 0
+    while (k <= maxK) {
+        val r = (k / maxK.toFloat()).coerceIn(0f, 1f)
+        val climb = (r / 0.32f).coerceIn(0f, 1f)
+        val yNum = h * (0.265f - climb * 0.115f) + h * (0.045f + climb * 0.032f) + h * 0.030f
+        gText(k.toString(), startX + r * (spanX - segW), yNum, h * 0.023f, if (r >= ctx.redlineRatio) KRT_RED else KRT_DIM, Paint.Align.CENTER, ctx.type.digits, true)
+        k += 2
     }
 
     drawSpeed(ctx.speedValue, ctx.speedUnit, w * 0.285f, h * 0.590f, h * 0.230f, KRT_INK, KRT_DIM, ctx.type.digits, Paint.Align.RIGHT, italic = true)
