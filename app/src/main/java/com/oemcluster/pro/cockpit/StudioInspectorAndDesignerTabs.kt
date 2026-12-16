@@ -30,6 +30,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,14 +152,25 @@ fun StudioAbInspectorTab(
     language: AppLanguage,
     scheme: TftColorScheme,
     haptics: TftHaptics?,
+    catalog: List<DeclarativeGaugeSpec> = OemGaugeCatalog.allModels,
 ) {
     var splitRatio by remember { mutableFloatStateOf(0.55f) }
     var rpmFraction by remember { mutableFloatStateOf(0.58f) }
     var heatmapOn by remember { mutableStateOf(false) }
+    var compareMode by remember { mutableStateOf(false) }
+    var compareIdxA by remember(catalog, spec.skinId) {
+        mutableIntStateOf(catalog.indexOfFirst { it.skinId == spec.skinId }.coerceAtLeast(0))
+    }
+    var compareIdxB by remember(catalog) {
+        mutableIntStateOf((catalog.indexOfFirst { it.skinId == "bmw_s1000rr_k67" }.takeIf { it >= 0 } ?: 1).coerceIn(0, (catalog.size - 1).coerceAtLeast(0)))
+    }
 
+    val specA = catalog.getOrElse(compareIdxA) { spec }
+    val specB = catalog.getOrElse(compareIdxB) { spec }
     val grade = remember(spec.skinId) { classifyFidelityGrade(spec) }
     val (ssim, deltaE) = remember(spec.skinId) { studioFidelityMetrics(spec) }
-    val previewTelemetry = remember(spec.skinId, rpmFraction) { studioPreviewTelemetry(spec, rpmFraction) }
+    val previewTelemetry = remember(specA.skinId, rpmFraction) { studioPreviewTelemetry(specA, rpmFraction) }
+    val previewTelemetryB = remember(specB.skinId, rpmFraction) { studioPreviewTelemetry(specB, rpmFraction) }
 
     Column(
         modifier = Modifier
@@ -175,29 +187,99 @@ fun StudioAbInspectorTab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("${spec.brand.uppercase()} ${spec.modelName.substringBefore(" (").uppercase()}", style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(grade.label, style = CockpitTokens.monoMicro, color = if (grade == StudioFidelityGrade.GRADE_A) scheme.green else scheme.amber, maxLines = 1)
-                Text(String.format(Locale.US, "SSIM %.3f", ssim), style = CockpitTokens.monoMicro, color = scheme.cyan, maxLines = 1)
-                Text(String.format(Locale.US, "ΔE76 %.2f", deltaE), style = CockpitTokens.monoMicro, color = scheme.ink, maxLines = 1)
+            Text(
+                text = if (compareMode) {
+                    "KIYASLA: ${specA.brand.uppercase()} ${specA.modelName.substringBefore(" (")} vs ${specB.brand.uppercase()} ${specB.modelName.substringBefore(" (")}"
+                } else {
+                    "${spec.brand.uppercase()} ${spec.modelName.substringBefore(" (").uppercase()}"
+                },
+                style = CockpitTokens.railLabel,
+                color = scheme.ink,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!compareMode) {
+                    Text(grade.label, style = CockpitTokens.monoMicro, color = if (grade == StudioFidelityGrade.GRADE_A) scheme.green else scheme.amber, maxLines = 1)
+                    Text(String.format(Locale.US, "SSIM %.3f", ssim), style = CockpitTokens.monoMicro, color = scheme.cyan, maxLines = 1)
+                    Text(String.format(Locale.US, "ΔE76 %.2f", deltaE), style = CockpitTokens.monoMicro, color = scheme.ink, maxLines = 1)
+                }
                 Box(
                     modifier = Modifier
-                        .height(56.dp)
-                        .background(if (heatmapOn) scheme.red.copy(alpha = 0.20f) else scheme.panelRaised, CutCornerShape(4.dp))
-                        .border(1.dp, if (heatmapOn) scheme.red else scheme.line, CutCornerShape(4.dp))
+                        .height(52.dp)
+                        .background(if (compareMode) scheme.cyan.copy(alpha = 0.22f) else scheme.panelRaised, CutCornerShape(4.dp))
+                        .border(1.dp, if (compareMode) scheme.cyan else scheme.line, CutCornerShape(4.dp))
                         .clickable(role = Role.Switch) {
-                            heatmapOn = !heatmapOn
-                            haptics?.play(HapticEvent.KEY_CLICK)
+                            compareMode = !compareMode
+                            haptics?.play(HapticEvent.GEAR_SHIFT)
                         }
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (heatmapOn) "ISI HARİTASI: AÇIK" else "ISI HARİTASI: KAPALI", style = CockpitTokens.monoMicro, color = scheme.ink, maxLines = 1, softWrap = false)
+                    Text(if (compareMode) "KADRAN KIYASLA: AÇIK" else "2 KADRAN KIYASLA", style = CockpitTokens.monoMicro, color = if (compareMode) scheme.cyan else scheme.ink, maxLines = 1)
+                }
+                if (!compareMode) {
+                    Box(
+                        modifier = Modifier
+                            .height(52.dp)
+                            .background(if (heatmapOn) scheme.red.copy(alpha = 0.20f) else scheme.panelRaised, CutCornerShape(4.dp))
+                            .border(1.dp, if (heatmapOn) scheme.red else scheme.line, CutCornerShape(4.dp))
+                            .clickable(role = Role.Switch) {
+                                heatmapOn = !heatmapOn
+                                haptics?.play(HapticEvent.KEY_CLICK)
+                            }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(if (heatmapOn) "ISI HARİTASI: AÇIK" else "ISI HARİTASI: KAPALI", style = CockpitTokens.monoMicro, color = scheme.ink, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }
 
-        BoxWithConstraints(
+        if (compareMode && catalog.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CompareClusterCard(
+                    tag = "SOL KADRAN A",
+                    spec = specA,
+                    telemetry = previewTelemetry,
+                    subModeIndex = subModeIndex,
+                    activeBike = activeBike,
+                    language = language,
+                    scheme = scheme,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onPrev = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        compareIdxA = (compareIdxA - 1 + catalog.size) % catalog.size
+                    },
+                    onNext = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        compareIdxA = (compareIdxA + 1) % catalog.size
+                    },
+                )
+                CompareClusterCard(
+                    tag = "SAĞ KADRAN B",
+                    spec = specB,
+                    telemetry = previewTelemetryB,
+                    subModeIndex = subModeIndex,
+                    activeBike = activeBike,
+                    language = language,
+                    scheme = scheme,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    onPrev = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        compareIdxB = (compareIdxB - 1 + catalog.size) % catalog.size
+                    },
+                    onNext = {
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                        compareIdxB = (compareIdxB + 1) % catalog.size
+                    },
+                )
+            }
+        } else BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
@@ -398,6 +480,58 @@ fun StudioDesignerTab(
                     StudioBtn("SİL", scheme.red, scheme) { haptics?.play(HapticEvent.KEY_CLICK); onDeleteCustom(cfg) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CompareClusterCard(
+    tag: String,
+    spec: DeclarativeGaugeSpec,
+    telemetry: UnifiedTelemetryState,
+    subModeIndex: Int,
+    activeBike: BikeMechanicalProfile,
+    language: AppLanguage,
+    scheme: TftColorScheme,
+    modifier: Modifier,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .background(Color.Black, CutCornerShape(6.dp))
+            .border(1.dp, scheme.line, CutCornerShape(6.dp)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(scheme.panel)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            StudioBtn("<", scheme.line, scheme, onPrev)
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tag, style = CockpitTokens.monoMicro, color = scheme.cyan, maxLines = 1)
+                Text("#%03d ${spec.brand} ${spec.modelName}".trim(), style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1)
+            }
+            StudioBtn(">", scheme.line, scheme, onNext)
+        }
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+            OemClusterCanvasRenderer(
+                spec = spec,
+                subModeIndex = subModeIndex,
+                telemetry = telemetry,
+                rpmScalingMode = RpmScalingMode.MODE_A_PROPORTIONAL_REDLINE,
+                wheelieDisplayMode = WheelieGaugeDisplayMode.HIDDEN_OEM_PURE,
+                useMph = false,
+                chromaKeyGreenScreen = false,
+                oledPixelShiftOffset = Offset.Zero,
+                language = language,
+                activeBike = activeBike,
+                showStatusRail = false,
+                gpsHudEnabled = false,
+            )
         }
     }
 }

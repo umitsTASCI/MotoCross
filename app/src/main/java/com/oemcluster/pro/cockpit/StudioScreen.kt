@@ -44,6 +44,7 @@ import com.oemcluster.pro.data.BikeDatabaseRepository
 import com.oemcluster.pro.i18n.LocalizationManager
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.renderer.OemModelExactRegistry
 import com.oemcluster.pro.ui.CustomGaugeBuilderDialog
 import kotlin.math.roundToInt
 
@@ -128,8 +129,16 @@ fun StudioScreen(
                 StudioSubTab.CATALOG -> StudioCatalogTab(
                     catalog = catalog,
                     selectedIndex = selectedIndex,
+                    favoriteSkinIds = prefs.favoriteSkinIds,
                     scheme = scheme,
                     haptics = haptics,
+                    onToggleFavorite = { skinId ->
+                        AppPreferencesRepository.update { cur ->
+                            val next = cur.favoriteSkinIds.toMutableList()
+                            if (skinId in next) next.remove(skinId) else next.add(skinId)
+                            cur.copy(favoriteSkinIds = next)
+                        }
+                    },
                     onUseGauge = { idx ->
                         val spec = catalog[idx]
                         AppPreferencesRepository.update {
@@ -155,6 +164,7 @@ fun StudioScreen(
                     language = language,
                     scheme = scheme,
                     haptics = haptics,
+                    catalog = catalog,
                 )
                 StudioSubTab.DESIGNER -> StudioDesignerTab(
                     prefs = prefs,
@@ -231,25 +241,35 @@ fun StudioScreen(
 private fun StudioCatalogTab(
     catalog: List<DeclarativeGaugeSpec>,
     selectedIndex: Int,
+    favoriteSkinIds: List<String>,
     scheme: TftColorScheme,
     haptics: TftHaptics?,
+    onToggleFavorite: (String) -> Unit,
     onUseGauge: (Int) -> Unit,
     onCloneAndEdit: (DeclarativeGaugeSpec) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var brandFilter by remember { mutableStateOf("TÜMÜ") }
     var gradeFilter by remember { mutableStateOf<StudioFidelityGrade?>(null) }
+    var tierFilter by remember { mutableStateOf(DisplacementTierFilter.ALL) }
+    var sortDescCc by remember { mutableStateOf(true) }
 
-    val filtered = remember(catalog, query, brandFilter, gradeFilter) {
+    val filtered = remember(catalog, query, brandFilter, gradeFilter, tierFilter, sortDescCc, favoriteSkinIds) {
         val q = query.trim().lowercase()
-        catalog.mapIndexed { idx, spec -> idx to spec }.filter { (_, spec) ->
+        val list = catalog.mapIndexed { idx, spec -> idx to spec }.filter { (_, spec) ->
             val brandOk = brandFilter == "TÜMÜ" || spec.brand.contains(brandFilter, ignoreCase = true)
             val gradeOk = gradeFilter == null || classifyFidelityGrade(spec) == gradeFilter
+            val tierOk = matchesDisplacementTier(spec, tierFilter, favoriteSkinIds)
             val queryOk = q.isEmpty() ||
                 spec.brand.lowercase().contains(q) ||
                 spec.modelName.lowercase().contains(q) ||
                 spec.skinId.lowercase().contains(q)
-            brandOk && gradeOk && queryOk
+            brandOk && gradeOk && tierOk && queryOk
+        }
+        if (sortDescCc) {
+            list.sortedByDescending { (_, spec) -> OemModelExactRegistry.exactSpecFor(spec.skinId)?.displacementCc ?: 0 }
+        } else {
+            list
         }
     }
 
@@ -266,7 +286,7 @@ private fun StudioCatalogTab(
                     .border(1.dp, scheme.line, CutCornerShape(6.dp))
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(
                     modifier = Modifier
@@ -289,10 +309,24 @@ private fun StudioCatalogTab(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                FilterChip(if (sortDescCc) "cc ↓" else "NO ↑", sortDescCc, scheme) {
+                    sortDescCc = !sortDescCc
+                    haptics?.play(HapticEvent.DETENT_STEP)
+                }
                 val gAll = gradeFilter == null
                 FilterChip("TÜMÜ", gAll, scheme) { gradeFilter = null; haptics?.play(HapticEvent.DETENT_STEP) }
                 FilterChip("DOĞRULANDI A", gradeFilter == StudioFidelityGrade.GRADE_A, scheme) { gradeFilter = StudioFidelityGrade.GRADE_A; haptics?.play(HapticEvent.DETENT_STEP) }
                 FilterChip("v6 PARİTE B", gradeFilter == StudioFidelityGrade.GRADE_B, scheme) { gradeFilter = StudioFidelityGrade.GRADE_B; haptics?.play(HapticEvent.DETENT_STEP) }
+            }
+        }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(DisplacementTierFilter.entries) { tier ->
+                    FilterChip(tier.label, tier == tierFilter, scheme) {
+                        tierFilter = tier
+                        haptics?.play(HapticEvent.DETENT_STEP)
+                    }
+                }
             }
         }
         item {
@@ -308,6 +342,8 @@ private fun StudioCatalogTab(
         items(filtered, key = { (idx, _) -> idx }) { (idx, spec) ->
             val selected = idx == selectedIndex
             val grade = classifyFidelityGrade(spec)
+            val exact = OemModelExactRegistry.exactSpecFor(spec.skinId)
+            val isFav = spec.skinId in favoriteSkinIds
             TftSurfaceCard(
                 scheme = scheme,
                 accentBar = if (selected) scheme.accent else Color(spec.accentBrandColorHex),
@@ -320,14 +356,27 @@ private fun StudioCatalogTab(
                 ) {
                     Text("#%03d".format(spec.modelNumber), style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("${spec.brand} ${spec.modelName}", style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1)
+                        val ccTag = if (exact != null) " · ${exact.displacementCc}cc" else ""
+                        Text("${spec.brand} ${spec.modelName}$ccTag", style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1)
+                        val archTag = exact?.archetype?.name ?: spec.geometryType.name
                         Text(
-                            "${grade.label} · ${spec.generationYears} · REDLINE ${spec.gaugeRedlineRpm.roundToInt()} RPM · ${spec.geometryType.name}",
+                            "${grade.label} · ${spec.generationYears} · REDLINE ${spec.gaugeRedlineRpm.roundToInt()} · $archTag",
                             style = CockpitTokens.monoMicro,
                             color = if (grade == StudioFidelityGrade.GRADE_A) scheme.green else scheme.amber,
                             maxLines = 1,
                         )
                     }
+                    Text(
+                        text = if (isFav) "★" else "☆",
+                        style = CockpitTokens.stripLabel,
+                        color = if (isFav) scheme.amber else scheme.dimInk,
+                        modifier = Modifier
+                            .clickable(role = Role.Button) {
+                                haptics?.play(HapticEvent.KEY_CLICK)
+                                onToggleFavorite(spec.skinId)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                    )
                     TftActionButton(
                         label = "KOPYALA & DÜZENLE",
                         scheme = scheme,
