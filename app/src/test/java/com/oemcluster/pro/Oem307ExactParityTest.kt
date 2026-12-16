@@ -4,6 +4,7 @@ import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.renderer.OemClusterArchetype
 import com.oemcluster.pro.renderer.OemModelExactRegistry
+import com.oemcluster.pro.renderer.speedDialGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,8 +47,35 @@ class Oem307ExactParityTest {
     }
 
     @Test
-    fun all64ArchetypesEnumIsNonEmptyAndCovered() {
-        assertEquals(64, OemClusterArchetype.entries.size)
+    fun all65ArchetypesEnumIsNonEmptyAndCovered() {
+        assertEquals(65, OemClusterArchetype.entries.size)
+        val covered = OemModelExactRegistry.allOrderedByDisplacementDesc.map { it.archetype }.toSet()
+        assertEquals(OemClusterArchetype.entries.toSet(), covered)
+    }
+
+    @Test
+    fun all307ModelsHaveAccurateTachAndSpeedDialScales() {
+        val pureOemModels = OemGaugeCatalog.allModels.filter { it.displayCategory != GaugeDisplayCategory.CUSTOM }
+        pureOemModels.forEach { catSpec ->
+            val exact = OemModelExactRegistry.exactSpecFor(catSpec.skinId)!!
+            assertTrue(
+                "${catSpec.skinId}: tachMaxK (${exact.tachMaxK}k) must exceed redline (${catSpec.gaugeRedlineRpm})",
+                exact.tachMaxK * 1000.0 > catSpec.gaugeRedlineRpm,
+            )
+            assertTrue(
+                "${catSpec.skinId}: tachMaxK (${exact.tachMaxK}k) must cover maxRpm (${catSpec.gaugeMaxRpm})",
+                exact.tachMaxK * 1000.0 >= catSpec.gaugeMaxRpm,
+            )
+            val (step, majors) = speedDialGeometry(exact.speedMaxKmh)
+            assertTrue(
+                "${catSpec.skinId}: speedDialGeometry ($step * $majors) must cover ${exact.speedMaxKmh}",
+                step * majors >= exact.speedMaxKmh,
+            )
+        }
+        assertEquals(
+            OemClusterArchetype.BRIXTON_ROUND_TFT,
+            OemModelExactRegistry.exactSpecFor("brixton_cromwell_1200")?.archetype,
+        )
     }
 
     @Test

@@ -471,7 +471,7 @@ private fun DrawScope.drawKtmGen2ColorTft(ctx: GaugeContext, ktmOrange: Color) {
 
     // Alt durum şeridi: Ride Mode · MTC · ABS · Range
     val modeName = ctx.subMode.ifBlank { "STREET" }.uppercase()
-    drawBeveledModule(ctx.w * 0.14f, workH * 0.78f, ctx.w * 0.72f, workH * 0.15f, cornerPx = 6f, accentTop = ktmOrange, border = p.line)
+    drawBeveledModule(ctx.w * 0.14f, workH * 0.78f, ctx.w * 0.72f, workH * 0.15f, cornerPx = 6f, accentTop = ktmOrange, border = p.track)
     gText("$modeName  ·  MTC ${if (t.isTcLampFlashing()) "ACT" else "ON"}  ·  ABS ROAD  ·  RNG ${ctx.formatRange()}", ctx.w * 0.50f, workH * 0.875f, u * 1.85f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
     drawStatusRail(ctx, RailStyle.TFT)
 }
