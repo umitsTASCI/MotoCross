@@ -33,6 +33,9 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
     val isLcd = spec.displayCategory == GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD
 
     if (drawExactRegistryCluster(ctx)) {
+        if (!ctx.chromaKey) {
+            drawAntiReflectiveGlassSweep(ctx.w, ctx.h, ctx.telemetry.leanAngleDeg.toFloat())
+        }
         drawOemShiftReactionOverlay(ctx)
         return true
     }

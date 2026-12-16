@@ -18,10 +18,10 @@ internal fun DrawScope.drawExactRegistryCluster(ctx: GaugeContext): Boolean {
         }
         OemClusterArchetype.BMW_65_CONNECTIVITY_TFT -> drawBmwMotorrad65Tft(ctx)
         OemClusterArchetype.BMW_M_TRACK_RIBBON -> drawBmwMTrackRibbonTft(ctx)
-        OemClusterArchetype.BMW_PANORAMIC_GS_TFT -> drawPanoramicSplit(ctx)
+        OemClusterArchetype.BMW_PANORAMIC_GS_TFT -> drawBmwPanoramicGsRtTft(ctx, exact)
         OemClusterArchetype.DUCATI_V4_TRACK_EVO -> drawDucatiCorseTrackEvoTft(ctx)
         OemClusterArchetype.DUCATI_MULTISTRADA_ARAS -> drawDucatiMultistradaTouringTft(ctx)
-        OemClusterArchetype.DUCATI_CIRCULAR_RING_TFT -> drawCircularRingTft(ctx)
+        OemClusterArchetype.DUCATI_CIRCULAR_RING_TFT -> drawDucatiCircularRingBespokeTft(ctx, exact)
         OemClusterArchetype.DUCATI_SUPERQUADRO_1199 -> drawDucatiSuperquadro1199Tft(ctx, exact)
         OemClusterArchetype.YAMAHA_R1_YRC_TFT -> drawYamahaYrcCurvedTft(ctx)
         OemClusterArchetype.YAMAHA_MT09_GEN4_TFT -> drawYamahaMt09Gen4MultiThemeTftReal(ctx)
@@ -37,7 +37,7 @@ internal fun DrawScope.drawExactRegistryCluster(ctx: GaugeContext): Boolean {
         OemClusterArchetype.SUZUKI_HAYABUSA_GEN3_TFT -> drawSuzukiHayabusaGen3Real(ctx)
         OemClusterArchetype.SUZUKI_GSX_5_TFT -> drawSuzukiGsx8sGtTft(ctx)
         OemClusterArchetype.APRILIA_APRC_MIA_TFT -> drawApriliaMiaWingTft(ctx)
-        OemClusterArchetype.APRILIA_TUAREG_RALLY_TFT -> drawRallyTower(ctx)
+        OemClusterArchetype.APRILIA_TUAREG_RALLY_TFT -> drawApriliaTuareg660RallyTft(ctx, exact)
         OemClusterArchetype.TRIUMPH_MYTRIUMPH_PINCER_TFT -> drawTriumphMyTriumphPincerTft(ctx)
         OemClusterArchetype.TRIUMPH_ROCKET3_TWIN_POD -> drawTriumphRocket3TwinPodTft(ctx)
         OemClusterArchetype.KTM_SNIPER_GEN3_TFT -> drawKtmSniperGen3Tft(ctx)
@@ -63,7 +63,7 @@ internal fun DrawScope.drawExactRegistryCluster(ctx: GaugeContext): Boolean {
         OemClusterArchetype.TVS_RR310_VERTICAL_TFT -> drawTvsApacheRr310VerticalTft(ctx)
         OemClusterArchetype.TVS_RTR310_DYNAMIC_TFT -> drawTvsRtr310DynamicTft(ctx, exact)
         OemClusterArchetype.KOVE_DAKAR_TOWER_TFT -> drawKoveRallyTowerTft(ctx)
-        OemClusterArchetype.GLOBAL_SPORT_TFT -> drawGlobalSportTft(ctx)
+        OemClusterArchetype.GLOBAL_SPORT_TFT -> drawGlobalBrandBespokeTft(ctx, exact)
 
         // --- 2. 307 Modelin Tamamını Birebir Çizen Hassas Analog & LCD Donanım Arketipleri ---
         OemClusterArchetype.HAYABUSA_GEN1_GEN2_QUAD_ANALOG -> drawHayabusaGen12QuadAnalog(ctx, exact)

@@ -329,3 +329,70 @@ internal fun DrawScope.drawRadarHighwayGraphic(
     if (bsdRight) drawRect(Color(0xFFFFA800), Offset(x + w - 9f, y + h * 0.35f), Size(5f, h * 0.30f))
     drawCircle(accent, min(w, h) * 0.075f, Offset(vanishX, y + h * 0.86f))
 }
+
+/** Yatış açısına göre mikro kayan safir anti-refle cam ışık süpürmesi (düşük saydamlık). */
+internal fun DrawScope.drawAntiReflectiveGlassSweep(
+    w: Float,
+    h: Float,
+    leanDeg: Float,
+) {
+    val shift = (leanDeg.coerceIn(-55f, 55f) / 55f) * w * 0.14f
+    val sheen = Brush.linearGradient(
+        colors = listOf(
+            Color.Transparent,
+            Color.White.copy(alpha = 0.042f),
+            Color.White.copy(alpha = 0.015f),
+            Color.Transparent,
+        ),
+        start = Offset(w * 0.08f + shift, 0f),
+        end = Offset(w * 0.56f + shift, h),
+    )
+    drawRect(sheen, Offset.Zero, Size(w, h))
+}
+
+/** Sönük LCD kristal segment matris dokusu. */
+internal fun DrawScope.drawLcdGhostGrid(
+    left: Float,
+    top: Float,
+    w: Float,
+    h: Float,
+    fg: Color,
+) {
+    val gridCol = fg.copy(alpha = 0.032f)
+    val cols = 12
+    val rows = 6
+    for (c in 1 until cols) {
+        val x = left + w * (c / cols.toFloat())
+        drawLine(gridCol, Offset(x, top + 6f), Offset(x, top + h - 6f), 0.75f)
+    }
+    for (r in 1 until rows) {
+        val y = top + h * (r / rows.toFloat())
+        drawLine(gridCol, Offset(left + 6f, y), Offset(left + w - 6f, y), 0.75f)
+    }
+}
+
+/** Otomotiv & Superbike vektörel ikaz lambası şeridi (N, Yağ, ABS, TC, Hararet, Uzun Far). */
+internal fun DrawScope.drawAutomotiveTelltaleStrip(
+    cx: Float,
+    y: Float,
+    span: Float,
+    ctx: GaugeContext,
+) {
+    val t = ctx.telemetry
+    val slotW = span / 5f
+    val x0 = cx - span * 0.5f + slotW * 0.5f
+    val fz = (ctx.u * 1.15f).coerceIn(8f, 15f)
+    val items = listOf(
+        Triple("N", ctx.isNeutral, RL_GREEN),
+        Triple("OIL", ctx.mappedRpm < 450.0, RL_RED),
+        Triple("ABS", t.displayedSpeedKmh < 5.0 || t.isTcLampFlashing(), RL_AMBER),
+        Triple("TC", t.isTcLampFlashing(), Color(0xFF00D4FF)),
+        Triple("TEMP", t.coolantTempCelsius >= 104.0, RL_RED),
+    )
+    items.forEachIndexed { idx, (label, active, col) ->
+        val ix = x0 + idx * slotW
+        drawCircle(if (active) col.copy(alpha = 0.20f) else Color(0xFF141A22), fz * 0.95f, Offset(ix, y))
+        drawCircle(if (active) col else Color(0xFF283240), fz * 0.95f, Offset(ix, y), style = Stroke(1.1f))
+        gText(label, ix, y + fz * 0.34f, fz * 0.68f, if (active) col else Color(0xFF475569), android.graphics.Paint.Align.CENTER, ctx.type.label, true)
+    }
+}

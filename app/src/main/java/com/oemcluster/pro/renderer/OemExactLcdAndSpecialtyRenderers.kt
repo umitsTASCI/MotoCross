@@ -21,6 +21,7 @@ internal fun DrawScope.drawLcdGlassModule(
     cornerPx: Float = 10f,
 ): Color {
     val fg = drawExactLcdInset(left, top, w, h, exact, cornerPx)
+    drawLcdGhostGrid(left, top, w, h, fg)
     // Yatay ince LCD cam yansıması + karakter ayırıcı çizgileri
     drawLine(fg.copy(alpha = 0.08f), Offset(left + w * 0.04f, top + h * 0.42f), Offset(left + w * 0.96f, top + h * 0.42f), 1.0f)
     drawLine(fg.copy(alpha = 0.08f), Offset(left + w * 0.04f, top + h * 0.76f), Offset(left + w * 0.96f, top + h * 0.76f), 1.0f)
