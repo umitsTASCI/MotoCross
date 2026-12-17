@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.oemcluster.pro.bridge.AudioCue
 import com.oemcluster.pro.bridge.MotoAudioBridge
+import com.oemcluster.pro.bridge.SimMacroKind
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.data.ClusterPreferences
 import com.oemcluster.pro.domain.BikeMechanicalProfile
@@ -154,6 +155,7 @@ fun MotorSimulationTab(
                         val targetTop = (simulation.gear.coerceAtLeast(1) * 48f).coerceIn(45f, 299f)
                         simulation.setSpeed((throttlePct * targetTop).coerceIn(0f, 320f))
                     }
+                    simulation.applyThrottleBrakeLean(throttlePct, brakePct, simulation.leanDeg / 55f)
                 },
                 onBrakeDrag = { ratio ->
                     brakePct = ratio.coerceIn(0f, 1f)
@@ -164,6 +166,7 @@ fun MotorSimulationTab(
                     } else {
                         stoppieDeg = 0f
                     }
+                    simulation.applyThrottleBrakeLean(throttlePct, brakePct, simulation.leanDeg / 55f)
                 },
             )
             QuickShifterPanel(
@@ -187,6 +190,7 @@ fun MotorSimulationTab(
                     brakePct = scenario.brakePct
                     stoppieDeg = 0f
                     throttlePct = if (scenario == SimulationScenario.ZERO_TO_100) 0.95f else 0.35f
+                    SimMacroKind.entries.getOrNull(scenario.ordinal)?.let { simulation.runScenarioMacro(it) }
                     onSelectScenario(scenario)
                 },
             )
@@ -235,9 +239,9 @@ private fun SimulationPreviewColumn(
                     overflow = TextOverflow.Clip,
                 )
                 Text(
-                    text = "${activeBike.brand} ${activeBike.modelName} · ${activeBike.effectiveGearCount} VİTES",
+                    text = "${activeBike.brand} · ${activeBike.effectiveGearCount} VİTES · ${if (simulation.usingRustSim) "RUST SIM 400 Hz" else "ÖNİZLEME SİM"}",
                     style = CockpitTokens.monoMicro,
-                    color = palette.dimInk,
+                    color = if (simulation.usingRustSim) palette.green else palette.dimInk,
                     maxLines = 1,
                 )
             }

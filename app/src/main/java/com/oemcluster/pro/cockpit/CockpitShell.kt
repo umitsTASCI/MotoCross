@@ -108,20 +108,30 @@ fun CockpitShell(
         val trip = activeReplayTrip ?: return@LaunchedEffect
         val durationSec = trip.durationSec.coerceAtLeast(30)
         while (activeReplayTrip != null) {
-            val phase = replayProgress.toDouble() * 2.0 * PI * 3.0
-            val speed = (trip.avgSpeedKmh + (trip.peakSpeedKmh - trip.avgSpeedKmh) * 0.65 * sin(phase)).coerceIn(20.0, trip.peakSpeedKmh.toDouble())
-            val lean = (trip.peakLeanDeg * 0.85 * sin(phase * 1.3)).toFloat()
-            val gear = (1 + (speed / 40.0).roundToInt()).coerceIn(1, 6)
-            simulation.selectGear(gear)
-            simulation.setSpeed(speed.toFloat())
-            simulation.setLean(lean)
+            val rustReplay = simulation.syncRustReplayState(replayPlaying, replaySpeedMul)
+            val rustFrame = if (rustReplay != null && replayPlaying) {
+                simulation.advanceRustStep(0.05)
+            } else null
+            if (rustReplay != null && rustFrame != null) {
+                replayProgress = rustReplay.progress.toFloat().coerceIn(0f, 1f)
+            } else {
+                val phase = replayProgress.toDouble() * 2.0 * PI * 3.0
+                val speed = (trip.avgSpeedKmh + (trip.peakSpeedKmh - trip.avgSpeedKmh) * 0.65 * sin(phase)).coerceIn(20.0, trip.peakSpeedKmh.toDouble())
+                val lean = (trip.peakLeanDeg * 0.85 * sin(phase * 1.3)).toFloat()
+                val gear = (1 + (speed / 40.0).roundToInt()).coerceIn(1, 6)
+                simulation.selectGear(gear)
+                simulation.setSpeed(speed.toFloat())
+                simulation.setLean(lean)
+            }
             if (!replayPlaying) {
                 delay(120L)
                 continue
             }
             delay(50L)
-            val step = (0.05f * replaySpeedMul) / (durationSec.coerceAtLeast(20).toFloat() / 6f)
-            replayProgress = (replayProgress + step).let { if (it >= 1f) 0f else it }
+            if (rustReplay == null) {
+                val step = (0.05f * replaySpeedMul) / (durationSec.coerceAtLeast(20).toFloat() / 6f)
+                replayProgress = (replayProgress + step).let { if (it >= 1f) 0f else it }
+            }
         }
     }
 
@@ -325,7 +335,11 @@ fun CockpitShell(
                         reduceMotion = reduceMotion,
                         replayState = replayState,
                         onReplayToggle = { replayPlaying = !replayPlaying },
-                        onReplaySeek = { frac -> replayProgress = frac.coerceIn(0f, 1f) },
+                        onReplaySeek = { frac ->
+                            val clamped = frac.coerceIn(0f, 1f)
+                            replayProgress = clamped
+                            simulation.syncRustReplayState(replayPlaying, replaySpeedMul, seekRatio = clamped.toDouble())
+                        },
                         onReplaySpeed = {
                             replaySpeedMul = when (replaySpeedMul) {
                                 1f -> 2f
