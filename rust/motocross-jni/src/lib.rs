@@ -21,33 +21,146 @@
 
 #[cfg(target_os = "android")]
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 #[cfg(target_os = "android")]
-use std::sync::Mutex;
-#[cfg(target_os = "android")]
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use jni::objects::JObject;
-use jni::sys::jstring;
+use jni::objects::{JObject, JString};
+use jni::sys::{jboolean, jfloat, jint, jstring};
 use jni::JNIEnv;
 #[cfg(target_os = "android")]
 use log::{error, info, warn};
 use motocross_core::drivetrain::{compute_drivetrain_what_if, DrivetrainGeometry, Sprockets};
+use motocross_ffi::{MC_ERR_NULL, MC_OK};
 
 #[cfg(target_os = "android")]
-use motocross_render::{render_draw_list, resize_lanczos, Presenter, TextEngine};
+use motocross_render::{render_draw_list, resize_lanczos, Presenter, Srgba8, TextEngine};
 #[cfg(target_os = "android")]
 use tiny_skia::Pixmap;
 
 #[cfg(target_os = "android")]
-use motocross_gauges::clusters::bmw_s1000rr_k67::race_bar::{
-    build_race_bar, RaceBarTelemetry, REFERENCE_HEIGHT, REFERENCE_WIDTH,
+use motocross_gauges::clusters::bmw_s1000rr_k67::{
+    race_bar::{build_race_bar, RaceBarTelemetry, REFERENCE_HEIGHT, REFERENCE_WIDTH},
+    race_pro_1::{
+        build_race_pro_1, RaceProTelemetry, REFERENCE_HEIGHT as PRO_HEIGHT,
+        REFERENCE_WIDTH as PRO_WIDTH,
+    },
 };
+#[cfg(target_os = "android")]
+use motocross_gauges::clusters::family_tft_bar::{build_bar, BarKind, BarParams, BarTelemetry};
 
 /// Bridge build identifier reported to the Kotlin health check.
 pub const BRIDGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 mod audio_diag_jni;
 mod sim_jni;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct LiveGaugeTelemetry {
+    pub speed_kmh: f32,
+    pub rpm: f32,
+    pub gear: i32,
+    pub lean_deg: f32,
+    pub coolant_c: f32,
+    pub fuel_ratio: f32,
+}
+
+impl Default for LiveGaugeTelemetry {
+    fn default() -> Self {
+        Self {
+            speed_kmh: 0.0,
+            rpm: 1_400.0,
+            gear: 0,
+            lean_deg: 0.0,
+            coolant_c: 82.0,
+            fuel_ratio: 1.0,
+        }
+    }
+}
+
+impl LiveGaugeTelemetry {
+    pub fn sanitized(self) -> Self {
+        let fin = |v: f32, fb: f32| if v.is_finite() { v } else { fb };
+        Self {
+            speed_kmh: fin(self.speed_kmh, 0.0).clamp(0.0, 400.0),
+            rpm: fin(self.rpm, 0.0).clamp(0.0, 22_000.0),
+            gear: self.gear.clamp(0, 8),
+            lean_deg: fin(self.lean_deg, 0.0).clamp(-65.0, 65.0),
+            coolant_c: fin(self.coolant_c, 82.0).clamp(-20.0, 140.0),
+            fuel_ratio: fin(self.fuel_ratio, 1.0).clamp(0.0, 1.0),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct GaugeRenderState {
+    pub skin_id: String,
+    pub sub_mode: i32,
+    pub telemetry: LiveGaugeTelemetry,
+    pub max_lean_deg: i16,
+}
+
+impl Default for GaugeRenderState {
+    fn default() -> Self {
+        Self {
+            skin_id: "bmw_s1000rr_k67".to_owned(),
+            sub_mode: 0,
+            telemetry: LiveGaugeTelemetry::default(),
+            max_lean_deg: 0,
+        }
+    }
+}
+
+static WGPU_READY: AtomicBool = AtomicBool::new(false);
+static RENDER_STATE: OnceLock<Mutex<GaugeRenderState>> = OnceLock::new();
+
+fn shared_render_state() -> &'static Mutex<GaugeRenderState> {
+    RENDER_STATE.get_or_init(|| Mutex::new(GaugeRenderState::default()))
+}
+
+pub(crate) fn warm_up_inner() -> i32 {
+    let _ = shared_render_state();
+    WGPU_READY.store(true, Ordering::Release);
+    MC_OK
+}
+
+pub(crate) fn is_ready_inner() -> bool {
+    WGPU_READY.load(Ordering::Acquire)
+}
+
+pub(crate) fn set_gauge_skin_inner(skin_id: String, sub_mode: i32) -> i32 {
+    let clamped_mode = sub_mode.max(0);
+    if let Ok(mut guard) = shared_render_state().lock() {
+        guard.skin_id = skin_id.clone();
+        guard.sub_mode = clamped_mode;
+    }
+    #[cfg(target_os = "android")]
+    if let Ok(slot) = SURFACE_TX.lock() {
+        if let Some(tx) = slot.as_ref() {
+            let _ = tx.send(SurfaceMsg::SetSkin(skin_id, clamped_mode));
+        }
+    }
+    MC_OK
+}
+
+pub(crate) fn push_telemetry_inner(raw: LiveGaugeTelemetry) -> i32 {
+    let clean = raw.sanitized();
+    if let Ok(mut guard) = shared_render_state().lock() {
+        guard.telemetry = clean;
+        let lean_abs = clean.lean_deg.round().abs() as i16;
+        if lean_abs > guard.max_lean_deg {
+            guard.max_lean_deg = lean_abs;
+        }
+    }
+    #[cfg(target_os = "android")]
+    if let Ok(slot) = SURFACE_TX.lock() {
+        if let Some(tx) = slot.as_ref() {
+            let _ = tx.send(SurfaceMsg::Telemetry(clean));
+        }
+    }
+    MC_OK
+}
 
 #[cfg(target_os = "android")]
 mod platform {
@@ -151,37 +264,137 @@ mod platform {
         unsafe { WindowHandle::from_owned(ptr) }
     }
 
-    /// Static BMW RACE bar frame: rasterised once in reference space,
-    /// resampled to the surface on every fit.
+    /// Dynamic gauge frame: keeps a reusable `TextEngine` and re-rasterises on
+    /// skin or live telemetry updates in reference space before Lanczos upload.
     pub struct GaugeFrame {
+        state: GaugeRenderState,
+        text: TextEngine,
         reference: Pixmap,
         presenter: Presenter,
+        last_w: u32,
+        last_h: u32,
     }
 
     impl GaugeFrame {
+        fn build_reference(state: &GaugeRenderState, text: &mut TextEngine) -> Option<Pixmap> {
+            let id_lower = state.skin_id.to_ascii_lowercase();
+            let gear_label = if state.telemetry.gear <= 0 {
+                "N".to_owned()
+            } else {
+                state.telemetry.gear.to_string()
+            };
+            let lean_i = state.telemetry.lean_deg.round() as i16;
+            if id_lower.contains("s1000rr") || id_lower.contains("bmw") {
+                if state.sub_mode == 1 {
+                    let telemetry = RaceProTelemetry {
+                        speed_kmh: state.telemetry.speed_kmh.round() as u16,
+                        gear: gear_label,
+                        rpm: state.telemetry.rpm.round() as u16,
+                        lean_deg: lean_i,
+                        lean_max_deg: state.max_lean_deg,
+                        ..RaceProTelemetry::default()
+                    };
+                    let list = build_race_pro_1(&telemetry);
+                    return render_draw_list(&list, PRO_WIDTH, PRO_HEIGHT, text);
+                }
+                let telemetry = RaceBarTelemetry {
+                    speed_kmh: state.telemetry.speed_kmh.round() as u16,
+                    gear: gear_label,
+                    rpm: state.telemetry.rpm.round() as u16,
+                    lean_deg: lean_i,
+                    lean_max_deg: state.max_lean_deg,
+                    mode: match state.sub_mode {
+                        2 => "RACE PRO".to_owned(),
+                        3 => "RAIN".to_owned(),
+                        _ => "RACE".to_owned(),
+                    },
+                    ..RaceBarTelemetry::default()
+                };
+                let list = build_race_bar(&telemetry);
+                return render_draw_list(&list, REFERENCE_WIDTH, REFERENCE_HEIGHT, text);
+            }
+
+            let (kind, accent, band_lit, mode_name) = if id_lower.contains("ducati") {
+                (BarKind::Curved, Srgba8::rgb(236, 48, 56), Srgba8::rgb(244, 247, 250), "RACE")
+            } else if id_lower.contains("ktm") {
+                (BarKind::Pincer, Srgba8::rgb(255, 114, 24), Srgba8::rgb(255, 146, 52), "TRACK")
+            } else if id_lower.contains("yamaha") {
+                (BarKind::Boomerang, Srgba8::rgb(48, 164, 255), Srgba8::rgb(72, 188, 255), "PWR-1")
+            } else if id_lower.contains("kawasaki") {
+                (BarKind::Curved, Srgba8::rgb(98, 232, 74), Srgba8::rgb(122, 240, 96), "SPORT")
+            } else {
+                (BarKind::Boomerang, Srgba8::rgb(0, 212, 255), Srgba8::rgb(232, 238, 244), "ROAD")
+            };
+            let params = BarParams {
+                reference_width: 800,
+                reference_height: 480,
+                kind,
+                max_rpm: 14_000.0,
+                redline_rpm: 12_000.0,
+                label_step_rpm: 2_000.0,
+                bg: Srgba8::rgb(7, 9, 12),
+                band_dim: Srgba8::rgb(34, 42, 52),
+                band_lit,
+                band_red: Srgba8::rgb(238, 62, 58),
+                text: Srgba8::rgb(244, 247, 250),
+                accent,
+                shift_leds: true,
+                mode_label: mode_name.to_owned(),
+            };
+            let bar_tel = BarTelemetry {
+                speed_kmh: state.telemetry.speed_kmh.round() as u16,
+                gear: gear_label,
+                rpm_ratio: (state.telemetry.rpm / params.max_rpm).clamp(0.0, 1.0),
+                mode: params.mode_label.clone(),
+                ..BarTelemetry::default()
+            };
+            let list = build_bar(&params, &bar_tel);
+            render_draw_list(&list, params.reference_width, params.reference_height, text)
+        }
+
         fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Option<Self> {
-            let list = build_race_bar(&RaceBarTelemetry::default());
+            let state = shared_render_state()
+                .lock()
+                .map(|g| g.clone())
+                .unwrap_or_default();
             let text_started = Instant::now();
             let mut text = TextEngine::new();
             info!("text engine ready in {:?}", text_started.elapsed());
             let started = Instant::now();
-            let reference = render_draw_list(&list, REFERENCE_WIDTH, REFERENCE_HEIGHT, &mut text)?;
-            info!("raster pass in {:?}", started.elapsed());
+            let reference = Self::build_reference(&state, &mut text)?;
             info!(
-                "static RACE bar rasterised: {}x{} primitives={} in {:?}",
+                "initial gauge '{}' rasterised {}x{} in {:?}",
+                state.skin_id,
                 reference.width(),
                 reference.height(),
-                list.len(),
                 started.elapsed()
             );
             Some(Self {
+                state,
+                text,
                 reference,
                 presenter: Presenter::new(device, format),
+                last_w: 0,
+                last_h: 0,
             })
+        }
+
+        fn refresh(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+            if self.last_w == 0 || self.last_h == 0 {
+                return;
+            }
+            if let Some(next) = Self::build_reference(&self.state, &mut self.text) {
+                self.reference = next;
+                let w = self.last_w;
+                let h = self.last_h;
+                self.fit(device, queue, w, h);
+            }
         }
 
         /// Resamples the reference frame to the surface and uploads it.
         fn fit(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, width: u32, height: u32) {
+            self.last_w = width;
+            self.last_h = height;
             let Some(scaled) = resize_lanczos(&self.reference, width, height) else {
                 error!("could not resample the gauge frame to {width}x{height}");
                 return;
@@ -391,15 +604,38 @@ mod platform {
                 }
             }
         }
+
+        pub fn apply_skin(&mut self, skin_id: String, sub_mode: i32) {
+            if let Some(gauge) = self.gauge.as_mut() {
+                gauge.state.skin_id = skin_id;
+                gauge.state.sub_mode = sub_mode;
+                gauge.refresh(&self.device, &self.queue);
+                self.present();
+            }
+        }
+
+        pub fn apply_telemetry(&mut self, telemetry: LiveGaugeTelemetry) {
+            if let Some(gauge) = self.gauge.as_mut() {
+                gauge.state.telemetry = telemetry;
+                let lean_abs = telemetry.lean_deg.round().abs() as i16;
+                if lean_abs > gauge.state.max_lean_deg {
+                    gauge.state.max_lean_deg = lean_abs;
+                }
+                gauge.refresh(&self.device, &self.queue);
+                self.present();
+            }
+        }
     }
 }
 
 /// Messages from the UI thread (JNI callbacks) to the surface worker.
-/// Device creation and the one-time raster run on the worker so a
+/// Device creation and the initial raster run on the worker so a
 /// `surfaceCreated` callback never blocks the UI thread for seconds.
 #[cfg(target_os = "android")]
 enum SurfaceMsg {
     Resize(u32, u32),
+    SetSkin(String, i32),
+    Telemetry(LiveGaugeTelemetry),
     Destroy,
 }
 
@@ -428,6 +664,7 @@ fn spawn_surface_thread(first: platform::WindowHandle, second: platform::WindowH
             });
             match renderer.as_mut() {
                 Some(renderer) => {
+                    WGPU_READY.store(true, Ordering::Release);
                     renderer.present();
                     info!(
                         "first frame presented in {:?} (surface worker)",
@@ -436,14 +673,40 @@ fn spawn_surface_thread(first: platform::WindowHandle, second: platform::WindowH
                 }
                 None => error!("renderer creation failed; surface left blank"),
             }
-            for message in rx {
-                match message {
-                    SurfaceMsg::Resize(width, height) => {
-                        if let Some(renderer) = renderer.as_mut() {
-                            renderer.resize(width, height);
+            let min_telemetry_interval = Duration::from_millis(33);
+            let mut last_telemetry_draw = Instant::now() - min_telemetry_interval;
+            while let Ok(first_msg) = rx.recv() {
+                let mut resize: Option<(u32, u32)> = None;
+                let mut skin: Option<(String, i32)> = None;
+                let mut telemetry: Option<LiveGaugeTelemetry> = None;
+                let mut destroy = false;
+
+                let mut absorb = |msg: SurfaceMsg| match msg {
+                    SurfaceMsg::Resize(w, h) => resize = Some((w, h)),
+                    SurfaceMsg::SetSkin(id, mode) => skin = Some((id, mode)),
+                    SurfaceMsg::Telemetry(tel) => telemetry = Some(tel),
+                    SurfaceMsg::Destroy => destroy = true,
+                };
+                absorb(first_msg);
+                while let Ok(next_msg) = rx.try_recv() {
+                    absorb(next_msg);
+                }
+                if destroy {
+                    break;
+                }
+                if let Some(r) = renderer.as_mut() {
+                    if let Some((w, h)) = resize {
+                        r.resize(w, h);
+                    }
+                    if let Some((id, mode)) = skin {
+                        r.apply_skin(id, mode);
+                    }
+                    if let Some(tel) = telemetry {
+                        if last_telemetry_draw.elapsed() >= min_telemetry_interval {
+                            r.apply_telemetry(tel);
+                            last_telemetry_draw = Instant::now();
                         }
                     }
-                    SurfaceMsg::Destroy => break,
                 }
             }
             // Dropping the renderer drops the wgpu surface before the
@@ -576,6 +839,59 @@ pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativeSurfaceDe
 ) {
 }
 
+#[no_mangle]
+pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativeWarmUp(
+    _env: JNIEnv<'_>,
+    _this: JObject<'_>,
+) -> jint {
+    warm_up_inner()
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativeIsReady(
+    _env: JNIEnv<'_>,
+    _this: JObject<'_>,
+) -> jboolean {
+    u8::from(is_ready_inner())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativeSetGaugeSkin(
+    mut env: JNIEnv<'_>,
+    _this: JObject<'_>,
+    skin_id: JString<'_>,
+    sub_mode: jint,
+) -> jint {
+    if skin_id.is_null() {
+        return MC_ERR_NULL;
+    }
+    let Ok(rust_str) = env.get_string(&skin_id) else {
+        return MC_ERR_NULL;
+    };
+    set_gauge_skin_inner(rust_str.into(), sub_mode)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativePushTelemetry(
+    _env: JNIEnv<'_>,
+    _this: JObject<'_>,
+    speed_kmh: jfloat,
+    rpm: jfloat,
+    gear: jint,
+    lean_deg: jfloat,
+    coolant_c: jfloat,
+    fuel_ratio: jfloat,
+) -> jint {
+    push_telemetry_inner(LiveGaugeTelemetry {
+        speed_kmh,
+        rpm,
+        gear,
+        lean_deg,
+        coolant_c,
+        fuel_ratio,
+    })
+}
+
 /// What-if sprocket/tire calculator (MOTOR screen backend).
 ///
 /// Mirrors the v6 `BikeMechanicalProfile.theoreticalSpeedKmh` formulas:
@@ -692,5 +1008,36 @@ mod tests {
     fn what_if_guards_bad_input() {
         let out = super::what_if(0, 45, 2.0, 11_000.0, &[2.9], 150.0, 60.0, 17.0, 0.92, 13, 45);
         assert_eq!(out, [0.0; 16]);
+    }
+
+    #[test]
+    fn wgpu_warm_up_skin_and_telemetry_sanitize_and_track_state() {
+        assert_eq!(super::warm_up_inner(), super::MC_OK);
+        assert!(super::is_ready_inner());
+
+        assert_eq!(
+            super::set_gauge_skin_inner("ducati_panigale_v4".to_owned(), 1),
+            super::MC_OK
+        );
+        assert_eq!(
+            super::push_telemetry_inner(super::LiveGaugeTelemetry {
+                speed_kmh: f32::NAN,
+                rpm: 14_500.0,
+                gear: 99,
+                lean_deg: -44.2,
+                coolant_c: f32::INFINITY,
+                fuel_ratio: 1.5,
+            }),
+            super::MC_OK
+        );
+
+        let guard = super::shared_render_state().lock().unwrap();
+        assert_eq!(guard.skin_id, "ducati_panigale_v4");
+        assert_eq!(guard.sub_mode, 1);
+        assert_eq!(guard.telemetry.gear, 8);
+        assert_eq!(guard.telemetry.speed_kmh.to_bits(), 0.0f32.to_bits());
+        assert!((guard.telemetry.lean_deg + 44.2).abs() < 1e-4);
+        assert!((guard.telemetry.fuel_ratio - 1.0).abs() < 1e-6);
+        assert!(guard.max_lean_deg >= 44);
     }
 }

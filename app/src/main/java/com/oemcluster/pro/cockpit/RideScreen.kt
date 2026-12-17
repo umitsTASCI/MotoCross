@@ -273,20 +273,18 @@ fun RideScreen(
                     }
             ) {
                 if (renderWithWgpu) {
-                    if (wgpuDynamicReady) {
-                        LaunchedEffect(spec.skinId, subModeIndex) {
-                            RustBridge.trySetGaugeSkin(spec.skinId, subModeIndex)
-                        }
-                        LaunchedEffect(telemetry) {
-                            RustBridge.tryPushTelemetry(
-                                speedKmh = telemetry.displayedSpeedKmh.toFloat(),
-                                rpm = telemetry.actualEngineRpm.toFloat(),
-                                gear = if (telemetry.isNeutral) 0 else telemetry.currentGear,
-                                leanDeg = telemetry.leanAngleDeg.toFloat(),
-                                coolantC = telemetry.coolantTempCelsius.toFloat(),
-                                fuelRatio = telemetry.fuelLevelRatio,
-                            )
-                        }
+                    LaunchedEffect(spec.skinId, subModeIndex) {
+                        RustBridge.trySetGaugeSkin(spec.skinId, subModeIndex)
+                    }
+                    LaunchedEffect(telemetry) {
+                        RustBridge.tryPushTelemetry(
+                            speedKmh = telemetry.displayedSpeedKmh.toFloat(),
+                            rpm = telemetry.actualEngineRpm.toFloat(),
+                            gear = if (telemetry.isNeutral) 0 else telemetry.currentGear,
+                            leanDeg = telemetry.leanAngleDeg.toFloat(),
+                            coolantC = telemetry.coolantTempCelsius.toFloat(),
+                            fuelRatio = telemetry.fuelLevelRatio,
+                        )
                     }
                     AndroidView(factory = { ctx -> GaugeSurfaceView(ctx) }, modifier = Modifier.fillMaxSize())
                 } else {

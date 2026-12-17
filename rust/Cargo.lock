@@ -869,6 +869,7 @@ dependencies = [
  "jni",
  "log",
  "motocross-core",
+ "motocross-ffi",
  "motocross-gauges",
  "motocross-render",
  "pollster",
