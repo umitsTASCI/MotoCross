@@ -2,7 +2,7 @@
 
 Ticket: **T01.2 — ilk GPU karesi**
 Date: 2026-12-15
-Branch: `v7-hybrid`, worktree `C:\Users\hp\MotoCross-v7`
+Branch: `v7-hybrid`, worktree `<repo-root>`
 Base: `v6.0.1` (`ed8a3ec`), renderer landing `a231a26`
 
 ## What was built

@@ -170,7 +170,7 @@ class V7CatalogExportTest {
 
         val outDir = File(
             System.getenv("V7_CATALOG_OUT")
-                ?: "C:/Users/hp/MotoCross-v7/data/catalog"
+                ?: "data/catalog"
         )
         check(outDir.mkdirs() || outDir.isDirectory) { "cannot create $outDir" }
         File(outDir, "v7-catalog.json").writeText(catalogText, Charsets.UTF_8)
