@@ -47,6 +47,7 @@ use motocross_gauges::clusters::bmw_s1000rr_k67::race_bar::{
 pub const BRIDGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 mod audio_diag_jni;
+mod sim_jni;
 
 #[cfg(target_os = "android")]
 mod platform {
