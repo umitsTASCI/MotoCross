@@ -77,6 +77,7 @@ import com.oemcluster.pro.ignition.IgnitionScreen
 import com.oemcluster.pro.bridge.SilentAudioBridge
 import com.oemcluster.pro.bridge.RustMotoCrossBridge
 import com.oemcluster.pro.bridge.PreviewAudioAdapter
+import com.oemcluster.pro.bridge.RustAudioBridge
 import com.oemcluster.pro.bridge.MotoAudioBridge
 import androidx.compose.runtime.mutableIntStateOf
 import com.oemcluster.pro.cockpit.CockpitShell
@@ -274,7 +275,7 @@ class MainActivity : ComponentActivity() {
         val themePrefs = TftThemePreferences(this)
         val ignitionSettings = IgnitionSettings(this)
         val ignitionHaptics = TftHaptics(this) { ignitionSettings.hapticEnabled }
-        val ignitionAudio: MotoAudioBridge = if (ignitionSettings.silentStart) SilentAudioBridge else PreviewAudioAdapter(this)
+        val ignitionAudio: MotoAudioBridge = if (ignitionSettings.silentStart) SilentAudioBridge else RustAudioBridge(fallback = PreviewAudioAdapter(this))
         ignitionAudioRef = ignitionAudio
 
         setContent {

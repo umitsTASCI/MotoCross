@@ -15,15 +15,23 @@ import android.view.Surface
 object RustBridge {
     private const val TAG = "MotoCrossRust"
 
+    private fun safeLogI(msg: String) {
+        runCatching { Log.i(TAG, msg) }
+    }
+
+    private fun safeLogW(msg: String, error: Throwable) {
+        runCatching { Log.w(TAG, msg, error) }
+    }
+
     val available: Boolean = try {
         System.loadLibrary("motocross_jni")
-        Log.i(TAG, nativeHealthCheck())
+        safeLogI(nativeHealthCheck())
         true
     } catch (error: UnsatisfiedLinkError) {
-        Log.w(TAG, "motocross_jni bulunamadı; Rust yüzeyi devre dışı", error)
+        safeLogW("motocross_jni bulunamadı; Rust yüzeyi devre dışı", error)
         false
     } catch (error: Throwable) {
-        Log.w(TAG, "motocross_jni yüklenemedi; Rust yüzeyi devre dışı", error)
+        safeLogW("motocross_jni yüklenemedi; Rust yüzeyi devre dışı", error)
         false
     }
 

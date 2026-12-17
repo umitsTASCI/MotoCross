@@ -47,6 +47,13 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+internal fun shouldUseWgpuSurface(
+    rustAvailable: Boolean,
+    dynamicReady: Boolean,
+    userToggle: Boolean,
+    skinId: String,
+): Boolean = rustAvailable && (dynamicReady || (userToggle && skinId.contains("s1000rr")))
+
 /**
  * Minimalist tam ekran OEM `SÜRÜŞ` kokpiti.
  *
@@ -91,6 +98,8 @@ fun RideScreen(
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var telemetryOverlayOpen by rememberSaveable { mutableStateOf(false) }
     var useWgpuSurface by rememberSaveable { mutableStateOf(false) }
+    val wgpuDynamicReady = remember(RustBridge.available) { RustBridge.isWgpuDynamicReady() }
+    val renderWithWgpu = shouldUseWgpuSurface(RustBridge.available, wgpuDynamicReady, useWgpuSurface, spec.skinId)
 
     fun selectIndex(index: Int) {
         if (catalog.isEmpty()) return
@@ -204,7 +213,22 @@ fun RideScreen(
                         )
                     }
             ) {
-                if (useWgpuSurface && spec.skinId.contains("s1000rr") && RustBridge.available) {
+                if (renderWithWgpu) {
+                    if (wgpuDynamicReady) {
+                        LaunchedEffect(spec.skinId, subModeIndex) {
+                            RustBridge.trySetGaugeSkin(spec.skinId, subModeIndex)
+                        }
+                        LaunchedEffect(telemetry) {
+                            RustBridge.tryPushTelemetry(
+                                speedKmh = telemetry.displayedSpeedKmh.toFloat(),
+                                rpm = telemetry.actualEngineRpm.toFloat(),
+                                gear = if (telemetry.isNeutral) 0 else telemetry.currentGear,
+                                leanDeg = telemetry.leanAngleDeg.toFloat(),
+                                coolantC = telemetry.coolantTempCelsius.toFloat(),
+                                fuelRatio = telemetry.fuelLevelRatio,
+                            )
+                        }
+                    }
                     AndroidView(factory = { ctx -> GaugeSurfaceView(ctx) }, modifier = Modifier.fillMaxSize())
                 } else {
                     OemClusterCanvasRenderer(

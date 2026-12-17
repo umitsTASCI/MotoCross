@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.oemcluster.pro.bridge.RustBridge
+import com.oemcluster.pro.bridge.RustDiagnosticsBridge
 import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
 import com.oemcluster.pro.domain.BikeMechanicalProfile
@@ -72,6 +73,7 @@ fun SystemDiagnosticsTab(
     val scheme = CockpitTokens.scheme()
     val context = LocalContext.current
     val diag = remember(prefs) { AppPreferencesRepository.diagnostics() }
+    val rustDiag = remember(telemetry.timestampNanos) { RustDiagnosticsBridge.readSnapshot() }
     val perm = remember { inspectPermissions(context) }
     val sysPrefs = systemStore.state
     val thermal = remember(sysPrefs.engineer.thermalMaxFps) {
@@ -180,7 +182,12 @@ fun SystemDiagnosticsTab(
                     DiagTile("JVM BELLEK", "$usedMb / $maxMb MB", scheme.ink, scheme, Modifier.weight(1f))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DiagTile("RUST ÇEKİRDEK", if (RustBridge.available) "JNI AKTİF" else "FALLBACK", if (RustBridge.available) scheme.green else scheme.amber, scheme, Modifier.weight(1f))
+                    val rustStatus = when {
+                        rustDiag != null -> "JNI v${rustDiag.version} · ${rustDiag.stepCount} ADIM"
+                        RustBridge.available -> "JNI HAZIR · C-ABI v5"
+                        else -> "FALLBACK"
+                    }
+                    DiagTile("RUST ÇEKİRDEK", rustStatus, if (RustBridge.available) scheme.green else scheme.amber, scheme, Modifier.weight(1f))
                     DiagTile("307 OEM / ARKETİP", "$registryCount/$oemCount · $archetypeCount arketip", scheme.cyan, scheme, Modifier.weight(1f))
                 }
                 val frameTargetMs = (1000f / sysPrefs.engineer.thermalMaxFps.coerceAtLeast(60))
