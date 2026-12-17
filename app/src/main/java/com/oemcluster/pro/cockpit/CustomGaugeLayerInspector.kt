@@ -19,8 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,8 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.oemcluster.pro.catalog.CustomCanvasLayer
+import com.oemcluster.pro.catalog.CustomGaugeFontFamily
 import com.oemcluster.pro.catalog.CustomRuleAction
 import com.oemcluster.pro.catalog.CustomRuleOperator
 import com.oemcluster.pro.catalog.CustomTelemetryBinding
@@ -49,12 +50,6 @@ internal enum class LayerInspectorTab(val label: String) {
     STYLE("STİL"),
     RULES("KURAL"),
 }
-
-internal val StudioSwatches: List<Long> = listOf(
-    0xFFF4F7FAL, 0xFFFF1E27L, 0xFFFFB020L, 0xFF00D4FFL,
-    0xFF16E07BL, 0xFF76FF03L, 0xFFFF2D78L, 0xFF7A5CFFL,
-    0xFF101620L, 0xFF07090CL, 0xFF283446L, 0xFFE9EEF2L,
-)
 
 @Composable
 internal fun CustomGaugeLayerInspector(
@@ -169,48 +164,53 @@ private fun InspectorGeometry(
     }
     LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            StepSlider("X KONUM (%)", selected.xPct, 0f..100f, 1f, scheme, haptics) {
+            PreciseNumericControl("X KONUM (%)", selected.xPct, 0f..100f, 1f, 0.1f, scheme, haptics) {
                 onUpdateLayer(selected.copy(xPct = it).sanitized())
             }
         }
         item {
-            StepSlider("Y KONUM (%)", selected.yPct, 0f..100f, 1f, scheme, haptics) {
+            PreciseNumericControl("Y KONUM (%)", selected.yPct, 0f..100f, 1f, 0.1f, scheme, haptics) {
                 onUpdateLayer(selected.copy(yPct = it).sanitized())
             }
         }
         item {
-            StepSlider("GENİŞLİK (%)", selected.widthPct, 4f..100f, 1f, scheme, haptics) {
+            PreciseNumericControl("GENİŞLİK (%)", selected.widthPct, 2f..100f, 1f, 0.1f, scheme, haptics) {
                 onUpdateLayer(selected.copy(widthPct = it).sanitized())
             }
         }
         item {
-            StepSlider("YÜKSEKLİK (%)", selected.heightPct, 2f..100f, 1f, scheme, haptics) {
+            PreciseNumericControl("YÜKSEKLİK (%)", selected.heightPct, 2f..100f, 1f, 0.1f, scheme, haptics) {
                 onUpdateLayer(selected.copy(heightPct = it).sanitized())
             }
         }
         item {
-            StepSlider("DÖNDÜRME (°)", selected.rotationDeg, -180f..180f, 5f, scheme, haptics) {
+            PreciseNumericControl("DÖNDÜRME (°)", selected.rotationDeg, -180f..180f, 5f, 0.5f, scheme, haptics) {
                 onUpdateLayer(selected.copy(rotationDeg = it).sanitized())
             }
         }
         item {
-            StepSlider("EĞİKLİK (°)", selected.skewDeg, -35f..35f, 2f, scheme, haptics) {
+            PreciseNumericControl("EĞİKLİK (°)", selected.skewDeg, -45f..45f, 2f, 0.5f, scheme, haptics) {
                 onUpdateLayer(selected.copy(skewDeg = it).sanitized())
             }
         }
         item {
-            StepSlider("YAY BAŞLANGIÇ (°)", selected.startAngleDeg, 0f..359f, 5f, scheme, haptics) {
+            PreciseNumericControl("YAY BAŞLANGIÇ (°)", selected.startAngleDeg, 0f..359f, 5f, 1f, scheme, haptics) {
                 onUpdateLayer(selected.copy(startAngleDeg = it).sanitized())
             }
         }
         item {
-            StepSlider("YAY SÜPÜRME (°)", selected.sweepAngleDeg, 45f..360f, 5f, scheme, haptics) {
+            PreciseNumericControl("YAY SÜPÜRME (°)", selected.sweepAngleDeg, 30f..360f, 5f, 1f, scheme, haptics) {
                 onUpdateLayer(selected.copy(sweepAngleDeg = it).sanitized())
             }
         }
         item {
-            StepSlider("SEGMENT SAYISI", selected.segmentCount.toFloat(), 4f..68f, 2f, scheme, haptics) {
+            PreciseNumericControl("SEGMENT SAYISI", selected.segmentCount.toFloat(), 4f..72f, 2f, 1f, scheme, haptics) {
                 onUpdateLayer(selected.copy(segmentCount = it.roundToInt()).sanitized())
+            }
+        }
+        item {
+            PreciseNumericControl("ÇİZGİ KALINLIĞI", selected.strokeThicknessDp, 2f..40f, 1f, 0.5f, scheme, haptics) {
+                onUpdateLayer(selected.copy(strokeThicknessDp = it).sanitized())
             }
         }
     }
@@ -229,7 +229,6 @@ private fun InspectorStyle(
         }
         return
     }
-    var colorChannel by remember { mutableIntStateOf(0) } // 0=Primary, 1=Accent, 2=Bg, 3=Border
     LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Text("VERİ KAYNAĞI", style = CockpitTokens.monoMicro, color = scheme.dimInk)
@@ -307,45 +306,35 @@ private fun InspectorStyle(
             }
         }
         item {
-            Text("RENK KANALI SEÇ & PALET", style = CockpitTokens.monoMicro, color = scheme.dimInk)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("ANA", "AKSAN", "ZEMİN", "ÇERÇEVE").forEachIndexed { idx, lbl ->
-                    MiniActionChip(lbl, colorChannel == idx, scheme) { colorChannel = idx }
-                }
+            CurvePathNodeEditor(selected, scheme, haptics, onUpdateLayer)
+        }
+        item {
+            ProColorAndGradientEditor(selected, scheme, haptics, onUpdateLayer)
+        }
+        item {
+            PreciseNumericControl("OPASİTE (%)", selected.opacity * 100f, 10f..100f, 5f, 1f, scheme, haptics) {
+                onUpdateLayer(selected.copy(opacity = it / 100f).sanitized())
             }
-            Spacer(Modifier.height(4.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                StudioSwatches.chunked(6).forEach { rowHexes ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        rowHexes.forEach { hex ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(26.dp)
-                                    .background(Color(hex), CutCornerShape(3.dp))
-                                    .border(1.dp, scheme.line, CutCornerShape(3.dp))
-                                    .clickable {
-                                        val updated = when (colorChannel) {
-                                            0 -> selected.copy(primaryColorHex = hex)
-                                            1 -> selected.copy(accentColorHex = hex)
-                                            2 -> selected.copy(bgColorHex = hex)
-                                            else -> selected.copy(borderColorHex = hex)
-                                        }
-                                        onUpdateLayer(updated)
-                                        haptics?.play(HapticEvent.DETENT_STEP)
-                                    },
-                            )
-                        }
-                    }
-                }
+            PreciseNumericControl("PARLAMA (%)", selected.glowIntensity * 100f, 0f..100f, 10f, 1f, scheme, haptics) {
+                onUpdateLayer(selected.copy(glowIntensity = it / 100f).sanitized())
             }
         }
         item {
-            StepSlider("OPASİTE (%)", selected.opacity * 100f, 10f..100f, 5f, scheme, haptics) {
-                onUpdateLayer(selected.copy(opacity = it / 100f).sanitized())
-            }
-            StepSlider("PARLAMA (%)", selected.glowIntensity * 100f, 0f..100f, 10f, scheme, haptics) {
-                onUpdateLayer(selected.copy(glowIntensity = it / 100f).sanitized())
+            NeedleLcdImageSection(selected, scheme, haptics, onUpdateLayer)
+        }
+        item {
+            Text("YAZI TİPİ AİLESİ", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(
+                    CustomGaugeFontFamily.CONDENSED to "KOND",
+                    CustomGaugeFontFamily.MONO_BOLD to "MONO",
+                    CustomGaugeFontFamily.SANS_BLACK to "KALIN",
+                    CustomGaugeFontFamily.SERIF to "KLAS",
+                ).forEach { (fam, lbl) ->
+                    MiniActionChip(lbl, selected.fontFamily == fam, scheme) {
+                        onUpdateLayer(selected.copy(fontFamily = fam))
+                    }
+                }
             }
         }
         item {
@@ -377,6 +366,7 @@ private fun InspectorRules(
     var newSource by remember { mutableStateOf(CustomTelemetryBinding.RPM) }
     var newOp by remember { mutableStateOf(CustomRuleOperator.GT) }
     var newThresh by remember { mutableIntStateOf(9500) }
+    var newThreshText by remember { mutableStateOf("9500") }
     var newAction by remember { mutableStateOf(CustomRuleAction.CHANGE_COLOR) }
     var newColorHex by remember { mutableStateOf(0xFFFF1E27L) }
 
@@ -392,20 +382,33 @@ private fun InspectorRules(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text("KOŞULLU KURAL EKLE", style = CockpitTokens.monoMicro, color = scheme.cyan)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(
-                        CustomTelemetryBinding.RPM to "RPM",
-                        CustomTelemetryBinding.SPEED to "HIZ",
-                        CustomTelemetryBinding.COOLANT_TEMP to "ISI",
-                        CustomTelemetryBinding.FUEL_LEVEL to "YKT",
-                    ).forEach { (b, lbl) ->
-                        MiniActionChip(lbl, newSource == b, scheme) {
-                            newSource = b
-                            newThresh = when (b) {
-                                CustomTelemetryBinding.RPM -> 9500
-                                CustomTelemetryBinding.SPEED -> 180
-                                CustomTelemetryBinding.COOLANT_TEMP -> 100
-                                else -> 20
+                listOf(
+                    CustomTelemetryBinding.RPM to "RPM",
+                    CustomTelemetryBinding.SPEED to "HIZ",
+                    CustomTelemetryBinding.COOLANT_TEMP to "ISI",
+                    CustomTelemetryBinding.FUEL_LEVEL to "YKT",
+                    CustomTelemetryBinding.GEAR to "VTS",
+                    CustomTelemetryBinding.LEAN_ANGLE to "YAT",
+                    CustomTelemetryBinding.BOOST_BAR to "BST",
+                    CustomTelemetryBinding.HORSEPOWER to "HP",
+                ).chunked(4).forEach { rowPairs ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        rowPairs.forEach { (b, lbl) ->
+                            Box(Modifier.weight(1f)) {
+                                MiniActionChip(lbl, newSource == b, scheme) {
+                                    newSource = b
+                                    newThresh = when (b) {
+                                        CustomTelemetryBinding.RPM -> 9500
+                                        CustomTelemetryBinding.SPEED -> 180
+                                        CustomTelemetryBinding.COOLANT_TEMP -> 100
+                                        CustomTelemetryBinding.FUEL_LEVEL -> 15
+                                        CustomTelemetryBinding.GEAR -> 6
+                                        CustomTelemetryBinding.LEAN_ANGLE -> 45
+                                        CustomTelemetryBinding.BOOST_BAR -> 1
+                                        else -> 150
+                                    }
+                                    newThreshText = newThresh.toString()
+                                }
                             }
                         }
                     }
@@ -414,9 +417,36 @@ private fun InspectorRules(
                     CustomRuleOperator.entries.forEach { op ->
                         MiniActionChip(op.symbol, newOp == op, scheme) { newOp = op }
                     }
-                    MiniActionChip("−", false, scheme) { newThresh = (newThresh - 50).coerceAtLeast(0) }
-                    Text("$newThresh", style = CockpitTokens.monoMicro, color = scheme.ink)
-                    MiniActionChip("+", false, scheme) { newThresh += 50 }
+                    MiniActionChip("−", false, scheme) {
+                        newThresh = (newThresh - 50).coerceAtLeast(0)
+                        newThreshText = newThresh.toString()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(58.dp)
+                            .height(28.dp)
+                            .background(scheme.bg, CutCornerShape(3.dp))
+                            .border(1.dp, scheme.line, CutCornerShape(3.dp))
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicTextField(
+                            value = newThreshText,
+                            onValueChange = { txt ->
+                                newThreshText = txt.take(7)
+                                newThreshText.toIntOrNull()?.let { newThresh = it.coerceAtLeast(0) }
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            textStyle = CockpitTokens.monoMicro.copy(color = scheme.ink),
+                            cursorBrush = SolidColor(scheme.accent),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    MiniActionChip("+", false, scheme) {
+                        newThresh += 50
+                        newThreshText = newThresh.toString()
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     CustomRuleAction.entries.forEach { act ->
@@ -474,40 +504,6 @@ private fun InspectorRules(
                 MiniActionChip("SİL", false, scheme, scheme.red) { onDeleteRule(rule.id) }
             }
         }
-    }
-}
-
-@Composable
-private fun StepSlider(
-    title: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    step: Float,
-    scheme: TftColorScheme,
-    haptics: TftHaptics?,
-    onChange: (Float) -> Unit,
-) {
-    Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = CockpitTokens.monoMicro, color = scheme.dimInk, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniActionChip("−", false, scheme) {
-                    haptics?.play(HapticEvent.DETENT_STEP)
-                    onChange((value - step).coerceIn(range.start, range.endInclusive))
-                }
-                Text("${value.roundToInt()}", style = CockpitTokens.monoMicro, color = scheme.ink)
-                MiniActionChip("+", false, scheme) {
-                    haptics?.play(HapticEvent.DETENT_STEP)
-                    onChange((value + step).coerceIn(range.start, range.endInclusive))
-                }
-            }
-        }
-        Slider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onChange,
-            valueRange = range,
-            colors = SliderDefaults.colors(thumbColor = scheme.accent, activeTrackColor = scheme.accent),
-        )
     }
 }
 
