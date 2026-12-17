@@ -45,7 +45,7 @@ import com.oemcluster.pro.platform.TftHaptics
 
 private val BLOOD_TYPES = listOf("A Rh+", "A Rh-", "B Rh+", "0 Rh+", "0 Rh-", "AB Rh+")
 private val FOCUS_SPEED_OPTIONS = listOf(20, 30, 50, 0)
-private val UI_LANGUAGES = listOf(AppLanguage.TR, AppLanguage.EN, AppLanguage.DE, AppLanguage.IT)
+private val UI_LANGUAGES = listOf(AppLanguage.TR, AppLanguage.EN, AppLanguage.DE, AppLanguage.IT, AppLanguage.AR)
 
 /**
  * SİSTEM -> 5A SÜRÜCÜ AYARLARI alt sekmesi.

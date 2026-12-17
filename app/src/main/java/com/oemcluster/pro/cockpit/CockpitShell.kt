@@ -5,6 +5,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.oemcluster.pro.ignition.IgnitionSettings
 import androidx.compose.foundation.background
@@ -93,11 +94,15 @@ fun CockpitShell(
     onDismissIce: () -> Unit = {},
     onToggleAcousticMic: (Boolean) -> Unit = {},
     onKeepScreenOnChanged: (Boolean) -> Unit = {},
+    onExitApp: () -> Unit = {},
     garageContent: (@Composable () -> Unit)? = null,
 ) {
     val scheme = CockpitTokens.scheme()
+    val config = LocalConfiguration.current
+    val isPortrait = config.screenHeightDp > config.screenWidthDp
     var mode by remember { mutableStateOf(CockpitMode.RIDE) }
     var railExpanded by remember { mutableStateOf(false) }
+    var exitConfirmOpen by remember { mutableStateOf(false) }
     var focusLockOverride by remember { mutableStateOf(false) }
     var activeReplayTrip by remember { mutableStateOf<TripArchiveEntry?>(null) }
     var replayPlaying by remember { mutableStateOf(false) }
@@ -146,6 +151,9 @@ fun CockpitShell(
     BackHandler(enabled = mode != CockpitMode.RIDE) {
         mode = CockpitMode.RIDE
     }
+    BackHandler(enabled = mode == CockpitMode.RIDE) {
+        exitConfirmOpen = !exitConfirmOpen
+    }
 
     val focusLocked = !simulationActive && focusLockSpeedKmh > 0 && liveSpeedKmh >= focusLockSpeedKmh && !focusLockOverride && mode != CockpitMode.RIDE
 
@@ -154,10 +162,13 @@ fun CockpitShell(
         label = "railWidth"
     )
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.bg)
+            .background(scheme.bg),
+    ) {
+    Column(
+        modifier = Modifier.fillMaxSize()
     ) {
         if (simulationActive) {
             Row(
@@ -193,7 +204,8 @@ fun CockpitShell(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-        // Anodize lüks sol ray: ikon + katmanlı gradyan vurgusu.
+        // Anodize lüks sol ray (yatay modda görünür; dikey modda alt çubuk devreye girer).
+        if (!isPortrait) {
         Row(
             modifier = Modifier
                 .width(railWidth)
@@ -302,6 +314,7 @@ fun CockpitShell(
                     .background(scheme.line)
             )
         }
+        }
 
         Box(
             modifier = Modifier
@@ -358,6 +371,7 @@ fun CockpitShell(
                         activeScenario = activeScenario,
                         coldRedlineEnabled = coldRedlineEnabled,
                         oledPixelShiftOffset = oledPixelShiftOffset,
+                        forceWgpuPreview = systemStore.state.forceWgpuPreview,
                         onCancelCrash = onCancelCrash,
                         onDismissIce = onDismissIce,
                     )
@@ -444,5 +458,97 @@ fun CockpitShell(
             }
         }
         }
+        if (isPortrait) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .background(Brush.verticalGradient(listOf(scheme.panelRaised, scheme.panel)))
+                    .border(1.dp, scheme.line)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                CockpitMode.entries.forEach { item ->
+                    val selected = item == mode
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(58.dp)
+                            .background(
+                                if (selected) scheme.accent.copy(alpha = 0.18f) else scheme.panel,
+                                CutCornerShape(4.dp),
+                            )
+                            .border(
+                                width = if (selected) 1.dp else 0.dp,
+                                color = if (selected) scheme.accent else scheme.panel,
+                                shape = CutCornerShape(4.dp),
+                            )
+                            .clickable(role = Role.Tab) { mode = item },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        TftNavGlyph(mode = item, tint = if (selected) scheme.accent else scheme.dimInk)
+                        Text(
+                            text = item.label,
+                            style = CockpitTokens.monoMicro,
+                            color = if (selected) scheme.accent else scheme.dimInk,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    if (exitConfirmOpen) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(scheme.bg.copy(alpha = 0.88f))
+                .clickable(enabled = false) { },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(360.dp)
+                    .background(scheme.panel, CutCornerShape(8.dp))
+                    .border(1.5.dp, scheme.amber, CutCornerShape(8.dp))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("KOKPİTTEN ÇIKILSIN MI?", style = CockpitTokens.stripLabel, color = scheme.ink, maxLines = 1)
+                Text("Canlı sürüş ve telemetri oturumu sonlandırılacak.", style = CockpitTokens.monoMicro, color = scheme.dimInk)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                            .background(scheme.panelRaised, CutCornerShape(4.dp))
+                            .border(1.dp, scheme.line, CutCornerShape(4.dp))
+                            .clickable(role = Role.Button) { exitConfirmOpen = false },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("VAZGEÇ", style = CockpitTokens.railLabel, color = scheme.ink, maxLines = 1, softWrap = false)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp)
+                            .background(scheme.red.copy(alpha = 0.22f), CutCornerShape(4.dp))
+                            .border(1.5.dp, scheme.red, CutCornerShape(4.dp))
+                            .clickable(role = Role.Button) {
+                                exitConfirmOpen = false
+                                onExitApp()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("ÇIKIŞ YAP", style = CockpitTokens.railLabel, color = scheme.red, maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        }
+    }
     }
 }

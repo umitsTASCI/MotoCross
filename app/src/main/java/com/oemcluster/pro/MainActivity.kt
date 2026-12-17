@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -57,10 +58,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -351,7 +354,18 @@ class MainActivity : ComponentActivity() {
                         delay(if (simulation.active || focusSpeedKmh > 2.0) 16L else 100L)
                     }
                 }
-                CompositionLocalProvider(LocalTftColorScheme provides TftColorScheme.of(activeTheme)) {
+                val currentLang by LocalizationManager.currentLanguage.collectAsState()
+                val systemDark = isSystemInDarkTheme()
+                val resolvedScheme = if (sysPrefs.autoDayNight) {
+                    TftColorScheme.auto(systemDark)
+                } else {
+                    TftColorScheme.of(activeTheme)
+                }
+                val layoutDir = if (currentLang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                CompositionLocalProvider(
+                    LocalTftColorScheme provides resolvedScheme,
+                    LocalLayoutDirection provides layoutDir,
+                ) {
                     IgnitionScreen(
                         settings = ignitionSettings,
                         profileName = "${ignitionBike.brand} ${ignitionBike.modelName}".uppercase(),
@@ -395,6 +409,7 @@ class MainActivity : ComponentActivity() {
                             onKeepScreenOnChanged = { enabled ->
                                 applyKeepScreenOn(this@MainActivity, enabled)
                             },
+                            onExitApp = { finish() },
                             onSelectScenario = { scenario ->
                                 activeScenario = scenario
                                 simulation.start()

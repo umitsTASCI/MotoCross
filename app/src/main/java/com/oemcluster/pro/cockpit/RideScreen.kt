@@ -89,6 +89,7 @@ fun RideScreen(
     activeScenario: SimulationScenario? = null,
     coldRedlineEnabled: Boolean = true,
     oledPixelShiftOffset: Offset = Offset.Zero,
+    forceWgpuPreview: Boolean = false,
     onCancelCrash: () -> Unit = {},
     onDismissIce: () -> Unit = {},
 ) {
@@ -109,9 +110,8 @@ fun RideScreen(
     var zenMode by rememberSaveable { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var telemetryOverlayOpen by rememberSaveable { mutableStateOf(false) }
-    var useWgpuSurface by rememberSaveable { mutableStateOf(false) }
     val wgpuDynamicReady = remember(RustBridge.available) { RustBridge.isWgpuDynamicReady() }
-    val renderWithWgpu = shouldUseWgpuSurface(RustBridge.available, wgpuDynamicReady, useWgpuSurface, spec.skinId)
+    val renderWithWgpu = shouldUseWgpuSurface(RustBridge.available, wgpuDynamicReady, forceWgpuPreview, spec.skinId)
     val context = LocalContext.current
     var activeGpxRoute by remember { mutableStateOf<GpxRoute?>(null) }
     var routeProgressM by remember { mutableDoubleStateOf(0.0) }

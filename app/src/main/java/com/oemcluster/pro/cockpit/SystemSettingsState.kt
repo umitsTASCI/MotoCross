@@ -37,6 +37,7 @@ data class SystemUiPreferences(
     val focusLockSpeedKmh: Int = 30,
     val coldRedlineEnabled: Boolean = true,
     val autoDayNight: Boolean = false,
+    val forceWgpuPreview: Boolean = false,
     val opticalGlassSheen: Boolean = true,
     val shiftThresholdPct: Int = 90,
     val shiftFlashHz: Int = 8,
@@ -78,6 +79,7 @@ class SystemPreferencesStore(context: Context) {
         focusLockSpeedKmh = prefs.getInt(KEY_FOCUS_LOCK, 30),
         coldRedlineEnabled = prefs.getBoolean(KEY_COLD_REDLINE, true),
         autoDayNight = prefs.getBoolean(KEY_AUTO_DAYNIGHT, false),
+        forceWgpuPreview = prefs.getBoolean(KEY_FORCE_WGPU, false),
         opticalGlassSheen = prefs.getBoolean(KEY_OPTICAL_SHEEN, true),
         shiftThresholdPct = prefs.getInt(KEY_SHIFT_THR, 90),
         shiftFlashHz = prefs.getInt(KEY_SHIFT_HZ, 8),
@@ -122,6 +124,7 @@ class SystemPreferencesStore(context: Context) {
             .putInt(KEY_FOCUS_LOCK, v.focusLockSpeedKmh)
             .putBoolean(KEY_COLD_REDLINE, v.coldRedlineEnabled)
             .putBoolean(KEY_AUTO_DAYNIGHT, v.autoDayNight)
+            .putBoolean(KEY_FORCE_WGPU, v.forceWgpuPreview)
             .putBoolean(KEY_OPTICAL_SHEEN, v.opticalGlassSheen)
             .putInt(KEY_SHIFT_THR, v.shiftThresholdPct)
             .putInt(KEY_SHIFT_HZ, v.shiftFlashHz)
@@ -158,6 +161,7 @@ class SystemPreferencesStore(context: Context) {
         const val KEY_FOCUS_LOCK = "focus_lock_kmh"
         const val KEY_COLD_REDLINE = "cold_redline"
         const val KEY_AUTO_DAYNIGHT = "auto_daynight"
+        const val KEY_FORCE_WGPU = "force_wgpu_preview"
         const val KEY_OPTICAL_SHEEN = "optical_sheen"
         const val KEY_SHIFT_THR = "shift_thr"
         const val KEY_SHIFT_HZ = "shift_hz"

@@ -235,6 +235,24 @@ fun SystemDiagnosticsTab(
                 if (selfTestSummary != null) {
                     Text(selfTestSummary!!, style = CockpitTokens.monoMicro, color = scheme.green)
                 }
+                val wgpuOn = sysPrefs.forceWgpuPreview
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .background(if (wgpuOn) scheme.accent.copy(alpha = 0.14f) else scheme.bg, RoundedCornerShape(4.dp))
+                        .border(1.dp, if (wgpuOn) scheme.accent else scheme.line, RoundedCornerShape(4.dp))
+                        .clickable {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            systemStore.update { it.copy(forceWgpuPreview = !it.forceWgpuPreview) }
+                        }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("RUST wgpu YÜZEY ÖNİZLEME (S1000RR)", style = CockpitTokens.monoMicro, color = scheme.ink, modifier = Modifier.weight(1f))
+                    Text(if (wgpuOn) "AÇIK" else "KAPALI", style = CockpitTokens.monoMicro.copy(fontWeight = FontWeight.Bold), color = if (wgpuOn) scheme.accent else scheme.dimInk)
+                }
             }
         }
 
