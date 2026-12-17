@@ -67,6 +67,7 @@ import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
 import com.oemcluster.pro.platform.writeTextToUri
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
+import com.oemcluster.pro.renderer.decomposeOemToCustomLayers
 import com.oemcluster.pro.renderer.drawCustomLayerEditorOverlay
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -108,14 +109,7 @@ class LayerUndoHistory(
 }
 
 internal fun oemSpecToStarterLayers(spec: DeclarativeGaugeSpec): Pair<List<CustomCanvasLayer>, List<CustomVisualRule>> {
-    val s = spec.skinId.lowercase()
-    val id = when {
-        s.contains("hayabusa") || s.contains("road") -> CustomLayerBlueprintId.DUAL_ANALOG_CLASSIC
-        s.contains("multistrada") || s.contains("adventure") || s.contains("africa") -> CustomLayerBlueprintId.ADVENTURE_RADAR
-        s.contains("mt") || s.contains("duke") -> CustomLayerBlueprintId.CYBER_TELEMETRY
-        else -> CustomLayerBlueprintId.SUPERBIKE_TRACK
-    }
-    return CustomLayerPresets.layersFor(id)
+    return decomposeOemToCustomLayers(spec)
 }
 
 private fun defaultLayerForType(type: CustomLayerType): CustomCanvasLayer {
