@@ -1,6 +1,7 @@
 package com.oemcluster.pro.platform
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -48,3 +49,7 @@ fun readTextFromUri(context: Context, uri: Uri): Result<String> = runCatching {
         ?: error("SAF okuma akışı açılamadı")
     stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
 }
+
+fun takePersistableReadPermission(context: Context, uri: Uri): Boolean = runCatching {
+    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+}.isSuccess

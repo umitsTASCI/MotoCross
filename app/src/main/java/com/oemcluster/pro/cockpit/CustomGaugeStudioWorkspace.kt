@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Slider
@@ -70,6 +72,7 @@ import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
 import com.oemcluster.pro.platform.readTextFromUri
+import com.oemcluster.pro.platform.takePersistableReadPermission
 import com.oemcluster.pro.platform.writeTextToUri
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import com.oemcluster.pro.renderer.StudioBitmapCache
@@ -259,6 +262,7 @@ fun CustomGaugeStudioWorkspace(
     }
     val refPhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
+            takePersistableReadPermission(context, uri)
             val u = uri.toString()
             refPhotoUri = u
             scope.launch {
@@ -309,9 +313,10 @@ fun CustomGaugeStudioWorkspace(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(58.dp)
                     .background(scheme.panel, CutCornerShape(6.dp))
                     .border(1.dp, scheme.line, CutCornerShape(6.dp))
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -319,7 +324,7 @@ fun CustomGaugeStudioWorkspace(
                 Box(
                     modifier = Modifier
                         .width(150.dp)
-                        .height(34.dp)
+                        .height(44.dp)
                         .background(scheme.bg, CutCornerShape(3.dp))
                         .border(1.dp, scheme.line, CutCornerShape(3.dp))
                         .padding(horizontal = 8.dp),
@@ -363,11 +368,11 @@ fun CustomGaugeStudioWorkspace(
                 MiniActionChip("31-BÖLÜM", false, scheme) { onSwitchClassicBuilder(buildConfig()) }
                 MiniActionChip("İÇE AKTAR", false, scheme) { importLauncher.launch(arrayOf("application/json", "*/*")) }
                 MiniActionChip(".MCGAUGE", false, scheme) { exportLauncher.launch("${buildConfig().id}.mcgauge") }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
                 MiniActionChip("İPTAL", false, scheme, scheme.red) { onDismiss() }
                 Box(
                     modifier = Modifier
-                        .height(34.dp)
+                        .height(56.dp)
                         .background(scheme.accent, CutCornerShape(4.dp))
                         .clickable(role = Role.Button) {
                             haptics?.play(HapticEvent.GEAR_SHIFT)
@@ -398,7 +403,7 @@ fun CustomGaugeStudioWorkspace(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(34.dp)
+                                    .height(48.dp)
                                     .background(if (isSel) scheme.accent.copy(alpha = 0.2f) else scheme.panelRaised, CutCornerShape(4.dp))
                                     .border(1.dp, if (isSel) scheme.accent else scheme.line, CutCornerShape(4.dp))
                                     .clickable { leftTab = idx; haptics?.play(HapticEvent.KEY_CLICK) },
@@ -418,7 +423,7 @@ fun CustomGaugeStudioWorkspace(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(34.dp)
+                                            .height(48.dp)
                                             .background(scheme.panelRaised, CutCornerShape(4.dp))
                                             .border(1.dp, scheme.line, CutCornerShape(4.dp))
                                             .clickable {
@@ -619,7 +624,7 @@ fun CustomGaugeStudioWorkspace(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .height(56.dp)
                             .background(scheme.panel, CutCornerShape(6.dp))
                             .border(1.dp, scheme.line, CutCornerShape(6.dp))
                             .padding(horizontal = 10.dp),

@@ -49,6 +49,7 @@ import com.oemcluster.pro.catalog.presetCurvePoints
 import com.oemcluster.pro.catalog.resolveEffectiveCurvePoints
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.platform.takePersistableReadPermission
 import com.oemcluster.pro.renderer.StudioBitmapCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,11 +94,11 @@ internal fun PreciseNumericControl(
                 }
                 Box(
                     modifier = Modifier
-                        .width(54.dp)
-                        .height(28.dp)
+                        .width(62.dp)
+                        .height(44.dp)
                         .background(scheme.bg, CutCornerShape(3.dp))
                         .border(1.dp, scheme.line, CutCornerShape(3.dp))
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicTextField(
@@ -193,7 +194,7 @@ internal fun ProColorAndGradientEditor(
             Box(
                 modifier = Modifier
                     .width(96.dp)
-                    .height(28.dp)
+                    .height(44.dp)
                     .background(scheme.bg, CutCornerShape(3.dp))
                     .border(1.dp, scheme.line, CutCornerShape(3.dp))
                     .padding(horizontal = 6.dp),
@@ -227,8 +228,8 @@ internal fun ProColorAndGradientEditor(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(22.dp)
-                            .background(Color(hex), CutCornerShape(2.dp))
+                            .height(38.dp)
+                            .background(Color(hex), CutCornerShape(3.dp))
                             .border(1.dp, scheme.line, CutCornerShape(2.dp))
                             .clickable {
                                 applyHex(hex)
@@ -323,6 +324,7 @@ internal fun NeedleLcdImageSection(
     val scope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
+            takePersistableReadPermission(context, uri)
             val uriStr = uri.toString()
             scope.launch {
                 withContext(Dispatchers.IO) { StudioBitmapCache.loadFromUri(context, uriStr) }

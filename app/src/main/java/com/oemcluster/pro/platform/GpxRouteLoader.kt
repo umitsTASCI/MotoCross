@@ -213,3 +213,27 @@ fun evaluateRouteTurnByTurn(
         reserveWarning = reserveWarning,
     )
 }
+
+/**
+ * Geçici hafif GPS segment eşleyicisi: canlı `(lat, lon)` koordinatını rota
+ * üzerindeki en yakın noktaya bağlayıp kümülatif mesafeyi döndürür.
+ * `maxOffRouteM` dışında veya geçersiz koordinatta `null` döner.
+ */
+fun snapGpsToRouteProgressM(
+    route: GpxRoute,
+    latDeg: Double,
+    lonDeg: Double,
+    maxOffRouteM: Double = 250.0,
+): Double? {
+    if (!latDeg.isFinite() || !lonDeg.isFinite() || route.points.isEmpty()) return null
+    var bestDistM = Double.MAX_VALUE
+    var bestCumM = 0.0
+    for (pt in route.points) {
+        val d = haversineMeters(latDeg, lonDeg, pt.latDeg, pt.lonDeg)
+        if (d < bestDistM) {
+            bestDistM = d
+            bestCumM = pt.cumulativeDistanceM
+        }
+    }
+    return if (bestDistM <= maxOffRouteM) bestCumM else null
+}

@@ -98,3 +98,17 @@ Bu belge Kotlin/Compose frontend hattı ile Rust (`motocross-ffi` + `motocross-j
 - `road_dyno_curve_snapshot`, `audio_fft_spectrum_bands`, `gear_autolearn_status`, `lap_timer_summary` (`MOTOR`)
 - `ekf_set_tuning`, `imu_set_filter`, `audio_set_wind_gate` (`SİSTEM / Mühendis`)
 - `fidelity_compare_snapshot` (`ADR-0001` SSIM / ΔE76 — `STÜDYO A/B Inspector`)
+
+---
+
+## Grup 5 — GPX Projection, Curvature & Lap (`mc_gpx_*`)
+
+**Rust tek kaynak kuralı:** `rust/motocross-core/src/gpx/{projection.rs, curvature.rs, lap.rs}` içindeki `EnuProjection`, `CornerRadar` ve `LapTimer` motorları için C-ABI sözleşmesidir (Kotlin'e ağır Menger eğrilik / ENU projeksiyon matematiği kopyalanmaz):
+
+| Kotlin `@JvmStatic external` imzası | Rust C-ABI ucu | Anlam |
+|---|---|---|
+| `nativeGpxCreate(): Long` | `mc_gpx_create()` | ENU + CornerRadar + LapTimer oturumu oluştur. |
+| `nativeGpxDestroy(handle: Long)` | `mc_gpx_destroy(gpx)` | Oturumu serbest bırak. |
+| `nativeGpxLoadTrack(handle: Long, latLonPairs: DoubleArray, pointCount: Int): Int` | `mc_gpx_load_track(gpx, ptr, count)` | WGS84 `(lat, lon)` rotasını ENU düzlemine yükle. |
+| `nativeGpxEvaluatePosition(handle: Long, latDeg: Double, lonDeg: Double, out: DoubleArray): Int` | `mc_gpx_evaluate_position(gpx, lat, lon, out, 8)` | Kümülatif mesafe, yaklaşan viraj yönü, viraj mesafesi ve önerilen güvenli hızı döndür. |
+| `nativeGpxLapTick(handle: Long, timestampNs: Long, latDeg: Double, lonDeg: Double, out: DoubleArray): Int` | `mc_gpx_lap_tick(gpx, ts, lat, lon, out, 8)` | Tur / 3-sektör delta özetini döndür. |

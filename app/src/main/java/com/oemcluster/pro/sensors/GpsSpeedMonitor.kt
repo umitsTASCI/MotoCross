@@ -18,6 +18,15 @@ object GpsSpeedMonitor {
     private val _state = MutableStateFlow(GpsSpeedUiState())
     val state: StateFlow<GpsSpeedUiState> = _state.asStateFlow()
 
+    private val _lastCoordinates = MutableStateFlow<Pair<Double, Double>?>(null)
+    val lastCoordinates: StateFlow<Pair<Double, Double>?> = _lastCoordinates.asStateFlow()
+
+    fun publishCoordinates(latDeg: Double, lonDeg: Double) {
+        if (latDeg.isFinite() && lonDeg.isFinite()) {
+            _lastCoordinates.value = latDeg to lonDeg
+        }
+    }
+
     fun publish(snapshot: GpsSpeedometerSnapshot, nowElapsedNanos: Long) {
         val lastFixNanos = if (snapshot.hasFix && snapshot.fixAgeSec.isFinite()) {
             nowElapsedNanos - (snapshot.fixAgeSec * 1e9).toLong()
@@ -44,5 +53,6 @@ object GpsSpeedMonitor {
 
     fun clear() {
         _state.value = GpsSpeedUiState()
+        _lastCoordinates.value = null
     }
 }

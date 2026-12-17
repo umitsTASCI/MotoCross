@@ -84,7 +84,7 @@ internal fun CustomGaugeLayerInspector(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(48.dp)
                         .background(if (isSel) scheme.accent.copy(alpha = 0.2f) else scheme.panelRaised, CutCornerShape(4.dp))
                         .border(1.dp, if (isSel) scheme.accent else scheme.line, CutCornerShape(4.dp))
                         .clickable(role = Role.Tab) { activeTab = tab; haptics?.play(HapticEvent.KEY_CLICK) },
@@ -241,7 +241,7 @@ private fun InspectorStyle(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(30.dp)
+                                    .height(44.dp)
                                     .background(if (isSel) scheme.cyan.copy(alpha = 0.2f) else scheme.panelRaised, CutCornerShape(3.dp))
                                     .border(1.dp, if (isSel) scheme.cyan else scheme.line, CutCornerShape(3.dp))
                                     .clickable {
@@ -266,7 +266,7 @@ private fun InspectorStyle(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(34.dp)
+                            .height(44.dp)
                             .background(scheme.bg, CutCornerShape(3.dp))
                             .border(1.dp, scheme.line, CutCornerShape(3.dp))
                             .padding(horizontal = 8.dp),
@@ -287,7 +287,7 @@ private fun InspectorStyle(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(34.dp)
+                            .height(44.dp)
                             .background(scheme.bg, CutCornerShape(3.dp))
                             .border(1.dp, scheme.line, CutCornerShape(3.dp))
                             .padding(horizontal = 8.dp),
@@ -423,8 +423,8 @@ private fun InspectorRules(
                     }
                     Box(
                         modifier = Modifier
-                            .width(58.dp)
-                            .height(28.dp)
+                            .width(64.dp)
+                            .height(44.dp)
                             .background(scheme.bg, CutCornerShape(3.dp))
                             .border(1.dp, scheme.line, CutCornerShape(3.dp))
                             .padding(horizontal = 4.dp),
@@ -457,7 +457,7 @@ private fun InspectorRules(
                     listOf(0xFFFF1E27L, 0xFFFFB020L, 0xFF00D4FFL, 0xFF16E07BL).forEach { hex ->
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(38.dp)
                                 .background(Color(hex), CutCornerShape(3.dp))
                                 .border(if (newColorHex == hex) 2.dp else 1.dp, if (newColorHex == hex) Color.White else scheme.line, CutCornerShape(3.dp))
                                 .clickable { newColorHex = hex },
@@ -466,7 +466,7 @@ private fun InspectorRules(
                     Spacer(Modifier.weight(1f))
                     Box(
                         modifier = Modifier
-                            .height(30.dp)
+                            .height(48.dp)
                             .background(scheme.accent, CutCornerShape(3.dp))
                             .clickable {
                                 haptics?.play(HapticEvent.GEAR_SHIFT)
@@ -518,11 +518,11 @@ internal fun MiniActionChip(
     val bColor = borderTint ?: if (selected) scheme.accent else scheme.line
     Box(
         modifier = Modifier
-            .height(28.dp)
+            .height(48.dp)
             .background(if (selected) bColor.copy(alpha = 0.22f) else scheme.bg, CutCornerShape(3.dp))
             .border(1.dp, bColor, CutCornerShape(3.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = CockpitTokens.monoMicro, color = if (selected) scheme.accent else scheme.ink, maxLines = 1, softWrap = false)

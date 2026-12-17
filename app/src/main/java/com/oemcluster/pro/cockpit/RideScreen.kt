@@ -50,7 +50,9 @@ import com.oemcluster.pro.platform.TftHaptics
 import com.oemcluster.pro.platform.evaluateRouteTurnByTurn
 import com.oemcluster.pro.platform.parseGpxDocument
 import com.oemcluster.pro.platform.readTextFromUri
+import com.oemcluster.pro.platform.snapGpsToRouteProgressM
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
+import com.oemcluster.pro.sensors.GpsSpeedMonitor
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -184,13 +186,23 @@ fun RideScreen(
     val currentSpeedMsState = androidx.compose.runtime.rememberUpdatedState(
         (telemetry.displayedSpeedKmh / 3.6).coerceAtLeast(0.0),
     )
+    val liveGpsCoords by GpsSpeedMonitor.lastCoordinates.collectAsState()
+    LaunchedEffect(activeGpxRoute, liveGpsCoords) {
+        val route = activeGpxRoute ?: return@LaunchedEffect
+        val coords = liveGpsCoords ?: return@LaunchedEffect
+        snapGpsToRouteProgressM(route, coords.first, coords.second)?.let { snappedM ->
+            routeProgressM = snappedM
+        }
+    }
     LaunchedEffect(activeGpxRoute) {
         val route = activeGpxRoute ?: return@LaunchedEffect
         while (activeGpxRoute != null) {
             delay(250L)
-            val spdMs = currentSpeedMsState.value
-            if (spdMs > 0.5) {
-                routeProgressM = (routeProgressM + spdMs * 0.25).coerceAtMost(route.totalDistanceM)
+            if (liveGpsCoords == null) {
+                val spdMs = currentSpeedMsState.value
+                if (spdMs > 0.5) {
+                    routeProgressM = (routeProgressM + spdMs * 0.25).coerceAtMost(route.totalDistanceM)
+                }
             }
         }
     }
