@@ -388,6 +388,8 @@ data class CustomGaugeConfig(
     val layerModeEnabled: Boolean = false,
     val customLayers: List<CustomCanvasLayer> = emptyList(),
     val canvasRules: List<CustomVisualRule> = emptyList(),
+    val referencePhotoUri: String = "",
+    val referencePhotoOpacity: Float = 0.35f,
 
     val isBuiltIn: Boolean = false
 ) {

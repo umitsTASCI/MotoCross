@@ -22,6 +22,33 @@ enum class CustomLayerType(val label: String, val group: String) {
     DIVIDER_LINE("Ayırıcı Çizgi", "Şekil & Aksesuar"),
     TRICOLORE_STRIPE("Yarış Şeridi", "Şekil & Aksesuar"),
     CUSTOM_BOOST_DIAL("Turbo/Boost", "Kadranlar"),
+    CURVE_RPM_BAR("Eğri / Kırık Devir", "Kadranlar"),
+    TURN_BY_TURN_CARD("Navigasyon Kartı", "Telemetri"),
+    IMAGE_LOGO("Özel Görsel / Logo", "Şekil & Aksesuar"),
+}
+
+@Serializable
+enum class CustomCurvePreset(val label: String) {
+    HOCKEY_STICK("Ducati Hokey"),
+    KAWASAKI_SWORD("Kawasaki Kılıç"),
+    BMW_K67_RAMP("BMW K67 Rampa"),
+    YAMAHA_L_BEND("Yamaha L-Eğri"),
+    APRILIA_BOOMERANG("Aprilia Bumerang"),
+    CUSTOM_NODES("Serbest Düğüm"),
+}
+
+@Serializable
+data class CustomPathPoint(
+    val x: Float,
+    val y: Float,
+)
+
+@Serializable
+enum class CustomLayerNeedleStyle(val label: String) {
+    TAPERED("Klasik İbre"),
+    HOLLOW_PERIMETER("Çevresel Ok"),
+    DUAL_CONCENTRIC("Çift İbre"),
+    FLOATING_TIP("Yüzen Uç"),
 }
 
 @Serializable
@@ -112,6 +139,13 @@ data class CustomCanvasLayer(
     val minValue: Float = 0f,
     val maxValue: Float = 14000f,
     val redlineRatio: Float = 0.85f,
+    val pathPreset: CustomCurvePreset = CustomCurvePreset.HOCKEY_STICK,
+    val pathPoints: List<CustomPathPoint> = emptyList(),
+    val strokeThicknessDp: Float = 14f,
+    val gradientEndColorHex: Long = 0L,
+    val needleStyle: CustomLayerNeedleStyle = CustomLayerNeedleStyle.TAPERED,
+    val ghostLcdMatrix: Boolean = false,
+    val imageUriString: String = "",
 ) {
     fun sanitized(): CustomCanvasLayer = copy(
         xPct = xPct.coerceIn(0f, 100f),
@@ -129,6 +163,8 @@ data class CustomCanvasLayer(
         segmentCount = segmentCount.coerceIn(4, 72),
         redlineRatio = redlineRatio.coerceIn(0.3f, 0.98f),
         maxValue = if (maxValue <= minValue) minValue + 1f else maxValue,
+        strokeThicknessDp = strokeThicknessDp.coerceIn(2f, 40f),
+        pathPoints = pathPoints.map { CustomPathPoint(it.x.coerceIn(0f, 1f), it.y.coerceIn(0f, 1f)) },
     )
 }
 

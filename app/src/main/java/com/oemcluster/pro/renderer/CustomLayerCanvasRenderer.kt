@@ -307,6 +307,10 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                     gText("TEMP", left + lw * 0.74f, top + lh * 0.16f, lh * 0.10f, primary, Paint.Align.CENTER, ctx.type.label, true)
                     drawSteppedLevelBars(left + lw * 0.56f, top + lh * 0.24f, lw * 0.34f, lh * 0.66f, tLvl, 6, RL_AMBER)
                 }
+
+                CustomLayerType.CURVE_RPM_BAR,
+                CustomLayerType.TURN_BY_TURN_CARD,
+                CustomLayerType.IMAGE_LOGO -> Unit
             }
         }
     }
