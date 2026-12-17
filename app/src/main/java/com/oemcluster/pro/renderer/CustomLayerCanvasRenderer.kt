@@ -8,17 +8,25 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.oemcluster.pro.catalog.CustomCanvasLayer
 import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.catalog.CustomGaugeFontFamily
+import com.oemcluster.pro.catalog.CustomLayerNeedleStyle
 import com.oemcluster.pro.catalog.CustomLayerType
 import com.oemcluster.pro.catalog.CustomTelemetryBinding
+import com.oemcluster.pro.catalog.evaluateCatmullRomCurve
 import com.oemcluster.pro.catalog.evaluateVisualRules
+import com.oemcluster.pro.catalog.lerpArgbColor
 import com.oemcluster.pro.catalog.resolveBindingNumericValue
+import com.oemcluster.pro.catalog.resolveEffectiveCurvePoints
+import com.oemcluster.pro.catalog.sampleCurveUniformly
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -157,6 +165,10 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                 CustomLayerType.DIGITAL_READOUT -> {
                     val valueStr = formatBindingText(layer, ctx, numeric)
                     val unitStr = layer.unitText.ifBlank { layer.binding.defaultUnit }
+                    if (layer.ghostLcdMatrix) {
+                        val ghost = valueStr.map { if (it.isDigit()) '8' else it }.joinToString("")
+                        gText(ghost, cx, cy + lh * 0.16f, lh * 0.70f, borderCol.copy(alpha = alpha * 0.22f), Paint.Align.CENTER, family, true, layer.italicText)
+                    }
                     if (layer.glowIntensity > 0.1f) {
                         gText(valueStr, cx, cy + lh * 0.18f, lh * 0.72f, accent.copy(alpha = alpha * 0.25f * layer.glowIntensity), Paint.Align.CENTER, family, true, layer.italicText)
                     }
@@ -183,6 +195,9 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                     drawBeveledModule(left, top, lw, lh, cornerPx = layer.cornerCutDp, accentTop = border, border = border, fillTop = bgCol, fillBot = Color(0xFF070A0E).copy(alpha = alpha))
                     val gearStr = if (ctx.isNeutral) "N" else t.currentGear.coerceIn(1, 8).toString()
                     gText("GEAR", cx, top + lh * 0.17f, lh * 0.14f, Color(0xFF8C97A8).copy(alpha = alpha), Paint.Align.CENTER, ctx.type.label, true)
+                    if (layer.ghostLcdMatrix) {
+                        gText("8", cx, top + lh * 0.82f, lh * 0.68f, borderCol.copy(alpha = alpha * 0.20f), Paint.Align.CENTER, family, true, layer.italicText)
+                    }
                     gText(gearStr, cx, top + lh * 0.82f, lh * 0.68f, if (ctx.isNeutral) RL_GREEN else primary, Paint.Align.CENTER, family, true, layer.italicText)
                 }
 
@@ -204,15 +219,17 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                 CustomLayerType.BAR_GAUGE -> {
                     val count = layer.segmentCount.coerceIn(8, 72)
                     val segW = lw / count
+                    val hasGrad = layer.gradientEndColorHex != 0L
                     for (i in 0 until count) {
                         val r = i.toFloat() / (count - 1).coerceAtLeast(1)
                         val lit = ratio >= r
                         val inRed = r >= layer.redlineRatio
+                        val activeCol = if (hasGrad) Color(lerpArgbColor(resolved.primaryColorHex, layer.gradientEndColorHex, r)).copy(alpha = alpha) else primary
                         val col = when {
-                            !lit && inRed -> accent.copy(alpha = alpha * 0.22f)
-                            !lit -> borderCol.copy(alpha = alpha * 0.55f)
+                            !lit && inRed -> accent.copy(alpha = alpha * (if (layer.ghostLcdMatrix) 0.14f else 0.22f))
+                            !lit -> borderCol.copy(alpha = alpha * (if (layer.ghostLcdMatrix) 0.22f else 0.55f))
                             inRed -> accent
-                            else -> primary
+                            else -> activeCol
                         }
                         val bH = lh * (0.52f + 0.48f * r)
                         val bY = top + lh - bH
@@ -225,6 +242,7 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                 CustomLayerType.ARC_GAUGE -> {
                     val r = min(lw, lh) * 0.46f
                     val strokeW = r * 0.16f
+                    val hasGrad = layer.gradientEndColorHex != 0L
                     if (layer.segmented) {
                         val segs = layer.segmentCount.coerceIn(8, 48)
                         val step = layer.sweepAngleDeg / segs
@@ -232,17 +250,20 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                             val segR = i.toFloat() / (segs - 1).coerceAtLeast(1)
                             val ang = layer.startAngleDeg + segR * layer.sweepAngleDeg
                             val lit = ratio >= segR
+                            val activeCol = if (hasGrad) Color(lerpArgbColor(resolved.primaryColorHex, layer.gradientEndColorHex, segR)).copy(alpha = alpha) else primary
                             val col = when {
                                 !lit && segR >= layer.redlineRatio -> accent.copy(alpha = alpha * 0.24f)
-                                !lit -> borderCol.copy(alpha = alpha * 0.5f)
+                                !lit -> borderCol.copy(alpha = alpha * (if (layer.ghostLcdMatrix) 0.22f else 0.5f))
                                 segR >= layer.redlineRatio -> accent
-                                else -> primary
+                                else -> activeCol
                             }
                             drawArc(col, ang, step * 0.72f, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(strokeW))
                         }
                     } else {
                         drawArc(borderCol.copy(alpha = alpha * 0.45f), layer.startAngleDeg, layer.sweepAngleDeg, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(strokeW, cap = StrokeCap.Round))
-                        drawArc(accent, layer.startAngleDeg, layer.sweepAngleDeg * ratio, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(strokeW, cap = StrokeCap.Round))
+                        val endCol = if (hasGrad) Color(layer.gradientEndColorHex).copy(alpha = alpha) else accent
+                        val arcBrush = Brush.sweepGradient(listOf(primary, endCol, accent), center = Offset(cx, cy))
+                        drawArc(arcBrush, layer.startAngleDeg, layer.sweepAngleDeg * ratio, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(strokeW, cap = StrokeCap.Round))
                     }
                 }
 
@@ -264,7 +285,7 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                         }
                     }
                     if (layer.showNeedle) {
-                        drawTaperedNeedle(cx, cy, r * 0.76f, r * 0.17f, r * 0.028f, layer.startAngleDeg + layer.sweepAngleDeg * ratio, accent, accent)
+                        drawLayerNeedleByStyle(layer, cx, cy, r, ratio, ctx, primary, accent)
                     }
                     val caption = if (layer.type == CustomLayerType.CUSTOM_BOOST_DIAL) "BOOST ${formatBindingText(layer, ctx, numeric)}" else layer.staticText.ifBlank { layer.binding.defaultUnit }
                     if (caption.isNotBlank()) {
@@ -308,19 +329,251 @@ internal fun DrawScope.drawCustomLayerCanvas(ctx: GaugeContext, cfg: CustomGauge
                     drawSteppedLevelBars(left + lw * 0.56f, top + lh * 0.24f, lw * 0.34f, lh * 0.66f, tLvl, 6, RL_AMBER)
                 }
 
-                CustomLayerType.CURVE_RPM_BAR,
-                CustomLayerType.TURN_BY_TURN_CARD,
-                CustomLayerType.IMAGE_LOGO -> Unit
+                CustomLayerType.CURVE_RPM_BAR -> drawCurveRpmLayer(
+                    layer = layer,
+                    left = left,
+                    top = top,
+                    lw = lw,
+                    lh = lh,
+                    ratio = ratio,
+                    alpha = alpha,
+                    primary = primary,
+                    primaryHex = resolved.primaryColorHex,
+                    accent = accent,
+                    borderCol = borderCol,
+                )
+
+                CustomLayerType.TURN_BY_TURN_CARD -> drawTurnByTurnLayer(
+                    layer = layer,
+                    left = left,
+                    top = top,
+                    lw = lw,
+                    lh = lh,
+                    alpha = alpha,
+                    ctx = ctx,
+                    primary = primary,
+                    accent = accent,
+                    bgCol = bgCol,
+                    borderCol = borderCol,
+                    family = family,
+                )
+
+                CustomLayerType.IMAGE_LOGO -> drawImageLogoLayer(
+                    layer = layer,
+                    left = left,
+                    top = top,
+                    cx = cx,
+                    cy = cy,
+                    lw = lw,
+                    lh = lh,
+                    alpha = alpha,
+                    primary = primary,
+                    accent = accent,
+                    bgCol = bgCol,
+                    borderCol = borderCol,
+                    family = family,
+                )
             }
         }
     }
 }
 
-/** Stüdyo editöründe ızgara, hizalama artısı ve seçili katman tutamaçları. */
+private fun DrawScope.drawLayerNeedleByStyle(
+    layer: CustomCanvasLayer,
+    cx: Float,
+    cy: Float,
+    r: Float,
+    ratio: Float,
+    ctx: GaugeContext,
+    primary: Color,
+    accent: Color,
+) {
+    val angle = layer.startAngleDeg + layer.sweepAngleDeg * ratio
+    when (layer.needleStyle) {
+        CustomLayerNeedleStyle.TAPERED -> {
+            drawTaperedNeedle(cx, cy, r * 0.76f, r * 0.17f, r * 0.028f, angle, accent, accent)
+        }
+        CustomLayerNeedleStyle.HOLLOW_PERIMETER -> {
+            val rad = angle * PI / 180.0
+            val cosA = cos(rad).toFloat()
+            val sinA = sin(rad).toFloat()
+            val nx = -sinA
+            val ny = cosA
+            val outer = r * 0.87f
+            val inner = r * 0.65f
+            val halfBase = r * 0.075f
+            val tip = Offset(cx + cosA * inner, cy + sinA * inner)
+            val b1 = Offset(cx + cosA * outer + nx * halfBase, cy + sinA * outer + ny * halfBase)
+            val b2 = Offset(cx + cosA * outer - nx * halfBase, cy + sinA * outer - ny * halfBase)
+            val ptr = Path().apply {
+                moveTo(tip.x, tip.y); lineTo(b1.x, b1.y); lineTo(b2.x, b2.y); close()
+            }
+            drawPath(ptr, accent.copy(alpha = 0.25f))
+            drawPath(ptr, accent, style = Stroke(width = (r * 0.028f).coerceAtLeast(2f), join = StrokeJoin.Round))
+        }
+        CustomLayerNeedleStyle.DUAL_CONCENTRIC -> {
+            val secondaryRatio = if (ctx.peakRatio in 0f..1f) ctx.peakRatio else (ctx.speedValue / ctx.speedScaleMax.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val secAngle = layer.startAngleDeg + layer.sweepAngleDeg * secondaryRatio
+            drawTaperedNeedle(cx, cy, r * 0.54f, r * 0.12f, r * 0.022f, secAngle, primary, primary)
+            drawTaperedNeedle(cx, cy, r * 0.78f, r * 0.18f, r * 0.030f, angle, accent, accent)
+        }
+        CustomLayerNeedleStyle.FLOATING_TIP -> {
+            val innerPt = needleTipPoint(cx, cy, r * 0.52f, angle)
+            val outerPt = needleTipPoint(cx, cy, r * 0.86f, angle)
+            drawLine(accent.copy(alpha = 0.35f), innerPt, outerPt, strokeWidth = (r * 0.085f).coerceAtLeast(4f), cap = StrokeCap.Round)
+            drawLine(accent, innerPt, outerPt, strokeWidth = (r * 0.035f).coerceAtLeast(2f), cap = StrokeCap.Round)
+        }
+    }
+}
+
+private fun DrawScope.drawCurveRpmLayer(
+    layer: CustomCanvasLayer,
+    left: Float,
+    top: Float,
+    lw: Float,
+    lh: Float,
+    ratio: Float,
+    alpha: Float,
+    primary: Color,
+    primaryHex: Long,
+    accent: Color,
+    borderCol: Color,
+) {
+    val controlPts = resolveEffectiveCurvePoints(layer)
+    val smooth = evaluateCatmullRomCurve(controlPts, subdivisionsPerSegment = 10)
+    if (smooth.size < 2) return
+    val thickPx = layer.strokeThicknessDp.dp.toPx().coerceAtLeast(4f)
+    val hasGrad = layer.gradientEndColorHex != 0L
+
+    if (layer.segmented) {
+        val count = layer.segmentCount.coerceIn(10, 72)
+        val samples = sampleCurveUniformly(smooth, count)
+        val segWidthApprox = (lw * 0.75f / count).coerceAtLeast(3f)
+        for (sample in samples) {
+            val cx = left + sample.point.x * lw
+            val cy = top + sample.point.y * lh
+            val nx = -sample.tangentY
+            val ny = sample.tangentX
+            val hw = segWidthApprox * 0.65f
+            val hh = thickPx * (0.42f + 0.18f * sample.fraction)
+            val lit = ratio >= sample.fraction
+            val inRed = sample.fraction >= layer.redlineRatio
+            val activeCol = if (hasGrad) Color(lerpArgbColor(primaryHex, layer.gradientEndColorHex, sample.fraction)).copy(alpha = alpha) else primary
+            val col = when {
+                !lit && inRed -> accent.copy(alpha = alpha * (if (layer.ghostLcdMatrix) 0.15f else 0.24f))
+                !lit -> borderCol.copy(alpha = alpha * (if (layer.ghostLcdMatrix) 0.20f else 0.48f))
+                inRed -> accent
+                else -> activeCol
+            }
+            val p1 = Offset(cx - sample.tangentX * hw - nx * hh, cy - sample.tangentY * hw - ny * hh)
+            val p2 = Offset(cx + sample.tangentX * hw - nx * hh, cy + sample.tangentY * hw - ny * hh)
+            val p3 = Offset(cx + sample.tangentX * hw + nx * hh, cy + sample.tangentY * hw + ny * hh)
+            val p4 = Offset(cx - sample.tangentX * hw + nx * hh, cy - sample.tangentY * hw + ny * hh)
+            val segPath = Path().apply { moveTo(p1.x, p1.y); lineTo(p2.x, p2.y); lineTo(p3.x, p3.y); lineTo(p4.x, p4.y); close() }
+            drawPath(segPath, col)
+        }
+    } else {
+        val bgPath = Path().apply {
+            smooth.forEachIndexed { idx, pt ->
+                val x = left + pt.x * lw
+                val y = top + pt.y * lh
+                if (idx == 0) moveTo(x, y) else lineTo(x, y)
+            }
+        }
+        drawPath(bgPath, borderCol.copy(alpha = alpha * 0.42f), style = Stroke(width = thickPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val activeEndIdx = (smooth.lastIndex * ratio).roundToInt().coerceIn(0, smooth.lastIndex)
+        if (activeEndIdx >= 1) {
+            val activePath = Path().apply {
+                for (i in 0..activeEndIdx) {
+                    val x = left + smooth[i].x * lw
+                    val y = top + smooth[i].y * lh
+                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+                }
+            }
+            val endCol = if (hasGrad) Color(layer.gradientEndColorHex).copy(alpha = alpha) else accent
+            val brush = Brush.linearGradient(listOf(primary, endCol, accent), start = Offset(left, top + lh), end = Offset(left + lw, top))
+            if (layer.glowIntensity > 0.1f) {
+                drawPath(activePath, accent.copy(alpha = alpha * 0.28f * layer.glowIntensity), style = Stroke(width = thickPx * 1.45f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            drawPath(activePath, brush, style = Stroke(width = thickPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+private fun DrawScope.drawTurnByTurnLayer(
+    layer: CustomCanvasLayer,
+    left: Float,
+    top: Float,
+    lw: Float,
+    lh: Float,
+    alpha: Float,
+    ctx: GaugeContext,
+    primary: Color,
+    accent: Color,
+    bgCol: Color,
+    borderCol: Color,
+    family: String,
+) {
+    drawBeveledModule(left, top, lw, lh, cornerPx = layer.cornerCutDp, accentTop = accent, border = borderCol, fillTop = bgCol, fillBot = bgCol)
+    val arrowBox = min(lw * 0.30f, lh * 0.72f)
+    val ax = left + lw * 0.16f
+    val ay = top + lh * 0.50f
+    val arrowPath = Path().apply {
+        moveTo(ax - arrowBox * 0.22f, ay + arrowBox * 0.34f)
+        lineTo(ax - arrowBox * 0.22f, ay - arrowBox * 0.08f)
+        lineTo(ax + arrowBox * 0.22f, ay - arrowBox * 0.08f)
+        lineTo(ax + arrowBox * 0.22f, ay - arrowBox * 0.28f)
+        lineTo(ax + arrowBox * 0.44f, ay)
+        lineTo(ax + arrowBox * 0.22f, ay + arrowBox * 0.28f)
+        lineTo(ax + arrowBox * 0.22f, ay + arrowBox * 0.08f)
+        lineTo(ax - arrowBox * 0.04f, ay + arrowBox * 0.08f)
+        lineTo(ax - arrowBox * 0.04f, ay + arrowBox * 0.34f)
+        close()
+    }
+    drawPath(arrowPath, accent)
+    val distStr = layer.staticText.ifBlank { "${(950 - (ctx.speedValue * 3).coerceAtMost(780)).coerceAtLeast(80)} m" }
+    val maneuverStr = layer.unitText.ifBlank { "SAĞA DÖN" }
+    gText(distStr, left + lw * 0.34f, top + lh * 0.46f, min(lh * 0.38f, lw * 0.18f), primary, Paint.Align.LEFT, family, true, layer.italicText)
+    gText(maneuverStr, left + lw * 0.34f, top + lh * 0.78f, min(lh * 0.20f, lw * 0.10f), accent, Paint.Align.LEFT, ctx.type.label, true)
+}
+
+private fun DrawScope.drawImageLogoLayer(
+    layer: CustomCanvasLayer,
+    left: Float,
+    top: Float,
+    cx: Float,
+    cy: Float,
+    lw: Float,
+    lh: Float,
+    alpha: Float,
+    primary: Color,
+    accent: Color,
+    bgCol: Color,
+    borderCol: Color,
+    family: String,
+) {
+    val bmp = StudioBitmapCache.getCached(layer.imageUriString)
+    if (bmp != null && bmp.width > 0 && bmp.height > 0) {
+        val scale = min(lw / bmp.width.toFloat(), lh / bmp.height.toFloat())
+        val dw = (bmp.width * scale).roundToInt().coerceAtLeast(1)
+        val dh = (bmp.height * scale).roundToInt().coerceAtLeast(1)
+        val dx = (cx - dw * 0.5f).roundToInt()
+        val dy = (cy - dh * 0.5f).roundToInt()
+        drawImage(image = bmp, dstOffset = IntOffset(dx, dy), dstSize = IntSize(dw, dh), alpha = alpha)
+    } else {
+        drawBeveledModule(left, top, lw, lh, cornerPx = layer.cornerCutDp, accentTop = accent, border = borderCol, fillTop = bgCol, fillBot = bgCol)
+        val label = layer.staticText.ifBlank { "LOGO" }
+        gTextCenter(label, cx, cy, min(lh * 0.42f, lw * 0.24f), primary, family, true)
+    }
+}
+
+/** Stüdyo editöründe ızgara, hizalama artısı, akıllı snap çizgileri, eğri düğümleri ve tutamaçlar. */
 internal fun DrawScope.drawCustomLayerEditorOverlay(
     layers: List<CustomCanvasLayer>,
     selectedLayerId: String?,
     showGrid: Boolean,
+    verticalGuides: List<Float> = emptyList(),
+    horizontalGuides: List<Float> = emptyList(),
 ) {
     val w = size.width
     val h = size.height
@@ -334,6 +587,15 @@ internal fun DrawScope.drawCustomLayerEditorOverlay(
         }
         drawLine(Color(0xFF00D4FF).copy(alpha = 0.22f), Offset(w * 0.5f, 0f), Offset(w * 0.5f, h), strokeWidth = 1.4f)
         drawLine(Color(0xFF00D4FF).copy(alpha = 0.22f), Offset(0f, h * 0.5f), Offset(w, h * 0.5f), strokeWidth = 1.4f)
+    }
+
+    verticalGuides.forEach { xPct ->
+        val gx = w * (xPct / 100f)
+        drawLine(Color(0xFFFF2D78), Offset(gx, 0f), Offset(gx, h), strokeWidth = 1.8f)
+    }
+    horizontalGuides.forEach { yPct ->
+        val gy = h * (yPct / 100f)
+        drawLine(Color(0xFFFF2D78), Offset(0f, gy), Offset(w, gy), strokeWidth = 1.8f)
     }
 
     val sel = layers.firstOrNull { it.id == selectedLayerId }?.sanitized() ?: return
@@ -354,5 +616,14 @@ internal fun DrawScope.drawCustomLayerEditorOverlay(
         Offset(left + lw, top + lh),
     ).forEach { corner ->
         drawRect(selCol, Offset(corner.x - hs * 0.5f, corner.y - hs * 0.5f), Size(hs, hs))
+    }
+
+    if (sel.type == CustomLayerType.CURVE_RPM_BAR) {
+        resolveEffectiveCurvePoints(sel).forEach { pt ->
+            val px = left + pt.x * lw
+            val py = top + pt.y * lh
+            drawCircle(Color(0xFFFFB020), radius = 5f, center = Offset(px, py))
+            drawCircle(Color.Black, radius = 5f, center = Offset(px, py), style = Stroke(1.2f))
+        }
     }
 }

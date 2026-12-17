@@ -4,7 +4,9 @@ import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -114,6 +116,15 @@ fun OemClusterCanvasRenderer(
     val computedRangeKm = ((tankLiters * telemetry.fuelLevelRatio.coerceIn(0f, 1f)) / blendedL100 * 100.0).coerceIn(0.0, 999.0)
 
     val type = rememberTypeStyle(spec)
+    val imageUris = spec.customConfig?.customLayers
+        ?.mapNotNull { it.imageUriString.takeIf(String::isNotBlank) }
+        .orEmpty()
+    if (imageUris.isNotEmpty()) {
+        val context = LocalContext.current
+        LaunchedEffect(imageUris) {
+            StudioBitmapCache.preloadUris(context, imageUris)
+        }
+    }
 
     Canvas(modifier = modifier.fillMaxSize()) {
         if (chromaKeyGreenScreen) {
