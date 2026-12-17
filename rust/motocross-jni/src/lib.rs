@@ -46,6 +46,8 @@ use motocross_gauges::clusters::bmw_s1000rr_k67::race_bar::{
 /// Bridge build identifier reported to the Kotlin health check.
 pub const BRIDGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+mod audio_diag_jni;
+
 #[cfg(target_os = "android")]
 mod platform {
     use super::*;

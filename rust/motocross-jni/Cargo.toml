@@ -15,6 +15,7 @@ crate-type = ["cdylib", "rlib"]
 jni = "0.21"
 log.workspace = true
 motocross-core = { path = "../motocross-core" }
+motocross-ffi = { path = "../motocross-ffi" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.15.1"
