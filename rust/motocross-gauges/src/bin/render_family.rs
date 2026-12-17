@@ -77,7 +77,8 @@ fn run() -> Result<(), String> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let catalog_text = std::fs::read_to_string(root.join("data/catalog/v7-catalog.json"))
         .map_err(|e| format!("read catalog: {e}"))?;
-    let catalog: Value = serde_json::from_str(&catalog_text).map_err(|e| format!("parse catalog: {e}"))?;
+    let catalog: Value =
+        serde_json::from_str(&catalog_text).map_err(|e| format!("parse catalog: {e}"))?;
     let entries = catalog
         .get("entries")
         .and_then(Value::as_array)
@@ -89,8 +90,12 @@ fn run() -> Result<(), String> {
 
     let measurements = match &args.measurements {
         Some(path) => {
-            let text = std::fs::read_to_string(path).map_err(|e| format!("read measurements: {e}"))?;
-            Some(serde_json::from_str::<Value>(&text).map_err(|e| format!("parse measurements: {e}"))?)
+            let text =
+                std::fs::read_to_string(path).map_err(|e| format!("read measurements: {e}"))?;
+            Some(
+                serde_json::from_str::<Value>(&text)
+                    .map_err(|e| format!("parse measurements: {e}"))?,
+            )
         }
         None => None,
     };
@@ -99,22 +104,35 @@ fn run() -> Result<(), String> {
     let list = build_bar(&params, &BarTelemetry::default());
 
     let mut text = TextEngine::new();
-    let native = render_draw_list(&list, params.reference_width, params.reference_height, &mut text)
-        .ok_or("could not allocate the native render target")?;
+    let native = render_draw_list(
+        &list,
+        params.reference_width,
+        params.reference_height,
+        &mut text,
+    )
+    .ok_or("could not allocate the native render target")?;
     let pixmap = if (args.width, args.height) == (params.reference_width, params.reference_height) {
         native
     } else {
-        resize_lanczos(&native, args.width, args.height).ok_or("could not allocate the resized target")?
+        resize_lanczos(&native, args.width, args.height)
+            .ok_or("could not allocate the resized target")?
     };
 
     let out = args.out.clone().unwrap_or_else(|| {
-        root.join("target/shots")
-            .join(format!("family_{}_{}x{}.png", args.id.replace(['.', '/'], "_"), args.width, args.height))
+        root.join("target/shots").join(format!(
+            "family_{}_{}x{}.png",
+            args.id.replace(['.', '/'], "_"),
+            args.width,
+            args.height
+        ))
     });
     if let Some(parent) = out.parent() {
-        std::fs::create_dir_all(parent).map_err(|error| format!("create {}: {error}", parent.display()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("create {}: {error}", parent.display()))?;
     }
-    pixmap.save_png(&out).map_err(|error| format!("write {}: {error}", out.display()))?;
+    pixmap
+        .save_png(&out)
+        .map_err(|error| format!("write {}: {error}", out.display()))?;
 
     let mut hasher = Sha256::new();
     hasher.update(pixmap.data());

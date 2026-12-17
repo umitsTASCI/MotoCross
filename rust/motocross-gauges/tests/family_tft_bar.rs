@@ -2,8 +2,10 @@
 //! deterministic scene inside its reference frame; the KTM entry spec
 //! hash is pinned (regenerate only from a measured/structural change).
 
-use motocross_gauges::clusters::family_tft_bar::{build_bar, from_spec_json, BarKind, BarParams, BarTelemetry};
-use motocross_render::{Srgba8};
+use motocross_gauges::clusters::family_tft_bar::{
+    build_bar, from_spec_json, BarKind, BarParams, BarTelemetry,
+};
+use motocross_render::Srgba8;
 use serde_json::Value;
 
 fn params(kind: BarKind) -> BarParams {
@@ -32,14 +34,19 @@ fn every_kind_builds_inside_frame() {
         let list = build_bar(&p, &BarTelemetry::default());
         assert!(list.len() > 40, "{kind:?} scene too small: {}", list.len());
         let again = build_bar(&p, &BarTelemetry::default());
-        assert_eq!(list.spec_hash_hex(), again.spec_hash_hex(), "{kind:?} not deterministic");
+        assert_eq!(
+            list.spec_hash_hex(),
+            again.spec_hash_hex(),
+            "{kind:?} not deterministic"
+        );
     }
 }
 
 #[test]
 fn catalog_entry_builds() {
-    let catalog: Value = serde_json::from_str(include_str!("../../../data/catalog/v7-catalog.json"))
-        .expect("catalog parses");
+    let catalog: Value =
+        serde_json::from_str(include_str!("../../../data/catalog/v7-catalog.json"))
+            .expect("catalog parses");
     let entry = catalog["entries"]
         .as_array()
         .expect("entries array")
@@ -54,12 +61,14 @@ fn catalog_entry_builds() {
     assert!(list.len() > 40);
 }
 
-const SETTLED_KTM_SPEC_HASH: &str = "cead426cb24ffe1d21875fc67a936cd3735db5b09679f8bc49ebdafc3fb58562";
+const SETTLED_KTM_SPEC_HASH: &str =
+    "cead426cb24ffe1d21875fc67a936cd3735db5b09679f8bc49ebdafc3fb58562";
 
 #[test]
 fn ktm_spec_hash_is_settled() {
-    let catalog: Value = serde_json::from_str(include_str!("../../../data/catalog/v7-catalog.json"))
-        .expect("catalog parses");
+    let catalog: Value =
+        serde_json::from_str(include_str!("../../../data/catalog/v7-catalog.json"))
+            .expect("catalog parses");
     let entry = catalog["entries"]
         .as_array()
         .expect("entries array")
