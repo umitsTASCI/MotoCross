@@ -837,6 +837,7 @@ version = "7.0.0"
 dependencies = [
  "motocross-audio",
  "motocross-core",
+ "motocross-sim",
 ]
 
 [[package]]

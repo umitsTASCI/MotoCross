@@ -30,10 +30,13 @@ use motocross_core::{
 
 /// FAZ 1 bridge surface (spec §5). Additive symbols, declared in the header
 /// ahead of its layout contract block.
-mod bridge;
+pub mod bridge;
 
 /// FAZ 2 audio bridge (spec §5, `MotoAudioBridge`).
-mod audio;
+pub mod audio;
+
+/// C23 simulation, macro & replay bridge (`mc_sim_*`, `MC_API_VERSION = 5`).
+pub mod sim;
 
 pub const MC_OK: i32 = 0;
 pub const MC_ERR_NULL: i32 = -1;
@@ -54,7 +57,10 @@ pub const MC_ERR_ARGUMENT: i32 = -4;
 ///
 /// Bumped to 4 with the FAZ 2 audio bridge (`mc_audio_*`): additive again, but
 /// a v3 caller must not mistake a v3 `.so` for one that renders audio.
-pub const MC_API_VERSION: u32 = 4;
+///
+/// Bumped to 5 with C23 (`mc_sim_*`): additive 400 Hz simulation, macro and
+/// replay bridge.
+pub const MC_API_VERSION: u32 = 5;
 /// The cluster packet's own version. Slot 0 of every packet carries it as a
 /// double, so a reader can verify a buffer before trusting it.
 pub const MC_CLUSTER_API_VERSION: u32 = 1;
@@ -777,7 +783,7 @@ mod tests {
 
     #[test]
     fn the_abi_reports_the_real_pack_size() {
-        assert_eq!(mc_engine_api_version(), 4);
+        assert_eq!(mc_engine_api_version(), 5);
         assert_eq!(mc_engine_telemetry_slots(), 46);
         assert_eq!(mc_engine_telemetry_slots(), TELEMETRY_SLOTS);
         assert_eq!(mc_engine_cluster_api_version(), 1);

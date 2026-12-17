@@ -9,6 +9,7 @@ license = "proprietary"
 [dependencies]
 motocross-audio = { path = "../motocross-audio" }
 motocross-core = { path = "../motocross-core" }
+motocross-sim = { path = "../motocross-sim" }
 
 [lib]
 name = "motocross_ffi"

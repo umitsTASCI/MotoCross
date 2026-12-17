@@ -41,7 +41,7 @@ extern "C" {
 #define MC_ERR_BAD_HANDLE (-3)
 #define MC_ERR_ARGUMENT (-4)
 
-#define MC_API_VERSION 4
+#define MC_API_VERSION 5
 #define MC_TELEMETRY_SLOTS 46
 #define MC_MAX_GEARS 8
 #define MC_BIKE_CONFIG_SIZE 536
@@ -433,6 +433,37 @@ int32_t mc_audio_set_live_engine_params(McAudio* audio, double rpm,
  */
 int32_t mc_audio_set_layout(McAudio* audio, int32_t layout_code);
 
+/* ------------------------------------------------------------------------- */
+/* 400 Hz Simulation, Macro & Replay (C23, MC_API_VERSION = 5), 14 symbols.  */
+/* ------------------------------------------------------------------------- */
+
+#define MC_SIM_FRAME_SLOTS 15
+#define MC_SIM_MACRO_FRAME_SLOTS 18
+#define MC_SIM_REPLAY_STATE_SLOTS 6
+#define MC_SIM_SURFACE_ROAD 0
+#define MC_SIM_SURFACE_ICE 1
+
+typedef struct McSim McSim;
+
+McSim* mc_sim_create(void);
+McSim* mc_sim_create_with_bike(const McBikeConfig* cfg);
+void mc_sim_destroy(McSim* sim);
+
+int32_t mc_sim_set_enabled(McSim* sim, int32_t enabled);
+int32_t mc_sim_set_controls(McSim* sim, double throttle, double brake,
+                            double lean, int32_t gear_up, int32_t gear_down);
+int32_t mc_sim_set_surface(McSim* sim, int32_t surface_code);
+int32_t mc_sim_run_macro(McSim* sim, int32_t macro_code);
+int32_t mc_sim_start_replay(McSim* sim, const double* recorded_frames,
+                            size_t frame_count);
+int32_t mc_sim_set_replay_state(McSim* sim, int32_t playing,
+                                int32_t speed_code, double seek_ratio);
+int32_t mc_sim_step(McSim* sim);
+int32_t mc_sim_advance(McSim* sim, double dt_s);
+int32_t mc_sim_get_frame(const McSim* sim, double* out, size_t out_len);
+int32_t mc_sim_get_macro_frame(const McSim* sim, double* out, size_t out_len);
+int32_t mc_sim_get_replay_state(const McSim* sim, double* out, size_t out_len);
+
 #ifdef __cplusplus
 } /* extern "C" */
 
@@ -520,6 +551,11 @@ static_assert(sizeof(McAbiV1) == 64, "McAbiV1 is 64 bytes on 64-bit targets");
 #else
 static_assert(sizeof(McAbiV1) == 40, "McAbiV1 is 40 bytes on 32-bit targets");
 #endif
+
+/* Simulation, macro & replay slot contracts (MC_API_VERSION = 5). */
+static_assert(MC_SIM_FRAME_SLOTS == 15, "mc_sim_get_frame writes 15 doubles");
+static_assert(MC_SIM_MACRO_FRAME_SLOTS == 18, "mc_sim_get_macro_frame writes 18 doubles");
+static_assert(MC_SIM_REPLAY_STATE_SLOTS == 6, "mc_sim_get_replay_state writes 6 doubles");
 #endif
 
 #endif /* MOTOCROSS_FFI_H */
