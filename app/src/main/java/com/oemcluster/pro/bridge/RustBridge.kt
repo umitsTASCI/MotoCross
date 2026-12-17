@@ -27,6 +27,12 @@ object RustBridge {
         false
     }
 
+    @Volatile
+    private var wgpuDynamicLinked: Boolean = true
+
+    @Volatile
+    private var sweepLinked: Boolean = true
+
     /** FFI sağlık testi; dönüşü log'a yazılır. */
     external fun nativeHealthCheck(): String
 
@@ -35,4 +41,88 @@ object RustBridge {
     external fun nativeSurfaceChanged(width: Int, height: Int)
 
     external fun nativeSurfaceDestroyed()
+
+    external fun nativeTriggerIgnitionSweep(): Int
+
+    external fun nativeWarmUp(): Int
+
+    external fun nativeIsReady(): Boolean
+
+    external fun nativeSetGaugeSkin(skinId: String, subMode: Int): Int
+
+    external fun nativePushTelemetry(
+        speedKmh: Float,
+        rpm: Float,
+        gear: Int,
+        leanDeg: Float,
+        coolantC: Float,
+        fuelRatio: Float,
+    ): Int
+
+    fun tryWarmUp(): Boolean {
+        if (!available || !wgpuDynamicLinked) return false
+        return try {
+            nativeWarmUp() == 0
+        } catch (_: UnsatisfiedLinkError) {
+            wgpuDynamicLinked = false
+            false
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun isWgpuDynamicReady(): Boolean {
+        if (!available || !wgpuDynamicLinked) return false
+        return try {
+            nativeIsReady()
+        } catch (_: UnsatisfiedLinkError) {
+            wgpuDynamicLinked = false
+            false
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun trySetGaugeSkin(skinId: String, subMode: Int): Boolean {
+        if (!available || !wgpuDynamicLinked) return false
+        return try {
+            nativeSetGaugeSkin(skinId, subMode) == 0
+        } catch (_: UnsatisfiedLinkError) {
+            wgpuDynamicLinked = false
+            false
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun tryPushTelemetry(
+        speedKmh: Float,
+        rpm: Float,
+        gear: Int,
+        leanDeg: Float,
+        coolantC: Float,
+        fuelRatio: Float,
+    ): Boolean {
+        if (!available || !wgpuDynamicLinked) return false
+        return try {
+            nativePushTelemetry(speedKmh, rpm, gear, leanDeg, coolantC, fuelRatio) == 0
+        } catch (_: UnsatisfiedLinkError) {
+            wgpuDynamicLinked = false
+            false
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun tryTriggerIgnitionSweep(): Boolean {
+        if (!available || !sweepLinked) return false
+        return try {
+            nativeTriggerIgnitionSweep() == 0
+        } catch (_: UnsatisfiedLinkError) {
+            sweepLinked = false
+            false
+        } catch (_: Throwable) {
+            false
+        }
+    }
 }

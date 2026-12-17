@@ -20,9 +20,9 @@ object RustMotoCrossBridge : MotoCrossBridge {
     override val rustAvailable: Boolean get() = RustBridge.available
 
     override fun triggerIgnitionSweep() {
-        // TODO(rust-ffi): RustBridge.nativeTriggerIgnitionSweep() — wgpu kadranı için ayrı uç
-        // (bkz. docs/ffi-frontend-requests.md §1). Şimdilik v6 telemetri hattı.
-        NativeTelemetryEngineBridge.triggerIgnitionSweep(System.nanoTime())
+        if (!RustBridge.tryTriggerIgnitionSweep()) {
+            NativeTelemetryEngineBridge.triggerIgnitionSweep(System.nanoTime())
+        }
     }
 }
 
