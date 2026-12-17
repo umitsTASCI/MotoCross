@@ -1,5 +1,8 @@
 package com.oemcluster.pro.cockpit
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -37,12 +42,17 @@ import com.oemcluster.pro.domain.UnifiedTelemetryState
 import com.oemcluster.pro.domain.withRideTelemetrySettings
 import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.i18n.LocalizationManager
+import com.oemcluster.pro.platform.GpxRoute
 import com.oemcluster.pro.platform.HandlebarAction
 import com.oemcluster.pro.platform.HandlebarKeyBus
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.platform.evaluateRouteTurnByTurn
+import com.oemcluster.pro.platform.parseGpxDocument
+import com.oemcluster.pro.platform.readTextFromUri
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
 import com.oemcluster.pro.sensors.NativeTelemetryEngineBridge
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -100,6 +110,19 @@ fun RideScreen(
     var useWgpuSurface by rememberSaveable { mutableStateOf(false) }
     val wgpuDynamicReady = remember(RustBridge.available) { RustBridge.isWgpuDynamicReady() }
     val renderWithWgpu = shouldUseWgpuSurface(RustBridge.available, wgpuDynamicReady, useWgpuSurface, spec.skinId)
+    val context = LocalContext.current
+    var activeGpxRoute by remember { mutableStateOf<GpxRoute?>(null) }
+    var routeProgressM by remember { mutableDoubleStateOf(0.0) }
+    val gpxPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            val raw = readTextFromUri(context, uri).getOrNull() ?: return@rememberLauncherForActivityResult
+            parseGpxDocument(raw)?.let { route ->
+                activeGpxRoute = route
+                routeProgressM = 0.0
+                haptics?.play(HapticEvent.GEAR_SHIFT)
+            }
+        }
+    }
 
     fun selectIndex(index: Int) {
         if (catalog.isEmpty()) return
@@ -158,8 +181,32 @@ fun RideScreen(
         reduceMotion = reduceMotion,
     )
 
-    val turnBanner = remember(telemetry, prefs, activeScenario) {
-        when (activeScenario) {
+    val currentSpeedMsState = androidx.compose.runtime.rememberUpdatedState(
+        (telemetry.displayedSpeedKmh / 3.6).coerceAtLeast(0.0),
+    )
+    LaunchedEffect(activeGpxRoute) {
+        val route = activeGpxRoute ?: return@LaunchedEffect
+        while (activeGpxRoute != null) {
+            delay(250L)
+            val spdMs = currentSpeedMsState.value
+            if (spdMs > 0.5) {
+                routeProgressM = (routeProgressM + spdMs * 0.25).coerceAtMost(route.totalDistanceM)
+            }
+        }
+    }
+
+    val turnBanner = remember(telemetry, prefs, activeScenario, activeGpxRoute, routeProgressM) {
+        val gpx = activeGpxRoute
+        if (gpx != null) {
+            evaluateRouteTurnByTurn(
+                route = gpx,
+                progressDistanceM = routeProgressM,
+                avgSpeedKmh = telemetry.displayedSpeedKmh.roundToInt(),
+                elapsedSec = prefs.rideTimeSeconds.roundToInt(),
+                peakLeanDeg = max(abs(prefs.peakLeanLeftDeg), abs(prefs.peakLeanRightDeg)).roundToInt(),
+                reserveWarning = prefs.fuelLevelRatio <= 0.15f,
+            ).activeBanner()
+        } else when (activeScenario) {
             SimulationScenario.CITY_TURN_BY_TURN -> TurnByTurnState(
                 hasRoute = true,
                 direction = TurnDirection.RIGHT,
@@ -295,6 +342,16 @@ fun RideScreen(
                         onToggleTelemetry = {
                             haptics?.play(HapticEvent.KEY_CLICK)
                             telemetryOverlayOpen = !telemetryOverlayOpen
+                        },
+                        hasGpxRoute = activeGpxRoute != null,
+                        onGpxAction = {
+                            haptics?.play(HapticEvent.KEY_CLICK)
+                            if (activeGpxRoute != null) {
+                                activeGpxRoute = null
+                                routeProgressM = 0.0
+                            } else {
+                                gpxPicker.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "*/*"))
+                            }
                         },
                         scheme = scheme,
                     )

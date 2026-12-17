@@ -181,6 +181,8 @@ fun MinimalRideDock(
     onOpenPicker: () -> Unit,
     telemetryOpen: Boolean = false,
     onToggleTelemetry: (() -> Unit)? = null,
+    hasGpxRoute: Boolean = false,
+    onGpxAction: (() -> Unit)? = null,
     scheme: TftColorScheme,
 ) {
     Column(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(scheme.panelRaised, scheme.panel)))) {
@@ -193,33 +195,68 @@ fun MinimalRideDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(40.dp)
-                    .background(if (banner.isAlert) scheme.amber.copy(alpha = 0.14f) else scheme.bg, CutCornerShape(4.dp))
-                    .border(1.dp, if (banner.isAlert) scheme.amber else scheme.line, CutCornerShape(4.dp)),
-                contentAlignment = Alignment.Center,
+                    .weight(1f)
+                    .height(56.dp)
+                    .then(
+                        if (onGpxAction != null) {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = if (hasGpxRoute) "GPX rotasını kapat" else "GPX rotası yükle",
+                                onClick = onGpxAction,
+                            )
+                        } else Modifier,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TurnArrowGlyph(
-                    direction = banner.direction,
-                    color = if (banner.isAlert) scheme.amber else scheme.ink,
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = banner.primaryText,
-                    style = CockpitTokens.phaseStatus,
-                    color = if (banner.isAlert) scheme.amber else scheme.ink,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                Text(
-                    text = banner.secondaryText,
-                    style = CockpitTokens.monoMicro,
-                    color = scheme.dimInk,
-                    maxLines = 1,
-                    softWrap = false,
-                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(if (banner.isAlert) scheme.amber.copy(alpha = 0.14f) else scheme.bg, CutCornerShape(4.dp))
+                        .border(1.dp, if (banner.isAlert) scheme.amber else scheme.line, CutCornerShape(4.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TurnArrowGlyph(
+                        direction = banner.direction,
+                        color = if (banner.isAlert) scheme.amber else scheme.ink,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = banner.primaryText,
+                        style = CockpitTokens.phaseStatus,
+                        color = if (banner.isAlert) scheme.amber else scheme.ink,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    Text(
+                        text = banner.secondaryText,
+                        style = CockpitTokens.monoMicro,
+                        color = scheme.dimInk,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+                if (onGpxAction != null) {
+                    Box(
+                        modifier = Modifier
+                            .height(26.dp)
+                            .background(if (hasGpxRoute) scheme.cyan.copy(alpha = 0.16f) else scheme.bg, CutCornerShape(3.dp))
+                            .border(1.dp, if (hasGpxRoute) scheme.cyan else scheme.line, CutCornerShape(3.dp))
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (hasGpxRoute) "GPX ×" else "GPX",
+                            style = CockpitTokens.monoMicro,
+                            color = if (hasGpxRoute) scheme.cyan else scheme.dimInk,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
             }
 
             CompactLeanGGWidget(leanDeg = leanDeg, latG = latG, lonG = lonG, scheme = scheme)
