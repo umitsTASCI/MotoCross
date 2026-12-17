@@ -1,0 +1,34 @@
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.11s
+     Running unittests src\lib.rs (target\debug\build\motocross-gauges/ebca748e0286ccff\out\motocross_gauges-ebca748e0286ccff.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\catalog_check.rs (target\debug\build\motocross-gauges/255048cf5885e6d7\out\catalog_check-255048cf5885e6d7.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\catalog_contract.rs (target\debug\build\motocross-gauges/7ce45ee9f3bc0d76\out\catalog_contract-7ce45ee9f3bc0d76.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\catalog_counts.rs (target\debug\build\motocross-gauges/46793e7a7bbad3fc\out\catalog_counts-46793e7a7bbad3fc.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\catalog_ids_unique.rs (target\debug\build\motocross-gauges/4449ba51fca6c962\out\catalog_ids_unique-4449ba51fca6c962.exe)
+
+running 1 test
+ids_unique=true total=403
+test catalog_ids_unique ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+EXIT=0

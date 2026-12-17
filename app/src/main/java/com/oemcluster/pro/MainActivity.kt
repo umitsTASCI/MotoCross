@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -15,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,9 +58,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -63,6 +71,30 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.oemcluster.pro.bridge.RustBridge
+import com.oemcluster.pro.platform.HandlebarKeyBus
+import com.oemcluster.pro.platform.HardwareKeyMapper
+import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.ignition.IgnitionSettings
+import com.oemcluster.pro.ignition.IgnitionScreen
+import com.oemcluster.pro.bridge.SilentAudioBridge
+import com.oemcluster.pro.bridge.RustMotoCrossBridge
+import com.oemcluster.pro.bridge.PreviewAudioAdapter
+import com.oemcluster.pro.bridge.RustAudioBridge
+import com.oemcluster.pro.bridge.RustAudioLayout
+import com.oemcluster.pro.bridge.MotoAudioBridge
+import androidx.compose.runtime.mutableIntStateOf
+import com.oemcluster.pro.cockpit.CockpitShell
+import com.oemcluster.pro.cockpit.CrashCountdownController
+import com.oemcluster.pro.cockpit.CrashCountdownState
+import com.oemcluster.pro.cockpit.LocalTftColorScheme
+import com.oemcluster.pro.cockpit.SimulationScenario
+import com.oemcluster.pro.cockpit.SystemPreferencesStore
+import com.oemcluster.pro.cockpit.TftColorScheme
+import com.oemcluster.pro.cockpit.TftThemeId
+import com.oemcluster.pro.cockpit.TftThemePreferences
+import com.oemcluster.pro.platform.applyKeepScreenOn
+import com.oemcluster.pro.platform.oledPixelShiftOffset
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.OemGaugeCatalog
 import com.oemcluster.pro.data.AppPreferencesRepository
@@ -118,6 +150,9 @@ import kotlin.math.sin
 class MainActivity : ComponentActivity() {
 
     private lateinit var hardwareSensorManager: AndroidHardwareSensorManager
+    private var ignitionAudioRef: MotoAudioBridge? = null
+    private val handlebarKeyBus = HandlebarKeyBus()
+    private var handlebarKeysActive: Boolean = true
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -238,37 +273,196 @@ class MainActivity : ComponentActivity() {
         requestSensorPermissionsIfNeeded()
         hardwareSensorManager.startImuAndLightSensors()
 
+        // v7 hibrit köprü sağlık kontrolü (T01 kapısı): sonuç logcat'te aranır.
+        Log.i("MotoCrossRust", "RustBridge hazır=${RustBridge.available}")
+
+        val themePrefs = TftThemePreferences(this)
+        val ignitionSettings = IgnitionSettings(this)
+        val ignitionHaptics = TftHaptics(this) { ignitionSettings.hapticEnabled }
+        val initialLayout = RustAudioLayout.fromEngineConfig(BikeDatabaseRepository.activeBikeProfile.value.engineConfig)
+        val ignitionAudio: MotoAudioBridge = if (ignitionSettings.silentStart) {
+            SilentAudioBridge
+        } else {
+            RustAudioBridge(
+                fallback = PreviewAudioAdapter(this),
+                initialLayout = initialLayout,
+                context = this,
+            )
+        }
+        ignitionAudioRef = ignitionAudio
+
         setContent {
             McTheme {
-                Surface(color = Color.Black, modifier = Modifier.fillMaxSize()) {
-                    MotoCrossClusterApp(
-                        onZeroCalibrateNow = {
-                            NativeTelemetryEngineBridge.triggerZeroLeanCalibrationNow()
-                        },
-                        onToggleAcousticMic = { enabled ->
-                            if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
-                            else hardwareSensorManager.stopAcousticMicrophone()
-                        },
-                        onThemeModeChanged = { mode ->
-                            hardwareSensorManager.setThemeOverrideMode(mode)
-                        },
-                        onUpdateGpsFilter = { deadband, maxErr ->
-                            hardwareSensorManager.updateGpsFilterConfig(
-                                stationaryDeadbandKmh = deadband.toDouble(),
-                                maxAccuracyMeters = maxErr
+                // M3: 5-mode TFT cockpit shell. GARAJ hosts the existing v6
+                // app content until its M3 step replaces it; SÜRÜŞ embeds
+                // the Rust wgpu surface full-bleed.
+                var activeTheme by remember { mutableStateOf(themePrefs.themeId) }
+                val ignitionBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
+                LaunchedEffect(ignitionBike.profileId, ignitionBike.engineConfig) {
+                    (ignitionAudio as? RustAudioBridge)?.syncBikeProfile(ignitionBike)
+                }
+                var focusSpeedKmh by remember { mutableStateOf(0.0) }
+                var rideModeActive by remember { mutableStateOf(true) }
+                val simulation = remember { SimulationController() }
+                var activeScenario by remember { mutableStateOf<SimulationScenario?>(null) }
+                val crashController = remember { CrashCountdownController(countdownSeconds = 10) }
+                var crashState by remember { mutableStateOf(crashController.state) }
+                var micEnabled by remember { mutableStateOf(false) }
+
+                val systemStore = remember { SystemPreferencesStore(this@MainActivity) }
+                val sysPrefs = systemStore.state
+                var oledShiftTick by remember { mutableIntStateOf(0) }
+                LaunchedEffect(activeTheme, sysPrefs.engineer.oledShiftIntervalSec) {
+                    val intervalSec = sysPrefs.engineer.oledShiftIntervalSec
+                    if (activeTheme == TftThemeId.OLED && intervalSec > 0) {
+                        while (true) {
+                            delay(intervalSec * 1000L)
+                            oledShiftTick++
+                        }
+                    } else {
+                        oledShiftTick = 0
+                    }
+                }
+                val (shiftX, shiftY) = oledPixelShiftOffset(oledShiftTick, activeTheme == TftThemeId.OLED && sysPrefs.engineer.oledShiftIntervalSec > 0)
+
+                LaunchedEffect(crashState) {
+                    if (crashState is CrashCountdownState.CountingDown) {
+                        delay(1000L)
+                        crashController.tickSecond()
+                        crashState = crashController.state
+                    }
+                }
+                LaunchedEffect(rideModeActive, simulation.active) {
+                    var lastNs = SystemClock.elapsedRealtimeNanos()
+                    while (rideModeActive || simulation.active) {
+                        val nowNs = SystemClock.elapsedRealtimeNanos()
+                        val dtSec = ((nowNs - lastNs) * 1e-9).coerceIn(0.004, 0.25)
+                        lastNs = nowNs
+                        if (simulation.active) {
+                            publishSimulationTelemetry(
+                                profile = ignitionBike,
+                                sim = simulation,
+                                prefs = AppPreferencesRepository.state.value,
+                                timestampNanos = nowNs,
+                                dtSec = dtSec,
                             )
-                        },
-                        onStepGpsDisplay = { nowNs ->
+                        } else {
+                            NativeTelemetryEngineBridge.tick120HzFrame(nowNs)
                             hardwareSensorManager.stepGpsDisplay(nowNs)
                         }
-                    )
+                        focusSpeedKmh = NativeTelemetryEngineBridge.telemetryState.value.displayedSpeedKmh
+                        delay(if (simulation.active || focusSpeedKmh > 2.0) 16L else 100L)
+                    }
+                }
+                val currentLang by LocalizationManager.currentLanguage.collectAsState()
+                val systemDark = isSystemInDarkTheme()
+                val resolvedScheme = if (sysPrefs.autoDayNight) {
+                    TftColorScheme.auto(systemDark)
+                } else {
+                    TftColorScheme.of(activeTheme)
+                }
+                val layoutDir = if (currentLang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                CompositionLocalProvider(
+                    LocalTftColorScheme provides resolvedScheme,
+                    LocalLayoutDirection provides layoutDir,
+                ) {
+                    IgnitionScreen(
+                        settings = ignitionSettings,
+                        profileName = "${ignitionBike.brand} ${ignitionBike.modelName}".uppercase(),
+                        audio = ignitionAudio,
+                        haptics = ignitionHaptics,
+                        bridge = RustMotoCrossBridge,
+                    ) {
+                        CockpitShell(
+                            activeTheme = activeTheme,
+                            onToggleTheme = { activeTheme = themePrefs.toggleLightDark() },
+                            onSelectTheme = { id ->
+                                themePrefs.themeId = id
+                                activeTheme = id
+                            },
+                            haptics = ignitionHaptics,
+                            handlebarBus = handlebarKeyBus,
+                            reduceMotion = ignitionSettings.reduceMotion(),
+                            simulationActive = simulation.active,
+                            onStopSimulation = {
+                                simulation.stop()
+                                activeScenario = null
+                                crashController.cancel()
+                                crashState = crashController.state
+                            },
+                            liveSpeedKmh = focusSpeedKmh,
+                            onRideModeChanged = { inRide ->
+                                rideModeActive = inRide
+                                handlebarKeysActive = inRide
+                            },
+                            simulation = simulation,
+                            activeScenario = activeScenario,
+                            audioBridge = ignitionAudio,
+                            crashState = crashState,
+                            micEnabled = micEnabled,
+                            ignitionSettings = ignitionSettings,
+                            systemStore = systemStore,
+                            focusLockSpeedKmh = sysPrefs.focusLockSpeedKmh,
+                            coldRedlineEnabled = sysPrefs.coldRedlineEnabled,
+                            oledPixelShiftOffset = Offset(shiftX, shiftY),
+                            iceCard = sysPrefs.iceCard,
+                            onKeepScreenOnChanged = { enabled ->
+                                applyKeepScreenOn(this@MainActivity, enabled)
+                            },
+                            onExitApp = { finish() },
+                            onSelectScenario = { scenario ->
+                                activeScenario = scenario
+                                simulation.start()
+                                simulation.selectGear(scenario.targetGear)
+                                simulation.setSpeed(scenario.targetSpeedKmh.toFloat())
+                                simulation.setLean(scenario.targetLeanDeg)
+                                simulation.setWheelie(scenario.targetWheelieDeg)
+                                if (scenario.triggersCrashPreview) {
+                                    crashController.trigger()
+                                    crashState = crashController.state
+                                } else {
+                                    crashController.cancel()
+                                    crashState = crashController.state
+                                }
+                            },
+                            onCancelCrash = {
+                                crashController.cancel()
+                                crashState = crashController.state
+                            },
+                            onDismissIce = {
+                                crashController.dismissIce()
+                                crashState = crashController.state
+                            },
+                            onToggleAcousticMic = { enabled ->
+                                micEnabled = enabled
+                                if (enabled) hardwareSensorManager.startAcousticMicrophone48kHz()
+                                else hardwareSensorManager.stopAcousticMicrophone()
+                            },
+                        )
+                    }
                 }
             }
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val action = HardwareKeyMapper.mapKeyCode(
+            keyCode = event.keyCode,
+            isDown = event.action == KeyEvent.ACTION_DOWN,
+            repeatCount = event.repeatCount,
+            enabled = handlebarKeysActive,
+        )
+        if (action != null) {
+            handlebarKeyBus.emit(action)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onDestroy() {
         ShiftBeeper.release()
+        ignitionAudioRef?.release()
+        ignitionAudioRef = null
         if (::hardwareSensorManager.isInitialized) hardwareSensorManager.stopAllSensors()
         // §1.4: process/Activity sonunda Rust handle'ı `mc_engine_destroy` ile
         // bırakılır. Idempotenttir; flag açık değilse native tarafta hiçbir

@@ -1,0 +1,404 @@
+id,kind,brand,model,modelNumber,pilot,capture_sha256,status
+oem.ktm.390-duke-gen-2.2017-2023.ktm-390-duke-gen2,oem,KTM,390 Duke (Gen 2),1,,d27cedac12350c130ce296aed10b129c4888da5fe1cc25f07bb788d6c155f8a9,CAPTURED
+oem.ktm.390-duke-gen-3-bonded-tft.2026.ktm-390-duke-gen3,oem,KTM,390 Duke (Gen 3 Bonded TFT),2,ktm_390_duke_gen3,926c21ffe228797ec42bfa9ca70e42ba8ed4f1c3bcf9cd45a17f228028de64ed,CAPTURED
+oem.ktm.rc-390-gp-edition.2022.ktm-rc-390-2022,oem,KTM,RC 390 GP Edition,3,,3780461adb45a25376276ed5e32bf1e82a241ea268de4a1b05958d2f9ce01513,CAPTURED
+oem.ktm.125-250-390-duke-gen-1.2011-2016.ktm-duke-gen1-lcd,oem,KTM,125 / 250 / 390 Duke (Gen 1),4,,255b9100cd049ec265d408999cdcb9d6597e909fabdfd8c7d5e2cf61ac5bb8b6,CAPTURED
+oem.ktm.790-890-duke-r.2020-2024.ktm-890-duke-r,oem,KTM,790 / 890 Duke R,5,,6d15fec26cfe4066de376a377b23282cfdf2bb79439011e328af38fe4b1908bc,CAPTURED
+oem.ktm.1290-super-duke-r-gen-3.2020-2023.ktm-1290-super-duke-r,oem,KTM,1290 Super Duke R (Gen 3),6,,0994dcc481883ec541ab6c483a25fc6bea05e1d5782e617f101e807c6848efc9,CAPTURED
+oem.ktm.1390-super-duke-r-evo.2024.ktm-1390-super-duke-r,oem,KTM,1390 Super Duke R Evo,7,,b34ccb652ed36ec3c8e60c5b1f31c6dfc4a62cea76443a096ec185cee37bde36,CAPTURED
+oem.ktm.1290-super-adventure-s-7-tft.2021.ktm-1290-super-adv-s,oem,KTM,"1290 Super Adventure S (7"" TFT)",8,,2a4db2b1ddd3ed1e731e55ffb8003c87c927368c346faf8586ce76d1154a78f9,CAPTURED
+oem.ktm.250-duke-5-segmented-lcd.2024.ktm-250-duke-2024,oem,KTM,"250 Duke (5"" Segmented LCD)",9,,bd37f0e55d03e2f6537e365b7406a36d72cff28871b5bf9429860edbfc1d7245,CAPTURED
+oem.ktm.690-smc-r-enduro-r.2019-2024.ktm-690-smc-r,oem,KTM,690 SMC R / Enduro R,10,,3394c6f5f42bc54508ae4af3fcaaf9c5a1b013d0d9cab4453224e3ea730d964c,CAPTURED
+oem.yamaha.yzf-r1-r1m-4-2-tft.2015-2025.yamaha-yzf-r1,oem,Yamaha,"YZF-R1 / R1M (4.2"" TFT)",11,yamaha_yzf_r1,661e17ed4871010ebf49c809dc20263017cb71867b246509ed3fcfea9f608f9e,CAPTURED
+oem.yamaha.yzf-r6-rj11-rj15-analog-red-lcd.2006-2016.yamaha-yzf-r6-rj15,oem,Yamaha,YZF-R6 (RJ11 / RJ15 Analog + Red LCD),12,,e9183afa0102c07648cc38ec578457371b9117f1ccd06e55bd5de095c9c512fd,CAPTURED
+oem.yamaha.yzf-r6-rj27-analog-white-lcd.2017-2020.yamaha-yzf-r6-rj27,oem,Yamaha,YZF-R6 (RJ27 Analog + White LCD),13,,da38c3e617064be891747d7cb5285b1a640727c42639c56144c2cffb529d4d95,CAPTURED
+oem.yamaha.yzf-r7-negative-lcd.2022.yamaha-yzf-r7,oem,Yamaha,YZF-R7 (Negative LCD),14,,5c33e5873f7c0a5baa4700de705564a3985b8f7f8f28bfce4396c254a6a3f83b,CAPTURED
+oem.yamaha.yzf-r25-r3-gen-1-analog-lcd.2015-2018.yamaha-r25-r3-gen1,oem,Yamaha,YZF-R25 / R3 (Gen 1 Analog + LCD),15,,d7b35a45ce736598fedfd87054977b0d2bf27d9f1538730043fcd77415cdcce4,CAPTURED
+oem.yamaha.yzf-r25-r3-gen-2-m1-style-lcd.2019-2024.yamaha-r25-r3-gen2,oem,Yamaha,YZF-R25 / R3 (Gen 2 M1-Style LCD),16,,27495deef5718d8d8632523f2840495615d6ec1af5afa067838e2e12b959740f,CAPTURED
+oem.yamaha.yzf-r125-5-r1-style-tft.2023.yamaha-yzf-r125-2023,oem,Yamaha,"YZF-R125 (5"" R1-Style TFT)",17,,5a8b443ed8d7514a58703083c8ddc4bc8dead6e6a28b283db8e2c5d64702f7d2,CAPTURED
+oem.yamaha.mt-09-mt-09-sp-gen-4-5-tft.2024.yamaha-mt09-gen4,oem,Yamaha,"MT-09 / MT-09 SP (Gen 4 5"" TFT)",18,,be6393c72b605a32e62e3dbdab484470cd424b510baef4a823acca47fd55239f,CAPTURED
+oem.yamaha.mt-09-gen-1-2-asymmetric-lcd.2014-2020.yamaha-mt09-gen1-lcd,oem,Yamaha,MT-09 (Gen 1/2 Asymmetric LCD),19,,fb014ca7249472e9124fd70c149e3c9aa3d1111e9be0a40d74950f9a3089879b,CAPTURED
+oem.yamaha.mt-07-classic-central-lcd.2014-2022.yamaha-mt07-classic-lcd,oem,Yamaha,MT-07 (Classic Central LCD),20,,d8918b13d896c140f5c1de0ce047c2f81155030cb3ae6c6f8efcabbf9f78dcc8,CAPTURED
+oem.yamaha.mt-07-5-color-tft.2023.yamaha-mt07-2023-tft,oem,Yamaha,"MT-07 (5"" Color TFT)",21,,4d5190345b361ff4d1ac58aebf210e298ea53d6e522447642979b115af8efa74,CAPTURED
+oem.yamaha.mt-10-mt-10-sp-4-2-r1-derived-tft.2022.yamaha-mt10-sp,oem,Yamaha,"MT-10 / MT-10 SP (4.2"" R1-Derived TFT)",22,,129dd7686c642272449cd51aaef79c248fe3a0caae935b45499d007f585ad7be,CAPTURED
+oem.yamaha.t-n-r-700-world-raid-5-rally-tower.2022.yamaha-tenere-700-raid,oem,Yamaha,"Ténéré 700 World Raid (5"" Rally Tower)",23,yamaha_tenere_700_raid,e16378c95fbd328864ce1bf409101dd1859ec33d7f736f166471020049ce64e2,CAPTURED
+oem.honda.cbr1000rr-r-fireblade-sp-5-tft.2020.honda-cbr1000rrr-sp,oem,Honda,"CBR1000RR-R Fireblade SP (5"" TFT)",24,honda_cbr1000rrr_sp,f19077806bc3be3e02e365c9b47e4089e8be30667ded7bf810afdee0ec9b99c5,CAPTURED
+oem.honda.cbr1000rr-fireblade-sc77-tft.2017-2019.honda-cbr1000rr-sc77,oem,Honda,CBR1000RR Fireblade (SC77 TFT),25,,17fd9c119389f71dda835b415a046fc42812fe86af2103f97722d3412b5dd78d,CAPTURED
+oem.honda.cbr600rr-5-fireblade-style-tft.2024.honda-cbr600rr-2024,oem,Honda,"CBR600RR (5"" Fireblade-Style TFT)",26,,16b955f51f2fb1df0684b547c03fcd117c8394e62e541bf53a5f772212dd4696,CAPTURED
+oem.honda.cbr600rr-pc40-central-analog-lcd.2007-2012.honda-cbr600rr-pc40,oem,Honda,CBR600RR (PC40 Central Analog + LCD),27,,8e8f7b518753c38c52c268182f900e94c5b09802da311ea061e59e3e6de4adf8,CAPTURED
+oem.honda.cbr650r-cb650r-dual-negative-lcd.2019-2023.honda-cbr650r-lcd,oem,Honda,CBR650R / CB650R (Dual Negative LCD),28,,17fb640b3d9cefe6a5e39b0c33eb5f9e94bb6eaca3c4b5886dcace0b3119a2bd,CAPTURED
+oem.honda.cbr650r-cb650r-5-e-clutch-tft.2024.honda-cbr650r-2024-tft,oem,Honda,"CBR650R / CB650R (5"" E-Clutch TFT)",29,,2452b54687093f1230437247b1aec347ef84d0a307cb70c6bb4bc3c93b461d09,CAPTURED
+oem.honda.cbr250rr-mc51-sport-race-lcd.2017-2024.honda-cbr250rr-mc51,oem,Honda,CBR250RR (MC51 Sport+ Race LCD),30,,09ca32fd4e1058bc0b664e4e1a65e778b737836859634daa9828ce75a5cfc1ad,CAPTURED
+oem.honda.cb750-hornet-xl750-transalp-5-tft.2023.honda-cb750-hornet,oem,Honda,"CB750 Hornet / XL750 Transalp (5"" TFT)",31,,afb42a1856c34eb483b23d6b74537b22832a03a31f6f1c7e62a5f29d4daa2e6e,CAPTURED
+oem.honda.cb1000r-neo-sports-caf.2021-2024.honda-cb1000r-nsc,oem,Honda,CB1000R Neo Sports Café,32,,bcd5cc218c6691a19fba01ff7dfac4c498e981828528a4f3abb43554276b3112,CAPTURED
+oem.honda.crf1100l-africa-twin-6-5-mid-tft.2020.honda-africa-twin-1100,oem,Honda,"CRF1100L Africa Twin (6.5"" MID TFT)",33,,dda6d24b2c869d1e1a0354a92fb4d937c48f53c19b7e5b7c92b4e4140afc9224,CAPTURED
+oem.kawasaki.ninja-zx-10r-zx-10rr-4-3-tft.2021.kawasaki-zx10r-2021,oem,Kawasaki,"Ninja ZX-10R / ZX-10RR (4.3"" TFT)",34,kawasaki_zx10r_2021,3faa4130afaaa5250e6df2264392e982c798e59954270e5488e1716b638f5bae,CAPTURED
+oem.kawasaki.ninja-zx-10r-led-arch-bar-lcd.2011-2020.kawasaki-zx10r-led-arch,oem,Kawasaki,Ninja ZX-10R (LED Arch Bar + LCD),35,,47d3453a664c37b79f09d512d9efb90f2eaee9e8e6639f3d326ee612102730e5,CAPTURED
+oem.kawasaki.ninja-zx-6r-636-analog-negative-lcd.2013-2023.kawasaki-zx6r-636-analog,oem,Kawasaki,Ninja ZX-6R 636 (Analog + Negative LCD),36,,b042081d38dca9227abd9dea7e2ab19dd2da4d043251c47ad2baffd5bee53cf1,CAPTURED
+oem.kawasaki.ninja-zx-6r-4-3-color-tft.2024.kawasaki-zx6r-2024-tft,oem,Kawasaki,"Ninja ZX-6R (4.3"" Color TFT)",37,,f11fad85191392f53c8bbccc82c134b67075cd358aeba0ae29e82e8fb0e833a1,CAPTURED
+oem.kawasaki.ninja-zx-4rr-16-000-rpm-4-3-tft.2023.kawasaki-zx4rr,oem,Kawasaki,"Ninja ZX-4RR (16,000+ RPM 4.3"" TFT)",38,,8fbe399e3f9f507c89a97cd24ff173aaf54aec52d451c8cbe61e45d7ae13d085,CAPTURED
+oem.kawasaki.ninja-h2-h2r-3d-chronograph-boost-tft.2015-2025.kawasaki-ninja-h2,oem,Kawasaki,Ninja H2 / H2R (3D Chronograph + Boost TFT),39,,3fe81cae374b500a51450a1f75304b96afa100d5dbbe0336cae517e54a901b2b,CAPTURED
+oem.kawasaki.z900-4-3-tft-full-bar-invert.2020.kawasaki-z900-tft,oem,Kawasaki,"Z900 (4.3"" TFT Full Bar Invert)",40,,a79f6318238fed37bc72ee86e28f0f415b7102cadb5f43aea9d0bd074cc34dbb,CAPTURED
+oem.kawasaki.z900-c-ring-negative-lcd.2017-2019.kawasaki-z900-c-ring-lcd,oem,Kawasaki,Z900 (C-Ring Negative LCD),41,,205e022e29949a44da61fecaab5ddbda52437d931b0cb0261c5c4d0917432c08,CAPTURED
+oem.kawasaki.ninja-650-z650-4-3-tft.2020.kawasaki-ninja-650-z650,oem,Kawasaki,"Ninja 650 / Z650 (4.3"" TFT)",42,,5d40261fcd7b7ccbf9d2f057577be6ad84b3f4403ab2a5f275672e09fefec423,CAPTURED
+oem.kawasaki.ninja-400-ninja-250-analog-lcd.2018-2023.kawasaki-ninja-400,oem,Kawasaki,Ninja 400 / Ninja 250 (Analog + LCD),43,,b6a841ff28c97ceb6ce850ca14938102f7207cfda2ac99275692029c4e3d232a,CAPTURED
+oem.kawasaki.ninja-500-z500-se.2024.kawasaki-ninja-500-se,oem,Kawasaki,Ninja 500 / Z500 SE,44,,fa90ccce8adfd1f18c2da37cd26b763d17b08ad19cd529a4c3f86ba79fc9de12,CAPTURED
+oem.kawasaki.z-h2-supercharged-4-3-boost-tft.2020.kawasaki-z-h2,oem,Kawasaki,"Z H2 Supercharged (4.3"" Boost TFT)",45,,6b1be7b335ec626f37566be48734590f5c5c321453ecff1cc2d446369e2ed381,CAPTURED
+oem.bmw-motorrad.m1000rr-s1000rr-k67-6-5-tft.2019-2025.bmw-s1000rr-k67,oem,BMW Motorrad,"M1000RR / S1000RR (K67 6.5"" TFT)",46,bmw_s1000rr_k67,d6b2a8ee0c140f91dff283591c26c1675e4c3603feffdbdb4b37e1b62f3295d9,CAPTURED
+oem.bmw-motorrad.s1000rr-k46-silver-analog-grey-lcd.2009-2018.bmw-s1000rr-k46,oem,BMW Motorrad,S1000RR (K46 Silver Analog + Grey LCD),47,,8ce491bfced426a3f8cc3fe36a466d1ff8d84db88be2a1eb354de5c596150d0b,CAPTURED
+oem.bmw-motorrad.s1000r-m1000r-roadster-core-tft.2021.bmw-m1000r,oem,BMW Motorrad,S1000R / M1000R Roadster Core TFT,48,,46a5a06c049b928b9c9c659c3b898a87c952f08cb94dbdf8c19c70c9e46a85f5,CAPTURED
+oem.bmw-motorrad.s1000xr-k69-6-5-connectivity-tft.2020.bmw-s1000xr,oem,BMW Motorrad,"S1000XR (K69 6.5"" Connectivity TFT)",49,,a552022101591be85f731d1d6b3d99087041f60e60f29d6e5c6509b10c3e364d,CAPTURED
+oem.bmw-motorrad.r1300gs-r1250gs-6-5-connectivity-tft.2019-2025.bmw-r1300gs,oem,BMW Motorrad,"R1300GS / R1250GS (6.5"" Connectivity TFT)",50,bmw_r1300gs,c1bc18de7efb82ae6ebb0fe28ce3d9fea7d5f29d779c94de123cf37957a6613c,CAPTURED
+oem.bmw-motorrad.f900r-f900xr-6-5-connectivity-tft.2020.bmw-f900r-xr,oem,BMW Motorrad,"F900R / F900XR (6.5"" Connectivity TFT)",51,,1403ea4418292c5b7876314610bd2b820fea56f236a866de687a611d3fba5a05,CAPTURED
+oem.bmw-motorrad.g310r-g310gs-monochrome-bar-lcd.2017-2024.bmw-g310r-gs,oem,BMW Motorrad,G310R / G310GS (Monochrome Bar LCD),52,,afa781319e589f6757e92228d3821ef96002c11386f11e632a3c7aa8cadb2b84,CAPTURED
+oem.bmw-motorrad.r-ninet-r12-ninet-dual-chrome-analog.2014-2024.bmw-r-ninet,oem,BMW Motorrad,R nineT / R12 nineT (Dual Chrome Analog),53,bmw_r_ninet,265bc8996260c69542250c92317c0422b569597ab68bc8fa788e24af70170777,CAPTURED
+oem.bmw-motorrad.hp4-race-2d-datalogger-pure-track.2017-2020.bmw-hp4-race,oem,BMW Motorrad,HP4 Race (2D Datalogger Pure Track),54,,5dbc8d5a6d1e9b1bd66940b32eb2f1186d0e96771dbc76227cb055e15c09aeb4,CAPTURED
+oem.ducati.panigale-v4-v4-s-v4-r-5-track-evo-tft.2023-2025.ducati-panigale-v4-evo,oem,Ducati,"Panigale V4 / V4 S / V4 R (5"" Track Evo TFT)",55,ducati_panigale_v4_evo,79ee8da60506cd77aedd3ad9c3021c509aa72dc6216b240ca33b62a19fb4f320,CAPTURED
+oem.ducati.panigale-v2-959-4-3-circular-arc-tft.2020.ducati-panigale-v2,oem,Ducati,"Panigale V2 / 959 (4.3"" Circular Arc TFT)",56,,13f490d7acdbeb6023e36d5933618e64b5915664c5c77f66d349ff6461f6a1cc,CAPTURED
+oem.ducati.1199-1299-panigale-superquadro-tft.2012-2017.ducati-1199-1299,oem,Ducati,1199 / 1299 Panigale Superquadro TFT,57,,c14ef92e4860ee7c72ec5f534079e8b5dc644bf00a15d5a7bc8ee483f8bc1a12,CAPTURED
+oem.ducati.streetfighter-v4-s-naked-track-evo-tft.2023.ducati-streetfighter-v4s,oem,Ducati,Streetfighter V4 S (Naked Track Evo TFT),58,,2aca6688db604a4dda184b577cc5340adcb1ecd02ee0ebb64a5439c6ee120cb7,CAPTURED
+oem.ducati.monster-937-sp-4-3-swept-arc-tft.2021.ducati-monster-937,oem,Ducati,"Monster 937 / SP (4.3"" Swept Arc TFT)",59,,c598d24a71436beef7b8d01f5801700fbe5cfbb6a01f5586c000f252cadefd23,CAPTURED
+oem.ducati.multistrada-v4-s-pikes-peak-6-5-tft.2021.ducati-multistrada-v4,oem,Ducati,"Multistrada V4 S / Pikes Peak (6.5"" TFT)",60,,c0d4a8756d98e7e76a3a9a62922b842266ef01d9ad39bb316c28d2a9304fa466,CAPTURED
+oem.ducati.hypermotard-950-rve-698-mono.2020-2025.ducati-hypermotard-698,oem,Ducati,Hypermotard 950 RVE / 698 Mono,61,,1092af92da34e9a4011c1c2696e6e4d395a3dd3d416feedfa7bd5a0d0cf80e8a,CAPTURED
+oem.ducati.diavel-v4-5-muscle-cruiser-tft.2023.ducati-diavel-v4,oem,Ducati,"Diavel V4 (5"" Muscle Cruiser TFT)",62,,cbf408165b07db241813b9628a5fcb4499459076b2d97053af712805b3cdfad0,CAPTURED
+oem.ducati.scrambler-800-next-gen-4-3-ellipse-tft.2023.ducati-scrambler-800,oem,Ducati,"Scrambler 800 Next-Gen (4.3"" Ellipse TFT)",63,,299a09bd161d3b47208eda8158d444497e9e159d128a475f5021c9247f193b42,CAPTURED
+oem.ducati.desmosedici-gp24-motogp-official-prototype.2024.ducati-desmosedici-gp24,oem,Ducati,Desmosedici GP24 (MotoGP Official Prototype),64,,477bde7a048f45065369824fb37113b8b34f439541b438273411c5887781c742,CAPTURED
+oem.suzuki.hayabusa-gen-3-5-dial-analog-center-tft.2021.suzuki-hayabusa-gen3,oem,Suzuki,Hayabusa (Gen 3: 5-Dial Analog + Center TFT),65,suzuki_hayabusa_gen3,998a8eb465a1eba80e4fabac4c8c3906c723cfad446f7d903f05f298d77581d7,CAPTURED
+oem.suzuki.hayabusa-gen-2-4-analog-gear-lcd.2008-2020.suzuki-hayabusa-gen2,oem,Suzuki,Hayabusa (Gen 2: 4-Analog + Gear LCD),66,,40ed3d6a2ad8365708d6e10baca94ae4bc191791c1c3f6be3942da95c3087b91,CAPTURED
+oem.suzuki.hayabusa-gen-1-340-km-h-unfathomed-analog.1999-2000.suzuki-hayabusa-gen1-340,oem,Suzuki,Hayabusa (Gen 1: 340 km/h Unfathomed Analog),67,,9276bb5d7f049abb863155ec332ad87b2d2bac4cda178494d6cd8073d2906eee,CAPTURED
+oem.suzuki.gsx-r1000r-l7-full-negative-race-lcd.2017-2024.suzuki-gsxr1000r-l7,oem,Suzuki,GSX-R1000R (L7+ Full Negative Race LCD),68,,f38ccac8f3286edd7ba9258530c396c9340f0432451ad870dc79491d22c1a7d4,CAPTURED
+oem.suzuki.gsx-r1000-k5-k6-k7-k8-analog-amber-lcd.2005-2008.suzuki-gsxr1000-k5,oem,Suzuki,GSX-R1000 (K5/K6 & K7/K8 Analog + Amber LCD),69,,20e61a6503d612ff0a227f8cf80b29869d3b3b9196c20c4d897a589eb37f2056,CAPTURED
+oem.suzuki.gsx-r600-gsx-r750-l1-analog-gear-lcd.2011-2024.suzuki-gsxr600-750-l1,oem,Suzuki,GSX-R600 / GSX-R750 (L1+ Analog + Gear LCD),70,,a7398d6854fe31ae5b4ca9ed57867862d81f637b10f0efc56c75144f4d56c988,CAPTURED
+oem.suzuki.gsx-8s-gsx-8r-5-ring-invert-tft.2023.suzuki-gsx8s-8r,oem,Suzuki,"GSX-8S / GSX-8R (5"" Ring-Invert TFT)",71,,49bd41280933db440c228bb7264d80ee6caff2faf296c0e5dab7c6fb97b7f2df,CAPTURED
+oem.suzuki.gsx-s1000-gsx-s1000gt-6-5-tft.2022.suzuki-gsxs1000-gt,oem,Suzuki,"GSX-S1000 / GSX-S1000GT (6.5"" TFT)",72,,807ede96b877199c769ec1cb9a5e7fcdea410efc09fe2605caa415eaa1c024f0,CAPTURED
+oem.suzuki.v-strom-1050de-5-adventure-tft.2023.suzuki-vstrom-1050de,oem,Suzuki,"V-Strom 1050DE (5"" Adventure TFT)",73,,c5962448ec840ce5bf10b2926ad3ee3bc01ae9f95e2796b763b7d6607e24b5d3,CAPTURED
+oem.aprilia.rsv4-factory-1100-tuono-v4-5-tft.2021.aprilia-rsv4-factory,oem,Aprilia,"RSV4 Factory 1100 / Tuono V4 (5"" TFT)",74,aprilia_rsv4_factory,b259095e8fb72a70eb3c2c5be2d2f11e872bce8a76f9f3d1de2819555a26b9f9,CAPTURED
+oem.aprilia.rs-660-tuono-660-5-auto-day-night-tft.2021.aprilia-rs660-tuono660,oem,Aprilia,"RS 660 / Tuono 660 (5"" Auto Day/Night TFT)",75,,7a11a8865238a49a97af639e5c3213484a9f587c2a2330d003a242f20c9d01f6,CAPTURED
+oem.aprilia.rs-457-5-supersport-tft.2024.aprilia-rs457,oem,Aprilia,"RS 457 (5"" Supersport TFT)",76,,62c5f81fda0d0253ad965f07e03272451db72cfbdbb1bddc89b6a5fb3aa13469,CAPTURED
+oem.aprilia.rsv4-white-face-analog-grey-race-lcd.2009-2016.aprilia-rsv4-analog,oem,Aprilia,RSV4 (White-Face Analog + Grey Race LCD),77,,065b42dd1904b5f5eb0ada7dee2ed6bd3bca60de5401bbe449502e84e128dac3,CAPTURED
+oem.aprilia.tuareg-660-5-rally-tft.2022.aprilia-tuareg-660,oem,Aprilia,"Tuareg 660 (5"" Rally TFT)",78,,e1c645f8a4786e55afec3563cd281c3e0e3de89f9f8efdcccfe2a180c91187de,CAPTURED
+oem.triumph.street-triple-765-rs-5-pincer-bar-tft.2020-2025.triumph-street-triple-765-rs,oem,Triumph,"Street Triple 765 RS (5"" Pincer Bar TFT)",79,triumph_street_triple_765_rs,3e360ca4c223e1a85ba24a2c7f42befd625a553c27f1152aaaa3e70523b4886a,CAPTURED
+oem.triumph.speed-triple-1200-rs-rr-5-circular-tft.2021.triumph-speed-triple-1200-rs,oem,Triumph,"Speed Triple 1200 RS / RR (5"" Circular TFT)",80,,9b35bf634af589252bb0f4071e571098d55586e8627ea5fb9346d5a988d97546,CAPTURED
+oem.triumph.daytona-660-tft-upper-lcd-hybrid.2024.triumph-daytona-660,oem,Triumph,Daytona 660 (TFT + Upper LCD Hybrid),81,,e2aa9f91895e2450392b7857cc7b2d6ea150178ac269b15120f554f9997d82bc,CAPTURED
+oem.triumph.daytona-675r-analog-7-blue-led-shift-light.2013-2017.triumph-daytona-675r,oem,Triumph,Daytona 675R (Analog + 7 Blue LED Shift-Light),82,,71e272d6878617d328fd75597c76811e2a2670f744e25d7b56c153348976104a,CAPTURED
+oem.triumph.tiger-900-tiger-1200-7-panoramic-tft.2020.triumph-tiger-900-1200,oem,Triumph,"Tiger 900 / Tiger 1200 (7"" Panoramic TFT)",83,,e46dc213053aa18d1c909cfd26a091de53f78f7340e93fa6eadeb4c3acf37bce,CAPTURED
+oem.triumph.thruxton-rs-bonneville-t120-dual-chrome.2016-2024.triumph-thruxton-bonneville,oem,Triumph,Thruxton RS / Bonneville T120 (Dual Chrome),84,,76f510631d6888385887edbd6045a8bfd9e4a2368f10204992305344b604034b,CAPTURED
+oem.mv-agusta.brutale-1000-rr-f3-rr-superveloce-5-5-tft.2021.mv-agusta-brutale-1000rr,oem,MV Agusta,"Brutale 1000 RR / F3 RR / Superveloce (5.5"" TFT)",85,,94cc1c156f0839650cf832a1e6328f5e042ceb186ece54decae009f26297ca00,CAPTURED
+oem.husqvarna.svartpilen-vitpilen-401-5-bauhaus-tft.2024.husqvarna-svartpilen-2024,oem,Husqvarna,"Svartpilen / Vitpilen 401 (5"" Bauhaus TFT)",86,,69dead8ff5602d4a6e9b58bb5c9193589149c970f2ffe4d3957cfa55f68d31a0,CAPTURED
+oem.husqvarna.svartpilen-401-701-round-puck-lcd.2018-2023.husqvarna-svartpilen-puck-lcd,oem,Husqvarna,Svartpilen 401 / 701 (Round Puck LCD),87,,ed3429cf38511eabc214aba0223697a86ddbbe17387901949118eeb948d48b61,CAPTURED
+oem.husqvarna.norden-901-expedition-cyan-yellow-tft.2022.husqvarna-norden-901,oem,Husqvarna,Norden 901 Expedition (Cyan/Yellow TFT),88,,8f1ca865ab7cd246369e6c8c91f6a2e6874488fbee701742ecfa751f1c44720a,CAPTURED
+oem.mv-agusta.f4-rr-corsacorta-square-race-lcd-analog.2013-2018.mv-agusta-f4-rr,oem,MV Agusta,F4 RR Corsacorta (Square Race LCD/Analog),89,,e638f72368a0c1ecf8436bbc39d02078eaac5713480fcff5aac358e0bfea24c6,CAPTURED
+oem.cfmoto.450sr-450ss-5-curved-tft.2023.cfmoto-450sr-675srr,oem,CFMoto,"450SR / 450SS (5"" Curved TFT)",90,,1d22c98c1b1820e127d707580574d8a86e4207b6ea4b704dda3f07dd50e30dfa,CAPTURED
+oem.cfmoto.800nk-advanced-8-split-mmi-tft.2023.cfmoto-800nk-adv,oem,CFMoto,"800NK Advanced (8"" Split MMI TFT)",91,,48471e106b754cc44ad1b8a069b4808aca775a6d454e7716e015a8ff8838a627,CAPTURED
+oem.cfmoto.250sr-300sr-sport-dual-mode-tft.2021.cfmoto-250sr-300sr,oem,CFMoto,250SR / 300SR (Sport Dual-Mode TFT),92,,f044f6cfb22916c45eb44bd5a10120a77f4699c58da755a8bd7a2e830a0c2cde,CAPTURED
+oem.benelli.tnt-600i-5-color-tft.2021.benelli-tnt600i-trk702,oem,Benelli,"TNT 600i (5"" Color TFT)",93,,6d3706d11c5d0829f9d40a8c6857c908e854b178b97081e9792b9d488cc8adb7,CAPTURED
+oem.royal-enfield.himalayan-450-4-round-tripper-dash-tft.2024.royal-enfield-himalayan-450,oem,Royal Enfield,"Himalayan 450 (4"" Round Tripper Dash TFT)",94,,bd88a0b98ad13b3aba43ccb045b74a571715f25da2562bacb415e222915ad98d,CAPTURED
+oem.royal-enfield.continental-gt-650-interceptor-650.2018-2025.royal-enfield-gt650,oem,Royal Enfield,Continental GT 650 / Interceptor 650,95,,8e993b31c68ae7aa1624b978842707707de549e59be0d6b4ab5cb76c01c8d004,CAPTURED
+oem.harley-davidson.sportster-s-4-round-black-orange-tft.2021.harley-sportster-s,oem,Harley-Davidson,"Sportster S (4"" Round Black/Orange TFT)",96,,d87c2ad55f9bf6a5fb75bc2f2a912dc20ef839dc4fdcabcb07f5736c46c5cd8c,CAPTURED
+oem.harley-davidson.iron-883-forty-eight-single-classic-analog.2014-2022.harley-iron-883-48,oem,Harley-Davidson,Iron 883 / Forty-Eight (Single Classic Analog),97,,8b201a71bad8c4570bfdf2e23678db6ca7c68bfd8e96d4416645385e153e578c,CAPTURED
+oem.tvs.apache-rtr-200-4v.2024.tvs-apache-rtr-200-4v,oem,TVS,Apache RTR 200 4V,98,,eee452ac224fbdcc9fe744121034ce085247b3343dc8b2ab36181cde0bb5052a,CAPTURED
+oem.tvs.apache-rtr-160-4v.2023.tvs-apache-rtr-160-4v,oem,TVS,Apache RTR 160 4V,99,,eb95e2d37cb4d7e33f7d7f26ecda9b0dbd0aa1e19b949b888e265fcd108195f8,CAPTURED
+oem.tvs.apache-rtr-180.2023.tvs-apache-rtr-180,oem,TVS,Apache RTR 180,100,,a45cde7a0f0bbb83a0308da9055f2357f49a11aabe9d367258b34a1aa5aa3f38,CAPTURED
+oem.tvs.apache-rr-310.2017-2020.tvs-apache-rr310,oem,TVS,Apache RR 310,101,,7490e0aa9e087ec8776978e93de3b0197ce8d661baf06a760445c74b53eb337b,CAPTURED
+oem.tvs.apache-rtr-310.2024.tvs-apache-rtr-310,oem,TVS,Apache RTR 310,102,,c4fab2d6f1eef822cd385f0a126c96a936c75bba7b54f77649d1cf111f8ba59f,CAPTURED
+oem.tvs.ronin-225.2023.tvs-ronin-225,oem,TVS,Ronin 225,103,,b8f3479546612208f5a9e2be0be546f2659736a962c293c7346dfcbe79aae4f6,CAPTURED
+oem.tvs.raider-125.2022.tvs-raider-125,oem,TVS,Raider 125,104,,ce481ea639918e445f6d011ae13dff0a98cb8a2c04822ca3e93a55425296254f,CAPTURED
+oem.bajaj.pulsar-ns160.2023.bajaj-pulsar-ns160,oem,Bajaj,Pulsar NS160,105,,fdb90e7ddf21069125f9eedb34c8a13aef90c43e1685219479532d204157c1e6,CAPTURED
+oem.bajaj.pulsar-ns200.2023.bajaj-pulsar-ns200,oem,Bajaj,Pulsar NS200,106,,66ea482e4c945634f6a2117e9e21f46262e1b7aa5c1f14d80e567009a63b460f,CAPTURED
+oem.bajaj.pulsar-rs200.2023.bajaj-pulsar-rs200,oem,Bajaj,Pulsar RS200,107,,a984b9ac97be0e783308bd290647eb4c75292741d7ab9e20a4da9f34b821612d,CAPTURED
+oem.bajaj.pulsar-n250.2024.bajaj-pulsar-n250,oem,Bajaj,Pulsar N250,108,,147a8338aa907f6130e52d0d4f63e361d4e6306dee53ff10eb27a598bd5d7d1d,CAPTURED
+oem.bajaj.dominar-250.2020.bajaj-dominar-250,oem,Bajaj,Dominar 250,109,,3f03eb199445db6be1402c97e61db6cb92cdb6fb83345e29726e9dc99fc2b6ab,CAPTURED
+oem.bajaj.dominar-400.2021.bajaj-dominar-400,oem,Bajaj,Dominar 400,110,,fd1930c04d60a93fccace39672b33ad88f3acf12d55b0bb6fa511fcbf1367305,CAPTURED
+oem.bajaj.pulsar-150.2023.bajaj-pulsar-150,oem,Bajaj,Pulsar 150,111,,b3eb372e6c56814d910cbfa56b1ad479b1793f702de9b04655f73d896c45b3cc,CAPTURED
+oem.bajaj.avenger-street-220.2020.bajaj-avenger-street-220,oem,Bajaj,Avenger Street 220,112,,d5b791abb249f05903be40517089b13db346678cbf1b59dd49abda5c1847af81,CAPTURED
+oem.bajaj.pulsar-n150.2022.bajaj-pulsar-n150,oem,Bajaj,Pulsar N150,113,,1bcef595f96baac90cdb09c1bb7358d35a6fe664b8c61784d428738bd8a41806,CAPTURED
+oem.bajaj.pulsar-ns400-z.2024.bajaj-pulsar-ns400z,oem,Bajaj,Pulsar NS400 Z,114,,fe000d967a64f921e4d9e00c017ca4ffe7f8097717ca49ca07e060f4510bbbb7,CAPTURED
+oem.hero.xtreme-160r-4v.2024.hero-xtreme-160r-4v,oem,Hero,Xtreme 160R 4V,115,,68947dc2fc5dc0995e7465b1385e8454e80e9f6b8976838a0d8051da15bd4bca,CAPTURED
+oem.hero.xtreme-200s.2023.hero-xtreme-200s,oem,Hero,Xtreme 200S,116,,7f7a0e9bf8874d3e06b9e27eb4a4846e98d01d78976e49088b7b5d4166833466,CAPTURED
+oem.hero.xpulse-200-4v.2023.hero-xpulse-200-4v,oem,Hero,Xpulse 200 4V,117,,853ba72b9c3c79e2f31ff52082cc0ea8428e434624bc033c49b1c8f0ba0b717a,CAPTURED
+oem.hero.xpulse-210.2024.hero-xpulse-210,oem,Hero,Xpulse 210,118,,dfea43d4d9d18a6c731c405edd31458ee1165d5b1ddcf9a14918d290e31153f7,CAPTURED
+oem.qjmotor.srk-125.2023.qjmotor-srk-125,oem,QJMotor,SRK 125,119,,875b169f84888eeea9e223f9b3b8f879bc940333eaca05d23d11ed60e28378d7,CAPTURED
+oem.qjmotor.srk-250.2023.qjmotor-srk-250,oem,QJMotor,SRK 250,120,,d5689b0a5464f81a05247a0084d0ec7b55b6049f127a03af54a1968becd47d5f,CAPTURED
+oem.qjmotor.srk-400.2023.qjmotor-srk-400,oem,QJMotor,SRK 400,121,,fb16e2f755d513359e4365bc2c849d7e13be661766960cd6cac58433e24218ce,CAPTURED
+oem.qjmotor.srk-800.2024.qjmotor-srk-800,oem,QJMotor,SRK 800,122,,70d9df04057f6ba91b0b14372bb638681ac0dc6e2ab5566a34af6f9418345931,CAPTURED
+oem.zontes.zt125x5.2023.zontes-zt125x5,oem,Zontes,ZT125X5,123,,8eba8fc82887f4e2d4a90a77829196e0559c04227f1b68ca61c419625a6aa112,CAPTURED
+oem.zontes.310r.2022.zontes-310r,oem,Zontes,310R,124,,c59faee76d9612149a881e6e987d95d2e3c124624f8ebbc33a5fc8d0a3133490,CAPTURED
+oem.zontes.703f.2024.zontes-703f,oem,Zontes,703F,125,,f62a193f4925866cb83a7adb0006b5e753ace71b48b1cbd5b29c8300b79df1f7,CAPTURED
+oem.benelli.trk-502.2020.benelli-trk-502,oem,Benelli,TRK 502,126,,365d186ef164b1df8831d4aa706ff16f14f37df03acb345338304fffaaf140cc,CAPTURED
+oem.benelli.leoncino-500.2019.benelli-leoncino-500,oem,Benelli,Leoncino 500,127,,28c6c9fccc1d177c08d17e8cf9f16c38a276e61395b7c776c04f46359590ea65,CAPTURED
+oem.benelli.752s.2019.benelli-752s,oem,Benelli,752S,128,,9fd37a4758673c485d2cc52d1358e27278730b475fee23c6cdf15b2af49e571e,CAPTURED
+oem.benelli.imperiale-400.2019.benelli-imperiale-400,oem,Benelli,Imperiale 400,129,,5fc0e1fd57dd9fcc760040bf9749c2c0bd25943d8df18b9d6e678b7241bf39fc,CAPTURED
+oem.benelli.502c.2021.benelli-502c,oem,Benelli,502C,130,,4d2391b7822aef69212a311c4ea255fd11b3ad56c13cb7b8bbadf8d34c08184e,CAPTURED
+oem.benelli.leoncino-125.2017.benelli-leoncino-125,oem,Benelli,Leoncino 125,131,,9b0b9fbe9e421627fd18d482c9d53bc55964fa90e2ec7aad0d6a521232434ffd,CAPTURED
+oem.honda.cb350-h-ness.2023.honda-cb350,oem,Honda,CB350 H'ness,132,,f47d1c4250194c8c7b9d55384da609298803c2909754e1df2bcd6ae1c08b2129,CAPTURED
+oem.honda.cb500f.2016.honda-cb500f,oem,Honda,CB500F,133,,839ba16df5ece0aed6816d70f4a51dfea57a3d89b54d67a9434238ecbcc7348f,CAPTURED
+oem.honda.cb500x.2020.honda-cb500x,oem,Honda,CB500X,134,,09af1b6a5e1a05dc49a4fc6efa73c57a66a81ee1b364dc1ee5636b107daadc68,CAPTURED
+oem.honda.cb125r.2020.honda-cb125r,oem,Honda,CB125R,135,,967deb2e040bc28eb000c887735bea9c00d843f9155b493e00502603851cc785,CAPTURED
+oem.honda.cb300r.2020.honda-cb300r,oem,Honda,CB300R,136,,016340c7541a45d6cf651168f9ad13546d636310f9b740be915235c55b8453ea,CAPTURED
+oem.honda.nc750x.2024.honda-nc750x,oem,Honda,NC750X,137,,24ddf85b2543b4ff60bf6b62c2fa053689f904fdf9311654ef9707a7860c1a57,CAPTURED
+oem.honda.rebel-500.2017-2024.honda-rebel-500,oem,Honda,Rebel 500,138,,415402496cf2eeea66109a64a1b9870b490568bcc008fe7f852a82b2b8cbd53c,CAPTURED
+oem.honda.cbr500r.2016.honda-cbr500r,oem,Honda,CBR500R,139,,38478ae49d8cd843b19f61ae41b9bec0811fbe5a8549acafc527877af020cba6,CAPTURED
+oem.honda.cbr300r.2023.honda-cbr300r,oem,Honda,CBR300R,140,,cad4230c8565aad8c332461a77e98bdd15dbbaf8bdc4d34c2f2d218516b39e2d,CAPTURED
+oem.honda.crf450r.2024.honda-crf450r,oem,Honda,CRF450R,141,,26bea934ba862a466f07b0834637a2fa0fc01b6de12e85d6cc3a03d72ecdc39e,CAPTURED
+oem.honda.crf300l.2024.honda-crf300l,oem,Honda,CRF300L,142,,1cdca70af9d65d7d0bae2b7a5b817b5bd67719b8a070d32600b7e0ad83ff3689,CAPTURED
+oem.honda.crf250l.2024.honda-crf250l,oem,Honda,CRF250L,143,,318fcfc49f834646de757b88ab5a4c88f20aed7a29e6b7dffc1fc5230fe4dd5a,CAPTURED
+oem.yamaha.mt-03.2023.yamaha-mt03,oem,Yamaha,MT-03,144,,9d9482a8a8743b343cd34a769e91fee32c87c030d0a55eda1ff0643472db39c5,CAPTURED
+oem.yamaha.mt-15.2022.yamaha-mt15,oem,Yamaha,MT-15,145,,2fa7bb1d45567ff79a73748bab39ee0d285f2af538f043dfae57071827de8871,CAPTURED
+oem.yamaha.xsr125.2021.yamaha-xsr125,oem,Yamaha,XSR125,146,,647c163c08075f3a70d956809a007934de757fc51e55b2b3fdd5b89feadd0c10,CAPTURED
+oem.yamaha.xsr700.2016.yamaha-xsr700,oem,Yamaha,XSR700,147,,0e90b8232dc262dc63ab47a94434db0af1ca35cc6858f8edb71f5017384a252d,CAPTURED
+oem.yamaha.xsr900.2020.yamaha-xsr900,oem,Yamaha,XSR900,148,,c7bbcc18f4f0687e46ab109a06c7be7198a9445c035f61cc9f5e6c56a06c343b,CAPTURED
+oem.yamaha.tracer-7.2020.yamaha-tracer-7,oem,Yamaha,Tracer 7,149,,93f642d1da68e8a6970e577e79f4f200b19ed06226eb96c50cea2b4a552140b9,CAPTURED
+oem.yamaha.tracer-9-gt.2021.yamaha-tracer-9-gt,oem,Yamaha,Tracer 9 GT,150,,30c901dc875b28b4a75c411ad1c13dbbc2a4efed8330787b343a0871c5fe91b0,CAPTURED
+oem.yamaha.yz450f.2024.yamaha-yz450f,oem,Yamaha,YZ450F,151,,d340a91c575ddecbd22511b36e56c67f96e7c8fff29ea677457bb66feb360e6a,CAPTURED
+oem.yamaha.wr450f.2024.yamaha-wr450f,oem,Yamaha,WR450F,152,,71fd80bd24b568b4fc8e5bfa59f8a59f75c12ee561b131dd8f929808d15281e7,CAPTURED
+oem.yamaha.bolt-r-spec.2017.yamaha-bolt-rspec,oem,Yamaha,Bolt R-Spec,153,,45d14659c2561c44754e99e3291c4b1add46a98a4d267ad39184842543bb1a6b,CAPTURED
+oem.yamaha.xjr1300.2016.yamaha-xjr1300,oem,Yamaha,XJR1300,154,,432bd1eb5e76c164b58b5ac595cf99bcc360a55b182afde96a4dfca4aed04611,CAPTURED
+oem.yamaha.sr400.2014.yamaha-sr400,oem,Yamaha,SR400,155,,292874fb53f62f2d3722a36760dacadd72b0766b93765c5f99f69255007cff1e,CAPTURED
+oem.yamaha.yz250f.2024.yamaha-yz250f,oem,Yamaha,YZ250F,156,,a9aae75e53783f6df69662759520f1382990ac35013cf0979992c58aefebb971,CAPTURED
+oem.yamaha.t-n-r-700-extreme.2024.yamaha-tenere-700-xtreme,oem,Yamaha,Ténéré 700 Extreme,157,,48b7be8f359ab5cbc5984429c63ce251eea27761274a7e5f2480f59324349c2c,CAPTURED
+oem.kawasaki.ninja-125.2020.kawasaki-ninja-125,oem,Kawasaki,Ninja 125,158,,94aadcae61cb61f3fe1d4c554ad87e9c85a0ac78dcd2d672d38cea490cea7bda,CAPTURED
+oem.kawasaki.vulcan-s.2017.kawasaki-vulcan-s,oem,Kawasaki,Vulcan S,159,,b2eace7cd3bcdcbfb9c5236150ec4a53fee067ffa4978842b6676492b7f0d135,CAPTURED
+oem.kawasaki.eliminator.2024.kawasaki-eliminator,oem,Kawasaki,Eliminator,160,,86e8c063f0d5de98ea4d85d5daa09d6934a2136f490fe61234273fc30ca77381,CAPTURED
+oem.kawasaki.versys-650.2016.kawasaki-versys-650,oem,Kawasaki,Versys 650,161,,43d25e51cdd3af96468a73c98f6b411d270d4d0ff45a1691c3801168d0d0e781,CAPTURED
+oem.kawasaki.klx230.2020.kawasaki-klx230,oem,Kawasaki,KLX230,162,,32beeaea17b0df7909e69cd307311699007e05f88119af60aca553dee647fa8e,CAPTURED
+oem.kawasaki.kx450.2024.kawasaki-kx450,oem,Kawasaki,KX450,163,,3cf0304bb2ea06a9a799ee6856e5fb25e272ae0e0953ee4259dbe581e423b40b,CAPTURED
+oem.kawasaki.z400.2019.kawasaki-z400,oem,Kawasaki,Z400,164,,29c21bb0151179ddcbd1fdaf1b80c711a15a762af6d5dab06ab23cce8c481520,CAPTURED
+oem.kawasaki.z650-rs.2022.kawasaki-z650-rs,oem,Kawasaki,Z650 RS,165,,9ce9e7c84c592365aa4c870b22e08191bf2607c3749f38e9a14dea9cdc621820,CAPTURED
+oem.kawasaki.ninja-250.2018.kawasaki-ninja-250,oem,Kawasaki,Ninja 250,166,,2ac6640de94da8957bc358c3ac6b5b91dc3867853a1ae31e8dd137d0c9f21c3d,CAPTURED
+oem.kawasaki.versys-x-300.2017.kawasaki-versys-x300,oem,Kawasaki,Versys-X 300,167,,5a6e40b98556311e204eafe0e844609d513966d4899a695170d92f389454498b,CAPTURED
+oem.kawasaki.ninja-1000sx.2021.kawasaki-ninja-1000sx,oem,Kawasaki,Ninja 1000SX,168,,007074b0e4a8271167f0e78371d3482d723f840455ba39288a05d7491c2f5c1e,CAPTURED
+oem.kawasaki.versys-1000-se.2019.kawasaki-versys-1000se,oem,Kawasaki,Versys 1000 SE,169,,910b30fa15bc869df915a10dd61839da8e52d7873707ed78d2f456e4207275d9,CAPTURED
+oem.suzuki.v-strom-650.2020.suzuki-vstrom-650,oem,Suzuki,V-Strom 650,170,,003cbfd67311fef5930cba13343dfeb000c35223cba7cf31fd5f7677a6d7f4f7,CAPTURED
+oem.suzuki.v-strom-800de.2023.suzuki-vstrom-800de,oem,Suzuki,V-Strom 800DE,171,,bf38372233777f2d1b7402b0407ec5aa53478a6a703b5a49cc87ea00dbaf3ae4,CAPTURED
+oem.suzuki.dr-z400s.2000.suzuki-drz400s,oem,Suzuki,DR-Z400S,172,,0f7058c5974e66f76e7cf2b4a8b1bc1615933072077d1036af430467852b2c57,CAPTURED
+oem.suzuki.gsx250r.2014.suzuki-gsx250r,oem,Suzuki,GSX250R,173,,2e0b7b942cb7ca441af4ee858571e5ff1f663c81768074d97f337f9d31f760f3,CAPTURED
+oem.suzuki.katana-gsx-s1000.2019.suzuki-katana-gsxs1000,oem,Suzuki,Katana GSX-S1000,174,,e1c9a1ff034a7422dc13855684541ae542bb9c3d3731c958a8b29a52be3e8ef6,CAPTURED
+oem.suzuki.sv650.2019.suzuki-sv650,oem,Suzuki,SV650,175,,031ae2c970a674a4f2a8fc67eea20d17b5a1b11ee4d28b4989c9389efba2ae32,CAPTURED
+oem.bmw-motorrad.f850gs.2018.bmw-f850gs,oem,BMW Motorrad,F850GS,176,,f81bd219080f15094e40de8a1e793a11eae586e6691d55b3c6d873daf37b0b23,CAPTURED
+oem.bmw-motorrad.f900gs.2024.bmw-f900gs,oem,BMW Motorrad,F900GS,177,,8784de879373801401ca8e918ae72da35758fc5a20d30f38373328ee7f375a2d,CAPTURED
+oem.bmw-motorrad.r-1200-gs.2014-2018.bmw-r1200gs,oem,BMW Motorrad,R 1200 GS,178,,b0b1cd7da86a88193842185f1dea78c9b001820e592fc68f96c0eacd8a1f4866,CAPTURED
+oem.bmw-motorrad.g310rr.2021.bmw-g310rr,oem,BMW Motorrad,G310RR,179,,d167fb5d4505f4fcada1a5b5e17ba4b1f1936aa1172511c6f555945b353581ab,CAPTURED
+oem.bmw-motorrad.m-1000-xr.2024.bmw-m1000xr,oem,BMW Motorrad,M 1000 XR,180,,dddf2ac8121c7e2286e0ab410b8a4396e071a0f9f1330d710395e436d2c9582c,CAPTURED
+oem.bmw-motorrad.r-1300-gs-adventure.2024.bmw-r1300gs-adventure,oem,BMW Motorrad,R 1300 GS Adventure,181,,1cf97e1bdbbe5ed2d0673cdebf2b305019ea6ee117690cbaa8ce7ee8442cfb59,CAPTURED
+oem.bmw-motorrad.r-1250-rt.2019.bmw-r1250rt,oem,BMW Motorrad,R 1250 RT,182,,efaed8cf7574074a66d72cbb4842dac5611f5660e56750a965cb364eeff01c42,CAPTURED
+oem.bmw-motorrad.k-1600-gt.2011.bmw-k1600gt,oem,BMW Motorrad,K 1600 GT,183,,5c429d710a20c714659370e8ad62e684556987f1b7cb8ef81e515b5e5392f47f,CAPTURED
+oem.ducati.monster-821.2018.ducati-monster-821,oem,Ducati,Monster 821,184,,7834b4c2186e251af6bed6e3826c7fad0507afea60252533b34f35fa190692aa,CAPTURED
+oem.ducati.monster-1200.2017.ducati-monster-1200,oem,Ducati,Monster 1200,185,,62e6a918eef28f4c50737b739de5e96cf44d300d67ad5ba7b45c88b539ad88ca,CAPTURED
+oem.ducati.scrambler-1100.2018.ducati-scrambler-1100,oem,Ducati,Scrambler 1100,186,,c880b193573a9a246250735179891aaae1ed58acabb09e010c68f5166aec471f,CAPTURED
+oem.ducati.streetfighter-v2.2022.ducati-streetfighter-v2,oem,Ducati,Streetfighter V2,187,,30401d5e12da65662448eaa16c36868c8e67108be32c95944750aebdf51b3312,CAPTURED
+oem.ducati.panigale-899.2014.ducati-panigale-899,oem,Ducati,Panigale 899,188,,f30b88ed907da6e9ea85412da63fa0e1f26f575f2b440cb54908059749ced18a,CAPTURED
+oem.ducati.desertx.2022.ducati-desertx,oem,Ducati,DesertX,189,,2b5e1f63ef8537587c46372d07583e827e42f2127efcef3a966e99e51e31c506,CAPTURED
+oem.ducati.supersport-950.2023.ducati-supersport-950,oem,Ducati,Supersport 950,190,,d0d7adafb580ff29974cc18b5a373ecd0c198da029c145243fee6cda8fc8ee63,CAPTURED
+oem.ducati.multistrada-v2.2022.ducati-multistrada-v2,oem,Ducati,Multistrada V2,191,,643acb913330268c271aa52ac2f17595a547083d7ba3a6b55b7def6bad66a832,CAPTURED
+oem.ducati.monster-696.2008.ducati-monster-696,oem,Ducati,Monster 696,192,,add8bcad0e98791d9ca961020be3decdcb1417ea2f59d7d09b018477f8be6f70,CAPTURED
+oem.aprilia.rs-125.2020.aprilia-rs125,oem,Aprilia,RS 125,193,,987f8aba1b6edd87734c3537f9c5beb54e55bf465713ffa1e4c8fe37b8940769,CAPTURED
+oem.aprilia.dorsoduro-900.2018.aprilia-dorsoduro-900,oem,Aprilia,Dorsoduro 900,194,,76f61934ea6ced2bd7cf11ab7c4894bea8d8d5aac342e0a16de7ab911fa4f3d0,CAPTURED
+oem.aprilia.dorsoduro-1200.2013.aprilia-dorsoduro-1200,oem,Aprilia,Dorsoduro 1200,195,,a7ecdb675a5a0b10dc99182de1816bf791a1cae748ea734b3acc48a53957736c,CAPTURED
+oem.triumph.speed-400.2024.triumph-speed-400,oem,Triumph,Speed 400,196,,3ace4705021a4b4e9c99b92c4c9057a073b87591c87ed55df8aad6cdda1b60bf,CAPTURED
+oem.triumph.scrambler-400x.2024.triumph-scrambler-400x,oem,Triumph,Scrambler 400X,197,,6631f86997ed0bfefedadcbbe47a65243f6646b8fa0b325732921faa17121b71,CAPTURED
+oem.triumph.trident-660.2021.triumph-trident-660,oem,Triumph,Trident 660,198,,ac5014cfc1950a13449a91921f8793903798752ce5ef89d24477af8b01fa7171,CAPTURED
+oem.triumph.rocket-3-r.2020.triumph-rocket-3r,oem,Triumph,Rocket 3 R,199,,ae30e75a3a7ad655f852f4a2feaa72a6282a5da9abb965eaad74ceeb0b1a20f9,CAPTURED
+oem.triumph.tiger-850-sport.2020.triumph-tiger-850-sport,oem,Triumph,Tiger 850 Sport,200,,523a69d44e3cf800a010f2525be4d44777e42a3efc693b7f53f99e303de7dafb,CAPTURED
+oem.triumph.bonneville-t100.2017.triumph-bonneville-t100,oem,Triumph,Bonneville T100,201,,6360e9895aa37652126b000614df3c7349e9a13f961948a5de3e3addacc15b25,CAPTURED
+oem.triumph.street-twin.2016.triumph-street-twin,oem,Triumph,Street Twin,202,,6ad6bb33d8b7ba35880175a5b60b9849963bda3d1b87d17b756919bfaa22886e,CAPTURED
+oem.mv-agusta.brutale-800-rr.2020.mv-agusta-brutale-800rr,oem,MV Agusta,Brutale 800 RR,203,,a3765579f8315e2bf0ae0b35a69646910be568fe10dd4e5320cddd325f486111,CAPTURED
+oem.mv-agusta.f3-800.2012.mv-agusta-f3-800,oem,MV Agusta,F3 800,204,,8d6e421cd7d70097ce9070f97151b16b502c85661ab53e1248c743a6ed7723ac,CAPTURED
+oem.mv-agusta.rush-1000.2019.mv-agusta-rush-1000,oem,MV Agusta,Rush 1000,205,,141cc24b084289ce8c357af1a3e7f17f8ada90e3279493f4279e8e9cea7834f9,CAPTURED
+oem.indian-motorcycle.ftr-1200.2019.indian-ftr-1200,oem,Indian Motorcycle,FTR 1200,206,,652723aaa7753441ecb9feb4d0c5e7d8c6784872b3b63bbd159004f04b133aab,CAPTURED
+oem.indian-motorcycle.ftr-1200-s.2020.indian-ftr-1200-s,oem,Indian Motorcycle,FTR 1200 S,207,,48edd34a6a926c027d2b04ddbfcdac5dc08df0f74cfb47019c3aba18b5e16f2b,CAPTURED
+oem.indian-motorcycle.scout-1200.2015.indian-scout-1200,oem,Indian Motorcycle,Scout 1200,208,,a6d45cef27f5a26bd748c1f736ab32a47f0698ea244c2b8e9807a12b2fcf2229,CAPTURED
+oem.indian-motorcycle.scout-bobber.2018.indian-scout-bobber,oem,Indian Motorcycle,Scout Bobber,209,,41e64b0e1c63fc621fb78dcd8b1b8449793b5972bda56535a2098dc4b5c12314,CAPTURED
+oem.indian-motorcycle.challenger-1800.2020.indian-challenger-1800,oem,Indian Motorcycle,Challenger 1800,210,,9a4c5883f32c6df4f9d7c4e5b7e2b202605852e15f1f9a59602bcdee3a1de4c4,CAPTURED
+oem.indian-motorcycle.pursuit-1800.2022.indian-pursuit-1800,oem,Indian Motorcycle,Pursuit 1800,211,,da176afa8f76ad8949331f81b7732b30c34382a96c51b2e37efb46db4867417a,CAPTURED
+oem.royal-enfield.meteor-350.2020.royal-enfield-meteor-350,oem,Royal Enfield,Meteor 350,212,,b1e16c1de6e703d584a4f5c8ee446e458779282c365cd2e4993f87d1756a1e8d,CAPTURED
+oem.royal-enfield.hunter-350.2022.royal-enfield-hunter-350,oem,Royal Enfield,Hunter 350,213,,177c5de2e4d6a60e7fc8b2125a3c5caedbdf668d5466c25a61647583a9538387,CAPTURED
+oem.royal-enfield.classic-350.2021.royal-enfield-classic-350,oem,Royal Enfield,Classic 350,214,,4cd84753e4922434226ecd3e9e664d906bbeba14c4924719dc9b92a086a3196e,CAPTURED
+oem.royal-enfield.super-meteor-650.2023.royal-enfield-super-meteor-650,oem,Royal Enfield,Super Meteor 650,215,,60ced47d2a2a75497e6e7e92c5b7667366b103e385c57b0b578ec0c9c8d9c5d4,CAPTURED
+oem.royal-enfield.bullet-350.2022.royal-enfield-bullet-350,oem,Royal Enfield,Bullet 350,216,,4cd84753e4922434226ecd3e9e664d906bbeba14c4924719dc9b92a086a3196e,CAPTURED
+oem.royal-enfield.scram-411.2022.royal-enfield-scramble-411,oem,Royal Enfield,Scram 411,217,,efafb6298d80b91f53b634e8c0a04e738a8a6f06c8366de16bff24f55793bc71,CAPTURED
+oem.harley-davidson.street-glide-12-3-skyline-os-tft.2024.harley-street-glide,oem,Harley-Davidson,"Street Glide (12.3"" Skyline OS TFT)",218,,0144c9a2325d52eedb66cd8a2a65d8e4e2481a1073a50289bd1d8303154db084,CAPTURED
+oem.harley-davidson.road-glide-12-3-skyline-os-tft.2024.harley-road-glide,oem,Harley-Davidson,"Road Glide (12.3"" Skyline OS TFT)",219,,0144c9a2325d52eedb66cd8a2a65d8e4e2481a1073a50289bd1d8303154db084,CAPTURED
+oem.harley-davidson.pan-america-1250.2021.harley-pan-america-1250,oem,Harley-Davidson,Pan America 1250,220,,43ba8c9ece37bbe510ab1f92d293fb55a09f2b1132ec6b15b95209e44104bbc6,CAPTURED
+oem.harley-davidson.softail-street-bob.2018.harley-softail-street-bob,oem,Harley-Davidson,Softail Street Bob,221,,4a4bf1a7c85fce1c021b6363ba0b76c30d9c482609f72df808040f4e16b14bfe,CAPTURED
+oem.harley-davidson.fat-boy.2018.harley-fat-boy,oem,Harley-Davidson,Fat Boy,222,,42230fce138ed14cf7c309b21209ecb84e16321de4067ffe6422437cd5d2e966,CAPTURED
+oem.harley-davidson.cvo-street-glide-12-3-skyline-os-tft.2023.harley-cvo-street-glide,oem,Harley-Davidson,"CVO Street Glide (12.3"" Skyline OS TFT)",223,,859f34fc3b3f33f5739d3660e56fb047ee8714baa283a1e7f2feb6adda950ab3,CAPTURED
+oem.ktm.390-adventure.2024.ktm-390-adventure,oem,KTM,390 Adventure,224,,c2247a28de308c100cc48cbee3d082cb48225d2870445ea786852bded259a451,CAPTURED
+oem.ktm.rc-200.2024.ktm-rc-200,oem,KTM,RC 200,225,,9743f6ed6730713428915e007ba4f1c8edbc3b65e132fee3573b3099f60f05d0,CAPTURED
+oem.ktm.rc-125.2024.ktm-rc-125,oem,KTM,RC 125,226,,a4d4d01e685d6b83220b87a374951d746e9c283ad37842049fb765f86b119286,CAPTURED
+oem.ktm.790-adventure.2020.ktm-790-adventure,oem,KTM,790 Adventure,227,,631b526aaf9ccea1525bbd7a8d6a75a925e7118844ad5db87005ed532fae6662,CAPTURED
+oem.ktm.890-adventure.2020.ktm-890-adventure,oem,KTM,890 Adventure,228,,20bbe961c5b1500d6d663879426551c159653a3d7df1495ca00e7e03cde3cbc8,CAPTURED
+oem.ktm.250-adventure.2020.ktm-250-adventure,oem,KTM,250 Adventure,229,,e16e260a5fb419039e5922ec3c5f51e116ea758f52a79fd261eef567e9b25473,CAPTURED
+oem.ktm.125-duke.2024.ktm-125-duke,oem,KTM,125 Duke,230,,284a665eb2218bbd0bfcaf36c6870d312dad7ae21382318f852db710e82cd6d6,CAPTURED
+oem.ktm.exc-450.2024.ktm-exc-450,oem,KTM,EXC 450,231,,ecb988561982328c0e787b094fad5eb92d69bc26d9c93e857d5cb0458400705b,CAPTURED
+oem.ktm.690-duke.2016.ktm-690-duke,oem,KTM,690 Duke,232,,fafc764dc1dc9af022f1c58eeae5cbfe4359c383fe9f5e233e150123243ad768,CAPTURED
+oem.ktm.1190-adventure.2013.ktm-1190-adventure,oem,KTM,1190 Adventure,233,,22014a29ce8bee2dc881527a5927a202cd98bbfcc8e61337154e4476192dbd62,CAPTURED
+oem.husqvarna.fe-450.2024.husqvarna-fe-450,oem,Husqvarna,FE 450,234,,8706a58072309400613c2e77baf36f26802ec0175e43c8b8a2baf390944cdf9f,CAPTURED
+oem.husqvarna.701-enduro.2024.husqvarna-701-enduro,oem,Husqvarna,701 Enduro,235,,9229e34b1878c860d777228f10ae79027c8b02875536f026b70ad67541d87124,CAPTURED
+oem.husqvarna.vitpilen-801.2024.husqvarna-vitpilen-801,oem,Husqvarna,Vitpilen 801,236,,224584bbebf076a121dd9f68411b122adc28b3ebe280b6e6b7e119231963453a,CAPTURED
+oem.husqvarna.fc-450.2024.husqvarna-fc-450,oem,Husqvarna,FC 450,237,,e0dff1b177f285fb2b8224c6ed7298a931db98ded471e95bb02d52ad3dc59b2d,CAPTURED
+oem.husqvarna.701-supermoto.2024.husqvarna-701-supermoto,oem,Husqvarna,701 Supermoto,238,,b7229594eae931cc61ee4509872a9fdcf7e70cb447a400d4985b0231ded5476a,CAPTURED
+oem.cfmoto.450nk.2023.cfmoto-450nk,oem,CFMoto,450NK,239,,08d58ed9ac5a4eeb43ee123626a299250e05ca286b2a904ea087c146a6e7ee87,CAPTURED
+oem.cfmoto.450ss.2024.cfmoto-450ss,oem,CFMoto,450SS,240,,abb52dcb6077a29dfeacffdee504f3c96f5ecba57123be7aaa6464b470fb7e6e,CAPTURED
+oem.moto-guzzi.v85-tt.2019.moto-guzzi-v85-tt,oem,Moto Guzzi,V85 TT,241,,5e948b0392cd825091a39c7771458a12d4237473714ff07eebd01a4d5a92c3fc,CAPTURED
+oem.moto-guzzi.v7-stone.2018.moto-guzzi-v7-stone,oem,Moto Guzzi,V7 Stone,242,,b5ca80ae06c49117bdf109cae48f40f38b63d0e7deb92d8ae7e8ce6baec87275,CAPTURED
+oem.moto-guzzi.v9-bobber.2016.moto-guzzi-v9-bobber,oem,Moto Guzzi,V9 Bobber,243,,cbddaa80fd18f1a626a5edf06fc327c8bbb8ed5f9a50c9f23c440f11fbbb46f9,CAPTURED
+oem.bmw-motorrad.r-18.2020.bmw-r18,oem,BMW Motorrad,R 18,244,,13e2810268293a5c46bb47a7b421039175bd60030d8ac50880ff8ba117d6b1c4,CAPTURED
+oem.honda.cb400-super-four.1999.honda-cb400-super-four,oem,Honda,CB400 Super Four,245,,ea62533ab895b419581501506ad5b84bfb3c10fa2e5a366c82b45c19ae1ddcad,CAPTURED
+oem.yamaha.fjr1300.2001.yamaha-fjr1300,oem,Yamaha,FJR1300,246,,a57ab59606fc7922c880d75f6b5a4fe0519a156e3f5013142f031e9497863c41,CAPTURED
+oem.kawasaki.z900rs.2018.kawasaki-z900rs,oem,Kawasaki,Z900RS,247,,10f1400f5f12f215b52193a7d4310bcd0d3594ad4d4b9e81b2571c6747517b3b,CAPTURED
+oem.yamaha.mt-25.2020.yamaha-mt25,oem,Yamaha,MT-25,248,,dba07d13e2570580cbc39612e9587e704a1d44122dc18e1bcfe03338b9ba4c12,CAPTURED
+oem.yamaha.yzf-r15-v4.2021.yamaha-r15v4,oem,Yamaha,YZF-R15 v4,249,,77ae07dba7f61710afdcb197a8b3e79cb35caba23dcc19ba30815e00c7264125,CAPTURED
+oem.honda.xr650l.2000.honda-xr650l,oem,Honda,XR650L,250,,f6f9720922f11a614041b76717360bf019fb4a3d29b69c3beb87c07514fd1f56,CAPTURED
+oem.honda.cbr1000f.1987.honda-cbr1000f,oem,Honda,CBR1000F,251,,9908d2f1cd06a59187ba72cee7e965ad48a345cf814ce08e699df6f6551812fd,CAPTURED
+oem.suzuki.gixxer-sf-250.2020.suzuki-gixxer-sf250,oem,Suzuki,Gixxer SF 250,252,,fc88a0587e709b88137eab306ded604d298d224afbc99b8300dc6ba0ac972abe,CAPTURED
+oem.suzuki.v-strom-250.2017.suzuki-vstrom-250,oem,Suzuki,V-Strom 250,253,,9242fe18ac78659814a009831bc6171df3ff1a23656e2a7e3f6de36ef61c2455,CAPTURED
+oem.yamaha.xt500.1976.yamaha-xt500,oem,Yamaha,XT500,254,,c9d6cb9c37f1308133de8d8d872c70d674b674af97acbc181a3a0c7fe3d918e4,CAPTURED
+oem.honda.cb750-four.1969.honda-cb750-four,oem,Honda,CB750 Four,255,,033764e8a2e39b696f26f2341efdd01f57af158412f984ee4b140b52c256aedd,CAPTURED
+oem.kawasaki.zephyr-750.1991.kawasaki-zephyr-750,oem,Kawasaki,Zephyr 750,256,,8086f1911f6c098d9ee0f369d116744305c0b5d863b72b0bceb082731dc0f572,CAPTURED
+oem.ducati.superleggera-v4.2020.ducati-superleggera-v4,oem,Ducati,Superleggera V4,257,,bafc2d720d8e1ffe5bddd756f9640a380b6be29ecc6a45841e35a86da90e84ca,CAPTURED
+oem.mv-agusta.f4-750-oro.1999.mv-agusta-f4-750-oro,oem,MV Agusta,F4 750 Oro,258,,b4b1cf275a2dfabaea472b981dad383e1d612fa61d02248fb3ee5d41cfc0994a,CAPTURED
+oem.kawasaki.ninja-zx-12r.2000.kawasaki-zx12r,oem,Kawasaki,Ninja ZX-12R,259,,3ecd0dcee72e98a7f6930346835875251c01ecc5a7e4cb4ab94b6bf6bd7b9259,CAPTURED
+oem.triumph.trophy-1200.2002.triumph-trophy-1200,oem,Triumph,Trophy 1200,260,,1ea60bedc547753d8af96924855e3104f6c85d17530de4952758540a0eb79683,CAPTURED
+oem.honda.africa-twin-750.1993.honda-africa-twin-750,oem,Honda,Africa Twin 750,261,,2bb9b3816f2d11de1dc476708066748a29c54fcf0cce35c7485ee82a623e5bf9,CAPTURED
+oem.suzuki.tl1000r.1998.suzuki-tl1000r,oem,Suzuki,TL1000R,262,,d8628b80cb0fb5d40d539847353633036058f4b17a57f949d3f0e9510b0467cb,CAPTURED
+oem.honda.gold-wing-tour-1800-dct-7-cockpit-twin-dials.2024.honda-gold-wing-tour,oem,Honda,"Gold Wing Tour 1800 DCT (7"" Cockpit + Twin Dials)",263,,1a04948f49908d296007007f569707ae40edd619840f8a0abdb09d213a57cdc2,CAPTURED
+oem.honda.nx500-5-bonded-roadsync-tft.2024.honda-nx500,oem,Honda,"NX500 (5"" Bonded RoadSync TFT)",264,,25bc54bd68d0432d8ba902900dd15591fc611e8409f3dd2a902ab98198935f67,CAPTURED
+oem.honda.cb1000-hornet-sp-5-optical-tft.2025.honda-cb1000-hornet-sp,oem,Honda,"CB1000 Hornet SP (5"" Optical TFT)",265,,a3c1e7a7f57f41534676b46e8429c441328a1958f7f59cd7751e6883aa412751,CAPTURED
+oem.honda.vfr800f-interceptor-center-analog-dual-blue-lcd.2014-2020.honda-vfr800f,oem,Honda,VFR800F Interceptor (Center Analog + Dual Blue LCD),266,,499db676dbd3459c57b26ad71204b32232f5db3731713768b2331e8ee7b265be,CAPTURED
+oem.yamaha.yzf-r9-5-cp3-yrc-track-tft.2025.yamaha-yzf-r9,oem,Yamaha,"YZF-R9 (5"" CP3 YRC Track TFT)",267,,c00bd515164574614cc12583a3ce5dfb8ce33cc97871dc8280be68a1e59ad575,CAPTURED
+oem.yamaha.t-n-r-700-6-3-vertical-rally-tft.2025.yamaha-tenere-700-2025,oem,Yamaha,"Ténéré 700 (6.3"" Vertical Rally TFT)",268,,f59c36ec69d719f9ec69998ca10ece9f1128bf4ae2a945f09b123cb24640b0c9,CAPTURED
+oem.yamaha.vmax-1700-analog-tach-tank-oled-console.2009-2020.yamaha-vmax-1700,oem,Yamaha,VMAX 1700 (Analog Tach + Tank OLED Console),269,,c846e2c7dba0c7874ba6c27f64e569d96a89011ee70eb4bfce96e88af7e089ed,CAPTURED
+oem.kawasaki.klr-650-adventure-negative-lcd.2022.kawasaki-klr-650,oem,Kawasaki,KLR 650 (Adventure Negative LCD),270,,fc66a09ad14c64f1b9cd7d67d6192a58e5697f5dbefd5cf61958d6e78bd203f8,CAPTURED
+oem.kawasaki.concours-14-1400gtr-twin-analog-lcd.2015-2022.kawasaki-concours-14,oem,Kawasaki,Concours 14 / 1400GTR (Twin Analog + LCD),271,,8a953308aa17af0527649fb937c64967a9e9acb9d343d3320de5d5d05a75468c,CAPTURED
+oem.kawasaki.ninja-zx-14r-dual-analog-dot-matrix-lcd.2012-2023.kawasaki-zx14r,oem,Kawasaki,Ninja ZX-14R (Dual Analog + Dot Matrix LCD),272,,91248bd860bebfcf32d30854b69e2beadcb690e28025baa45d579b6949a825c5,CAPTURED
+oem.suzuki.gsx-s1000gx-6-5-saes-crossover-tft.2024.suzuki-gsx-s1000gx,oem,Suzuki,"GSX-S1000GX+ (6.5"" SAES Crossover TFT)",273,,3b9567c99bddce84454151dd3bc7fc7c2976961c7c5eddc2a0f2630c5a298149,CAPTURED
+oem.suzuki.dr-z4s-enduro-inverted-lcd.2025.suzuki-dr-z4s,oem,Suzuki,DR-Z4S (Enduro Inverted LCD),274,,66508c84f2f0efbe61f15787a1b68be138b9c5ba705dc5f99b19f5e2f03b4f31,CAPTURED
+oem.suzuki.intruder-m1800r-m109r-cowl-tach-tank-speedo.2014-2024.suzuki-intruder-m1800r,oem,Suzuki,Intruder M1800R / M109R (Cowl Tach + Tank Speedo),275,,1e6e16599cc4dea5e371e6885cbbbb0ebc009ebcc5c2d328c41146719896dbf0,CAPTURED
+oem.bmw-motorrad.k-1300-r-asymmetric-hp-analog-lcd.2009-2016.bmw-k1300r,oem,BMW Motorrad,K 1300 R (Asymmetric HP Analog + LCD),276,,d0f1f8ad2c25bc4d205339524f2cec980c05c723615d4b1a089513dece0ba020,CAPTURED
+oem.bmw-motorrad.r-12-ninet-retro-dual-micro-dial-tft.2024.bmw-r12-ninet,oem,BMW Motorrad,R 12 nineT (Retro Dual Micro-Dial / TFT),277,,39ed3392e7dae86e971c161a04645a472506ad78b132db613a57a5e3e683d2d2,CAPTURED
+oem.ducati.panigale-v4-s-6-9-8-3-wide-bonded-track-tft.2025.ducati-panigale-v4-2025,oem,Ducati,"Panigale V4 S (6.9"" 8:3 Wide Bonded Track TFT)",278,,efcc343ef57bc0134a72fd7b09b23f9f13f1b665d632e96e4104770ff004dcde,CAPTURED
+oem.ducati.multistrada-v4-rally-6-5-radar-map-tft.2023.ducati-multistrada-v4-rally,oem,Ducati,"Multistrada V4 Rally (6.5"" Radar Map TFT)",279,,2a1b2591d4dd0e18e67d603cade01f72acd674fc31f872ea6a13f1eed59ea089,CAPTURED
+oem.ducati.1098-1198-s-digitek-corse-race-lcd.2007-2011.ducati-1098-1198,oem,Ducati,1098 / 1198 S (Digitek Corse Race LCD),280,,c618f2de03a80bfb4a644a1c7d4a482b2046c104614928ba0859158401562e50,CAPTURED
+oem.ktm.990-duke-5-bonded-sniper-track-tft.2024.ktm-990-duke,oem,KTM,"990 Duke (5"" Bonded Sniper Track TFT)",281,,a8e321a37a2eb5b3b065a12b9b22300af274c9400eb5c9268d2af9b803213bc1,CAPTURED
+oem.ktm.1390-super-adventure-s-evo-8-portrait-tft.2025.ktm-1390-super-adv-s-evo,oem,KTM,"1390 Super Adventure S Evo (8"" Portrait TFT)",282,,f765ce75182ef0a7a7738b195d3f91e8d323a93ff44ff53a92ea3bbc2042c104,CAPTURED
+oem.aprilia.rsv-mille-1000-r-white-analog-twin-green-lcd.2001-2003.aprilia-rsv-mille-rp,oem,Aprilia,RSV Mille 1000 R (White Analog + Twin Green LCD),283,,07a5268b22bf864a647b73430a81b73977d4f6a4833c9cbe5e96b14b4624eb79,CAPTURED
+oem.moto-guzzi.v100-mandello-s-5-adaptive-aero-tft.2023.moto-guzzi-v100-mandello,oem,Moto Guzzi,"V100 Mandello S (5"" Adaptive Aero TFT)",284,,88ab834cc8c180ee2eb5994fbdc2e64cfd00af50cc4eb4d49b0fb988c25f5896,CAPTURED
+oem.triumph.tiger-sport-660-compact-tft-white-lcd.2022.triumph-tiger-sport-660,oem,Triumph,Tiger Sport 660 (Compact TFT + White LCD),285,,72070f3f9a860e733a7cce4a34e7dc16aec021408cec41422454cc68780fbe65,CAPTURED
+oem.triumph.bonneville-bobber-single-chrome-dial.2017.triumph-bobber-1200,oem,Triumph,Bonneville Bobber (Single Chrome Dial),286,,305739651fcdcdf68e8eddec853325fafe04599b0db89dbe70c6ef87e935dc67,CAPTURED
+oem.triumph.speed-twin-1200-rs-oblong-color-tft-lcd.2025.triumph-speed-twin-1200-rs,oem,Triumph,Speed Twin 1200 RS (Oblong Color TFT + LCD),287,,6a8ebc3e07bf105c89202d974e9c45d7861a93288b5919b782a9831576871187,CAPTURED
+oem.voge.525dsx-7-adventure-radar-tft.2024.voge-525dsx,oem,Voge,"525DSX (7"" Adventure Radar TFT)",288,,f1f4b448dc283ab2a166c32d2c26957bbc40fa5049821e4a1964cea1341defd8,CAPTURED
+oem.voge.rr-525-5-track-data-tft.2024.voge-rr525,oem,Voge,"RR 525 (5"" Track Data TFT)",289,,9f7c45b7a3f8fcd3c90f978df7a50aa9a903128de0cec1639c4d24933cd2e380,CAPTURED
+oem.voge.300-rally-vertical-dakar-lcd.2023.voge-300-rally,oem,Voge,300 Rally (Vertical Dakar LCD),290,,eb2786c8d1be674d10d9ef4899c7893ece0f8b20204d26c500f8e8815de0a32d,CAPTURED
+oem.kove.450-rally-carbon-dakar-tower-tft.2023.kove-450-rally,oem,Kove,450 Rally (Carbon Dakar Tower TFT),291,,a53480907bd1df8433b5e591fdff8228b97f3f8d104647920924894c76a2dcf3,CAPTURED
+oem.kove.800x-pro-vertical-adventure-tft.2024.kove-800x-pro,oem,Kove,800X Pro (Vertical Adventure TFT),292,,d5b7fa8060ea9406013d36c6a6377f15c463b0fb50f63730eeac3ed35a519860,CAPTURED
+oem.gasgas.sm-700-es-700-supermoto-lcd.2022.gasgas-sm-700,oem,GasGas,SM 700 / ES 700 (Supermoto LCD),293,,25ef558b15754bb7316da41ee056217f76c2e9e4bd721296f7b697715bed1243,CAPTURED
+oem.beta.rr-300-racing-2t-enduro-comp-lcd.2024.beta-rr-300-racing,oem,Beta,RR 300 Racing 2T (Enduro Comp LCD),294,,649e00bfed90a012d3ee99beda109b1e3945b38cb1de09ec58c09d8b649873d2,CAPTURED
+oem.sherco.300-sef-factory-enduro-comp-lcd.2024.sherco-300-sef,oem,Sherco,300 SEF Factory (Enduro Comp LCD),295,,0a1f8a4b20345939d771906ab70f0a2dd8ca9e371a9060cb9c980e0656cf0fcc,CAPTURED
+oem.fantic.caballero-scrambler-500-round-chrome-lcd.2020.fantic-caballero-500,oem,Fantic,Caballero Scrambler 500 (Round Chrome/LCD),296,,b46c0f84a75bec904e9cf99ceaf376778dbd3884442663f7ee9b292b58068e51,CAPTURED
+oem.bimota.tesi-h2-carbon-supercharged-tft.2020.bimota-tesi-h2,oem,Bimota,Tesi H2 (Carbon Supercharged TFT),297,,3019bca03acb434bfaab9eaa5b30f55ed022372b61a189201a6f0af39a2e0449,CAPTURED
+oem.norton.v4sv-carbon-superbike-6-tft.2023.norton-v4sv,oem,Norton,"V4SV (Carbon Superbike 6"" TFT)",298,,60efe57351d6bd4831ac19b92f776b30019f13103ea90d139eb61bf5cd9a87e3,CAPTURED
+oem.cfmoto.450mt-5-vertical-curved-rally-tft.2024.cfmoto-450mt,oem,CFMoto,"450MT (5"" Vertical Curved Rally TFT)",299,,82320314d287aa61d2b0c39856cbbfb336c0b1a5a5aa71e251e1f2c0a4962520,CAPTURED
+oem.cfmoto.800mt-explore-8-carplay-radar-mmi.2024.cfmoto-800mt-explore,oem,CFMoto,"800MT Explore (8"" CarPlay Radar MMI)",300,,e2345588761181321f327fb3d5e1451ca8865d6302a7ea8adf900f3666c3f0d5,CAPTURED
+oem.cfmoto.675nk-triple-5-curved-tft.2025.cfmoto-675nk,oem,CFMoto,"675NK (Triple 5"" Curved TFT)",301,,5e6ed7ec24e396da215d2cb5735af3a16ae6c86dc05b80d00a5744c6266f0ec3,CAPTURED
+oem.hero.mavrick-440-negative-round-bar-lcd.2024.hero-mavrick-440,oem,Hero,Mavrick 440 (Negative Round-Bar LCD),302,,3dc0c8bd166e31d9ed4424419645fcb2cf4520058092074122cf65e9493a50de,CAPTURED
+oem.hero.karizma-xmr-210-supersport-inverted-lcd.2024.hero-karizma-xmr-210,oem,Hero,Karizma XMR 210 (Supersport Inverted LCD),303,,ee103230798b641e740d8d8080f2a2f1bc921f4bc3b5673a57e65e8b4f67b068,CAPTURED
+oem.royal-enfield.guerrilla-450-4-round-tripper-dash-tft.2024.royal-enfield-guerrilla-450,oem,Royal Enfield,"Guerrilla 450 (4"" Round Tripper Dash TFT)",304,,a3a8c1eab5d65a1b265f2729085a1ebe5c3278597c2a4615cfb514ace318ce4e,CAPTURED
+oem.royal-enfield.shotgun-650-chrome-analog-tripper-pod.2024.royal-enfield-shotgun-650,oem,Royal Enfield,Shotgun 650 (Chrome Analog + Tripper Pod),305,,dda26d0f1b6032633865de36b610611c65967d690bc02196ecffdae8bfb965f3,CAPTURED
+oem.jawa.42-bobber-negative-floating-round-lcd.2023.jawa-42-bobber,oem,Jawa,42 Bobber (Negative Floating Round LCD),306,,a54929442ea5491ffc51d8e8f9ee29dd6386423886cc4d5619f4ec6569653b17,CAPTURED
+oem.brixton.cromwell-1200-circular-color-tft.2023.brixton-cromwell-1200,oem,Brixton,Cromwell 1200 (Circular Color TFT),307,,632cea1d5b1123f45f76f3d650031d02cd7e28c1b339cda44d67f00407eae9d8,CAPTURED
+custom.builtin-nebula-9000,custom,CUSTOM,NEBULA 9000,,,5e32223401adc0eab61d49b0a75a45f4217fec274f898dc53a8ea97d9dc2d4a2,CAPTURED
+custom.builtin-sakura-sprint,custom,CUSTOM,SAKURA SPRINT,,,6d5cba8694bac282b88e930332e52c2e3fa822bb5838e3e5ae147d5b2a7590af,CAPTURED
+custom.builtin-carbon-ronin,custom,CUSTOM,CARBON RONIN,,,67a4d07b5b69230ebe8461cfcb2537377b53a3f74bdf37c7e72f008f99a75642,CAPTURED
+custom.builtin-titan-rally,custom,CUSTOM,TITAN RALLY,,,86c2ac3d9acc6bec137ff661f5918abf3c25919fc00d52a2e632e292cf6e0075,CAPTURED
+custom.builtin-midnight-volt,custom,CUSTOM,MIDNIGHT VOLT,,,47515904eb46d21cbd7fedd1b2c587b77d3a08592e114f73b86abba2fa930533,CAPTURED
+custom.builtin-solaris-hud,custom,CUSTOM,SOLARIS HUD,,,aff99e2b1da76e6e6f33b25235987d75504f949c366d4db8b46d2b01a5cd11db,CAPTURED
+custom.builtin-onyx-ring,custom,CUSTOM,ONYX RING,,,80ffb99d0ee6e026770f4d8ec5916450397637bfe479e7c305fcbeb59fa97957,CAPTURED
+custom.builtin-sakura-petal,custom,CUSTOM,SAKURA PETAL,,,755f4d6fc39efd7a1d5df42599105856a100db6e0484e14c275876578ada3370,CAPTURED
+custom.v6-neon-dash,custom,CUSTOM,NEON DASH,,,2ac6c9928b863382570d12c5dff0a068ba2076f6761b2ad3c8e3655833e82080,CAPTURED
+custom.v6-neon-drive,custom,CUSTOM,NEON DRIVE,,,65cb987990df70e2f6e5c6d1ec74282b9a1e420b7de4fc99c9befd6ab971fcc3,CAPTURED
+custom.v6-neon-track,custom,CUSTOM,NEON TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-neon-pod,custom,CUSTOM,NEON POD,,,1e5d821d1ba2b3beec635a21b15658e95c216d1dbd53368193cc9e10496ebec3,CAPTURED
+custom.v6-neon-grid,custom,CUSTOM,NEON GRID,,,27641fcbfd923dfcba277bfb9f31629340e4635490ad35d981b0eaa7b463c285,CAPTURED
+custom.v6-neon-span,custom,CUSTOM,NEON SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-neon-core,custom,CUSTOM,NEON CORE,,,395dfe7696205cee1e108306484948d4f061dbb569aa5b34aba874ab4701cbff,CAPTURED
+custom.v6-neon-ring,custom,CUSTOM,NEON RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-dash,custom,CUSTOM,TITAN DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-drive,custom,CUSTOM,TITAN DRIVE,,,e46e9def73fd07943395f30dbc643c40ce346b06a728e77b27dbff95ed2bf897,CAPTURED
+custom.v6-titan-track,custom,CUSTOM,TITAN TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-pod,custom,CUSTOM,TITAN POD,,,cc5be17abec4150075602958497f2e727b190852d3194421a01f667f558b3c41,CAPTURED
+custom.v6-titan-grid,custom,CUSTOM,TITAN GRID,,,b69f735062086332b6e9c2903420365ea43069abb64296afb37360c4db63c098,CAPTURED
+custom.v6-titan-span,custom,CUSTOM,TITAN SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-titan-core,custom,CUSTOM,TITAN CORE,,,356df94871afbd79c0f32c758f9f26c6555343c769cb467f8cc2c2cb8e30123a,CAPTURED
+custom.v6-titan-ring,custom,CUSTOM,TITAN RING,,,cd7cf3b4d0f7d7cc4305ed020245f97e74b7b4768309f81e7a0e71324353d572,CAPTURED
+custom.v6-vector-dash,custom,CUSTOM,VECTOR DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-vector-drive,custom,CUSTOM,VECTOR DRIVE,,,02c0738b0d60d008f62cdb91f898620da074d67875f4445f53f4e58936592aae,CAPTURED
+custom.v6-vector-track,custom,CUSTOM,VECTOR TRACK,,,d7596b5eb55a794025f34fd78775830b3e0a132621ad09e605224b82b0ba649a,CAPTURED
+custom.v6-vector-pod,custom,CUSTOM,VECTOR POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-vector-grid,custom,CUSTOM,VECTOR GRID,,,c58c37ed5cbaf40a7f0349d28f1b8a23b3d3fbc3d997938eb69f4a2e2cbad24f,CAPTURED
+custom.v6-vector-span,custom,CUSTOM,VECTOR SPAN,,,8d7b1f2282d2de797125e2f47f5895104633914882869cfb66391e0e8dcad988,CAPTURED
+custom.v6-vector-core,custom,CUSTOM,VECTOR CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-vector-ring,custom,CUSTOM,VECTOR RING,,,6beb338f0ae848447fac49d76f359d7021a50c8b2bf5f1e79011236c20d4a5be,CAPTURED
+custom.v6-orion-dash,custom,CUSTOM,ORION DASH,,,e6d207582eb8a95ee4b0f74587830c7d03661d1ae768fc21e35e49d99cf2adef,CAPTURED
+custom.v6-orion-drive,custom,CUSTOM,ORION DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-track,custom,CUSTOM,ORION TRACK,,,50dd6f630ec2b311478988f1f351f60b4221f2baeb4249abb3821697cf504ab5,CAPTURED
+custom.v6-orion-pod,custom,CUSTOM,ORION POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-grid,custom,CUSTOM,ORION GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-span,custom,CUSTOM,ORION SPAN,,,786175cc7ca06282b59bf0aea4ce0a758c91fe6ca9bbd2e6b1c180019206bc37,CAPTURED
+custom.v6-orion-core,custom,CUSTOM,ORION CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-orion-ring,custom,CUSTOM,ORION RING,,,ffaf228fb2d229a7e2bab4e788a6a95525a3508cc09d765aa2ba920c01eeafc0,CAPTURED
+custom.v6-nova-dash,custom,CUSTOM,NOVA DASH,,,23b59bed10b4b8230285d3dad87a030c598c9cbea349a836176e3da74077e5ec,CAPTURED
+custom.v6-nova-drive,custom,CUSTOM,NOVA DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-nova-track,custom,CUSTOM,NOVA TRACK,,,616eb55a542c09239650981e2b78a891c423ae053fccaa47c54194b359c03fac,CAPTURED
+custom.v6-nova-pod,custom,CUSTOM,NOVA POD,,,5c38d7c09eea947457ac0699f0d3ae2d917d84673265ba709d952afe594ebeb9,CAPTURED
+custom.v6-nova-grid,custom,CUSTOM,NOVA GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-nova-span,custom,CUSTOM,NOVA SPAN,,,0cf8fff17ce6240c251954696f90f76458e3f58e78b300edc28ff03da5e8319b,CAPTURED
+custom.v6-nova-core,custom,CUSTOM,NOVA CORE,,,5bd17d4a07bf220f0bde64c612b4b4441db8ffa9b71fecc90ace22b776c50837,CAPTURED
+custom.v6-nova-ring,custom,CUSTOM,NOVA RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-phantom-dash,custom,CUSTOM,PHANTOM DASH,,,19bccfe625d127a58bedc4e9ade087044a722f0b1d20b203430fb8bcace90606,CAPTURED
+custom.v6-phantom-drive,custom,CUSTOM,PHANTOM DRIVE,,,2c5fcb22984f82200e02204025cbab1bf3e830ad8f0bcd880b0fe01fb35e4f95,CAPTURED
+custom.v6-phantom-track,custom,CUSTOM,PHANTOM TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-phantom-pod,custom,CUSTOM,PHANTOM POD,,,d89e726d9ad25ba4c3bb87801f2f28b8c59294b2a4d6d5ae17057c784b48d4fa,CAPTURED
+custom.v6-phantom-grid,custom,CUSTOM,PHANTOM GRID,,,5b19991e6841d000fd30c19ff09d0abbef443eb791823187dd5ba203ac53fd57,CAPTURED
+custom.v6-phantom-span,custom,CUSTOM,PHANTOM SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-phantom-core,custom,CUSTOM,PHANTOM CORE,,,884356790fd35a67ec290b442158441a096512370b65241830baa88b1dcd716a,CAPTURED
+custom.v6-phantom-ring,custom,CUSTOM,PHANTOM RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-dash,custom,CUSTOM,CHROME DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-drive,custom,CUSTOM,CHROME DRIVE,,,4fdd5620548bc782e66a02aa0c2b22658d10861040b3de7b3b6c94131b64d899,CAPTURED
+custom.v6-chrome-track,custom,CUSTOM,CHROME TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-pod,custom,CUSTOM,CHROME POD,,,8b483b0aa83feff49f722fba76c74e1721ae9dd0d852698006e66f7272e3580c,CAPTURED
+custom.v6-chrome-grid,custom,CUSTOM,CHROME GRID,,,68d3b37f11853c0854c30a8022c6d87e888e809633fe2e0c84bc4fb5470c2959,CAPTURED
+custom.v6-chrome-span,custom,CUSTOM,CHROME SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-chrome-core,custom,CUSTOM,CHROME CORE,,,f728da85341decdac5392d60c03e1f6d80c7e5500598505539a1216721a4461c,CAPTURED
+custom.v6-chrome-ring,custom,CUSTOM,CHROME RING,,,4a767f9e6e66a14b5bd426fd3a639c0a660e72b42440f2489022b2c5995b38d2,CAPTURED
+custom.v6-obsidian-dash,custom,CUSTOM,OBSIDIAN DASH,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-obsidian-drive,custom,CUSTOM,OBSIDIAN DRIVE,,,674a67923775060ebdf61bcba264c598a31075ed3319a71b990d530d87636193,CAPTURED
+custom.v6-obsidian-track,custom,CUSTOM,OBSIDIAN TRACK,,,5336e5efbbe6aff1e5d07c5cec0bf097e6ea5df54827191077a875232c90bab7,CAPTURED
+custom.v6-obsidian-pod,custom,CUSTOM,OBSIDIAN POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-obsidian-grid,custom,CUSTOM,OBSIDIAN GRID,,,d410a447c94b676bc7733dcb92bc69444a611d48646dc82949dc750729b1a2fe,CAPTURED
+custom.v6-obsidian-span,custom,CUSTOM,OBSIDIAN SPAN,,,a765e56cc7ee75ee0bc851c87abac4d3caf42ce24b341e487a089f0e75e1abbf,CAPTURED
+custom.v6-obsidian-core,custom,CUSTOM,OBSIDIAN CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-obsidian-ring,custom,CUSTOM,OBSIDIAN RING,,,6d2c963574b69b5eec061d4b5c1c7005a6e9d78d22aa7f258548e510bd4246a2,CAPTURED
+custom.v6-helix-dash,custom,CUSTOM,HELIX DASH,,,0dc5ec9bf62b353598c532d56739f4ededefcdc0fc0a677cc0c8388965e1e422,CAPTURED
+custom.v6-helix-drive,custom,CUSTOM,HELIX DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-track,custom,CUSTOM,HELIX TRACK,,,1d04e27ce522703057c34aa5d979db47e5eca4faeddbb3db1bef77113d47a1d7,CAPTURED
+custom.v6-helix-pod,custom,CUSTOM,HELIX POD,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-grid,custom,CUSTOM,HELIX GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-span,custom,CUSTOM,HELIX SPAN,,,529dc6e3ba9fb82e3f57d33f745dce99d54b561546ba99fa8122c0f56c233f59,CAPTURED
+custom.v6-helix-core,custom,CUSTOM,HELIX CORE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-helix-ring,custom,CUSTOM,HELIX RING,,,a1fc730d11151cfa523d56f383fc6d6114057dc7d151008a4d996c25fa61a0f9,CAPTURED
+custom.v6-aurora-dash,custom,CUSTOM,AURORA DASH,,,216ce5c881624fadd36eed7bedfaaee6822a209f2423617b37d32a6560a551dd,CAPTURED
+custom.v6-aurora-drive,custom,CUSTOM,AURORA DRIVE,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-aurora-track,custom,CUSTOM,AURORA TRACK,,,22990ce5bca7b3e06ee57914cbd3f9d80751c5c13adf02c5ed887aa098194217,CAPTURED
+custom.v6-aurora-pod,custom,CUSTOM,AURORA POD,,,43a88294b7d350bc19a4f30a79e1a9e508bef9d3eed1e707f4e43778258b99ca,CAPTURED
+custom.v6-aurora-grid,custom,CUSTOM,AURORA GRID,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-aurora-span,custom,CUSTOM,AURORA SPAN,,,1689449c057fc82201b426dfba007d5cbeda931982e6e32a570a662cfca5c8a2,CAPTURED
+custom.v6-aurora-core,custom,CUSTOM,AURORA CORE,,,2e255e00b26ccdf7042129708e22a58f3fdd8886125d5d03745342bab93f723c,CAPTURED
+custom.v6-aurora-ring,custom,CUSTOM,AURORA RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-quasar-dash,custom,CUSTOM,QUASAR DASH,,,ffbd4169510796b57c9c098546b28379a8388bd6c48aa6a089894174e76d2547,CAPTURED
+custom.v6-quasar-drive,custom,CUSTOM,QUASAR DRIVE,,,6df4ac3139786e5d85df439ee3ef25258b2fe641d00d9e45f9318e1055a1641c,CAPTURED
+custom.v6-quasar-track,custom,CUSTOM,QUASAR TRACK,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-quasar-pod,custom,CUSTOM,QUASAR POD,,,44182417246bc230d3d73cc6661ef65813b012834e0866e95d1a57b85cfeda89,CAPTURED
+custom.v6-quasar-grid,custom,CUSTOM,QUASAR GRID,,,9e90784530876e7c23ba57503c521a15b888c8e3f22e832f8c7a549347aab1c0,CAPTURED
+custom.v6-quasar-span,custom,CUSTOM,QUASAR SPAN,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 
+custom.v6-quasar-core,custom,CUSTOM,QUASAR CORE,,,579a6ccd79351968b529b076aa0785cc34258c61a74613f229c15a94a72d6e72,CAPTURED
+custom.v6-quasar-ring,custom,CUSTOM,QUASAR RING,,,,DECODE_FAILED:com.oemcluster.pro.catalog.CustomGaugeForm does not contain 

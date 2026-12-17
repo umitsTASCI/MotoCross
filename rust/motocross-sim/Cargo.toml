@@ -1,0 +1,10 @@
+[package]
+name = "motocross-sim"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Deterministic 400 Hz MotoCross v7 vehicle physics: throttle, brake, gears, lean, wheelie and stoppie on road and ice."
+license = "proprietary"
+
+[dependencies]
+motocross-core = { path = "../motocross-core" }

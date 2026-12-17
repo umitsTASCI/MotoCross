@@ -32,13 +32,26 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
     val isTft = spec.displayCategory == GaugeDisplayCategory.MODERN_TFT
     val isLcd = spec.displayCategory == GaugeDisplayCategory.NEGATIVE_POSITIVE_LCD
 
+    if (drawExactRegistryCluster(ctx)) {
+        if (!ctx.chromaKey) {
+            drawAntiReflectiveGlassSweep(ctx.w, ctx.h, ctx.telemetry.leanAngleDeg.toFloat())
+        }
+        drawOemShiftReactionOverlay(ctx)
+        return true
+    }
+
     val handled = when {
         // 1. AVRUPA MARKALARI
         spec.brand == "BMW Motorrad" && isTft -> {
+            val k67 = bmwClusterScreen(spec, ctx.subModeIndex)
             val mTrack = ctx.subMode.contains("Track", true) || ctx.subMode.contains("Race", true) ||
                 ctx.subMode.contains("Pro", true) ||
                 skin.contains("m1000") || skin.contains("s1000rr") || skin.contains("hp4")
             when {
+                k67 != null -> {
+                    drawBmwK67Cluster(ctx, k67)
+                    true
+                }
                 // G310RR kendi dikey rally yerleşimini kullanır (6.5" TFT değil).
                 skin.contains("g310rr") -> false
                 mTrack -> {
@@ -68,7 +81,7 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
             true
         }
         spec.brand == "KTM" && isTft -> {
-            if (skin.contains("adventure") || skin.contains("smt")) {
+            if (skin.contains("adventure") || skin.contains("super_adv") || skin.contains("smt")) {
                 drawKtmAdventureSplitTft(ctx)
             } else {
                 drawKtmSniperGen3Tft(ctx)
@@ -89,10 +102,9 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
         }
         spec.brand == "Aprilia" && isTft -> {
             when (spec.geometryType) {
-                // Tuareg kendi dikey rally kulesini, Dorsoduro yatay Evo şeridini kullanır.
+                // Tuareg dikey rally kulesini, Dorsoduro yatay Evo şeridini, RSV4/Tuono V4/RS660 ise A-PRC MIA Wing TFT'yi kullanır.
                 GaugeGeometryType.RALLY_TOWER_VERTICAL_TFT -> drawRallyTower(ctx)
                 GaugeGeometryType.SHARP_HORIZONTAL_EVO_TFT -> drawSharpHorizontalEvo(ctx)
-                GaugeGeometryType.CIRCULAR_RING_TFT -> drawCircularRingTft(ctx)
                 else -> drawApriliaMiaWingTft(ctx)
             }
             true
@@ -257,53 +269,31 @@ internal fun DrawScope.drawBrandSignatureCluster(ctx: GaugeContext): Boolean {
 
 /**
  * Gerçek OEM Vites Değişim / Kesici (Shift Light Stage 1 -> Stage 2 -> Over-Rev) Refleksi (ÇERÇEVESİZ):
- * Hiçbir dış çerçeve çizilmez; yalnızca üst ışık huzmesi ve vites değişim rozeti yanıp söner.
+ * Hiçbir dış çerçeve veya ortada kapsül çizilmez; her OEM kadranın kendi üst shift LED'leri
+ * engellenmeden kalır ve yalnızca üst kenar çevre ışık huzmesi yanıp söner.
  */
 internal fun DrawScope.drawOemShiftReactionOverlay(ctx: GaugeContext) {
     val t = ctx.telemetry
     val p = ctx.palette
-    val u = ctx.u
     val state = t.shiftLightState
     if (state == ShiftLightState.NORMAL) return
 
     val col = when (state) {
         ShiftLightState.STAGE_1_APPROACHING -> p.stage1
-        ShiftLightState.STAGE_2_SHIFT_NOW -> if (t.shiftFlashPhaseOn) p.shiftNow else p.stage1.copy(alpha = 0.40f)
-        ShiftLightState.OVER_REV_LIMITER -> if (t.shiftFlashPhaseOn) RL_RED else Color.White
+        ShiftLightState.STAGE_2_SHIFT_NOW -> if (t.shiftFlashPhaseOn) p.shiftNow else p.stage1.copy(alpha = 0.35f)
+        ShiftLightState.OVER_REV_LIMITER -> if (t.shiftFlashPhaseOn) RL_RED else p.stage1.copy(alpha = 0.55f)
         else -> p.accent
     }
 
-    if (state == ShiftLightState.STAGE_2_SHIFT_NOW || state == ShiftLightState.OVER_REV_LIMITER) {
-        if (t.shiftFlashPhaseOn) {
-            // Çerçevesiz üst ışık huzmesi
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(col.copy(alpha = 0.30f), Color.Transparent),
-                    startY = 0f,
-                    endY = ctx.h * 0.24f
-                ),
-                topLeft = Offset.Zero,
-                size = Size(ctx.w, ctx.h * 0.24f)
-            )
-        }
-        val bannerW = ctx.u * 26f
-        val bannerH = ctx.u * 4.0f
-        val bx = ctx.w * 0.5f - bannerW * 0.5f
-        val by = ctx.u * 0.9f
-        drawRoundRect(
-            color = col.copy(alpha = if (t.shiftFlashPhaseOn) 0.94f else 0.30f),
-            topLeft = Offset(bx, by),
-            size = Size(bannerW, bannerH),
-            cornerRadius = CornerRadius(u * 0.9f, u * 0.9f)
-        )
-        gTextCenter(
-            text = if (state == ShiftLightState.OVER_REV_LIMITER) "REV LIMITER!" else "SHIFT UP ▲",
-            x = ctx.w * 0.5f,
-            y = by + bannerH * 0.5f,
-            size = u * 2.1f,
-            color = if (t.shiftFlashPhaseOn) Color.Black else col,
-            family = ctx.type.label,
-            bold = true
+    if ((state == ShiftLightState.STAGE_2_SHIFT_NOW || state == ShiftLightState.OVER_REV_LIMITER) && t.shiftFlashPhaseOn) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(col.copy(alpha = 0.24f), Color.Transparent),
+                startY = 0f,
+                endY = ctx.h * 0.14f
+            ),
+            topLeft = Offset.Zero,
+            size = Size(ctx.w, ctx.h * 0.14f)
         )
     }
 }
@@ -425,272 +415,38 @@ internal fun DrawScope.drawBmwMotorrad65Tft(ctx: GaugeContext) {
 // 2. YAMAHA — YRC Curved Sweep Bar & Green/Blue/White R1M / MT-09 TFT
 // =========================================================================
 internal fun DrawScope.drawYamahaYrcCurvedTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val yamBlue = Color(0xFF0066CC)
-    val yamCyan = Color(0xFF00E5FF)
-    val yamGreen = Color(0xFF00E676)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.34f, u, count = 9)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.055f, ctx.h * 0.075f, u * 4.2f, u, yamCyan)
-    gText("YAMAHA YRC // ${ctx.subMode.uppercase()}", ctx.w * 0.115f, ctx.h * 0.082f, u * 1.75f, yamCyan, Paint.Align.LEFT, ctx.type.label, true, spacing = 0.10f)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.082f, u * 2.1f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-
-    val sweepPts = List(32) { i ->
-        val f = i / 31f
-        val x = ctx.w * (0.04f + f * 0.92f)
-        val arch = sin(f * PI * 0.65).toFloat()
-        val y = ctx.h * (0.31f - arch * 0.14f)
-        Offset(x, y)
-    }
-    val barCol = when {
-        ctx.rpmRatio >= ctx.redlineRatio -> RL_RED
-        ctx.rpmRatio >= 0.65f -> yamGreen
-        else -> yamCyan
-    }
-    drawPolylineBar(
-        points = sweepPts,
-        segments = 48,
-        filled = ctx.rpmRatio,
-        width = u * 4.4f,
-        color = barCol,
-        track = p.track,
-        redlineRatio = ctx.redlineRatio,
-        peakRatio = ctx.peakRatio,
-        u = u
-    )
-
-    val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(6, 16)
-    var k = 0
-    while (k <= maxK) {
-        val f = (k * 1000.0 / ctx.maxRpm).toFloat().coerceIn(0f, 1f)
-        val pt = pointAt(sweepPts, f)
-        gText(k.toString(), pt.x, pt.y + u * 4.6f, u * 1.95f, if (f >= ctx.redlineRatio) RL_RED else p.muted, Paint.Align.CENTER, ctx.type.digits, true)
-        k += 2
-    }
-
-    if (ctx.wide) {
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.42f, ctx.h * 0.57f, u * 21.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearPod(ctx.w * 0.66f, ctx.h * 0.49f, u * 13.0f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.SQUARE)
-        gText("GEAR", ctx.w * 0.66f, ctx.h * 0.61f, u * 1.5f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
-
-        val rx = ctx.w * 0.77f
-        val rw = ctx.w * 0.20f
-        drawPanel(rx, ctx.h * 0.32f, rw, ctx.h * 0.46f, p, accentEdge = true)
-        gText("YRC ELECTRONICS", rx + u * 1.6f, ctx.h * 0.37f, u * 1.35f, yamCyan, Paint.Align.LEFT, ctx.type.label, true)
-        val yrcRows = listOf(
-            "PWR" to "1",
-            "TCS" to if (t.isTcLampFlashing()) "ACT" else "2",
-            "SCS" to "1",
-            "LIF" to if (t.wheelieAngleDeg > 6.0) "ACT" else "1",
-            "QS" to if (t.isQuickshifterActive()) "SHIFT" else "ON"
-        )
-        yrcRows.forEachIndexed { idx, (kName, vVal) ->
-            val ry = ctx.h * (0.43f + idx * 0.065f)
-            gText(kName, rx + u * 1.8f, ry, u * 1.65f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-            gText(vVal, rx + rw - u * 1.8f, ry, u * 1.75f, if (vVal == "ACT" || vVal == "SHIFT") RL_AMBER else yamGreen, Paint.Align.RIGHT, ctx.type.digits, true)
-        }
-
-        drawPanel(ctx.w * 0.03f, ctx.h * 0.40f, ctx.w * 0.20f, ctx.h * 0.36f, p)
-        gText("FUEL AVG", ctx.w * 0.048f, ctx.h * 0.455f, u * 1.35f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-        gText(ctx.formatAvgFuel(), ctx.w * 0.048f, ctx.h * 0.515f, u * 2.3f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("RANGE  ${ctx.formatRange()}", ctx.w * 0.048f, ctx.h * 0.585f, u * 1.75f, yamCyan, Paint.Align.LEFT, ctx.type.label, true)
-        gText("0-100  ${ctx.formatBest0to100()}", ctx.w * 0.048f, ctx.h * 0.655f, u * 1.75f, yamGreen, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("PEAK   ${ctx.formatPeakSpeed()}", ctx.w * 0.048f, ctx.h * 0.720f, u * 1.65f, p.muted, Paint.Align.LEFT, ctx.type.digits, true)
-    } else {
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.50f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-        drawGearPod(ctx.w * 0.50f, ctx.h * 0.66f, u * 11.5f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.SQUARE)
-        gText("TCS • SCS • LIF  |  RANGE ${ctx.formatRange()}", ctx.w * 0.50f, ctx.h * 0.79f, u * 1.75f, yamCyan, Paint.Align.CENTER, ctx.type.label, true)
-    }
-
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawYamahaR1OemCluster(ctx)
 }
 
 // =========================================================================
 // 3. HONDA — RoadSync 5" / Fireblade SP Circular Ring & HRC Telemetry
 // =========================================================================
 internal fun DrawScope.drawHondaRoadSync5Tft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val hrcRed = Color(0xFFE60012)
-    val hrcBlue = Color(0xFF005BAC)
-    val gold = Color(0xFFFFB300)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.30f, u)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.055f, ctx.h * 0.075f, u * 4.4f, u, hrcRed)
-    gText("HONDA ROADSYNC // ${ctx.subMode.uppercase()}", ctx.w * 0.115f, ctx.h * 0.082f, u * 1.7f, hrcRed, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.082f, u * 2.1f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-
-    val cx = if (ctx.wide) ctx.w * 0.45f else ctx.w * 0.50f
-    val cy = if (ctx.wide) ctx.h * 0.49f else ctx.h * 0.43f
-    val r = if (ctx.wide) min(ctx.w * 0.29f, ctx.h * 0.38f) else min(ctx.w * 0.41f, ctx.h * 0.29f)
-
-    drawSegmentedArc(cx, cy, r, 135f, 270f, 54, ctx.rpmRatio, u * 3.8f, gold, p.track, ctx.redlineRatio, hrcRed, ctx.peakRatio, Color.White, 0.9f)
-    drawArcTrack(cx, cy, r - u * 3.6f, 135f, 270f, u * 0.6f, hrcBlue.copy(alpha = 0.65f))
-
-    val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(6, 16)
-    val stepK = if (maxK > 11) 2 else 1
-    var k = 0
-    while (k <= maxK) {
-        val f = (k * 1000.0 / ctx.maxRpm).toFloat().coerceIn(0f, 1f)
-        val pt = polar(cx, cy, r - u * 7.8f, 135f + 270f * f)
-        gTextCenter(k.toString(), pt.x, pt.y, u * 1.95f, if (f >= ctx.redlineRatio) hrcRed else p.fg, ctx.type.digits, true)
-        k += stepK
-    }
-
-    drawSpeed(ctx.speedValue, ctx.speedUnit, cx, cy + u * 2.5f, u * 16.5f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx, cx, cy + r * 0.58f, u * 11.5f, gold, p.fg, ctx.type.digits)
-
-    if (ctx.wide) {
-        val lx = ctx.w * 0.025f
-        val lw = ctx.w * 0.17f
-        drawPanel(lx, ctx.h * 0.22f, lw, ctx.h * 0.54f, p, accentEdge = true)
-        gText("HRC SELECT", lx + u * 1.6f, ctx.h * 0.27f, u * 1.35f, hrcRed, Paint.Align.LEFT, ctx.type.label, true)
-        val params = listOf(
-            "P (POWER)" to "1/5",
-            "EB (BRAKE)" to "2/3",
-            "T (HSTC)" to if (t.isTcLampFlashing()) "ACT" else "3/9",
-            "W (WHEELIE)" to "1/3"
-        )
-        params.forEachIndexed { i, (lbl, v) ->
-            val py = ctx.h * (0.35f + i * 0.095f)
-            gText(lbl, lx + u * 1.6f, py, u * 1.35f, p.muted, Paint.Align.LEFT, ctx.type.label, true)
-            gText(v, lx + lw - u * 1.6f, py, u * 1.65f, if (v == "ACT") RL_AMBER else gold, Paint.Align.RIGHT, ctx.type.digits, true)
-        }
-
-        val rx = ctx.w * 0.77f
-        val rw = ctx.w * 0.205f
-        drawPanel(rx, ctx.h * 0.22f, rw, ctx.h * 0.54f, p)
-        gText("TRIP COMPUTER", rx + u * 1.6f, ctx.h * 0.27f, u * 1.35f, hrcBlue, Paint.Align.LEFT, ctx.type.label, true)
-        gText("RANGE  ${ctx.formatRange()}", rx + u * 1.6f, ctx.h * 0.35f, u * 1.85f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("INST   ${ctx.formatInstantFuel()}", rx + u * 1.6f, ctx.h * 0.43f, u * 1.65f, gold, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("AVG    ${ctx.formatAvgFuel()}", rx + u * 1.6f, ctx.h * 0.50f, u * 1.65f, p.muted, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("0-100  ${ctx.formatBest0to100()}", rx + u * 1.6f, ctx.h * 0.59f, u * 1.75f, RL_GREEN, Paint.Align.LEFT, ctx.type.digits, true)
-        gText("BAT    ${ctx.formatBattery()}", rx + u * 1.6f, ctx.h * 0.67f, u * 1.65f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-    } else {
-        drawTemperatureAndFuel(ctx, ctx.w * 0.08f, ctx.h * 0.76f, ctx.w * 0.84f, compact = true)
-    }
-
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawHondaFirebladeOemCluster(ctx)
 }
 
 // =========================================================================
 // 4. KAWASAKI — Rideology Track & KRT Lime Green Bar + Lean G-Meter
 // =========================================================================
 internal fun DrawScope.drawKawasakiRideologyTrackTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val krtGreen = Color(0xFF64DD17)
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.32f, u)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.05f, ctx.h * 0.075f, u * 4.2f, u, krtGreen)
-    gText("KAWASAKI RIDEOLOGY // ${ctx.subMode.uppercase()}", ctx.w * 0.11f, ctx.h * 0.082f, u * 1.75f, krtGreen, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.082f, u * 2.1f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-
-    val barLeft = ctx.w * 0.04f
-    val barW = ctx.w * 0.92f
-    val barTop = ctx.h * 0.145f
-    val barH = u * 6.0f
-    val segs = 44
-    val segW = barW / segs
-    val filled = (ctx.rpmRatio * segs).roundToInt()
-    val redSeg = (ctx.redlineRatio * segs).roundToInt()
-
-    for (i in 0 until segs) {
-        val x0 = barLeft + i * segW
-        val slant = u * 1.2f
-        val path = Path().apply {
-            moveTo(x0 + slant, barTop)
-            lineTo(x0 + segW * 0.82f + slant, barTop)
-            lineTo(x0 + segW * 0.82f, barTop + barH)
-            lineTo(x0, barTop + barH)
-            close()
-        }
-        val col = when {
-            i < filled && i >= redSeg -> RL_RED
-            i < filled && i >= (segs * 0.72f).roundToInt() -> RL_AMBER
-            i < filled -> krtGreen
-            i >= redSeg -> RL_RED.copy(alpha = 0.22f)
-            else -> p.track
-        }
-        drawPath(path, col)
-    }
-
-    if (ctx.wide) {
-        drawGearPod(ctx.w * 0.50f, ctx.h * 0.48f, u * 15.0f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.24f, ctx.h * 0.58f, u * 19.5f, p.fg, p.muted, ctx.type.digits)
-
-        val lCx = ctx.w * 0.80f
-        val lCy = ctx.h * 0.50f
-        drawLeanArc(lCx, lCy, u * 11.0f, t.leanAngleDeg, krtGreen, p.track, u)
-        gText("${abs(t.leanAngleDeg).roundToInt()}°", lCx, lCy + u * 2.5f, u * 4.4f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
-        gText("KTRC ${if (t.isTcLampFlashing()) "ACT" else "MODE 1"}  •  KQS ON", lCx, ctx.h * 0.68f, u * 1.55f, if (t.isTcLampFlashing()) RL_AMBER else krtGreen, Paint.Align.CENTER, ctx.type.label, true)
-        gText("0-100 ${ctx.formatBest0to100()}   •   RANGE ${ctx.formatRange()}   •   ${ctx.formatInstantFuel()}", ctx.w * 0.50f, ctx.h * 0.80f, u * 1.75f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
-    } else {
-        drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.46f, u * 20.5f, p.fg, p.muted, ctx.type.digits)
-        drawGearPod(ctx.w * 0.50f, ctx.h * 0.64f, u * 12.5f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
-        gText("KTRC • KQS • LEAN ${abs(t.leanAngleDeg).roundToInt()}° • RANGE ${ctx.formatRange()}", ctx.w * 0.50f, ctx.h * 0.79f, u * 1.75f, krtGreen, Paint.Align.CENTER, ctx.type.label, true)
-    }
-
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawKawasakiRaceBoostOemCluster(
+        ctx = ctx,
+        supercharged = isKawasakiSuperchargedSpec(ctx.spec.skinId, ctx.spec.modelName),
+    )
 }
 
 // =========================================================================
 // 5. DUCATI — Corse Track Evo TFT
 // =========================================================================
 internal fun DrawScope.drawDucatiCorseTrackEvoTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val ducRed = Color(0xFFFF1E27)
-    val itaGreen = Color(0xFF009246)
-
-    val tw = ctx.w * 0.18f
-    val tx = ctx.w * 0.5f - tw * 0.5f
-    drawRect(itaGreen, Offset(tx, u * 0.8f), Size(tw * 0.33f, u * 0.7f))
-    drawRect(Color.White, Offset(tx + tw * 0.33f, u * 0.8f), Size(tw * 0.34f, u * 0.7f))
-    drawRect(ducRed, Offset(tx + tw * 0.67f, u * 0.8f), Size(tw * 0.33f, u * 0.7f))
-
-    drawSharpHorizontalEvo(ctx)
-
-    if (ctx.wide) {
-        val bx = ctx.w * 0.47f
-        val by = ctx.h * 0.815f
-        val pills = listOf(
-            "DTC" to (if (t.isTcLampFlashing()) "ACT" else "2"),
-            "DWC" to (if (t.wheelieAngleDeg > 5.0) "ACT" else "2"),
-            "DSC" to "1",
-            "EBC" to "2",
-            "DQS" to (if (t.isQuickshifterActive()) "SHIFT" else "U/D")
-        )
-        val totalW = ctx.w * 0.48f
-        val step = totalW / pills.size
-        val x0 = bx - totalW * 0.5f
-        pills.forEachIndexed { idx, (kName, vVal) ->
-            val px = x0 + idx * step
-            val active = vVal == "ACT" || vVal == "SHIFT"
-            drawRoundRect(
-                color = if (active) RL_AMBER.copy(alpha = 0.25f) else p.panel,
-                topLeft = Offset(px, by),
-                size = Size(step * 0.88f, u * 4.0f),
-                cornerRadius = CornerRadius(u * 0.7f, u * 0.7f)
-            )
-            gTextCenter("$kName $vVal", px + step * 0.44f, by + u * 2.0f, u * 1.45f, if (active) RL_AMBER else p.fg, ctx.type.label, true)
-        }
-    }
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawDucatiV4OemCluster(ctx)
 }
 
 // =========================================================================
 // 6. TRIUMPH — MyTriumph Symmetric Pincer Wing TFT
 // =========================================================================
 internal fun DrawScope.drawTriumphMyTriumphPincerTft(ctx: GaugeContext) {
-    drawSymmetricPincer(ctx)
+    drawTriumphMyTriumphOemCluster(ctx)
 }
 
 // =========================================================================
@@ -700,25 +456,35 @@ internal fun DrawScope.drawTvsApacheRr310VerticalTft(ctx: GaugeContext) {
     val p = ctx.palette
     val t = ctx.telemetry
     val u = ctx.u
-    val tvsRed = Color(0xFFFF1744)
-    val tvsCyan = Color(0xFF00E5FF)
+    val isBmwG310Rr = ctx.spec.skinId.contains("g310rr") || ctx.spec.brand == "BMW Motorrad"
+    val primaryCol = if (isBmwG310Rr) Color(0xFF00A0E1) else Color(0xFFFF1744)
+    val accentCol = if (isBmwG310Rr) Color(0xFFE4002B) else Color(0xFF00E5FF)
     val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
 
-    // Tam ekran dikey yarış düzeni (dış çerçeve yok)
+    // Tam ekran dikey yarış düzeni (BMW G310RR / TVS RR310 ayırt edilmiş M/RT-Fi başlığı)
     drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.36f, u)
-    gText("TVS RACING // RT-Fi ${ctx.subMode.uppercase()}", ctx.w * 0.5f, ctx.h * 0.085f, u * 1.75f, tvsRed, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.12f)
+    if (isBmwG310Rr) {
+        val sx = ctx.w * 0.05f
+        val sy = ctx.h * 0.035f
+        val sw = ctx.w * 0.12f
+        drawRect(Color(0xFF00A0E1), Offset(sx, sy), Size(sw * 0.33f, u * 0.8f))
+        drawRect(Color(0xFF0066B1), Offset(sx + sw * 0.33f, sy), Size(sw * 0.33f, u * 0.8f))
+        drawRect(Color(0xFFE4002B), Offset(sx + sw * 0.66f, sy), Size(sw * 0.34f, u * 0.8f))
+    }
+    val header = if (isBmwG310Rr) "BMW MOTORRAD // G 310 RR · ${ctx.subMode.uppercase()}" else "TVS RACING // RT-Fi ${ctx.subMode.uppercase()}"
+    gText(header, ctx.w * 0.5f, ctx.h * 0.085f, u * 1.75f, primaryCol, Paint.Align.CENTER, ctx.type.label, true, spacing = 0.10f)
 
     val barH = (ctx.h - railH) * 0.56f
     val barTop = ctx.h * 0.13f
     val barW = u * 3.4f
-    drawLinearBar(ctx.w * 0.05f, barTop, barW, barH, ctx.rpmRatio, tvsCyan, p.track, ctx.redlineRatio, tvsRed, barW * 0.4f, vertical = true)
-    drawLinearBar(ctx.w * 0.95f - barW, barTop, barW, barH, ctx.rpmRatio, tvsCyan, p.track, ctx.redlineRatio, tvsRed, barW * 0.4f, vertical = true)
+    drawLinearBar(ctx.w * 0.05f, barTop, barW, barH, ctx.rpmRatio, accentCol, p.track, ctx.redlineRatio, primaryCol, barW * 0.4f, vertical = true)
+    drawLinearBar(ctx.w * 0.95f - barW, barTop, barW, barH, ctx.rpmRatio, accentCol, p.track, ctx.redlineRatio, primaryCol, barW * 0.4f, vertical = true)
 
     drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.5f, ctx.h * 0.38f, u * 21.0f, p.fg, p.muted, ctx.type.digits)
     drawGearPod(ctx.w * 0.5f, ctx.h * 0.54f, u * 11.5f, p, t, ctx.isNeutral, u, ctx.type.digits, GearPodShape.HEX)
 
     gText("0-60  ${ctx.formatBest0to60()}   •   0-100  ${ctx.formatBest0to100()}", ctx.w * 0.5f, ctx.h * 0.69f, u * 1.85f, RL_GREEN, Paint.Align.CENTER, ctx.type.digits, true)
-    gText("TOP  ${ctx.formatPeakSpeed()}   •   RANGE  ${ctx.formatRange()}", ctx.w * 0.5f, ctx.h * 0.76f, u * 1.75f, tvsCyan, Paint.Align.CENTER, ctx.type.digits, true)
+    gText("TOP  ${ctx.formatPeakSpeed()}   •   RANGE  ${ctx.formatRange()}", ctx.w * 0.5f, ctx.h * 0.76f, u * 1.75f, accentCol, Paint.Align.CENTER, ctx.type.digits, true)
     gText("LEAN  ${abs(t.leanAngleDeg).roundToInt()}°   •   ${formatTemp(t.coolantTempCelsius, ctx.useFahrenheit)}", ctx.w * 0.5f, ctx.h * 0.83f, u * 1.65f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
 
     drawStatusRail(ctx, RailStyle.TFT)

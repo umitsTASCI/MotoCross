@@ -1,0 +1,32 @@
+﻿T02 SOURCE AUDIT - 2026-12-11T18:28:41.4278424+03:00
+
+SOURCE REFS
+oem.ref=v6.0.1
+oem.tagObject=ae7bfb205698220080bb83a2bc09a56d3c90db4e
+oem.commit=ed8a3ec444f672ec82eecf68f927da1644927fde
+custom.ref=umitsTASCI/v6-studio-expand
+custom.commit=85ebc6f6c504993351c610ae815a724837b60b33
+
+TEXTUAL GaugeSpec OCCURRENCES (declaration line included)
+v6.0.1:app/src/main/java/com/oemcluster/pro/catalog/OemGaugeCatalog.kt occurrences=308
+umitsTASCI/v6-studio-expand:app/src/main/java/com/oemcluster/pro/catalog/OemGaugeCatalog.kt occurrences=308
+umitsTASCI/v6-studio-expand:app/src/main/java/com/oemcluster/pro/catalog/CustomGaugeCatalog.kt occurrences=1
+Interpretation: 308 textual = 1 class declaration + 307 runtime OEM entries; exporter asserts OemGaugeCatalog.allModels.size == 307 at runtime.
+
+SOURCE FILE HASHES (raw bytes)
+tag.oem.bytes=206278
+tag.oem.sha256=f301c1c918853daf253062b13b4e99df5ace5f35d2324d9c46bc004829cead81
+branch.oem.bytes=210019
+branch.oem.sha256=d6f61dd37dda19efc1eefe6563963c9af39efe885f2164a9d873d56463a2bbbb
+branch.custom.bytes=82854
+branch.custom.sha256=6eb25b3ec9c4c5895fb3eeee9c5a92307bc701b46650ded1a66ef7117a97fff8
+manifest.pins.oem.sha256=f301c1c918853daf253062b13b4e99df5ace5f35d2324d9c46bc004829cead81
+manifest.pins.custom.sha256=6eb25b3ec9c4c5895fb3eeee9c5a92307bc701b46650ded1a66ef7117a97fff8
+oemTagMatchesManifest=True
+customBranchMatchesManifest=True
+branchOemDiffersFromTag=True
+note=branch OEM file is 210019 bytes, tag OEM file is 206278 bytes; canonical OEM source remains the v6.0.1 tag, no silent substitution
+
+ASSET POLICY
+data.imageAssetCount=0
+policy=no source images or OEM assets copied; catalog carries data + hashes only

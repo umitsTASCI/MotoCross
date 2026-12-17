@@ -5,6 +5,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.oemcluster.pro.bridge.RustSimBridge
+import com.oemcluster.pro.bridge.SimFrameSnapshot
+import com.oemcluster.pro.bridge.SimMacroKind
+import com.oemcluster.pro.bridge.SimReplaySpeed
+import com.oemcluster.pro.bridge.SimReplayStateSnapshot
+import kotlin.math.roundToInt
 
 /**
  * Masaüstü/emülatör test sürüşü. Aynı telemetri hattını besler; yani
@@ -34,9 +40,74 @@ class SimulationController {
     var peakHoldRpm: Double = 0.0
     var peakHoldTimerSec: Double = 0.0
 
-    fun start() { active = true }
+    val rustSim: RustSimBridge = RustSimBridge()
+    val usingRustSim: Boolean get() = rustSim.isActive
+
+    fun start() {
+        active = true
+        if (!rustSim.isActive && rustSim.create()) {
+            rustSim.setEnabled(true)
+        }
+    }
+
+    fun applyThrottleBrakeLean(
+        throttle: Float,
+        brake: Float,
+        leanNorm: Float,
+        gearUp: Boolean = false,
+        gearDown: Boolean = false,
+    ): Boolean {
+        if (!rustSim.isActive) return false
+        return rustSim.setControls(
+            throttle = throttle.toDouble().coerceIn(0.0, 1.0),
+            brake = brake.toDouble().coerceIn(0.0, 1.0),
+            lean = leanNorm.toDouble().coerceIn(-1.0, 1.0),
+            gearUp = gearUp,
+            gearDown = gearDown,
+        )
+    }
+
+    fun runScenarioMacro(macro: SimMacroKind): Boolean {
+        if (!rustSim.isActive && !rustSim.create()) return false
+        rustSim.setEnabled(true)
+        return rustSim.runMacro(macro)
+    }
+
+    fun advanceRustStep(dtSec: Double): SimFrameSnapshot? {
+        if (!rustSim.isActive) return null
+        if (!rustSim.advance(dtSec)) return null
+        val snap = rustSim.getFrame() ?: return null
+        speedKmh = (snap.speedMs * 3.6).toFloat().coerceIn(0f, 340f)
+        gear = snap.gear.coerceIn(0, 8)
+        leanDeg = (snap.leanRad * 180.0 / Math.PI).toFloat().coerceIn(-58f, 58f)
+        wheelieDeg = if (snap.wheelie) (snap.pitchRad * 180.0 / Math.PI).toFloat().coerceIn(0f, 62f) else 0f
+        return snap
+    }
+
+    fun syncRustReplayState(
+        playing: Boolean,
+        speedMultiplier: Float,
+        seekRatio: Double = -1.0,
+    ): SimReplayStateSnapshot? {
+        if (!rustSim.isActive) return null
+        val spd = when {
+            speedMultiplier <= 0.6f -> SimReplaySpeed.HALF
+            speedMultiplier >= 3.0f -> SimReplaySpeed.QUADRUPLE
+            speedMultiplier >= 1.5f -> SimReplaySpeed.DOUBLE
+            else -> SimReplaySpeed.NORMAL
+        }
+        rustSim.setReplayState(playing, spd, seekRatio)
+        return rustSim.getReplayState()
+    }
+
+    fun startRustReplayForTrip(recordedFrames: DoubleArray, frameCount: Int): Boolean {
+        start()
+        if (!rustSim.isActive || frameCount <= 0 || recordedFrames.size < frameCount * 15) return false
+        return rustSim.startReplay(recordedFrames, frameCount)
+    }
 
     fun stop() {
+        rustSim.destroy()
         active = false
         speedKmh = 0f
         gear = 1

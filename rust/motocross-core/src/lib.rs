@@ -15,41 +15,74 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_cmp)]
 
+pub mod autoalign;
+pub mod autolearn;
 pub mod backlight;
+pub mod blackbox;
 pub mod bike;
 pub mod cluster_packet;
+pub mod crash;
 pub mod drive;
+pub mod drivetrain;
+pub mod dyno;
 pub mod ekf;
 pub mod fuel;
 pub mod gearbox;
+pub mod gpx;
+pub mod lean;
 pub mod math3;
 pub mod mount;
 pub mod needle;
+pub mod notch;
 pub mod odometer;
+pub mod savgol;
 pub mod shift_light;
 pub mod systems;
 pub mod telemetry;
+pub mod telemetry_source;
 pub mod telltale;
 pub mod thermal;
 pub mod tire;
 pub mod wheelie;
 
+pub use autoalign::{AlignState, AutoAlignCalibrator, AutoAlignConfig};
+pub use autolearn::{
+    GearAutoLearn, GearLearnConfig, GearLearnFrame, GearLearnInput, GearLearnPhase,
+};
 pub use backlight::{BacklightFrame, BacklightModel};
+pub use blackbox::{BlackBox, BlackBoxFrame, FRAME_CAPACITY};
 pub use bike::{BikeConfig, TransmissionType};
 pub use cluster_packet::{
     telltale_mask, telltale_status_from_flags, CLUSTER_SCHEMA_VERSION, CLUSTER_SLOTS,
 };
+pub use crash::{CrashConfig, CrashDetector, CrashFrame, CrashInput, CrashPhase};
 pub use drive::{CeilingMode, DriveWindow};
+pub use drivetrain::{
+    compute_drivetrain_what_if, DrivetrainGeometry, DrivetrainWhatIf, Sprockets, WHATIF_SLOTS,
+};
+pub use dyno::{
+    BrakeTest, DynoConfig, DynoInput, DynoPoint, DynoPull, PerformanceRun, RunConfig, RunSplits,
+    Split, MAX_DYNO_BINS, SPLIT_0_100, SPLIT_0_400M, SPLIT_0_60, SPLIT_100_200, SPLIT_100_KMH_MS,
+    SPLIT_200_KMH_MS, SPLIT_60_KMH_MS, SPLIT_COUNT, WATTS_PER_HP,
+};
 pub use ekf::{EkfOutput, StrapdownEkf, GRAVITY_MPS2, SPEED_HARD_LIMIT_MS};
 pub use fuel::{FuelFrame, FuelModel};
 pub use gearbox::{GearSolution, Gearbox, ManualOverride, TransmissionState};
+pub use gpx::{
+    CornerRadar, CurvatureConfig, CurvatureSample, EastNorth, EnuProjection, LapConfig, LapFrame,
+    LapTimer, Maneuver, TurnDirection, DEFAULT_MU_SAFE, SECTOR_COUNT, WGS84_A_M, WGS84_F,
+};
+pub use lean::{LeanConfig, LeanFrame, LeanGForce};
 pub use math3::{Mat3d, Vec3d};
 pub use mount::MountCalibrator;
 pub use needle::Needle;
+pub use notch::{NotchConfig, RpmAdaptiveNotch};
 pub use odometer::{Odometer, OdometerFrame};
+pub use savgol::{SavgolConfig, SavitzkyGolay, MAX_TAPS};
 pub use shift_light::{ShiftLightConfig, ShiftState};
 pub use systems::{ClusterFrame, ClusterInputs, ClusterSystems};
 pub use telemetry::{JniInputs, TelemetryFrame, TELEMETRY_SLOTS};
+pub use telemetry_source::{DirectSource, GnssSample, ImuSample, SourceStatus, TelemetrySource};
 pub use telltale::{TellTaleController, TellTaleFrame, TellTaleStatus};
 pub use thermal::{ColdStart, TempZone, ThermalModel};
 pub use wheelie::{WheelieAnalyzer, WheelieSettings};

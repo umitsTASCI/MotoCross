@@ -1,4 +1,4 @@
-﻿package com.oemcluster.pro.catalog
+package com.oemcluster.pro.catalog
 
 /**
  * MotoCross — 35+ Global Markanın Tüm Motosikletlerinin Birebir OEM Gösterge Şartnamesi

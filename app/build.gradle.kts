@@ -48,8 +48,8 @@ android {
         applicationId = "com.oemcluster.pro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60001
-        versionName = "6.0.1"
+        versionCode = 70000
+        versionName = "7.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -145,6 +145,12 @@ android {
     // git'te izlenmez; `verifyRustJniLibs` eksikse APK Ã¼retimini durdurur.
     sourceSets.getByName("main").jniLibs.srcDir(
         rootProject.file("rust/target/android-jniLibs")
+    )
+
+    // Debug-only audit asset: v7 catalog JSON for the studio capture mode
+    // (ClusterAuditActivity --ei studio 1). Release builds never see it.
+    sourceSets.getByName("debug").assets.srcDir(
+        rootProject.file("data/catalog")
     )
 }
 

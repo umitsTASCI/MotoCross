@@ -1,0 +1,35 @@
+name: rust-android
+
+on:
+  push:
+    branches: [v7-hybrid]
+  pull_request:
+    paths:
+      - "rust/**"
+      - "data/catalog/**"
+      - "tools/catalog/**"
+      - ".github/workflows/rust-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    name: Catalog integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Catalog tests
+        run: |
+          cargo test -p motocross-gauges catalog_counts -- --nocapture
+          cargo test -p motocross-gauges catalog_ids_unique
+          cargo test -p motocross-gauges --test catalog_contract
+          cargo run -p motocross-gauges --bin catalog_check -- --manifest ../data/catalog/manifest.json

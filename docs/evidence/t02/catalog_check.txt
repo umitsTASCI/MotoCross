@@ -1,0 +1,9 @@
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.19s
+     Running `target\debug\catalog_check.exe --manifest data/catalog/manifest.json`
+oem=307
+custom=96
+total=403
+ids_unique=true
+manifest=ok source=v6.0.1
+manifest_custom_source=umitsTASCI/v6-studio-expand
+EXIT=0

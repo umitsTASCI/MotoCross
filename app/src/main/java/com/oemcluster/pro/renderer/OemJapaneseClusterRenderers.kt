@@ -273,28 +273,7 @@ internal fun DrawScope.drawHonda2024CircleBarSimpleTft(ctx: GaugeContext) {
 }
 
 internal fun DrawScope.drawHondaAfricaTwinDualTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val hrcRed = Color(0xFFE60012)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    // Tam ekran Africa Twin: Üst 6.5" TFT + Alt negatif LCD şerit (dış çerçeve yok)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.06f, ctx.h * 0.075f, u * 3.8f, u, hrcRed)
-    gText("CRF1100L // ${ctx.subMode.uppercase()}", ctx.w * 0.12f, ctx.h * 0.082f, u * 1.65f, hrcRed, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.082f, u * 2.0f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-    drawCompassStrip(ctx, ctx.h * 0.12f, u * 3.8f)
-    drawLinearBar(ctx.w * 0.045f, ctx.h * 0.22f, ctx.w * 0.91f, u * 3.8f, ctx.rpmRatio, Color(0xFF00B0FF), p.track, ctx.redlineRatio, hrcRed, u * 0.6f)
-    gText("RANGE ${ctx.formatRange()}   •   TRIP A ${ctx.formatTrip()}", ctx.w * 0.05f, ctx.h * 0.40f, u * 2.2f, p.fg, Paint.Align.LEFT, ctx.type.digits, true)
-    gText("HSTC ${if (t.isTcLampFlashing()) "ACT" else "3"}   •   WHEELIE ${t.wheelieAngleDeg.roundToInt()}°   •   ${t.gpsSatelliteCount} SAT", ctx.w * 0.05f, ctx.h * 0.50f, u * 1.8f, if (t.isTcLampFlashing()) RL_AMBER else p.muted, Paint.Align.LEFT, ctx.type.label, true)
-
-    val lcdTop = ctx.h * 0.60f
-    val lcdH = max(u * 11.0f, ctx.h - railH - lcdTop - u * 1.5f)
-    drawLine(hrcRed.copy(alpha = 0.55f), Offset(0f, lcdTop), Offset(ctx.w, lcdTop), u * 0.35f)
-    drawRect(Color(0xFF070A0F), Offset(0f, lcdTop), Size(ctx.w, lcdH))
-    drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.38f, lcdTop + lcdH * 0.68f, min(u * 13.5f, lcdH * 0.62f), Color.White, Color(0xFF8C96A8), "monospace")
-    drawGearBadge(ctx, ctx.w * 0.74f, lcdTop + lcdH * 0.50f, min(u * 10.5f, lcdH * 0.72f), hrcRed, Color.White, "monospace")
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawHondaAfricaTwinOemCluster(ctx)
 }
 
 internal fun DrawScope.drawHondaGoldWingCockpit(ctx: GaugeContext) {
@@ -321,19 +300,22 @@ internal fun DrawScope.drawHondaGoldWingCockpit(ctx: GaugeContext) {
         val spdCy = top + midH * 0.50f
         val leftCx = ctx.w * 0.165f
         val rightCx = ctx.w * 0.835f
-        val spdRatio = (ctx.speedValue / max(100, ctx.speedScaleMax).toFloat()).coerceIn(0f, 1f)
+        val spdRatio = (ctx.speedValue / 240f).coerceIn(0f, 1f)
         drawDialFace(leftCx, spdCy, dialR, p, chrome = true, cream = false, u = u)
-        drawTickRing(leftCx, spdCy, dialR - u * 1.4f, 135f, 270f, 7, 3, p.fg, 1.0f, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
-            (it * (ctx.speedScaleMax / 6)).toString()
+        drawTickRing(leftCx, spdCy, dialR - u * 1.4f, 135f, 270f, 6, 4, p.fg, 1.0f, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
+            (it * 40).toString()
         }
         drawNeedle(leftCx, spdCy, 135f + 270f * spdRatio, dialR * 0.84f, u, hrcRed)
         gText("${ctx.speedValue}", leftCx, spdCy + u * 5.0f, u * 4.5f, p.fg, Paint.Align.CENTER, ctx.type.digits, true)
 
+        val maxK = (ctx.maxRpm / 1000.0).roundToInt().coerceIn(7, 8)
+        val rpmRatio = (ctx.mappedRpm / (maxK * 1000.0)).toFloat().coerceIn(0f, 1f)
+        val redRatio = (ctx.redlineRpm / (maxK * 1000.0)).toFloat().coerceIn(0.65f, 0.95f)
         drawDialFace(rightCx, spdCy, dialR, p, chrome = true, cream = false, u = u)
-        drawTickRing(rightCx, spdCy, dialR - u * 1.4f, 135f, 270f, 8, 2, p.fg, ctx.redlineRatio, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
+        drawTickRing(rightCx, spdCy, dialR - u * 1.4f, 135f, 270f, maxK, 2, p.fg, redRatio, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.0f) {
             it.toString()
         }
-        drawNeedle(rightCx, spdCy, 135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f), dialR * 0.84f, u, hrcRed)
+        drawNeedle(rightCx, spdCy, 135f + 270f * rpmRatio, dialR * 0.84f, u, hrcRed)
         gText("x1000 RPM", rightCx, spdCy + u * 5.0f, u * 1.45f, p.muted, Paint.Align.CENTER, ctx.type.label, true)
     } else {
         drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * 0.50f, ctx.h * 0.40f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
@@ -427,37 +409,7 @@ internal fun DrawScope.drawKawasakiZx10rLedArchLcd(ctx: GaugeContext) {
 }
 
 internal fun DrawScope.drawKawasakiH2ChronographBoostReal(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val h2Green = Color(0xFF00E676)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    val dialCx = ctx.w * (if (ctx.wide) 0.34f else 0.50f)
-    val dialCy = ctx.h * (if (ctx.wide) 0.48f else 0.38f)
-    val dialR = min(ctx.w * (if (ctx.wide) 0.26f else 0.36f), (ctx.h - railH) * 0.40f)
-    drawCircle(Color(0xFF0A0C0F), dialR * 1.08f, Offset(dialCx, dialCy))
-    drawCircle(Color(0xFF707888), dialR * 1.08f, Offset(dialCx, dialCy), style = Stroke(width = u * 0.9f))
-    drawDialFace(dialCx, dialCy, dialR * 0.94f, p, chrome = true, cream = false, u = u)
-    drawTickRing(dialCx, dialCy, dialR * 0.94f - u * 1.4f, 135f, 270f, 15, 2, p.fg, ctx.redlineRatio, u, labels = true, labelFamily = ctx.type.digits, labelSize = u * 2.1f) {
-        it.toString()
-    }
-    drawNeedle(dialCx, dialCy, 135f + 270f * ctx.rpmRatio.coerceIn(0f, 1f), dialR * 0.82f, u, h2Green)
-    drawBrandMark(ctx.spec, p, dialCx, dialCy - dialR * 0.42f, u * 3.8f, u, h2Green)
-    gText("SUPERCHARGED", dialCx, dialCy + dialR * 0.48f, u * 1.45f, h2Green, Paint.Align.CENTER, ctx.type.label, true)
-
-    val panelX = if (ctx.wide) ctx.w * 0.63f else ctx.w * 0.06f
-    val panelY = if (ctx.wide) ctx.h * 0.16f else ctx.h * 0.62f
-    val panelW = if (ctx.wide) ctx.w * 0.34f else ctx.w * 0.88f
-    val panelH = if (ctx.wide) ctx.h * 0.66f else ctx.h * 0.22f
-    drawPanel(panelX, panelY, panelW, panelH, Color(0xFF0B0E14), h2Green.copy(alpha = 0.5f), u * 1.6f)
-    drawSpeed(ctx.speedValue, ctx.speedUnit, panelX + panelW * 0.38f, panelY + panelH * 0.44f, u * 14.0f, Color.White, p.muted, ctx.type.digits)
-    drawGearBadge(ctx, panelX + panelW * 0.80f, panelY + panelH * 0.38f, u * 11.5f, h2Green, Color.White, ctx.type.digits)
-
-    val boostRatio = ((ctx.rpmRatio * 0.72f + (t.wheelieAngleDeg / 35.0).toFloat() * 0.28f)).coerceIn(0f, 1f)
-    gText("SUPERCHARGER LOAD", panelX + u * 2.0f, panelY + panelH * 0.72f, u * 1.45f, h2Green, Paint.Align.LEFT, ctx.type.label, true)
-    drawLinearBar(panelX + u * 2.0f, panelY + panelH * 0.77f, panelW - u * 4.0f, u * 2.6f, boostRatio, h2Green, p.track, 0.85f, RL_RED, u * 0.6f)
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawKawasakiRaceBoostOemCluster(ctx, supercharged = true)
 }
 
 internal fun DrawScope.drawKawasakiZ900CRingLcdReal(ctx: GaugeContext) {
@@ -480,32 +432,11 @@ internal fun DrawScope.drawKawasakiZ900CRingLcdReal(ctx: GaugeContext) {
 // 4. SUZUKI — Hayabusa Gen3 SDMS-α, GSX-8S/GX TFT, SV650/DR-Z LCD
 // =========================================================================
 internal fun DrawScope.drawSuzukiHayabusaGen3Real(ctx: GaugeContext) {
-    drawHayabusaFiveDial(ctx)
-    val t = ctx.telemetry
-    val u = ctx.u
-    val cx = ctx.w * 0.50f
-    val cy = if (ctx.wide) ctx.h * 0.54f else ctx.h * 0.49f
-    gText("SDMS-α  •  LEAN ${abs(t.leanAngleDeg).roundToInt()}°", cx, cy + u * 10.5f, u * 1.55f, ctx.palette.accent, Paint.Align.CENTER, ctx.type.label, true)
+    drawSuzukiHayabusaOemCluster(ctx)
 }
 
 internal fun DrawScope.drawSuzukiGsx8sGtTft(ctx: GaugeContext) {
-    val p = ctx.palette
-    val t = ctx.telemetry
-    val u = ctx.u
-    val suzBlue = Color(0xFF0091EA)
-    val railH = if (ctx.showStatusRail) ctx.h * 0.082f else 0f
-
-    drawShiftLeds(ctx.spec, t, p, ctx.w * 0.5f, u * 3.8f, ctx.w * 0.28f, u)
-    drawBrandMark(ctx.spec, p, ctx.w * 0.055f, ctx.h * 0.068f, u * 4.0f, u, suzBlue)
-    gText("SDMS ${ctx.subMode.uppercase()}  •  QS", ctx.w * 0.12f, ctx.h * 0.075f, u * 1.65f, suzBlue, Paint.Align.LEFT, ctx.type.label, true)
-    gText(clusterClockText(ctx.clock24h), ctx.w * 0.96f, ctx.h * 0.075f, u * 2.0f, p.fg, Paint.Align.RIGHT, ctx.type.digits, true)
-
-    drawLinearBar(ctx.w * 0.045f, ctx.h * 0.155f, ctx.w * 0.91f, u * 4.0f, ctx.rpmRatio, suzBlue, p.track, ctx.redlineRatio, RL_RED, u * 0.7f)
-    drawSpeed(ctx.speedValue, ctx.speedUnit, ctx.w * (if (ctx.wide) 0.42f else 0.50f), ctx.h * 0.49f, u * 20.0f, p.fg, p.muted, ctx.type.digits)
-    drawGearBadge(ctx, ctx.w * (if (ctx.wide) 0.74f else 0.50f), ctx.h * (if (ctx.wide) 0.49f else 0.67f), u * 15.5f, suzBlue, p.fg, ctx.type.digits)
-    gText("STCS ${if (t.isTcLampFlashing()) "ACT" else "ON"}  •  RANGE ${ctx.formatRange()}  •  ${ctx.formatAvgFuel()}", ctx.w * 0.50f, ctx.h * 0.78f, u * 1.8f, if (t.isTcLampFlashing()) RL_AMBER else p.fg, Paint.Align.CENTER, ctx.type.label, true)
-    drawSubModeChip(ctx, ctx.w * 0.05f, ctx.h - railH - u * 3.0f)
-    drawStatusRail(ctx, RailStyle.TFT)
+    drawSuzukiGsxTftOemCluster(ctx)
 }
 
 internal fun DrawScope.drawSuzukiSv650NegativeLcd(ctx: GaugeContext) {

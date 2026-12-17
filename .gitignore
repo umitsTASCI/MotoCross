@@ -39,9 +39,18 @@ misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
-# Keystore files (keep debug keystore if needed, ignore production secrets)
+# Keystore & secret files (keep debug keystore if needed, ignore production secrets)
 *.jks
 *.keystore
+*.p12
+*.pem
+*.key
+
+# Temporary logs, backups, and checksum staging
+*.log
+*.tmp
+*.bak
+SHA256SUMS.txt
 
 # External native build folder generated in Android Studio 2.2 and later
 .externalNativeBuild
@@ -60,3 +69,5 @@ build-*.log
 
 # Rust workspace
 rust/target/
+# Rust binary sources under src/bin are source, not Android build output
+!rust/**/src/bin/

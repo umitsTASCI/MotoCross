@@ -41,10 +41,24 @@ extern "C" {
 #define MC_ERR_BAD_HANDLE (-3)
 #define MC_ERR_ARGUMENT (-4)
 
-#define MC_API_VERSION 2
+#define MC_API_VERSION 5
 #define MC_TELEMETRY_SLOTS 46
 #define MC_MAX_GEARS 8
 #define MC_BIKE_CONFIG_SIZE 536
+
+/* ------------------------------------------------------------------------- */
+/* Drivetrain What-If packet (spec §5, FAZ 1), 16 doubles.                    */
+/* ------------------------------------------------------------------------- */
+
+#define MC_WHATIF_SLOTS 16
+
+/* ------------------------------------------------------------------------- */
+/* Session symbols (spec §5, FAZ 1) and the 16-slot diagnostics pack.        */
+/* ------------------------------------------------------------------------- */
+
+#define MC_ABI_VERSION 1
+#define MC_DIAG_VERSION 1
+#define MC_DIAG_SLOTS 16
 
 /* ------------------------------------------------------------------------- */
 /* Cluster packet (docs/SHADOW_MODE.md §2.3), 32 doubles, append-only.        */
@@ -230,6 +244,226 @@ int32_t mc_engine_cluster_reset_trip(McEngine* engine, int32_t trip_id);
 int32_t mc_engine_cluster_step(McEngine* engine, const McClusterInput* input,
                                double* out_cluster, size_t out_len);
 
+/*
+ * Drivetrain What-If (spec §5). The candidate sprocket pair is measured
+ * against the profile's own front/rear teeth, so the caller never carries a
+ * second copy of the current setup. Writes exactly MC_WHATIF_SLOTS (16)
+ * doubles at out, in the nativeWhatIf order:
+ *   [0]      gear count
+ *   [1..8]   speed per gear, km/h (unused gears stay 0)
+ *   [9]      top speed, km/h
+ *   [10]     top speed delta, percent
+ *   [11]     torque delta, percent
+ *   [12]     rpm at 100 km/h
+ *   [13]     rpm at 120 km/h
+ *   [14]     chain links delta
+ *   [15]     final ratio
+ * Returns MC_OK, MC_ERR_NULL (bike or out null), MC_ERR_SHORT_BUFFER
+ * (out_len < 16, nothing written) or MC_ERR_ARGUMENT (a candidate count
+ * <= 0, nothing written). A degenerate profile sprocket pair is not an
+ * error: it answers the all-zero packet. A gear_count outside 1..MC_MAX_GEARS
+ * is clamped.
+ */
+size_t mc_engine_drivetrain_what_if_slots(void);
+int32_t mc_engine_compute_drivetrain_what_if(const McBikeConfig* bike,
+                                             int32_t candidate_front,
+                                             int32_t candidate_rear,
+                                             double* out, size_t out_len);
+
+/*
+ * Session snapshots (spec §5, FAZ 1). These borrow the one live engine handle
+ * instead of owning state of their own: one engine is still single-owner and
+ * not thread-safe.
+ */
+
+/*
+ * Loads a new bike profile into a live session. Recalibrates the ECU from bike
+ * and resizes the cluster tank to tank_capacity_l litres (the bike profile
+ * carries no fuel field), then clears the cached frame, the cached inputs and
+ * the step counter so a snapshot can never mix two bikes. Every argument is
+ * validated before the first mutation, so a rejected call leaves the engine
+ * exactly as it was.
+ * Returns MC_OK, MC_ERR_BAD_HANDLE (engine null or stale), MC_ERR_NULL (bike
+ * null) or MC_ERR_ARGUMENT (tank_capacity_l not finite or <= 0).
+ */
+int32_t mc_engine_set_active_bike(McEngine* engine, const McBikeConfig* bike,
+                                  double tank_capacity_l);
+
+/*
+ * Re-emits the frame the last mc_engine_step produced, without advancing the
+ * simulation. Writes exactly MC_TELEMETRY_SLOTS (46) doubles in the
+ * mc_engine_step slot order. Returns MC_OK, MC_ERR_BAD_HANDLE, MC_ERR_NULL
+ * (out null) or MC_ERR_SHORT_BUFFER (out_len < 46, nothing written).
+ */
+int32_t mc_engine_get_telemetry_snapshot(const McEngine* engine, double* out,
+                                         size_t out_len);
+
+/*
+ * Diagnostics pack, fixed 16 slots, every slot finite:
+ *   [0]  MC_DIAG_VERSION
+ *   [1]  mc_engine_step calls since this bike was loaded
+ *   [2]  current gear
+ *   [3]  gear confidence
+ *   [4]  normalized rpm ratio
+ *   [5]  estimated wheel hp
+ *   [6]  estimated wheel torque, Nm
+ *   [7]  max wheelie angle, deg
+ *   [8]  longest wheelie duration, s
+ *   [9]  longest wheelie distance, m
+ *   [10] ignition boot phase code
+ *   [11] night mode factor
+ *   [12] traction control active, 1.0/0.0
+ *   [13] neutral, 1.0/0.0
+ *   [14] clutch pulled, 1.0/0.0
+ *   [15] transmission state code
+ * Returns MC_OK, MC_ERR_BAD_HANDLE, MC_ERR_NULL (out null) or
+ * MC_ERR_SHORT_BUFFER (out_len < 16, nothing written).
+ */
+/* Number of doubles mc_engine_get_diagnostics_snapshot writes (16). */
+size_t mc_engine_diagnostics_slots(void);
+int32_t mc_engine_get_diagnostics_snapshot(const McEngine* engine, double* out,
+                                           size_t out_len);
+
+/*
+ * The FAZ 1 entry points as one immutable, versioned table (spec §5). Resolve
+ * motocross_abi_v1 once, check abi_version and struct_size against your own
+ * build, then reach the session symbols without a per-symbol lookup. The table
+ * never changes at runtime; a later revision appends fields to a new McAbiV2
+ * rather than editing this one.
+ *
+ * Layout: four uint32_t header words, then one size_t and five pointers, so
+ * the struct is 64 bytes on 64-bit targets and 40 bytes on 32-bit ones.
+ */
+typedef struct McAbiV1 {
+    uint32_t abi_version;             /* MC_ABI_VERSION */
+    uint32_t struct_size;             /* sizeof(McAbiV1) */
+    uint32_t api_version;             /* MC_API_VERSION */
+    uint32_t reserved;                /* always 0 */
+    size_t drivetrain_what_if_slots;  /* MC_WHATIF_SLOTS */
+    int32_t (*compute_drivetrain_what_if)(const McBikeConfig* bike,
+                                          int32_t candidate_front,
+                                          int32_t candidate_rear,
+                                          double* out, size_t out_len);
+    int32_t (*set_active_bike)(McEngine* engine, const McBikeConfig* bike,
+                               double tank_capacity_l);
+    int32_t (*get_telemetry_snapshot)(const McEngine* engine, double* out,
+                                      size_t out_len);
+    int32_t (*get_diagnostics_snapshot)(const McEngine* engine, double* out,
+                                        size_t out_len);
+    size_t (*diagnostics_slots)(void);
+} McAbiV1;
+
+/* Returns the process-lifetime MC_ABI_VERSION table. Never null. */
+const McAbiV1* motocross_abi_v1(void);
+
+/* ------------------------------------------------------------------------- */
+/* Cockpit audio (spec §5, MotoAudioBridge), 48 kHz mono float.               */
+/* ------------------------------------------------------------------------- */
+
+#define MC_AUDIO_SAMPLE_RATE 48000
+#define MC_LAYOUT_SINGLE 0
+#define MC_LAYOUT_TWIN_180 1
+#define MC_LAYOUT_TWIN_270 2
+#define MC_LAYOUT_TWIN_360 3
+#define MC_LAYOUT_V_TWIN 4
+#define MC_LAYOUT_INLINE_3 5
+#define MC_LAYOUT_INLINE_4 6
+#define MC_LAYOUT_V4 7
+
+typedef struct McAudio McAudio;
+
+/*
+ * One McAudio owns a mono mixer and the producer half of its lock-free command
+ * ring. Every call except mc_audio_process only queues a command, so a UI
+ * thread never blocks the render thread; process drains the ring at the top of
+ * the block. A full ring drops the command and still returns MC_OK. A null or
+ * destroyed handle answers MC_ERR_BAD_HANDLE.
+ */
+
+/*
+ * Creates a mixer for layout_code (MC_LAYOUT_*, 0..=7). Returns null for a
+ * code outside that range. Release the handle once with mc_audio_destroy.
+ */
+McAudio* mc_audio_create(int32_t layout_code);
+
+/* Releases an audio handle. Null and already-destroyed handles are ignored. */
+void mc_audio_destroy(McAudio* audio);
+
+/*
+ * Renders len mono samples at MC_AUDIO_SAMPLE_RATE into out, overwriting the
+ * buffer. Commands queued before the call are heard in this same block.
+ * Returns MC_OK, MC_ERR_NULL (out null) or MC_ERR_BAD_HANDLE.
+ */
+int32_t mc_audio_process(McAudio* audio, float* out, size_t len);
+
+/*
+ * One-shot cockpit voices: 18 ms key click, 1.2 s fuel-pump prime, 1.1 s
+ * starter crank, 260 ms ignition bark and 90 ms quick-shift cut. Each answers
+ * MC_OK or MC_ERR_BAD_HANDLE.
+ */
+int32_t mc_audio_on_key_click(McAudio* audio);
+int32_t mc_audio_on_fuel_pump_prime(McAudio* audio);
+int32_t mc_audio_on_starter_crank(McAudio* audio);
+int32_t mc_audio_on_engine_ignition(McAudio* audio);
+int32_t mc_audio_on_quick_shift_cut(McAudio* audio);
+
+/* Master mute; any non-zero value mutes. Returns MC_OK or MC_ERR_BAD_HANDLE. */
+int32_t mc_audio_set_muted(McAudio* audio, int32_t muted);
+
+/*
+ * Master volume, clamped to 0.0..=1.0 by the mixer. Returns MC_OK,
+ * MC_ERR_BAD_HANDLE or MC_ERR_ARGUMENT (NaN or infinite volume, nothing
+ * queued).
+ */
+int32_t mc_audio_set_volume(McAudio* audio, float volume);
+
+/*
+ * Live engine state for the gas/load/rev-limiter voice. The mixer sanitises
+ * every value on apply (NaN becomes the low bound, out-of-range clamps), so a
+ * bad number never reaches the oscillator. Returns MC_OK or MC_ERR_BAD_HANDLE.
+ */
+int32_t mc_audio_set_live_engine_params(McAudio* audio, double rpm,
+                                        double throttle, double load,
+                                        double rev_limit_rpm);
+
+/*
+ * Switches the firing layout (MC_LAYOUT_*, 0..=7) mid-stream; the voice keeps
+ * its phase. Returns MC_OK, MC_ERR_BAD_HANDLE or MC_ERR_ARGUMENT (code outside
+ * 0..=7, nothing queued).
+ */
+int32_t mc_audio_set_layout(McAudio* audio, int32_t layout_code);
+
+/* ------------------------------------------------------------------------- */
+/* 400 Hz Simulation, Macro & Replay (C23, MC_API_VERSION = 5), 14 symbols.  */
+/* ------------------------------------------------------------------------- */
+
+#define MC_SIM_FRAME_SLOTS 15
+#define MC_SIM_MACRO_FRAME_SLOTS 18
+#define MC_SIM_REPLAY_STATE_SLOTS 6
+#define MC_SIM_SURFACE_ROAD 0
+#define MC_SIM_SURFACE_ICE 1
+
+typedef struct McSim McSim;
+
+McSim* mc_sim_create(void);
+McSim* mc_sim_create_with_bike(const McBikeConfig* cfg);
+void mc_sim_destroy(McSim* sim);
+
+int32_t mc_sim_set_enabled(McSim* sim, int32_t enabled);
+int32_t mc_sim_set_controls(McSim* sim, double throttle, double brake,
+                            double lean, int32_t gear_up, int32_t gear_down);
+int32_t mc_sim_set_surface(McSim* sim, int32_t surface_code);
+int32_t mc_sim_run_macro(McSim* sim, int32_t macro_code);
+int32_t mc_sim_start_replay(McSim* sim, const double* recorded_frames,
+                            size_t frame_count);
+int32_t mc_sim_set_replay_state(McSim* sim, int32_t playing,
+                                int32_t speed_code, double seek_ratio);
+int32_t mc_sim_step(McSim* sim);
+int32_t mc_sim_advance(McSim* sim, double dt_s);
+int32_t mc_sim_get_frame(const McSim* sim, double* out, size_t out_len);
+int32_t mc_sim_get_macro_frame(const McSim* sim, double* out, size_t out_len);
+int32_t mc_sim_get_replay_state(const McSim* sim, double* out, size_t out_len);
+
 #ifdef __cplusplus
 } /* extern "C" */
 
@@ -296,6 +530,32 @@ static_assert(offsetof(McClusterInput, ambient_lux) == 32, "layout drift: ambien
 static_assert(offsetof(McClusterInput, lights_on) == 36, "layout drift: lights_on");
 static_assert(offsetof(McClusterInput, ignition_on) == 40, "layout drift: ignition_on");
 static_assert(offsetof(McClusterInput, telltale_flags) == 44, "layout drift: telltale_flags");
+
+/* The drivetrain What-If packet contract. */
+static_assert(MC_WHATIF_SLOTS == 16, "the What-If packet is 16 doubles");
+
+/* The diagnostics pack contract. */
+static_assert(MC_DIAG_SLOTS == 16, "the diagnostics pack is 16 doubles");
+static_assert(MC_DIAG_VERSION == 1, "diagnostics pack version 1 is frozen");
+
+/* The ABI table contract. */
+static_assert(MC_ABI_VERSION == 1, "ABI table version 1 is frozen");
+static_assert(offsetof(McAbiV1, abi_version) == 0, "layout drift: abi_version");
+static_assert(offsetof(McAbiV1, struct_size) == 4, "layout drift: struct_size");
+static_assert(offsetof(McAbiV1, api_version) == 8, "layout drift: api_version");
+static_assert(offsetof(McAbiV1, reserved) == 12, "layout drift: reserved");
+static_assert(offsetof(McAbiV1, drivetrain_what_if_slots) == 16,
+              "layout drift: drivetrain_what_if_slots");
+#if UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFu
+static_assert(sizeof(McAbiV1) == 64, "McAbiV1 is 64 bytes on 64-bit targets");
+#else
+static_assert(sizeof(McAbiV1) == 40, "McAbiV1 is 40 bytes on 32-bit targets");
+#endif
+
+/* Simulation, macro & replay slot contracts (MC_API_VERSION = 5). */
+static_assert(MC_SIM_FRAME_SLOTS == 15, "mc_sim_get_frame writes 15 doubles");
+static_assert(MC_SIM_MACRO_FRAME_SLOTS == 18, "mc_sim_get_macro_frame writes 18 doubles");
+static_assert(MC_SIM_REPLAY_STATE_SLOTS == 6, "mc_sim_get_replay_state writes 6 doubles");
 #endif
 
 #endif /* MOTOCROSS_FFI_H */

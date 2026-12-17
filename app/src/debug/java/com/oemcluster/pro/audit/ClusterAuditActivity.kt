@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.catalog.GaugeDisplayCategory
 import com.oemcluster.pro.catalog.OemGaugeCatalog
+import com.oemcluster.pro.catalog.toDeclarativeSpec
 import com.oemcluster.pro.data.BikePresetCatalog
 import com.oemcluster.pro.domain.IgnitionBootPhase
 import com.oemcluster.pro.domain.RpmScalingMode
@@ -47,6 +48,9 @@ import java.io.FileOutputStream
  */
 class ClusterAuditActivity : ComponentActivity() {
 
+    /** Decode failures from the last [studioSpecs] run (entry id + reason). */
+    private var studioFailures: List<String> = emptyList()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -61,7 +65,20 @@ class ClusterAuditActivity : ComponentActivity() {
         val requestedIndex = intent.getIntExtra("index", -1)
         // Debug doğrulaması: hazır 8 örneğin kullanmadığı 4 yapıyı da geçici kullanıcı
         // tanımları olarak kataloğa ekler; üretim kataloğu bundan etkilenmez.
-        val allSpecs = OemGaugeCatalog.fullCatalog(auditExtraCustoms())
+        // `--ei studio 1`: v7 katalog JSON'undaki 96 stüdyo preset'ini (debug
+        // asset) render eder; dosya adları modelNumber 2000+i olur.
+        val allSpecs = if (intent.getIntExtra("studio", 0) == 1) {
+            studioSpecs().also { specs ->
+                // modelNumber -> entry id mapping for offline coverage joins.
+                File(outDir, "studio-map.txt").writeText(buildString {
+                    specs.forEach { append("${it.modelNumber}\t${it.skinId}\t${it.modelName}\n") }
+                    append("--FAILURES--\n")
+                    studioFailures.forEach { append(it + "\n") }
+                })
+            }
+        } else {
+            OemGaugeCatalog.fullCatalog(auditExtraCustoms())
+        }
         val models: List<DeclarativeGaugeSpec> =
             if (requestedIndex in allSpecs.indices) {
                 listOf(allSpecs[requestedIndex])
@@ -133,6 +150,59 @@ class ClusterAuditActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * v7 katalog JSON'undaki 96 stüdyo preset'ini `CustomGaugeConfig`'e
+     * geri çözer (spec alanı export anındaki serializer çıktısıdır).
+     * modelNumber çakışmasını önlemek için 2000 tabanı kullanılır.
+     */
+    private fun studioSpecs(): List<DeclarativeGaugeSpec> {
+        val jsonText = assets.open("v7-catalog.json").bufferedReader().use { it.readText() }
+        val entries = org.json.JSONObject(jsonText).getJSONArray("entries")
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        // The catalog was exported from the v6-studio-expand branch, whose
+        // widget enum knows values this tree lacks (e.g. GPS_SPEED_AGE).
+        // Filter widget lists to locally known names before decoding and
+        // skip (loudly) any entry that still fails.
+        val knownWidgets = com.oemcluster.pro.catalog.CustomGaugeWidget.entries
+            .map { it.name }
+            .toSet()
+        val specs = mutableListOf<DeclarativeGaugeSpec>()
+        val failures = mutableListOf<String>()
+        var failed = 0
+        for (i in 0 until entries.length()) {
+            val entry = entries.getJSONObject(i)
+            if (entry.optString("kind") != "custom") continue
+            val spec = entry.getJSONObject("spec")
+            for (key in listOf("widgets", "widgetOrder")) {
+                val arr = spec.optJSONArray(key) ?: continue
+                val kept = org.json.JSONArray()
+                for (j in 0 until arr.length()) {
+                    val name = arr.optString(j)
+                    if (name in knownWidgets) kept.put(name)
+                }
+                spec.put(key, kept)
+            }
+            val config = runCatching {
+                json.decodeFromString(
+                    com.oemcluster.pro.catalog.CustomGaugeConfig.serializer(),
+                    spec.toString()
+                )
+            }.getOrElse { error ->
+                failed++
+                failures += "${entry.optString("id")}\t${error.message}"
+                android.util.Log.w(
+                    "ClusterAudit",
+                    "studio decode failed #${specs.size + failed}: ${error.message}"
+                )
+                null
+            } ?: continue
+            specs += config.toDeclarativeSpec(2000 + specs.size)
+        }
+        android.util.Log.i("ClusterAudit", "studio specs: ${specs.size} failed=$failed")
+        studioFailures = failures
+        return specs
     }
 
     private fun capture(view: View, target: File) {

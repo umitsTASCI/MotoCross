@@ -263,7 +263,7 @@ Android side (this machine has JDK 17, SDK 35, NDK 27.0.12077973 and Gradle 8.13
 
 ```powershell
 $env:JAVA_HOME="C:\Program Files\Java\jdk-17"
-$env:ANDROID_HOME="C:\Users\hp\AppData\Local\Android\Sdk"
+$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
 # Debug build (C++ primary, shadow flag for comparison)
 gradle assembleDebug
 # Release build (Rust primary, C++ watchdog fallback)

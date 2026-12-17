@@ -1,0 +1,19 @@
+﻿# T03 Rust/Python cross-check
+# result.json from each tool on the same BMW pair
+
+key                rust            python          abs_diff
+--------------------------------------------------------------------
+verdict            FAIL            FAIL            MATCH
+ssim               0.523953        0.524013        6e-05
+deltae_mean        22.7516         22.7442         0.0074
+deltae_p95         91.8696         91.8722         0.0026
+mask_coverage      0.9495          0.9495          0
+size               [2236, 1170]    [2236, 1170]    MATCH
+
+required: ssim diff <= 1e-4, deltae diff <= 0.01
+ssim_diff=6e-05 ok=True
+deltae_mean_diff=0.0074 ok=True
+deltae_p95_diff=0.0026 ok=True
+
+note=jpeg-decoder (Rust) vs libjpeg via Pillow (Python); resize and window math are the same code path.
+EXIT=0

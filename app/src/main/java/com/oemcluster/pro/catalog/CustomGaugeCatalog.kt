@@ -384,6 +384,13 @@ data class CustomGaugeConfig(
      */
     val detail: CustomGaugeDetail = CustomGaugeDetail(),
 
+    // --- Serbest Çok Katmanlı Pro Stüdyo ---
+    val layerModeEnabled: Boolean = false,
+    val customLayers: List<CustomCanvasLayer> = emptyList(),
+    val canvasRules: List<CustomVisualRule> = emptyList(),
+    val referencePhotoUri: String = "",
+    val referencePhotoOpacity: Float = 0.35f,
+
     val isBuiltIn: Boolean = false
 ) {
     fun shows(widget: CustomGaugeWidget): Boolean = widget in widgets

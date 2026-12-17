@@ -124,6 +124,14 @@ jobs:
           NDK_VERSION: "27.0.12077973"
         run: bash scripts/build-rust-android.sh
 
+      - name: Build Rust JNI Bridge for 3 ABIs (motocross-jni)
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/27.0.12077973"
+          export RUSTFLAGS="-C link-arg=-Wl,-soname,libmotocross_jni.so"
+          cd rust
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 26 -o target/android-jniLibs build --release -p motocross-jni
+
       # The wrapper owns the Gradle version: gradle/wrapper/gradle-wrapper.properties
       # pins 8.13 and ./gradlew downloads it. Provisioning Gradle through the action
       # (its gradle-version input) died here on 2026-12-07 with "/usr/bin/gradle failed

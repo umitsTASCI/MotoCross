@@ -382,6 +382,7 @@ class AndroidHardwareSensorManager(
         )
 
         val snapshot = speedProcessor.onLocationFix(sample, nowElapsedNanos = nowNs)
+        GpsSpeedMonitor.publishCoordinates(location.latitude, location.longitude)
         GpsSpeedMonitor.publish(snapshot, nowElapsedNanos = nowNs)
         if (snapshot.accepted) {
             NativeTelemetryEngineBridge.ingestGnssDoppler(
