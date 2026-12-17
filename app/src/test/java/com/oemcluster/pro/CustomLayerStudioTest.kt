@@ -1,10 +1,13 @@
 package com.oemcluster.pro
 
 import com.oemcluster.pro.catalog.CustomCanvasLayer
+import com.oemcluster.pro.catalog.CustomCurvePreset
 import com.oemcluster.pro.catalog.CustomGaugeConfig
 import com.oemcluster.pro.catalog.CustomLayerBlueprintId
+import com.oemcluster.pro.catalog.CustomLayerNeedleStyle
 import com.oemcluster.pro.catalog.CustomLayerPresets
 import com.oemcluster.pro.catalog.CustomLayerType
+import com.oemcluster.pro.catalog.CustomPathPoint
 import com.oemcluster.pro.catalog.CustomRuleAction
 import com.oemcluster.pro.catalog.CustomRuleOperator
 import com.oemcluster.pro.catalog.CustomTelemetryBinding
@@ -23,7 +26,8 @@ import org.junit.Test
 class CustomLayerStudioTest {
 
     @Test
-    fun `all 16 layer types and 22 bindings round-trip through mcgauge json`() {
+    fun `all 19 layer types, pro fields and 22 bindings round-trip through mcgauge json`() {
+        assertEquals(19, CustomLayerType.entries.size)
         val allLayers = CustomLayerType.entries.mapIndexed { idx, type ->
             val binding = CustomTelemetryBinding.entries[idx % CustomTelemetryBinding.entries.size]
             CustomCanvasLayer(
@@ -31,10 +35,17 @@ class CustomLayerStudioTest {
                 name = type.label,
                 type = type,
                 binding = binding,
-                xPct = (10 + idx * 5).toFloat().coerceAtMost(90f),
+                xPct = (8 + idx * 4.5f).coerceAtMost(92f),
                 yPct = 50f,
                 widthPct = 24f,
                 heightPct = 20f,
+                pathPreset = CustomCurvePreset.BMW_K67_RAMP,
+                pathPoints = listOf(CustomPathPoint(0.1f, 0.9f), CustomPathPoint(0.9f, 0.2f)),
+                strokeThicknessDp = 16f,
+                gradientEndColorHex = 0xFF00D4FFL,
+                needleStyle = CustomLayerNeedleStyle.HOLLOW_PERIMETER,
+                ghostLcdMatrix = idx % 2 == 0,
+                imageUriString = if (type == CustomLayerType.IMAGE_LOGO) "content://mock/logo.png" else "",
             )
         }
         val extraBindingsLayers = CustomTelemetryBinding.entries.drop(CustomLayerType.entries.size).mapIndexed { i, b ->
@@ -57,6 +68,8 @@ class CustomLayerStudioTest {
             layerModeEnabled = true,
             customLayers = allLayers + extraBindingsLayers,
             canvasRules = rules,
+            referencePhotoUri = "content://mock/ref_dash.jpg",
+            referencePhotoOpacity = 0.42f,
         )
         val encoded = serializeMcGauge(cfg)
         val decoded = deserializeMcGauge(encoded)
@@ -66,6 +79,41 @@ class CustomLayerStudioTest {
         assertEquals(CustomLayerType.entries.toSet(), decoded.customLayers.map { it.type }.toSet())
         assertEquals(CustomTelemetryBinding.entries.toSet(), decoded.customLayers.map { it.binding }.toSet())
         assertEquals(1, decoded.canvasRules.size)
+        assertEquals("content://mock/ref_dash.jpg", decoded.referencePhotoUri)
+        assertEquals(0.42f, decoded.referencePhotoOpacity, 0.001f)
+        val first = decoded.customLayers.first()
+        assertEquals(CustomCurvePreset.BMW_K67_RAMP, first.pathPreset)
+        assertEquals(2, first.pathPoints.size)
+        assertEquals(0xFF00D4FFL, first.gradientEndColorHex)
+        assertEquals(CustomLayerNeedleStyle.HOLLOW_PERIMETER, first.needleStyle)
+        assertTrue(first.ghostLcdMatrix)
+    }
+
+    @Test
+    fun `legacy v1 mcgauge json without pro fields decodes safely`() {
+        val legacyJson = """
+            {
+              "id": "legacy_1",
+              "name": "ESKİ KADRAN",
+              "layerModeEnabled": true,
+              "customLayers": [
+                {
+                  "id": "old_rpm",
+                  "name": "Devir",
+                  "type": "BAR_GAUGE",
+                  "binding": "RPM"
+                }
+              ],
+              "canvasRules": []
+            }
+        """.trimIndent()
+        val decoded = deserializeMcGauge(legacyJson)
+        assertNotNull(decoded)
+        assertEquals("ESKİ KADRAN", decoded!!.name)
+        assertEquals(1, decoded.customLayers.size)
+        assertEquals("", decoded.referencePhotoUri)
+        assertEquals(CustomLayerNeedleStyle.TAPERED, decoded.customLayers.first().needleStyle)
+        assertEquals(0L, decoded.customLayers.first().gradientEndColorHex)
     }
 
     @Test
