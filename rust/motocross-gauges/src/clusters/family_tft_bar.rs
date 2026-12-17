@@ -103,7 +103,9 @@ pub fn from_spec_json(entry: &Value, measurements: Option<&Value>) -> BarParams 
         Some("CURVED_SWEEP_BAR_TFT") => BarKind::Curved,
         _ => BarKind::Boomerang,
     };
-    let max_rpm = get("gaugeMaxRpm").and_then(Value::as_f64).unwrap_or(12_000.0) as f32;
+    let max_rpm = get("gaugeMaxRpm")
+        .and_then(Value::as_f64)
+        .unwrap_or(12_000.0) as f32;
     let redline_rpm = get("gaugeRedlineRpm")
         .and_then(Value::as_f64)
         .unwrap_or(f64::from(max_rpm) * 0.85) as f32;
@@ -125,12 +127,7 @@ pub fn from_spec_json(entry: &Value, measurements: Option<&Value>) -> BarParams 
     let (reference_width, reference_height) = measurements
         .and_then(|m| m.get("referenceResolution"))
         .and_then(Value::as_array)
-        .and_then(|a| {
-            Some((
-                a.first()?.as_u64()? as u32,
-                a.get(1)?.as_u64()? as u32,
-            ))
-        })
+        .and_then(|a| Some((a.first()?.as_u64()? as u32, a.get(1)?.as_u64()? as u32)))
         .unwrap_or((800, 480));
 
     let bg = parse_hex(get("nightBgColorHex")).unwrap_or(rgb(10, 12, 16));

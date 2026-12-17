@@ -167,8 +167,8 @@ mod platform {
     use super::*;
     use log::{error, info};
     use raw_window_handle::{
-        AndroidDisplayHandle, AndroidNdkWindowHandle, DisplayHandle, HandleError,
-        HasDisplayHandle, RawWindowHandle,
+        AndroidDisplayHandle, AndroidNdkWindowHandle, DisplayHandle, HandleError, HasDisplayHandle,
+        RawWindowHandle,
     };
     use std::ffi::c_void;
     use std::ptr::NonNull;
@@ -178,10 +178,7 @@ mod platform {
     type ANativeWindow = c_void;
 
     extern "C" {
-        fn ANativeWindow_fromSurface(
-            env: *mut c_void,
-            surface: *mut c_void,
-        ) -> *mut ANativeWindow;
+        fn ANativeWindow_fromSurface(env: *mut c_void, surface: *mut c_void) -> *mut ANativeWindow;
         fn ANativeWindow_release(window: *mut ANativeWindow);
         fn ANativeWindow_getWidth(window: *mut ANativeWindow) -> i32;
         fn ANativeWindow_getHeight(window: *mut ANativeWindow) -> i32;
@@ -254,7 +251,10 @@ mod platform {
     ///
     /// SAFETY: `env`/`surface` are the live JNI arguments of the calling
     /// exported function; the returned reference is owned by the caller.
-    pub unsafe fn window_from_surface(env: *mut c_void, surface: *mut c_void) -> Option<WindowHandle> {
+    pub unsafe fn window_from_surface(
+        env: *mut c_void,
+        surface: *mut c_void,
+    ) -> Option<WindowHandle> {
         // SAFETY: `env`/`surface` are the live JNI arguments of the calling
         // exported function, as required by `ANativeWindow_fromSurface`; the
         // returned reference is already an owned acquire, handed to
@@ -315,15 +315,40 @@ mod platform {
             }
 
             let (kind, accent, band_lit, mode_name) = if id_lower.contains("ducati") {
-                (BarKind::Curved, Srgba8::rgb(236, 48, 56), Srgba8::rgb(244, 247, 250), "RACE")
+                (
+                    BarKind::Curved,
+                    Srgba8::rgb(236, 48, 56),
+                    Srgba8::rgb(244, 247, 250),
+                    "RACE",
+                )
             } else if id_lower.contains("ktm") {
-                (BarKind::Pincer, Srgba8::rgb(255, 114, 24), Srgba8::rgb(255, 146, 52), "TRACK")
+                (
+                    BarKind::Pincer,
+                    Srgba8::rgb(255, 114, 24),
+                    Srgba8::rgb(255, 146, 52),
+                    "TRACK",
+                )
             } else if id_lower.contains("yamaha") {
-                (BarKind::Boomerang, Srgba8::rgb(48, 164, 255), Srgba8::rgb(72, 188, 255), "PWR-1")
+                (
+                    BarKind::Boomerang,
+                    Srgba8::rgb(48, 164, 255),
+                    Srgba8::rgb(72, 188, 255),
+                    "PWR-1",
+                )
             } else if id_lower.contains("kawasaki") {
-                (BarKind::Curved, Srgba8::rgb(98, 232, 74), Srgba8::rgb(122, 240, 96), "SPORT")
+                (
+                    BarKind::Curved,
+                    Srgba8::rgb(98, 232, 74),
+                    Srgba8::rgb(122, 240, 96),
+                    "SPORT",
+                )
             } else {
-                (BarKind::Boomerang, Srgba8::rgb(0, 212, 255), Srgba8::rgb(232, 238, 244), "ROAD")
+                (
+                    BarKind::Boomerang,
+                    Srgba8::rgb(0, 212, 255),
+                    Srgba8::rgb(232, 238, 244),
+                    "ROAD",
+                )
             };
             let params = BarParams {
                 reference_width: 800,
@@ -452,20 +477,19 @@ mod platform {
                 }
             };
 
-            let adapter = match pollster::block_on(instance.request_adapter(
-                &wgpu::RequestAdapterOptions {
+            let adapter =
+                match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                     power_preference: wgpu::PowerPreference::default(),
                     force_fallback_adapter: false,
                     compatible_surface: Some(&surface),
                     apply_limit_buckets: false,
-                },
-            )) {
-                Ok(adapter) => adapter,
-                Err(err) => {
-                    error!("request_adapter failed: {err}");
-                    return None;
-                }
-            };
+                })) {
+                    Ok(adapter) => adapter,
+                    Err(err) => {
+                        error!("request_adapter failed: {err}");
+                        return None;
+                    }
+                };
             info!("adapter: {:?}", adapter.get_info());
 
             let (device, queue) =
@@ -762,12 +786,18 @@ pub extern "system" fn Java_com_oemcluster_pro_bridge_RustBridge_nativeSurfaceCr
     // returned ANativeWindow is a new owned reference that the worker thread
     // releases after its wgpu surface is gone.
     let first = unsafe {
-        platform::window_from_surface(env.get_raw() as *mut c_void, surface.as_raw() as *mut c_void)
+        platform::window_from_surface(
+            env.get_raw() as *mut c_void,
+            surface.as_raw() as *mut c_void,
+        )
     };
     // SAFETY: same live env/surface; the second reference is acquired
     // independently and owned the same way as `first`.
     let second = unsafe {
-        platform::window_from_surface(env.get_raw() as *mut c_void, surface.as_raw() as *mut c_void)
+        platform::window_from_surface(
+            env.get_raw() as *mut c_void,
+            surface.as_raw() as *mut c_void,
+        )
     };
     match (first, second) {
         (Some(first), Some(second)) => spawn_surface_thread(first, second),
@@ -992,21 +1022,44 @@ mod tests {
     #[test]
     fn what_if_matches_profile_formulas() {
         let gears = [2.923, 2.062, 1.545, 1.3, 1.15, 1.045];
-        let out = super::what_if(13, 45, 2.0, 11_000.0, &gears, 150.0, 60.0, 17.0, 0.92, 13, 45);
+        let out = super::what_if(
+            13, 45, 2.0, 11_000.0, &gears, 150.0, 60.0, 17.0, 0.92, 13, 45,
+        );
         assert_eq!(out[0], 6.0);
         assert!((out[9] - 161.3).abs() < 0.5, "top speed {}", out[9]);
         assert!(out[10].abs() < 1e-9, "stock delta must be zero");
         assert!((out[12] - 6819.0).abs() < 5.0, "cruise100 {}", out[12]);
 
-        let taller = super::what_if(14, 45, 2.0, 11_000.0, &gears, 150.0, 60.0, 17.0, 0.92, 13, 45);
-        assert!((taller[11] + 7.14).abs() < 0.05, "torque delta {}", taller[11]);
+        let taller = super::what_if(
+            14, 45, 2.0, 11_000.0, &gears, 150.0, 60.0, 17.0, 0.92, 13, 45,
+        );
+        assert!(
+            (taller[11] + 7.14).abs() < 0.05,
+            "torque delta {}",
+            taller[11]
+        );
         assert!(taller[9] > out[9], "taller gearing must raise top speed");
-        assert_eq!(taller[14], 0.5, "one extra front tooth adds half a link (approx)");
+        assert_eq!(
+            taller[14], 0.5,
+            "one extra front tooth adds half a link (approx)"
+        );
     }
 
     #[test]
     fn what_if_guards_bad_input() {
-        let out = super::what_if(0, 45, 2.0, 11_000.0, &[2.9], 150.0, 60.0, 17.0, 0.92, 13, 45);
+        let out = super::what_if(
+            0,
+            45,
+            2.0,
+            11_000.0,
+            &[2.9],
+            150.0,
+            60.0,
+            17.0,
+            0.92,
+            13,
+            45,
+        );
         assert_eq!(out, [0.0; 16]);
     }
 

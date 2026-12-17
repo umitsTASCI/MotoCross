@@ -184,7 +184,11 @@ pub extern "system" fn Java_com_oemcluster_pro_bridge_RustAudioBridge_nativeAudi
     if wanted <= 512 {
         let mut stack = [0.0f32; 512];
         let rc = audio_process_slice(handle, &mut stack[..wanted]);
-        if rc == 0 && env.set_float_array_region(&out, 0, &stack[..wanted]).is_err() {
+        if rc == 0
+            && env
+                .set_float_array_region(&out, 0, &stack[..wanted])
+                .is_err()
+        {
             return MC_ERR_NULL;
         }
         rc
@@ -364,14 +368,34 @@ mod tests {
 
         let h = audio_create_handle(6); // INLINE_4
         assert!(h > 0);
-        // SAFETY: tests operate on handle owned by the registry via helper closures.
-        assert_eq!(with_audio(h, |p| unsafe { mc_audio_set_muted(p, 0) }), MC_OK);
-        // SAFETY: `p` is locked by `with_audio`.
-        assert_eq!(with_audio(h, |p| unsafe { mc_audio_set_volume(p, 0.9) }), MC_OK);
-        // SAFETY: `p` is locked by `with_audio`.
-        assert_eq!(with_audio(h, |p| unsafe { mc_audio_on_key_click(p) }), MC_OK);
-        // SAFETY: `p` is locked by `with_audio`.
-        assert_eq!(with_audio(h, |p| unsafe { mc_audio_on_starter_crank(p) }), MC_OK);
+        assert_eq!(
+            with_audio(h, |p| {
+                // SAFETY: `p` is locked by `with_audio`.
+                unsafe { mc_audio_set_muted(p, 0) }
+            }),
+            MC_OK
+        );
+        assert_eq!(
+            with_audio(h, |p| {
+                // SAFETY: `p` is locked by `with_audio`.
+                unsafe { mc_audio_set_volume(p, 0.9) }
+            }),
+            MC_OK
+        );
+        assert_eq!(
+            with_audio(h, |p| {
+                // SAFETY: `p` is locked by `with_audio`.
+                unsafe { mc_audio_on_key_click(p) }
+            }),
+            MC_OK
+        );
+        assert_eq!(
+            with_audio(h, |p| {
+                // SAFETY: `p` is locked by `with_audio`.
+                unsafe { mc_audio_on_starter_crank(p) }
+            }),
+            MC_OK
+        );
         assert_eq!(
             with_audio(h, |p| {
                 // SAFETY: `p` is locked by `with_audio`.
@@ -379,8 +403,13 @@ mod tests {
             }),
             MC_OK
         );
-        // SAFETY: `p` is locked by `with_audio`.
-        assert_eq!(with_audio(h, |p| unsafe { mc_audio_set_layout(p, 7) }), MC_OK);
+        assert_eq!(
+            with_audio(h, |p| {
+                // SAFETY: `p` is locked by `with_audio`.
+                unsafe { mc_audio_set_layout(p, 7) }
+            }),
+            MC_OK
+        );
 
         let mut pcm = [0.0f32; 256];
         assert_eq!(audio_process_slice(h, &mut pcm), MC_OK);

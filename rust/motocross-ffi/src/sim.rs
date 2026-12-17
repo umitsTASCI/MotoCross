@@ -392,11 +392,7 @@ pub unsafe extern "C" fn mc_sim_advance(sim: *mut McSim, dt_s: f64) -> i32 {
 /// # Safety
 /// `sim` must be live and `out` must point to at least `out_len` writable doubles.
 #[no_mangle]
-pub unsafe extern "C" fn mc_sim_get_frame(
-    sim: *const McSim,
-    out: *mut f64,
-    out_len: usize,
-) -> i32 {
+pub unsafe extern "C" fn mc_sim_get_frame(sim: *const McSim, out: *mut f64, out_len: usize) -> i32 {
     // SAFETY: checked_sim_ref validates handle magic.
     let Some(handle) = (unsafe { checked_sim_ref(sim) }) else {
         return MC_ERR_BAD_HANDLE;
@@ -470,8 +466,7 @@ pub unsafe extern "C" fn mc_sim_get_replay_state(
         player.len() as f64,
     ];
     // SAFETY: `out` is non-null and holds at least `SIM_REPLAY_STATE_SLOTS` writable doubles.
-    unsafe { std::slice::from_raw_parts_mut(out, SIM_REPLAY_STATE_SLOTS) }
-        .copy_from_slice(&packed);
+    unsafe { std::slice::from_raw_parts_mut(out, SIM_REPLAY_STATE_SLOTS) }.copy_from_slice(&packed);
     MC_OK
 }
 
@@ -486,16 +481,31 @@ mod tests {
         // SAFETY: intentionally passing null and short buffers; no invalid dereference occurs.
         unsafe {
             assert_eq!(mc_sim_set_enabled(null, 1), MC_ERR_BAD_HANDLE);
-            assert_eq!(mc_sim_set_controls(null, 1.0, 0.0, 0.0, 0, 0), MC_ERR_BAD_HANDLE);
+            assert_eq!(
+                mc_sim_set_controls(null, 1.0, 0.0, 0.0, 0, 0),
+                MC_ERR_BAD_HANDLE
+            );
             assert_eq!(mc_sim_set_surface(null, 0), MC_ERR_BAD_HANDLE);
             assert_eq!(mc_sim_run_macro(null, 0), MC_ERR_BAD_HANDLE);
-            assert_eq!(mc_sim_start_replay(null, buf.as_ptr(), 1), MC_ERR_BAD_HANDLE);
+            assert_eq!(
+                mc_sim_start_replay(null, buf.as_ptr(), 1),
+                MC_ERR_BAD_HANDLE
+            );
             assert_eq!(mc_sim_set_replay_state(null, 1, 1, -1.0), MC_ERR_BAD_HANDLE);
             assert_eq!(mc_sim_step(null), MC_ERR_BAD_HANDLE);
             assert_eq!(mc_sim_advance(null, 0.01), MC_ERR_BAD_HANDLE);
-            assert_eq!(mc_sim_get_frame(null, buf.as_mut_ptr(), 15), MC_ERR_BAD_HANDLE);
-            assert_eq!(mc_sim_get_macro_frame(null, buf.as_mut_ptr(), 18), MC_ERR_BAD_HANDLE);
-            assert_eq!(mc_sim_get_replay_state(null, buf.as_mut_ptr(), 6), MC_ERR_BAD_HANDLE);
+            assert_eq!(
+                mc_sim_get_frame(null, buf.as_mut_ptr(), 15),
+                MC_ERR_BAD_HANDLE
+            );
+            assert_eq!(
+                mc_sim_get_macro_frame(null, buf.as_mut_ptr(), 18),
+                MC_ERR_BAD_HANDLE
+            );
+            assert_eq!(
+                mc_sim_get_replay_state(null, buf.as_mut_ptr(), 6),
+                MC_ERR_BAD_HANDLE
+            );
             mc_sim_destroy(null);
         }
 
@@ -505,10 +515,19 @@ mod tests {
         assert!(!sim.is_null());
         // SAFETY: testing short buffers and mode guards with a live handle.
         unsafe {
-            assert_eq!(mc_sim_get_frame(sim, buf.as_mut_ptr(), 14), MC_ERR_SHORT_BUFFER);
+            assert_eq!(
+                mc_sim_get_frame(sim, buf.as_mut_ptr(), 14),
+                MC_ERR_SHORT_BUFFER
+            );
             assert!(buf.iter().all(|v| v.is_nan()));
-            assert_eq!(mc_sim_get_macro_frame(sim, buf.as_mut_ptr(), 18), MC_ERR_ARGUMENT);
-            assert_eq!(mc_sim_get_replay_state(sim, buf.as_mut_ptr(), 6), MC_ERR_ARGUMENT);
+            assert_eq!(
+                mc_sim_get_macro_frame(sim, buf.as_mut_ptr(), 18),
+                MC_ERR_ARGUMENT
+            );
+            assert_eq!(
+                mc_sim_get_replay_state(sim, buf.as_mut_ptr(), 6),
+                MC_ERR_ARGUMENT
+            );
             assert_eq!(mc_sim_get_frame(sim, std::ptr::null_mut(), 15), MC_ERR_NULL);
             mc_sim_destroy(sim);
         }
@@ -525,13 +544,19 @@ mod tests {
             }
             assert_eq!(mc_sim_set_controls(sim, 1.0, 0.0, 0.0, 0, 0), MC_OK);
             assert_eq!(mc_sim_advance(sim, 10.0), MC_OK);
-            assert_eq!(mc_sim_get_frame(sim, frame.as_mut_ptr(), frame.len()), MC_OK);
+            assert_eq!(
+                mc_sim_get_frame(sim, frame.as_mut_ptr(), frame.len()),
+                MC_OK
+            );
             assert!((frame[0] - 0.25).abs() < 1e-9, "clamped time {}", frame[0]);
             assert!(frame[1] > 1.0 && frame[2] > 2_000.0);
 
             assert_eq!(mc_sim_set_enabled(sim, 0), MC_OK);
             assert_eq!(mc_sim_advance(sim, 0.1), MC_OK);
-            assert_eq!(mc_sim_get_frame(sim, frame.as_mut_ptr(), frame.len()), MC_OK);
+            assert_eq!(
+                mc_sim_get_frame(sim, frame.as_mut_ptr(), frame.len()),
+                MC_OK
+            );
             assert!((frame[0] - 0.25).abs() < 1e-9);
             mc_sim_destroy(sim);
         }
@@ -546,7 +571,10 @@ mod tests {
             assert_eq!(mc_sim_run_macro(sim, 99), MC_ERR_ARGUMENT);
             assert_eq!(mc_sim_run_macro(sim, 3), MC_OK); // CityTurnByTurn
             assert_eq!(mc_sim_advance(sim, 0.25), MC_OK);
-            assert_eq!(mc_sim_get_macro_frame(sim, mframe.as_mut_ptr(), mframe.len()), MC_OK);
+            assert_eq!(
+                mc_sim_get_macro_frame(sim, mframe.as_mut_ptr(), mframe.len()),
+                MC_OK
+            );
             assert_eq!(mframe[0].to_bits(), 3.0_f64.to_bits());
             assert!(mframe[1] > 0.24 && mframe[2] > 1.0);
 
@@ -564,7 +592,10 @@ mod tests {
             assert_eq!(mc_sim_set_replay_state(sim, 1, 2, 0.5), MC_OK);
 
             let mut rstate = [0.0; SIM_REPLAY_STATE_SLOTS];
-            assert_eq!(mc_sim_get_replay_state(sim, rstate.as_mut_ptr(), rstate.len()), MC_OK);
+            assert_eq!(
+                mc_sim_get_replay_state(sim, rstate.as_mut_ptr(), rstate.len()),
+                MC_OK
+            );
             assert_eq!(rstate[0].to_bits(), 1.0_f64.to_bits());
             assert_eq!(rstate[1].to_bits(), 2.0_f64.to_bits());
             assert!((rstate[2] - 0.5).abs() < 1e-6);
@@ -572,7 +603,10 @@ mod tests {
 
             assert_eq!(mc_sim_step(sim), MC_OK);
             let mut sframe = [0.0; SIM_FRAME_SLOTS];
-            assert_eq!(mc_sim_get_frame(sim, sframe.as_mut_ptr(), sframe.len()), MC_OK);
+            assert_eq!(
+                mc_sim_get_frame(sim, sframe.as_mut_ptr(), sframe.len()),
+                MC_OK
+            );
             assert!((sframe[1] - 18.0).abs() < 1e-9);
             mc_sim_destroy(sim);
         }

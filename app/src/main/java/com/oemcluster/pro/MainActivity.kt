@@ -1,6 +1,7 @@
 package com.oemcluster.pro
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
@@ -445,6 +446,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val action = HardwareKeyMapper.mapKeyCode(
             keyCode = event.keyCode,
