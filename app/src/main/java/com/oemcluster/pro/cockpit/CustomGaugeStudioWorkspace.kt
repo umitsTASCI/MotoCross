@@ -28,11 +28,13 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +46,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -65,18 +69,24 @@ import com.oemcluster.pro.domain.WheelieGaugeDisplayMode
 import com.oemcluster.pro.i18n.AppLanguage
 import com.oemcluster.pro.platform.HapticEvent
 import com.oemcluster.pro.platform.TftHaptics
+import com.oemcluster.pro.platform.readTextFromUri
 import com.oemcluster.pro.platform.writeTextToUri
 import com.oemcluster.pro.renderer.OemClusterCanvasRenderer
+import com.oemcluster.pro.renderer.StudioBitmapCache
 import com.oemcluster.pro.renderer.decomposeOemToCustomLayers
 import com.oemcluster.pro.renderer.drawCustomLayerEditorOverlay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** 50 adımlı geri al / yinele anlık görüntü yığını (birim testleriyle doğrulanır). */
+/** 200 adımlı geri al / yinele anlık görüntü yığını (birim testleriyle doğrulanır). */
 class LayerUndoHistory(
     initialLayers: List<CustomCanvasLayer>,
     initialRules: List<CustomVisualRule>,
-    private val maxSteps: Int = 50,
+    private val maxSteps: Int = 200,
 ) {
     private val undoStack = ArrayDeque<Pair<List<CustomCanvasLayer>, List<CustomVisualRule>>>()
     private val redoStack = ArrayDeque<Pair<List<CustomCanvasLayer>, List<CustomVisualRule>>>()
@@ -115,12 +125,12 @@ internal fun oemSpecToStarterLayers(spec: DeclarativeGaugeSpec): Pair<List<Custo
 private fun defaultLayerForType(type: CustomLayerType): CustomCanvasLayer {
     val uid = "layer_${System.currentTimeMillis()}_${(10..99).random()}"
     val binding = when (type) {
-        CustomLayerType.ARC_GAUGE, CustomLayerType.BAR_GAUGE, CustomLayerType.ANALOG_DIAL, CustomLayerType.SHIFT_LED_BAR -> CustomTelemetryBinding.RPM
+        CustomLayerType.ARC_GAUGE, CustomLayerType.BAR_GAUGE, CustomLayerType.CURVE_RPM_BAR, CustomLayerType.ANALOG_DIAL, CustomLayerType.SHIFT_LED_BAR -> CustomTelemetryBinding.RPM
         CustomLayerType.DIGITAL_READOUT -> CustomTelemetryBinding.SPEED
         CustomLayerType.GEAR_POD -> CustomTelemetryBinding.GEAR
         CustomLayerType.LEAN_SILHOUETTE -> CustomTelemetryBinding.LEAN_ANGLE
         CustomLayerType.G_FORCE_METER -> CustomTelemetryBinding.G_LATERAL
-        CustomLayerType.RADAR_PANEL -> CustomTelemetryBinding.GPS_SATS
+        CustomLayerType.RADAR_PANEL, CustomLayerType.TURN_BY_TURN_CARD -> CustomTelemetryBinding.GPS_SATS
         CustomLayerType.FUEL_TEMP_LADDER -> CustomTelemetryBinding.FUEL_LEVEL
         CustomLayerType.CUSTOM_BOOST_DIAL -> CustomTelemetryBinding.BOOST_BAR
         CustomLayerType.STATUS_BADGE_PILL -> CustomTelemetryBinding.HORSEPOWER
@@ -128,10 +138,13 @@ private fun defaultLayerForType(type: CustomLayerType): CustomCanvasLayer {
     }
     val (w, h) = when (type) {
         CustomLayerType.BAR_GAUGE -> 70f to 14f
+        CustomLayerType.CURVE_RPM_BAR -> 84f to 30f
         CustomLayerType.SHIFT_LED_BAR -> 40f to 7f
         CustomLayerType.TRICOLORE_STRIPE, CustomLayerType.DIVIDER_LINE -> 32f to 4f
         CustomLayerType.ANALOG_DIAL, CustomLayerType.CUSTOM_BOOST_DIAL, CustomLayerType.ARC_GAUGE -> 36f to 62f
         CustomLayerType.GEAR_POD -> 15f to 28f
+        CustomLayerType.TURN_BY_TURN_CARD -> 30f to 26f
+        CustomLayerType.IMAGE_LOGO -> 20f to 20f
         else -> 24f to 18f
     }
     return CustomCanvasLayer(
@@ -170,11 +183,12 @@ fun CustomGaugeStudioWorkspace(
 ) {
     val scheme = CockpitTokens.scheme()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val initialLayersAndRules = remember(initial) {
         if (initial != null && initial.layerModeEnabled && initial.customLayers.isNotEmpty()) {
             initial.customLayers to initial.canvasRules
         } else {
-            CustomLayerPresets.layersFor(CustomLayerBlueprintId.SUPERBIKE_TRACK)
+            decomposeOemToCustomLayers(activeSpec)
         }
     }
 
@@ -187,6 +201,14 @@ fun CustomGaugeStudioWorkspace(
     var gridOn by remember { mutableStateOf(true) }
     var previewDay by remember { mutableStateOf(false) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
+    var panOffsetX by remember { mutableFloatStateOf(0f) }
+    var panOffsetY by remember { mutableFloatStateOf(0f) }
+    var panMode by remember { mutableStateOf(false) }
+    var refPhotoUri by remember(initial) { mutableStateOf(initial?.referencePhotoUri ?: "") }
+    var refPhotoOpacity by remember(initial) { mutableFloatStateOf(initial?.referencePhotoOpacity ?: 0.35f) }
+    var bitmapTick by remember { mutableIntStateOf(0) }
+    var activeVerticalGuides by remember { mutableStateOf<List<Float>>(emptyList()) }
+    var activeHorizontalGuides by remember { mutableStateOf<List<Float>>(emptyList()) }
     var testRpmPct by remember { mutableFloatStateOf(0.62f) }
     var testSpeedKmh by remember { mutableFloatStateOf(128f) }
     var testGear by remember { mutableIntStateOf(3) }
@@ -199,19 +221,58 @@ fun CustomGaugeStudioWorkspace(
     }
 
     fun buildConfig(): CustomGaugeConfig {
-        val base = initial ?: CustomGaugeConfig(id = "user_${System.currentTimeMillis()}", name = gaugeName)
+        val base = initial ?: CustomGaugeConfig(
+            id = "user_${System.currentTimeMillis()}",
+            name = gaugeName,
+            gaugeMaxRpm = activeSpec.gaugeMaxRpm,
+            gaugeRedlineRpm = activeSpec.gaugeRedlineRpm,
+        )
         return base.copy(
             name = gaugeName.ifBlank { "ÖZEL KADRAN" },
             layerModeEnabled = true,
             customLayers = layers,
             canvasRules = rules,
-            gaugeMaxRpm = 14500.0,
-            gaugeRedlineRpm = 12500.0,
+            gaugeMaxRpm = base.gaugeMaxRpm.takeIf { it > 1000.0 } ?: activeSpec.gaugeMaxRpm,
+            gaugeRedlineRpm = base.gaugeRedlineRpm.takeIf { it > 1000.0 } ?: activeSpec.gaugeRedlineRpm,
+            referencePhotoUri = refPhotoUri,
+            referencePhotoOpacity = refPhotoOpacity.coerceIn(0.05f, 0.90f),
         )
     }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri != null) writeTextToUri(context, uri, serializeMcGauge(buildConfig()))
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            val raw = readTextFromUri(context, uri).getOrNull() ?: return@rememberLauncherForActivityResult
+            val imported = deserializeMcGauge(raw) ?: return@rememberLauncherForActivityResult
+            gaugeName = imported.name
+            val nextL = if (imported.customLayers.isNotEmpty()) imported.customLayers else layers
+            commitLayers(nextL, imported.canvasRules)
+            selectedLayerId = nextL.firstOrNull()?.id
+            if (imported.referencePhotoUri.isNotBlank()) {
+                refPhotoUri = imported.referencePhotoUri
+                refPhotoOpacity = imported.referencePhotoOpacity
+            }
+            haptics?.play(HapticEvent.GEAR_SHIFT)
+        }
+    }
+    val refPhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            val u = uri.toString()
+            refPhotoUri = u
+            scope.launch {
+                withContext(Dispatchers.IO) { StudioBitmapCache.loadFromUri(context, u) }
+                bitmapTick++
+            }
+            haptics?.play(HapticEvent.KEY_CLICK)
+        }
+    }
+    LaunchedEffect(refPhotoUri) {
+        if (refPhotoUri.isNotBlank() && StudioBitmapCache.getCached(refPhotoUri) == null) {
+            StudioBitmapCache.preloadUris(context, listOf(refPhotoUri))
+            bitmapTick++
+        }
     }
 
     val previewSpec = remember(gaugeName, layers, rules) { buildConfig().copy(id = "preview").toDeclarativeSpec(9_999) }
@@ -287,10 +348,20 @@ fun CustomGaugeStudioWorkspace(
                     zoomScale = when {
                         zoomScale < 1.2f -> 1.5f
                         zoomScale < 1.7f -> 2.0f
+                        zoomScale < 3.0f -> 4.0f
+                        zoomScale < 6.0f -> 8.0f
                         else -> 1.0f
                     }
+                    if (zoomScale <= 1.01f) { panOffsetX = 0f; panOffsetY = 0f; panMode = false }
+                }
+                if (zoomScale > 1.05f) {
+                    MiniActionChip(if (panMode) "KAYDIR" else "SEÇ", panMode, scheme, scheme.cyan) { panMode = !panMode }
+                }
+                MiniActionChip("REF FOTO", refPhotoUri.isNotBlank(), scheme) {
+                    refPhotoLauncher.launch(arrayOf("image/*"))
                 }
                 MiniActionChip("31-BÖLÜM", false, scheme) { onSwitchClassicBuilder(buildConfig()) }
+                MiniActionChip("İÇE AKTAR", false, scheme) { importLauncher.launch(arrayOf("application/json", "*/*")) }
                 MiniActionChip(".MCGAUGE", false, scheme) { exportLauncher.launch("${buildConfig().id}.mcgauge") }
                 Spacer(Modifier.weight(1f))
                 MiniActionChip("İPTAL", false, scheme, scheme.red) { onDismiss() }
@@ -411,8 +482,28 @@ fun CustomGaugeStudioWorkspace(
                 val currentLayersState by rememberUpdatedState(layers)
                 val currentSelectedIdState by rememberUpdatedState(selectedLayerId)
                 val gridSnapState by rememberUpdatedState(gridOn)
+                val zoomState by rememberUpdatedState(zoomScale)
+                val panXState by rememberUpdatedState(panOffsetX)
+                val panYState by rememberUpdatedState(panOffsetY)
+                val panModeState by rememberUpdatedState(panMode)
 
                 Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (refPhotoUri.isNotBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.dp)
+                                .background(scheme.panel, CutCornerShape(4.dp))
+                                .border(1.dp, scheme.cyan.copy(alpha = 0.5f), CutCornerShape(4.dp))
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("REF ŞEFFAF %${(refPhotoOpacity * 100).roundToInt()}", style = CockpitTokens.monoMicro, color = scheme.cyan)
+                            Slider(value = refPhotoOpacity, onValueChange = { refPhotoOpacity = it }, valueRange = 0.05f..0.90f, modifier = Modifier.weight(1f), colors = SliderDefaults.colors(thumbColor = scheme.cyan, activeTrackColor = scheme.cyan))
+                            MiniActionChip("KALDIR", false, scheme, scheme.red) { refPhotoUri = "" }
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -422,8 +513,7 @@ fun CustomGaugeStudioWorkspace(
                             .clipToBounds()
                             .pointerInput(Unit) {
                                 detectTapGestures { pos ->
-                                    val xPct = (pos.x / size.width.coerceAtLeast(1)) * 100f
-                                    val yPct = (pos.y / size.height.coerceAtLeast(1)) * 100f
+                                    val (xPct, yPct) = unprojectCanvasTouch(pos.x, pos.y, size.width.toFloat(), size.height.toFloat(), zoomState, panXState, panYState)
                                     val hit = hitTestLayer(currentLayersState, xPct, yPct)
                                     if (hit != null) {
                                         selectedLayerId = hit.id
@@ -435,8 +525,8 @@ fun CustomGaugeStudioWorkspace(
                                 var activeDrag: CustomCanvasLayer? = null
                                 detectDragGestures(
                                     onDragStart = { pos ->
-                                        val xPct = (pos.x / size.width.coerceAtLeast(1)) * 100f
-                                        val yPct = (pos.y / size.height.coerceAtLeast(1)) * 100f
+                                        if (panModeState) return@detectDragGestures
+                                        val (xPct, yPct) = unprojectCanvasTouch(pos.x, pos.y, size.width.toFloat(), size.height.toFloat(), zoomState, panXState, panYState)
                                         val hit = hitTestLayer(currentLayersState, xPct, yPct)
                                         if (hit != null && !hit.locked) {
                                             selectedLayerId = hit.id
@@ -448,21 +538,38 @@ fun CustomGaugeStudioWorkspace(
                                     },
                                     onDrag = { change, dragAmount ->
                                         change.consume()
-                                        val drag = activeDrag ?: return@detectDragGestures
-                                        val dx = (dragAmount.x / size.width.coerceAtLeast(1)) * 100f / zoomScale
-                                        val dy = (dragAmount.y / size.height.coerceAtLeast(1)) * 100f / zoomScale
-                                        var nx = (drag.xPct + dx).coerceIn(0f, 100f)
-                                        var ny = (drag.yPct + dy).coerceIn(0f, 100f)
-                                        if (gridSnapState) {
-                                            if (abs(nx - 50f) < 1.5f) nx = 50f
-                                            if (abs(ny - 50f) < 1.5f) ny = 50f
+                                        if (panModeState) {
+                                            val maxPanX = size.width * (zoomState - 1f) * 0.5f
+                                            val maxPanY = size.height * (zoomState - 1f) * 0.5f
+                                            panOffsetX = (panOffsetX + dragAmount.x).coerceIn(-maxPanX, maxPanX)
+                                            panOffsetY = (panOffsetY + dragAmount.y).coerceIn(-maxPanY, maxPanY)
+                                            return@detectDragGestures
                                         }
-                                        val updated = drag.copy(xPct = nx, yPct = ny).sanitized()
+                                        val drag = activeDrag ?: return@detectDragGestures
+                                        val dx = (dragAmount.x / size.width.coerceAtLeast(1)) * 100f / zoomState
+                                        val dy = (dragAmount.y / size.height.coerceAtLeast(1)) * 100f / zoomState
+                                        val snap = computeSmartSnap(
+                                            dragged = drag,
+                                            targetXPct = (drag.xPct + dx).coerceIn(0f, 100f),
+                                            targetYPct = (drag.yPct + dy).coerceIn(0f, 100f),
+                                            allLayers = currentLayersState,
+                                            snapToGrid = gridSnapState,
+                                        )
+                                        activeVerticalGuides = snap.verticalGuides
+                                        activeHorizontalGuides = snap.horizontalGuides
+                                        val updated = drag.copy(xPct = snap.xPct, yPct = snap.yPct).sanitized()
                                         activeDrag = updated
                                         layers = currentLayersState.map { if (it.id == updated.id) updated else it }
                                     },
                                     onDragEnd = {
-                                        if (activeDrag != null) commitLayers(layers)
+                                        activeVerticalGuides = emptyList()
+                                        activeHorizontalGuides = emptyList()
+                                        if (!panModeState && activeDrag != null) commitLayers(layers)
+                                        activeDrag = null
+                                    },
+                                    onDragCancel = {
+                                        activeVerticalGuides = emptyList()
+                                        activeHorizontalGuides = emptyList()
                                         activeDrag = null
                                     },
                                 )
@@ -471,7 +578,12 @@ fun CustomGaugeStudioWorkspace(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .graphicsLayer(scaleX = zoomScale, scaleY = zoomScale),
+                                .graphicsLayer(
+                                    scaleX = zoomScale,
+                                    scaleY = zoomScale,
+                                    translationX = panOffsetX,
+                                    translationY = panOffsetY,
+                                ),
                         ) {
                             OemClusterCanvasRenderer(
                                 spec = previewSpec,
@@ -488,7 +600,17 @@ fun CustomGaugeStudioWorkspace(
                                 gpsHudEnabled = false,
                             )
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                drawCustomLayerEditorOverlay(layers, selectedLayerId, gridOn)
+                                val _bitmapInvalidate = bitmapTick
+                                val refBmp = if (_bitmapInvalidate >= 0 && refPhotoUri.isNotBlank()) StudioBitmapCache.getCached(refPhotoUri) else null
+                                if (refBmp != null && refBmp.width > 0 && refBmp.height > 0) {
+                                    val sc = min(size.width / refBmp.width.toFloat(), size.height / refBmp.height.toFloat())
+                                    val dw = (refBmp.width * sc).roundToInt().coerceAtLeast(1)
+                                    val dh = (refBmp.height * sc).roundToInt().coerceAtLeast(1)
+                                    val dx = ((size.width - dw) * 0.5f).roundToInt()
+                                    val dy = ((size.height - dh) * 0.5f).roundToInt()
+                                    drawImage(refBmp, dstOffset = IntOffset(dx, dy), dstSize = IntSize(dw, dh), alpha = refPhotoOpacity.coerceIn(0.05f, 0.90f))
+                                }
+                                drawCustomLayerEditorOverlay(layers, selectedLayerId, gridOn, activeVerticalGuides, activeHorizontalGuides)
                             }
                         }
                     }

@@ -52,6 +52,7 @@ import com.oemcluster.pro.platform.TftHaptics
 import com.oemcluster.pro.renderer.StudioBitmapCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 internal val StudioProSwatches: List<Long> = listOf(
@@ -323,8 +324,10 @@ internal fun NeedleLcdImageSection(
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             val uriStr = uri.toString()
-            scope.launch(Dispatchers.IO) { StudioBitmapCache.loadFromUri(context, uriStr) }
-            onUpdateLayer(selected.copy(imageUriString = uriStr))
+            scope.launch {
+                withContext(Dispatchers.IO) { StudioBitmapCache.loadFromUri(context, uriStr) }
+                onUpdateLayer(selected.copy(imageUriString = uriStr))
+            }
         }
     }
     LaunchedEffect(selected.imageUriString) {
