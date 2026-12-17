@@ -3,6 +3,7 @@ package com.oemcluster.pro.cockpit
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
+import com.oemcluster.pro.bridge.SIM_FRAME_SLOTS
 import com.oemcluster.pro.catalog.DeclarativeGaugeSpec
 import com.oemcluster.pro.domain.BikeMechanicalProfile
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,8 +13,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private val garageExportJson = Json { prettyPrint = true; encodeDefaults = true }
 
@@ -117,6 +120,57 @@ fun estimateDteKm(fuelRatio: Float, tankLiters: Double, avgLPer100: Double): Int
     val safeAvg = avgLPer100.coerceIn(1.5, 22.0)
     val remainingLiters = safeTank * ratio
     return ((remainingLiters / safeAvg) * 100.0).roundToInt().coerceAtLeast(0)
+}
+
+/**
+ * Yolculuk özetinden C-ABI v5 `mc_sim_start_replay` için deterministik
+ * 15-slotlu `SimState` tamponu üretir.
+ */
+fun buildReplayBufferForTrip(
+    trip: TripArchiveEntry,
+    sampleRateHz: Int = 20,
+): Pair<DoubleArray, Int> {
+    val hz = sampleRateHz.coerceIn(5, 50)
+    val clampedSec = trip.durationSec.coerceIn(10, 60)
+    val frameCount = (clampedSec * hz).coerceIn(40, 1200)
+    val out = DoubleArray(frameCount * SIM_FRAME_SLOTS)
+    val dt = trip.durationSec.coerceAtLeast(10).toDouble() / frameCount.toDouble()
+    var odoM = 0.0
+    var xM = 0.0
+    var yM = 0.0
+    for (i in 0 until frameCount) {
+        val frac = i.toDouble() / (frameCount - 1).coerceAtLeast(1).toDouble()
+        val phase = frac * 2.0 * PI * 3.0
+        val speedKmh = (trip.avgSpeedKmh + (trip.peakSpeedKmh - trip.avgSpeedKmh) * 0.65 * sin(phase))
+            .coerceIn(15.0, trip.peakSpeedKmh.coerceAtLeast(30).toDouble())
+        val speedMs = speedKmh / 3.6
+        val gear = (1 + (speedKmh / 40.0).roundToInt()).coerceIn(1, 6)
+        val rpm = (2800.0 + (speedKmh / trip.peakSpeedKmh.coerceAtLeast(60).toDouble()) * 8500.0)
+            .coerceIn(1500.0, 13000.0)
+        val leanDeg = (trip.peakLeanDeg * 0.85 * sin(phase * 1.3))
+        val leanRad = Math.toRadians(leanDeg)
+        val headingRad = phase * 0.45
+        odoM += speedMs * dt
+        xM += speedMs * dt * kotlin.math.cos(headingRad)
+        yM += speedMs * dt * sin(headingRad)
+        val base = i * SIM_FRAME_SLOTS
+        out[base + 0] = i * dt
+        out[base + 1] = speedMs
+        out[base + 2] = rpm
+        out[base + 3] = gear.toDouble()
+        out[base + 4] = leanRad
+        out[base + 5] = 0.0
+        out[base + 6] = headingRad
+        out[base + 7] = xM
+        out[base + 8] = yM
+        out[base + 9] = odoM
+        out[base + 10] = 0.0
+        out[base + 11] = 312.0
+        out[base + 12] = 0.0
+        out[base + 13] = 0.0
+        out[base + 14] = 0.0
+    }
+    return out to frameCount
 }
 
 fun exportTripAsGpx(trip: TripArchiveEntry): String {

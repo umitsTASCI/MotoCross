@@ -78,6 +78,7 @@ import com.oemcluster.pro.bridge.SilentAudioBridge
 import com.oemcluster.pro.bridge.RustMotoCrossBridge
 import com.oemcluster.pro.bridge.PreviewAudioAdapter
 import com.oemcluster.pro.bridge.RustAudioBridge
+import com.oemcluster.pro.bridge.RustAudioLayout
 import com.oemcluster.pro.bridge.MotoAudioBridge
 import androidx.compose.runtime.mutableIntStateOf
 import com.oemcluster.pro.cockpit.CockpitShell
@@ -275,7 +276,16 @@ class MainActivity : ComponentActivity() {
         val themePrefs = TftThemePreferences(this)
         val ignitionSettings = IgnitionSettings(this)
         val ignitionHaptics = TftHaptics(this) { ignitionSettings.hapticEnabled }
-        val ignitionAudio: MotoAudioBridge = if (ignitionSettings.silentStart) SilentAudioBridge else RustAudioBridge(fallback = PreviewAudioAdapter(this))
+        val initialLayout = RustAudioLayout.fromEngineConfig(BikeDatabaseRepository.activeBikeProfile.value.engineConfig)
+        val ignitionAudio: MotoAudioBridge = if (ignitionSettings.silentStart) {
+            SilentAudioBridge
+        } else {
+            RustAudioBridge(
+                fallback = PreviewAudioAdapter(this),
+                initialLayout = initialLayout,
+                context = this,
+            )
+        }
         ignitionAudioRef = ignitionAudio
 
         setContent {
@@ -285,6 +295,9 @@ class MainActivity : ComponentActivity() {
                 // the Rust wgpu surface full-bleed.
                 var activeTheme by remember { mutableStateOf(themePrefs.themeId) }
                 val ignitionBike by BikeDatabaseRepository.activeBikeProfile.collectAsState()
+                LaunchedEffect(ignitionBike.profileId, ignitionBike.engineConfig) {
+                    (ignitionAudio as? RustAudioBridge)?.syncBikeProfile(ignitionBike)
+                }
                 var focusSpeedKmh by remember { mutableStateOf(0.0) }
                 var rideModeActive by remember { mutableStateOf(true) }
                 val simulation = remember { SimulationController() }

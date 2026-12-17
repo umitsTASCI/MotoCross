@@ -100,6 +100,12 @@ class SimulationController {
         return rustSim.getReplayState()
     }
 
+    fun startRustReplayForTrip(recordedFrames: DoubleArray, frameCount: Int): Boolean {
+        start()
+        if (!rustSim.isActive || frameCount <= 0 || recordedFrames.size < frameCount * 15) return false
+        return rustSim.startReplay(recordedFrames, frameCount)
+    }
+
     fun stop() {
         rustSim.destroy()
         active = false

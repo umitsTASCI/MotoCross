@@ -371,7 +371,8 @@ fun CockpitShell(
                                 activeReplayTrip = trip
                                 replayProgress = 0f
                                 replayPlaying = true
-                                simulation.start()
+                                val (frames, count) = buildReplayBufferForTrip(trip)
+                                simulation.startRustReplayForTrip(frames, count)
                                 mode = CockpitMode.RIDE
                             },
                             onOpenInRide = { mode = CockpitMode.RIDE },
