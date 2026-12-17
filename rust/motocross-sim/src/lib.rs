@@ -4,9 +4,11 @@
 #![deny(clippy::float_cmp)]
 
 pub mod controls;
+pub mod macros;
 pub mod sim;
 
 pub use controls::{Controls, Surface};
+pub use macros::{CrashPreviewState, MacroFrame, MacroKind, MacroRunner, WarningFlags};
 pub use sim::{Sim, SimState};
 
 pub const STEP_HZ: f64 = 400.0;
